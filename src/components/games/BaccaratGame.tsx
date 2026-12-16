@@ -375,6 +375,7 @@ export function BaccaratGame({
               type="button"
               disabled={loading}
               onClick={handleDeal}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:brightness-110 text-white font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shadow-md shadow-rose-500/20"
             >
               {loading ? 'Dealing...' : user ? 'Deal Baccarat' : 'Sign In to Deal'}

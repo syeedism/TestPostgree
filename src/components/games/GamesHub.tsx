@@ -217,7 +217,7 @@ export function GamesHub({
 
       {/* 11 Provably Fair Games Grid — clicking opens dedicated Game Window */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-        {GAME_CARDS.map((card) => {
+        {GAME_CARDS.map((card, index) => {
           const Icon = card.icon;
           const isPaused = Boolean(siteSettings?.disabledGames?.includes(card.id));
           const rtp = (100 - getEdge(card.id)).toFixed(1);
@@ -227,13 +227,14 @@ export function GamesHub({
               type="button"
               disabled={isPaused && !user?.isAdmin}
               onClick={() => openGame(card.id)}
-              className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] hover:border-amber-500/50 dark:hover:border-amber-400/50 p-4 flex flex-col justify-between gap-4 valence-card-hover transition-colors ${
+              style={{ animationDelay: `${index * 45}ms` }}
+              className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] hover:border-amber-500/50 dark:hover:border-amber-400/50 p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
                 isPaused && !user?.isAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 shadow-xs ${card.iconWrap}`}
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 group-focus-visible:scale-110 shadow-xs ${card.iconWrap}`}
                 >
                   <Icon className="w-4 h-4" />
                 </div>

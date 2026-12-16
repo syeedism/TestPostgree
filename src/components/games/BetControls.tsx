@@ -61,7 +61,7 @@ export function BetControls({
             type="button"
             disabled={disabled}
             onClick={() => setWalletType('main')}
-            className={`flex flex-col items-center justify-center py-1 px-1 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`game-control-scale flex flex-col items-center justify-center py-1 px-1 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               walletType === 'main'
                 ? 'bg-white dark:bg-[#221F25] text-emerald-700 dark:text-emerald-400 border border-emerald-400/50 shadow-xs dark:shadow-none'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 border border-transparent'
@@ -76,7 +76,7 @@ export function BetControls({
             type="button"
             disabled={disabled}
             onClick={() => setWalletType('rain')}
-            className={`flex flex-col items-center justify-center py-1 px-1 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`game-control-scale flex flex-col items-center justify-center py-1 px-1 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               walletType === 'rain'
                 ? 'bg-white dark:bg-[#221F25] text-cyan-700 dark:text-cyan-400 border border-cyan-500/50 shadow-xs dark:shadow-none'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 border border-transparent'
@@ -91,7 +91,7 @@ export function BetControls({
             type="button"
             disabled={disabled}
             onClick={() => setWalletType('bonus')}
-            className={`flex flex-col items-center justify-center py-1 px-1 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`game-control-scale flex flex-col items-center justify-center py-1 px-1 rounded-md text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               walletType === 'bonus'
                 ? 'bg-white dark:bg-[#221F25] text-violet-700 dark:text-violet-400 border border-violet-500/50 shadow-xs dark:shadow-none'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200 border border-transparent'
@@ -131,6 +131,7 @@ export function BetControls({
             disabled={disabled}
             value={betAmount}
             onChange={(e) => setBetAmount(e.target.value)}
+            data-auto-bet-amount="true"
             className="w-full bg-transparent text-xs sm:text-sm font-mono tabular-nums text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
             placeholder="0.00"
           />
@@ -138,7 +139,7 @@ export function BetControls({
             type="button"
             disabled={disabled}
             onClick={() => scaleBet(0.5)}
-            className="px-1.5 py-1 text-[10px] font-mono bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-amber-500/25 text-stone-700 dark:text-stone-300 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+            className="game-control-scale px-1.5 py-1 text-[10px] font-mono bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-amber-500/25 text-stone-700 dark:text-stone-300 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
           >
             1/2
           </button>
@@ -146,7 +147,7 @@ export function BetControls({
             type="button"
             disabled={disabled}
             onClick={() => scaleBet(2)}
-            className="px-1.5 py-1 text-[10px] font-mono bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-amber-500/25 text-stone-700 dark:text-stone-300 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+            className="game-control-scale px-1.5 py-1 text-[10px] font-mono bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-amber-500/25 text-stone-700 dark:text-stone-300 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
           >
             2x
           </button>
@@ -154,7 +155,7 @@ export function BetControls({
             type="button"
             disabled={disabled || !user}
             onClick={setMax}
-            className="px-1.5 py-1 text-[10px] font-mono bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-emerald-500/25 text-stone-700 dark:text-emerald-400 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+            className="game-control-scale px-1.5 py-1 text-[10px] font-mono bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-emerald-500/25 text-stone-700 dark:text-emerald-400 rounded transition-colors whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
           >
             Max
           </button>

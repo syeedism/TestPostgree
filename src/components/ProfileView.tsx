@@ -594,7 +594,7 @@ export function ProfileView({
       </div>
 
       {/* KYC Submission */}
-      <div className="bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+      <div id="identity-verification" className="scroll-mt-24 bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -814,7 +814,7 @@ export function ProfileView({
       <PWAInstallCard />
 
       {/* Account Snapshot */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div id="account-statistics" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
           <div className="text-xs text-stone-600 dark:text-stone-400">Main USDT Balance</div>
           <div className="text-lg font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-1">

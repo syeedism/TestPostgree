@@ -6,6 +6,12 @@ interface StartupSplashProps {
 
 export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
   const [exiting, setExiting] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [prefersReducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
   const [dismissed, setDismissed] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -13,25 +19,22 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
   );
 
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (dismissed || (!prefersReducedMotion && !videoFailed)) return;
 
-    const exitDelay = prefersReduced ? 350 : 1750;
-    const unmountDelay = exitDelay + 420;
-
-    const t1 = window.setTimeout(() => setExiting(true), exitDelay);
-    const t2 = window.setTimeout(() => setDismissed(true), unmountDelay);
+    const exitDelay = prefersReducedMotion ? 350 : 1800;
+    const exitTimer = window.setTimeout(() => setExiting(true), exitDelay);
+    const dismissTimer = window.setTimeout(() => setDismissed(true), exitDelay + 420);
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(dismissTimer);
     };
-  }, []);
+  }, [dismissed, prefersReducedMotion, videoFailed]);
 
   if (dismissed) return null;
 
   const handleSkip = () => {
+    if (exiting) return;
     setExiting(true);
     window.setTimeout(() => setDismissed(true), 280);
   };
@@ -40,8 +43,7 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
     <div
       role="status"
       aria-label={`Loading ${siteName}`}
-      onClick={handleSkip}
-      className={`fixed inset-0 z-[100] bg-[#111113] flex items-center justify-center select-none overflow-hidden transition-all duration-400 cursor-pointer ${
+      className={`fixed inset-0 z-[100] bg-[#111113] flex flex-col items-center justify-center select-none overflow-hidden transition-all duration-400 ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
@@ -54,21 +56,25 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
         aria-hidden="true"
         className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border border-amber-400/45 animate-hourdrop-ring-pulse"
       />
-      <div className="relative w-64 h-64 sm:w-80 sm:h-80 rounded-[2.5rem] overflow-hidden border border-amber-400/35 bg-[#19191B] shadow-[0_24px_70px_-12px_rgba(245,158,11,0.42)] animate-hourdrop-emblem-reveal">
-        <img
-          src="/assets/aistudio/1797083378671_bf045f2e.jpg"
-          alt=""
-          aria-hidden="true"
-          className="w-full h-full object-cover scale-[1.06]"
-        />
+      <div className="relative max-h-[78dvh] h-[min(78dvh,720px)] aspect-[9/16] max-w-[90vw] rounded-[2rem] overflow-hidden border border-amber-400/35 bg-[#19191B] shadow-[0_24px_70px_-12px_rgba(245,158,11,0.42)] animate-hourdrop-emblem-reveal">
+        {!videoFailed && !prefersReducedMotion ? (
+          <video
+            src="/assets/startup-animation.mp4"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={handleSkip}
+            onError={() => setVideoFailed(true)}
+            aria-hidden="true"
+            className="w-full h-full object-cover"
+          />
+        ) : null}
       </div>
       <button
         type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          handleSkip();
-        }}
-        className="sr-only"
+        onClick={handleSkip}
+        className="absolute bottom-6 rounded-full border border-amber-400/30 bg-black/40 px-4 py-2 text-xs font-medium text-amber-100 backdrop-blur transition-colors hover:bg-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
         aria-label="Skip startup animation"
       >
         Skip startup animation

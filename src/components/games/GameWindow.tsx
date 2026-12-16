@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Building2,
@@ -10,6 +10,7 @@ import {
   Grid3X3,
   Palette,
   Rocket,
+  ShieldCheck,
   SlidersHorizontal,
   Spade,
   Sun,
@@ -45,6 +46,11 @@ import { SlideGame } from './SlideGame';
 import { ColorGame } from './ColorGame';
 import { SandsOfAmunGame } from './SandsOfAmunGame';
 import { LudoGame } from './LudoGame';
+import { AutoBetPanel } from './AutoBetPanel';
+import {
+  accumulateGameSessionStats,
+  createEmptyGameSessionStats,
+} from './gameSession';
 
 const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   mines: 1,
@@ -142,6 +148,7 @@ interface GameWindowProps {
   onUserUpdate: (u: ClientUser) => void;
   onBetCompleted: (b: BetRecord) => void;
   onRequireAuth: () => void;
+  onOpenProvablyFair?: () => void;
   onClose: () => void;
 }
 
@@ -160,9 +167,31 @@ export function GameWindow({
   onUserUpdate,
   onBetCompleted,
   onRequireAuth,
+  onOpenProvablyFair,
   onClose,
 }: GameWindowProps) {
   const [muted, setMuted] = useState(soundFX.muted);
+  const [sessionStats, setSessionStats] = useState(createEmptyGameSessionStats);
+  const seenBetIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    seenBetIdsRef.current = new Set();
+    setSessionStats(createEmptyGameSessionStats());
+  }, [game]);
+
+  const handleBetCompleted = useCallback(
+    (bet: BetRecord) => {
+      if (bet.id && seenBetIdsRef.current.has(bet.id)) return;
+      if (bet.id) seenBetIdsRef.current.add(bet.id);
+      setSessionStats((previous) => accumulateGameSessionStats(previous, bet));
+      onBetCompleted(bet);
+    },
+    [onBetCompleted]
+  );
+
+  const resetSessionStats = useCallback(() => {
+    setSessionStats(createEmptyGameSessionStats());
+  }, []);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -192,6 +221,18 @@ export function GameWindow({
   const GameIcon = meta.icon;
   const edge = gameHouseEdges?.[game] ?? DEFAULT_GAME_HOUSE_EDGES[game];
   const isDisabled = Boolean(siteSettings?.disabledGames?.includes(game));
+  const isAutoBetUnsupported =
+    game === 'mines' || game === 'tower' || game === 'blackjack' || game === 'ludo';
+  const autoBetUnsupportedReason =
+    game === 'mines'
+      ? 'Mines needs manual tile picks after each bet. Live session stats still track every round.'
+      : game === 'tower'
+        ? 'Tower needs manual floor picks after each bet. Live session stats still track every round.'
+        : game === 'blackjack'
+          ? 'Blackjack needs manual hit/stand decisions. Live session stats still track every hand.'
+          : game === 'ludo'
+            ? 'PvP Ludo needs manual rolls and moves. Live session stats track completed matches.'
+            : undefined;
 
   const selectedBalance = user
     ? walletType === 'bonus'
@@ -230,13 +271,20 @@ export function GameWindow({
 
   return (
     <div
-      className="fixed inset-0 z-[45] bg-[var(--valence-bg)] dark:bg-[#111113] flex flex-col overflow-y-auto animate-fade-up"
+      className="game-engine-shell fixed inset-0 z-[45] bg-[var(--valence-bg)] dark:bg-[#111113] flex flex-col overflow-y-auto animate-fade-up"
       role="dialog"
       aria-modal="true"
       aria-label={`${meta.label} game window`}
     >
+      <div className="game-engine-atmosphere" aria-hidden="true">
+        <div className={`game-engine-orb game-engine-orb-a ${meta.iconBg}`} />
+        <div className={`game-engine-orb game-engine-orb-b ${meta.iconBg}`} />
+        <div className="game-engine-grid" />
+      </div>
+      <div className="game-engine-scanline" aria-hidden="true" />
+
       {/* Minimal Dedicated Window Header */}
-      <header className="sticky top-0 z-10 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/95 dark:bg-[#161518]/95 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
+      <header className="sticky top-0 z-20 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/90 dark:bg-[#161518]/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             type="button"
@@ -249,7 +297,7 @@ export function GameWindow({
 
           <div className="flex items-center gap-2 min-w-0">
             <div
-              className={`w-7 h-7 rounded-lg ${meta.iconBg} flex items-center justify-center shrink-0 shadow-xs`}
+              className={`w-7 h-7 rounded-lg ${meta.iconBg} flex items-center justify-center shrink-0 shadow-xs animate-scale-breathe`}
             >
               <GameIcon className="w-3.5 h-3.5" />
             </div>
@@ -281,6 +329,19 @@ export function GameWindow({
             </button>
           )}
 
+          {onOpenProvablyFair && (
+            <button
+              type="button"
+              onClick={onOpenProvablyFair}
+              className="hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors sm:inline-flex items-center gap-1.5"
+              title="Provably Fair & Seed Verification"
+              aria-label="Open provably fair verification"
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+              <span className="hidden lg:inline text-xs font-semibold">Provably Fair</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={toggleMute}
@@ -308,7 +369,7 @@ export function GameWindow({
       </header>
 
       {/* Focused Game Panel Container */}
-      <main className="flex-1 flex flex-col justify-center p-3 sm:p-6">
+      <main className="relative z-10 flex-1 flex flex-col justify-center p-3 sm:p-6">
         <div className="w-full max-w-5xl mx-auto space-y-3">
           {isDisabled && (
             <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-300">
@@ -318,7 +379,20 @@ export function GameWindow({
             </div>
           )}
 
-          <div key={game} className="animate-game-pop">
+          <AutoBetPanel
+            gameLabel={meta.label}
+            balance={selectedBalance}
+            userSignedIn={Boolean(user)}
+            onRequireAuth={onRequireAuth}
+            unsupported={isAutoBetUnsupported}
+            unsupportedReason={autoBetUnsupportedReason}
+            sessionStats={sessionStats}
+            onResetSessionStats={resetSessionStats}
+            completedRounds={sessionStats.rounds}
+            onOpenProvablyFair={onOpenProvablyFair}
+          />
+
+          <div key={game} className="animate-game-pop game-engine-content">
             {game === 'mines' && (
               <MinesGame
                 user={user}
@@ -327,7 +401,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -339,7 +413,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -351,7 +425,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -363,7 +437,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -375,7 +449,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -387,7 +461,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -399,7 +473,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -411,7 +485,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -423,7 +497,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -435,7 +509,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -447,7 +521,7 @@ export function GameWindow({
                 walletType={walletType}
                 onWalletTypeChange={onWalletTypeChange}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}
@@ -461,7 +535,7 @@ export function GameWindow({
                 onWalletTypeChange={onWalletTypeChange}
                 onLobbiesUpdated={onLobbiesUpdated || (() => undefined)}
                 onUserUpdate={onUserUpdate}
-                onBetCompleted={onBetCompleted}
+                onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
               />
             )}

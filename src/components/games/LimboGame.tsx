@@ -80,7 +80,7 @@ export function LimboGame({
       return;
     }
 
-    const duration = Math.min(480, Math.max(220, 180 + Math.log10(Math.max(1, finalMult)) * 120));
+    const duration = Math.min(850, Math.max(380, 300 + Math.log10(Math.max(1, finalMult)) * 220));
     const start = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / duration);
@@ -369,6 +369,7 @@ export function LimboGame({
               type="button"
               disabled={loading}
               onClick={handlePlay}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-white font-bold text-xs sm:text-sm transition-all shadow-lg shadow-indigo-500/25 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {loading ? 'Launching...' : user ? 'Play Limbo' : 'Sign In to Play'}

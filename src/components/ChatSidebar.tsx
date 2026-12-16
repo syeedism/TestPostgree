@@ -158,6 +158,10 @@ export function ChatSidebar({
 
   const [activeTab, setActiveTab] = useState<'public' | 'support'>('public');
   const [rainCardMode, setRainCardMode] = useState<'balance' | 'wager'>('balance');
+  const [mobileMounted, setMobileMounted] = useState(mobileOpen);
+  const [mobileClosing, setMobileClosing] = useState(false);
+  const [desktopMounted, setDesktopMounted] = useState(desktopOpen);
+  const [desktopClosing, setDesktopClosing] = useState(false);
 
   // Public chat state
   const [text, setText] = useState('');
@@ -179,6 +183,32 @@ export function ChatSidebar({
     Record<string, { ok: boolean; msg: string }>
   >({});
   const publicFeedRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      setMobileMounted(true);
+      setMobileClosing(false);
+      return;
+    }
+    if (!mobileMounted) return;
+
+    setMobileClosing(true);
+    const timer = window.setTimeout(() => setMobileMounted(false), 240);
+    return () => window.clearTimeout(timer);
+  }, [mobileOpen, mobileMounted]);
+
+  useEffect(() => {
+    if (desktopOpen) {
+      setDesktopMounted(true);
+      setDesktopClosing(false);
+      return;
+    }
+    if (!desktopMounted) return;
+
+    setDesktopClosing(true);
+    const timer = window.setTimeout(() => setDesktopMounted(false), 220);
+    return () => window.clearTimeout(timer);
+  }, [desktopOpen, desktopMounted]);
 
   // Admin inline tip popover inside chat
   const [tipTarget, setTipTarget] = useState<{ userId: string; username: string } | null>(null);
@@ -1987,20 +2017,20 @@ export function ChatSidebar({
   return (
     <>
       {/* Desktop docked sidebar with smooth opening animation */}
-      {desktopOpen && (
-        <div className="hidden lg:block w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-[calc(100dvh-59px)] sticky top-[59px] animate-chat-open-right">
+      {desktopMounted && (
+        <div className={`hidden lg:block w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-[calc(100dvh-59px)] sticky top-[59px] ${desktopClosing ? 'animate-chat-close-right' : 'animate-chat-open-right'}`}>
           {content}
         </div>
       )}
 
       {/* Mobile slide-over drawer with smooth opening animation */}
-      {mobileOpen && (
+      {mobileMounted && (
         <div className="fixed inset-0 z-50 lg:hidden flex justify-end h-dvh min-h-0">
           <div
-            className="fixed inset-0 bg-slate-900/50 dark:bg-black/60 backdrop-blur-sm animate-backdrop-fade"
+            className={`fixed inset-0 bg-slate-900/50 dark:bg-black/60 backdrop-blur-sm ${mobileClosing ? 'animate-backdrop-fade-out' : 'animate-backdrop-fade'}`}
             onClick={onCloseMobile}
           />
-          <div className="relative w-full max-w-sm h-full min-h-0 z-10 animate-drawer-in-right">
+          <div className={`relative w-full max-w-sm h-full min-h-0 z-10 ${mobileClosing ? 'animate-drawer-out-right' : 'animate-drawer-in-right'}`}>
             {content}
           </div>
         </div>

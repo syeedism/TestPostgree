@@ -366,6 +366,38 @@ html:not(.dark) [class~="bg-white/95"] {
   }
 }
 
+@keyframes valence-scale-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes valence-scale-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes valence-card-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 @keyframes valence-ambient-float {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -458,6 +490,18 @@ html:not(.dark) [class~="bg-white/95"] {
   animation: valence-slot-bounce 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-scale-pop {
+  animation: valence-scale-pop 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-scale-breathe {
+  animation: valence-scale-breathe 2.4s ease-in-out infinite;
+}
+
+.animate-card-enter {
+  animation: valence-card-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .animate-ambient-float {
   animation: valence-ambient-float 5.5s ease-in-out infinite;
 }
@@ -474,12 +518,293 @@ html:not(.dark) [class~="bg-white/95"] {
   animation: valence-shimmer-sweep 5.5s ease-in-out infinite;
 }
 
+@keyframes game-engine-orb-a {
+  0%,
+  100% {
+    transform: translate3d(-8%, -6%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(10%, 8%, 0) scale(1.12);
+  }
+}
+
+@keyframes game-engine-orb-b {
+  0%,
+  100% {
+    transform: translate3d(10%, 8%, 0) scale(1.08);
+  }
+  50% {
+    transform: translate3d(-6%, -10%, 0) scale(0.96);
+  }
+}
+
+@keyframes game-engine-grid-pan {
+  0% {
+    background-position: 0 0, 0 0;
+  }
+  100% {
+    background-position: 46px 46px, 46px 46px;
+  }
+}
+
+@keyframes game-engine-scanline {
+  0%,
+  100% {
+    opacity: 0.18;
+    transform: translateX(-16%);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateX(16%);
+  }
+}
+
+@keyframes game-live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0);
+    opacity: 0.72;
+  }
+}
+
+@keyframes game-engine-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.game-engine-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.game-engine-orb {
+  position: absolute;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 9999px;
+  opacity: 0.16;
+  filter: blur(88px);
+  will-change: transform;
+}
+
+.game-engine-orb-a {
+  top: -12rem;
+  left: -10rem;
+  animation: game-engine-orb-a 22s ease-in-out infinite alternate;
+}
+
+.game-engine-orb-b {
+  right: -12rem;
+  bottom: -14rem;
+  opacity: 0.13;
+  animation: game-engine-orb-b 26s ease-in-out infinite alternate;
+}
+
+.game-engine-grid {
+  position: absolute;
+  inset: -20%;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+  background-size: 46px 46px, 46px 46px;
+  mask-image: radial-gradient(ellipse at center, black 10%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 10%, transparent 72%);
+  opacity: 0.55;
+  animation: game-engine-grid-pan 34s linear infinite;
+}
+
+.dark .game-engine-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+}
+
+.game-engine-scanline {
+  position: fixed;
+  top: 3.5rem;
+  right: 0;
+  left: 0;
+  z-index: 19;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(251, 191, 36, 0.7),
+    rgba(56, 189, 248, 0.65),
+    transparent
+  );
+  animation: game-engine-scanline 9s ease-in-out infinite;
+}
+
+.game-live-dot {
+  animation: game-live-pulse 2.2s ease-in-out infinite;
+}
+
+.game-engine-panel-enter {
+  animation: game-engine-panel-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Slightly slower, more readable game-engine motion */
+.game-engine-shell.animate-fade-up {
+  animation-duration: 560ms;
+}
+
+.game-engine-content {
+  animation-duration: 620ms !important;
+}
+
+.game-engine-shell .animate-game-pop {
+  animation-duration: 440ms;
+}
+
+.game-engine-shell .animate-tile-flip {
+  animation-duration: 540ms;
+}
+
+.game-engine-shell .animate-card-deal {
+  animation-duration: 540ms;
+}
+
+.game-engine-shell .animate-board-shake {
+  animation-duration: 640ms;
+}
+
+.game-engine-shell .animate-dice-tumble {
+  animation-duration: 640ms;
+}
+
+.game-engine-shell .animate-dice-spin {
+  animation-duration: 900ms;
+}
+
+.game-engine-shell .animate-win-ring {
+  animation-duration: 920ms;
+}
+
+.game-engine-shell .animate-win-burst {
+  animation-duration: 1080ms;
+}
+
+.game-engine-shell .animate-rocket-hover {
+  animation-duration: 1400ms;
+}
+
+.game-engine-shell .animate-prism-spin {
+  animation-duration: 2.2s;
+}
+
+.game-engine-shell .animate-slot-bounce {
+  animation-duration: 520ms;
+}
+
+.game-engine-shell .animate-scale-pop {
+  animation-duration: 480ms;
+}
+
+.game-engine-shell .animate-scale-breathe {
+  animation-duration: 3.8s;
+}
+
+.game-engine-shell .animate-card-enter {
+  animation-duration: 660ms;
+}
+
+.game-engine-shell .animate-ambient-float {
+  animation-duration: 9.5s;
+}
+
+.game-engine-shell .animate-fade-up {
+  animation-duration: 560ms;
+}
+
+.game-engine-shell .animate-aurora {
+  animation-duration: 16s;
+}
+
+.game-engine-shell .animate-shimmer-sweep {
+  animation-duration: 8.5s;
+}
+
+.game-engine-shell .game-control-scale {
+  transition-duration: 240ms;
+}
+
+.game-engine-shell .animate-gold-shimmer {
+  animation-duration: 5.5s;
+}
+
+.game-engine-shell .animate-reel-land {
+  animation-duration: 420ms;
+}
+
+.game-engine-shell .animate-tile-sheen {
+  animation-duration: 2s;
+}
+
+.game-engine-shell .animate-payline-draw {
+  animation-duration: 520ms;
+}
+
+.game-engine-shell .animate-win-pulse {
+  animation-duration: 1.6s;
+}
+
+.game-engine-shell .animate-pillar-rise {
+  animation-duration: 600ms;
+}
+
+.game-engine-shell .animate-ray-slow {
+  animation-duration: 34s;
+}
+
+.game-engine-shell .animate-ludo-dice-shake {
+  animation-duration: 520ms;
+}
+
+.game-engine-shell .animate-ludo-pawn-hop {
+  animation-duration: 240ms;
+}
+
+.game-engine-shell .animate-ludo-legal-pulse {
+  animation-duration: 1.6s;
+}
+
+.game-engine-shell .animate-ludo-capture-ring {
+  animation-duration: 900ms;
+}
+
 .valence-card-hover {
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
 }
 
 .valence-card-hover:hover {
-  transform: translate3d(0, -3px, 0);
+  transform: translate3d(0, -4px, 0) scale(1.018);
+}
+
+.game-control-scale {
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease;
+}
+
+.game-control-scale:hover:not(:disabled) {
+  transform: scale(1.035);
+}
+
+.game-control-scale:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 @keyframes hourdrop-wing-left {
@@ -977,6 +1302,28 @@ html:not(.dark) [class~="bg-white/95"] {
   }
 }
 
+@keyframes drawer-out-left {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes drawer-out-right {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
 @keyframes chat-open-right {
   0% {
     opacity: 0;
@@ -985,6 +1332,17 @@ html:not(.dark) [class~="bg-white/95"] {
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes chat-close-right {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0) scale(0.985);
   }
 }
 
@@ -997,6 +1355,15 @@ html:not(.dark) [class~="bg-white/95"] {
   }
 }
 
+@keyframes backdrop-fade-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes wallet-detail-in {
   0% {
     opacity: 0;
@@ -1005,6 +1372,39 @@ html:not(.dark) [class~="bg-white/95"] {
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wallet-detail-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+}
+
+@keyframes wallet-switcher-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes wallet-switcher-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.98);
   }
 }
 
@@ -1028,16 +1428,47 @@ html:not(.dark) [class~="bg-white/95"] {
   animation: drawer-in-right 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.animate-drawer-out-left {
+  animation: drawer-out-left 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.animate-drawer-out-right {
+  animation: drawer-out-right 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
 .animate-chat-open-right {
   animation: chat-open-right 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-chat-close-right {
+  animation: chat-close-right 220ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 .animate-backdrop-fade {
   animation: backdrop-fade 200ms ease-out both;
 }
 
+.animate-backdrop-fade-out {
+  animation: backdrop-fade-out 220ms ease-in both;
+}
+
 .animate-wallet-detail-in {
   animation: wallet-detail-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-wallet-detail-out {
+  animation: wallet-detail-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.animate-wallet-switcher-in {
+  animation: wallet-switcher-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top right;
+}
+
+.animate-wallet-switcher-out {
+  animation: wallet-switcher-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+  transform-origin: top right;
+  pointer-events: none;
 }
 
 .rain-mode-switcher {
@@ -1076,10 +1507,10 @@ html:not(.dark) [class~="bg-white/95"] {
 }
 
 .mobile-quick-menu {
-  border: 1px solid color-mix(in srgb, var(--wallet-accent) 28%, transparent);
+  border: 1px solid rgba(245, 158, 11, 0.32);
   border-radius: 1.15rem;
   background: color-mix(in srgb, var(--valence-surface) 94%, transparent);
-  box-shadow: 0 16px 38px -16px color-mix(in srgb, var(--wallet-accent) 42%, transparent);
+  box-shadow: 0 16px 38px -16px rgba(245, 158, 11, 0.3);
   color: var(--valence-text);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -1095,7 +1526,7 @@ html:not(.dark) [class~="bg-white/95"] {
   gap: 0.3rem;
   border: 1px solid transparent;
   border-radius: 0.8rem;
-  color: color-mix(in srgb, var(--valence-text) 78%, var(--wallet-accent));
+  color: color-mix(in srgb, var(--valence-text) 78%, #fbbf24);
   font-size: 0.66rem;
   font-weight: 650;
   transition:
@@ -1107,17 +1538,17 @@ html:not(.dark) [class~="bg-white/95"] {
 
 .mobile-quick-menu-item:hover {
   transform: translateY(-1px);
-  border-color: var(--wallet-border);
-  background: var(--wallet-accent-soft);
-  color: var(--wallet-accent);
+  border-color: rgba(245, 158, 11, 0.32);
+  background: rgba(245, 158, 11, 0.1);
+  color: #fbbf24;
 }
 
 .mobile-bottom-nav {
-  border: 1px solid color-mix(in srgb, var(--wallet-accent) 22%, transparent);
-  border-radius: 1.5rem;
-  background: color-mix(in srgb, var(--valence-surface) 92%, transparent);
-  box-shadow: 0 12px 34px -16px color-mix(in srgb, var(--wallet-accent) 36%, transparent);
-  color: color-mix(in srgb, var(--valence-text) 82%, var(--wallet-accent));
+  border: 1px solid rgba(245, 158, 11, 0.18);
+  border-radius: 1.2rem;
+  background: rgba(25, 23, 24, 0.97);
+  box-shadow: 0 14px 38px -18px rgba(180, 83, 9, 0.42);
+  color: #cbd5e1;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
@@ -1143,43 +1574,363 @@ html:not(.dark) [class~="bg-white/95"] {
 }
 
 .mobile-bottom-nav-item.is-active {
-  color: var(--wallet-accent);
+  color: #fbbf24;
 }
 
-.mobile-wallet-tab {
+.mobile-brand-tab {
   display: flex;
-  width: 4.9rem;
-  height: 5.1rem;
+  width: 4.75rem;
+  height: 4.75rem;
   align-items: center;
   justify-content: center;
   justify-self: center;
-  margin-top: -0.85rem;
-  border-radius: 1.35rem;
-  border: 1px solid color-mix(in srgb, #F59E0B 72%, transparent);
-  background: color-mix(in srgb, var(--valence-inset) 88%, var(--valence-bg));
-  color: white;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, #F59E0B 28%, transparent),
-    0 8px 26px -8px color-mix(in srgb, #F59E0B 62%, transparent);
+  margin-top: -0.95rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
-  transition: transform 160ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition: transform 180ms ease, filter 180ms ease;
 }
 
-.mobile-wallet-tab:active {
-  transform: scale(0.94);
+.mobile-brand-tab:active {
+  transform: translateY(2px) scale(0.94);
 }
 
-.mobile-wallet-tab.is-active {
-  border-color: color-mix(in srgb, #F59E0B 90%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, #F59E0B 38%, transparent),
-    0 8px 30px -7px color-mix(in srgb, #F59E0B 72%, transparent);
+.mobile-brand-tab:hover {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 8px 10px rgba(245, 158, 11, 0.35));
 }
 
-.mobile-wallet-logo {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 0 12px -4px color-mix(in srgb, var(--wallet-accent) 72%, transparent);
-  animation: mobile-wallet-logo-float 3.2s ease-in-out infinite;
+.mobile-brand-tab.is-active {
+  filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.42));
+}
+
+.mobile-brand-logo {
+  border-radius: 0.7rem;
+  filter:
+    drop-shadow(0 2px 0 #7c2d12)
+    drop-shadow(0 5px 0 rgba(124, 45, 18, 0.65))
+    drop-shadow(0 9px 8px rgba(245, 158, 11, 0.32));
+  animation: mobile-brand-logo-float 3.2s ease-in-out infinite;
+}
+
+.casino-footer {
+  width: 100%;
+  border-top: 1px solid rgba(245, 158, 11, 0.2);
+  background:
+    radial-gradient(circle at 12% 72%, rgba(180, 83, 9, 0.13), transparent 31rem),
+    linear-gradient(160deg, color-mix(in srgb, var(--valence-surface) 94%, #24150c), #111318);
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding: 1.25rem 1rem 7.25rem;
+  color: #d9e2ef;
+  overflow: hidden;
+}
+
+.casino-footer-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  padding-bottom: 1.35rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.casino-footer-links h2 {
+  margin: 0 0 0.9rem;
+  color: #f8fafc;
+  font-size: 1.15rem;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.casino-footer-links button {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.82rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #8f9aab;
+  text-align: left;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.casino-footer-links button:hover {
+  color: #e8eef8;
+}
+
+.casino-currency-row,
+.casino-payment-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  gap: 0.75rem 0.35rem;
+  padding: 1.2rem 0.15rem 0;
+  text-align: center;
+}
+
+.casino-currency-row span {
+  min-height: 1.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e8edf5;
+  font-size: 1.18rem;
+  font-weight: 800;
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+}
+
+.casino-currency-row span:nth-child(1) { color: #f59e0b; }
+.casino-currency-row span:nth-child(2) { color: #a7b9d7; }
+.casino-currency-row span:nth-child(3) { color: #26a17b; }
+.casino-currency-row span:nth-child(4) { color: #38bdf8; }
+.casino-currency-row span:nth-child(5) { color: #14b8a6; }
+
+.casino-payment-row {
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0.45rem 0.2rem 1.25rem;
+  font-weight: 800;
+  color: #eef5ff;
+}
+
+.payment-visa {
+  font-style: italic;
+  letter-spacing: -0.08em;
+  text-shadow: 0 0 0 #fff;
+}
+
+.payment-mastercard {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.payment-mastercard i {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #ef4444;
+  opacity: 0.9;
+}
+
+.payment-mastercard i + i {
+  margin-left: -0.42rem;
+  background: #f59e0b;
+  opacity: 0.72;
+}
+
+.payment-apple,
+.payment-google {
+  font-size: 0.78rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 0.25rem;
+  padding: 0.22rem;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.casino-trust-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0.15rem 1rem;
+}
+
+.casino-provably-fair {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.casino-provably-fair > svg {
+  width: 2.7rem;
+  height: 2.7rem;
+  padding: 0.55rem;
+  border-radius: 0.5rem;
+  color: #ffedd5;
+  background: linear-gradient(145deg, #dc2626, #f59e0b);
+  fill: rgba(245, 158, 11, 0.18);
+}
+
+.casino-provably-fair div {
+  display: grid;
+}
+
+.casino-provably-fair strong {
+  font-size: 1.25rem;
+  color: #f8fafc;
+}
+
+.casino-provably-fair span {
+  color: #9aa6b7;
+  font-size: 0.82rem;
+}
+
+.casino-age-badge {
+  display: grid;
+  width: 3.8rem;
+  height: 3.8rem;
+  place-items: center;
+  border: 0.22rem solid #cbd5e1;
+  border-radius: 50%;
+  color: #e2e8f0;
+  font-size: 1.18rem;
+  font-weight: 900;
+  box-shadow: 0 0 0 0.18rem rgba(148, 163, 184, 0.16);
+}
+
+.casino-gamecheck {
+  display: grid;
+  grid-template-columns: 5.2rem 1fr;
+  width: min(100%, 23rem);
+  min-height: 6.1rem;
+  margin: 0.15rem 0 1.25rem;
+  border-radius: 0.35rem;
+  overflow: hidden;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.casino-gamecheck-qr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.32rem;
+  place-content: center;
+  padding: 0.65rem;
+  background: #fff;
+  border-right: 1px solid #d7e2ec;
+}
+
+.casino-gamecheck-qr i {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 0.18rem solid #008a63;
+  background:
+    linear-gradient(90deg, transparent 45%, #008a63 45%, #008a63 55%, transparent 55%);
+}
+
+.casino-gamecheck-qr i:nth-child(2),
+.casino-gamecheck-qr i:nth-child(6),
+.casino-gamecheck-qr i:nth-child(8) {
+  background: #008a63;
+  border: 0;
+}
+
+.casino-gamecheck-copy {
+  display: grid;
+  align-content: center;
+  gap: 0.18rem;
+  padding: 0.55rem 0.7rem;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0.88)),
+    #dbeafe;
+}
+
+.casino-gamecheck-copy strong {
+  color: #008a63;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+}
+
+.casino-gamecheck-copy span {
+  color: #008a63;
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+.casino-gamecheck-copy b {
+  margin-top: 0.55rem;
+  padding: 0.42rem 0.5rem;
+  background: #047857;
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.casino-winter-panel {
+  display: grid;
+  grid-template-columns: 2.8rem 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.casino-winter-panel > svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: #dbeafe;
+}
+
+.casino-winter-panel div {
+  min-width: 0;
+  display: grid;
+}
+
+.casino-winter-panel strong {
+  color: #f8fafc;
+  font-size: 1.12rem;
+}
+
+.casino-winter-panel span {
+  color: #7f8b9d;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.casino-winter-panel button {
+  width: 2.6rem;
+  height: 1.45rem;
+  border: 0;
+  border-radius: 999px;
+  background: #334155;
+  padding: 0.15rem;
+  cursor: pointer;
+  transition: background 180ms ease;
+}
+
+.casino-winter-panel button span {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: transform 180ms ease;
+}
+
+.casino-winter-panel button.is-on {
+  background: #d97706;
+}
+
+.casino-winter-panel button.is-on span {
+  transform: translateX(1.15rem);
+  background: #fff;
+}
+
+.winter-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.winter-snow span {
+  position: absolute;
+  top: -2rem;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 0 7px rgba(191, 219, 254, 0.9);
+  animation-name: winter-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes winter-snow-fall {
+  to {
+    transform: translate3d(2.5rem, 110dvh, 0);
+  }
 }
 
 .wallet-theme-accent-icon {
@@ -1213,23 +1964,13 @@ html:not(.dark) [class~="bg-white/95"] {
   }
 
   .wallet-card-grid {
-    grid-auto-columns: minmax(82%, 1fr);
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    padding: 0.15rem 0.15rem 0.65rem;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .wallet-card-grid::-webkit-scrollbar {
-    display: none;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    overflow: visible;
   }
 
   .wallet-card-grid > button {
     min-width: 0;
-    scroll-snap-align: center;
   }
 }
 
@@ -1368,12 +2109,12 @@ html:not(.dark) [class~="bg-white/95"] {
   }
 }
 
-@keyframes mobile-wallet-logo-float {
+@keyframes mobile-brand-logo-float {
   0%, 100% {
-    transform: translateY(0) scale(1);
+    transform: perspective(180px) rotateX(7deg) rotateY(-4deg) translateY(0) scale(1);
   }
   50% {
-    transform: translateY(-2px) scale(1.045);
+    transform: perspective(180px) rotateX(2deg) rotateY(4deg) translateY(-2px) scale(1.045);
   }
 }
 
@@ -1389,6 +2130,9 @@ html:not(.dark) [class~="bg-white/95"] {
   .animate-rocket-hover,
   .animate-prism-spin,
   .animate-slot-bounce,
+  .animate-scale-pop,
+  .animate-scale-breathe,
+  .animate-card-enter,
   .animate-ambient-float,
   .animate-fade-up,
   .animate-aurora,
@@ -1422,14 +2166,21 @@ html:not(.dark) [class~="bg-white/95"] {
   .animate-sidebar-enter,
   .animate-drawer-in-left,
   .animate-drawer-in-right,
+  .animate-drawer-out-left,
+  .animate-drawer-out-right,
   .animate-chat-open-right,
+  .animate-chat-close-right,
   .animate-backdrop-fade,
-  .animate-wallet-detail-in {
+  .animate-backdrop-fade-out,
+  .animate-wallet-detail-in,
+  .animate-wallet-detail-out,
+  .animate-wallet-switcher-in,
+  .animate-wallet-switcher-out {
     animation: none !important;
     transition: none !important;
   }
   .mobile-bottom-nav-item,
-  .mobile-wallet-tab,
+  .mobile-brand-tab,
   .rain-mode-tab,
   .mobile-quick-menu-item {
     transition: none !important;
@@ -1437,7 +2188,7 @@ html:not(.dark) [class~="bg-white/95"] {
   .home-hero-logo-glow,
   .home-hero-aurora,
   .panel-animated-bg::before,
-  .mobile-wallet-logo {
+  .mobile-brand-logo {
     animation: none !important;
   }
   .valence-card-hover:hover,
@@ -1447,5 +2198,12 @@ html:not(.dark) [class~="bg-white/95"] {
   .group:hover .folder-sheet-right,
   .group:hover .folder-hologram-proj {
     transform: none;
+  }
+  .game-engine-atmosphere *,
+  .game-engine-scanline,
+  .game-live-dot,
+  .game-engine-panel-enter {
+    animation: none !important;
+    transition: none !important;
   }
 }

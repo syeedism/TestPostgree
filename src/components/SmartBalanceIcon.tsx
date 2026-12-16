@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloudRain, Gift, Wallet } from 'lucide-react';
 import type { WalletType } from '../types';
 
 interface SmartBalanceIconProps {
@@ -43,6 +42,26 @@ const THEME_STYLES: Record<
   },
 };
 
+export function WalletCurrencyMark({
+  walletType,
+  size = 'sm',
+}: {
+  walletType: WalletType;
+  size?: 'sm' | 'md';
+}) {
+  const style = THEME_STYLES[walletType] || THEME_STYLES.main;
+  const dimensions = size === 'md' ? 'w-6 h-6 text-xs' : 'w-4 h-4 text-[10px]';
+
+  return (
+    <span
+      className={`${dimensions} inline-flex items-center justify-center rounded-full bg-gradient-to-br ${style.coreGradient} font-mono font-black shrink-0`}
+      aria-hidden="true"
+    >
+      ₮
+    </span>
+  );
+}
+
 export function SmartBalanceIcon({
   walletType,
   balance,
@@ -72,14 +91,10 @@ export function SmartBalanceIcon({
     size === 'md' ? 'w-6.5 h-6.5' : size === 'xl' ? 'w-10 h-10' : 'w-8.5 h-8.5';
   const glyphSize =
     size === 'md' ? 'text-xs' : size === 'xl' ? 'text-lg' : 'text-base';
-  const subIconSize =
-    size === 'md' ? 'w-2.5 h-2.5' : size === 'xl' ? 'w-3.5 h-3.5' : 'w-3 h-3';
 
   const radius = 21;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (clampedPct / 100) * circumference;
-
-  const SubIcon = walletType === 'rain' ? CloudRain : walletType === 'bonus' ? Gift : Wallet;
 
   return (
     <div
@@ -137,7 +152,7 @@ export function SmartBalanceIcon({
       <span
         className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-md bg-white dark:bg-[#141418] border border-stone-200 dark:border-white/15 flex items-center justify-center shadow-xs ${style.badgeText}`}
       >
-        <SubIcon className={subIconSize} />
+        <span className="text-[9px] font-mono font-black leading-none">₮</span>
       </span>
     </div>
   );
