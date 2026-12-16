@@ -165,7 +165,7 @@ export function ColorGame({
         if (won) soundFX.win();
         else soundFX.bust();
       }
-    }, 55);
+    }, 80);
   };
 
   const handlePlay = async () => {
@@ -416,6 +416,7 @@ export function ColorGame({
               type="button"
               disabled={loading || spinning}
               onClick={handlePlay}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-fuchsia-500 to-violet-600 hover:from-fuchsia-400 hover:to-violet-500 text-white font-bold text-xs sm:text-sm transition-all shadow-lg shadow-fuchsia-500/25 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {loading || spinning

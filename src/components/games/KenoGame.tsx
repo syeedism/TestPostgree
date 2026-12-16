@@ -461,6 +461,7 @@ export function KenoGame({
               type="button"
               disabled={loading || picks.length === 0}
               onClick={handlePlay}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-teal-400 to-emerald-500 hover:from-teal-300 hover:to-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-45 cursor-pointer whitespace-nowrap"
             >
               {loading

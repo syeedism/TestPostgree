@@ -770,6 +770,12 @@ export function SandsOfAmunGame({
                 }}
                 onRequireAuth={onRequireAuth}
                 onSpin={() => void triggerSpin()}
+                onSetBet={(amount) => {
+                  if (isSpinning || serverState.freeSpinsRemaining > 0) return;
+                  const minBet = SANDS_BET_OPTIONS[0];
+                  const maxBet = SANDS_BET_OPTIONS[SANDS_BET_OPTIONS.length - 1];
+                  setSelectedBet(Math.min(maxBet, Math.max(minBet, amount)));
+                }}
                 onStepBet={handleStepBet}
                 onMaxBet={handleMaxBet}
                 onToggleAutoSpin={() => {

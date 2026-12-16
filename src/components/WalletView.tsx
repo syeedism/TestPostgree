@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -9,7 +8,6 @@ import {
   ChevronDown,
   CloudRain,
   Copy,
-  Download,
   ExternalLink,
   Gift,
   Headphones,
@@ -18,9 +16,7 @@ import {
   Search,
   ShieldCheck,
   Ticket,
-  Upload,
   Wallet,
-  X,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { WALLET_THEME_SPECS } from '../lib/walletTheme';
@@ -33,7 +29,7 @@ import type {
   WalletType,
 } from '../types';
 import { CurrencyBadge, formatCryptoAmount, formatUsd, NetworkLabel } from './CryptoIcon';
-import { SmartBalanceIcon } from './SmartBalanceIcon';
+import { SmartBalanceIcon, WalletCurrencyMark } from './SmartBalanceIcon';
 
 const DEFAULT_FALLBACK_USDT_ADDRESS = '0x9b2ebB098CF9dD0Cf0C461Ed50145864D960550c';
 
@@ -42,10 +38,8 @@ interface WalletViewProps {
   siteSettings?: SiteSettings;
   depositCurrencies?: DepositCurrencyConfig[];
   selectedWallet?: WalletType;
-  cashierRequestId?: number;
-  handledCashierRequestId?: number;
   refreshTick?: number;
-  onCashierRequestHandled?: (requestId: number) => void;
+  onOpenCashier?: (tab: 'deposit' | 'withdraw', currencyId?: string) => void;
   onSelectWallet?: (wallet: WalletType) => void;
   onUserUpdate: (u: ClientUser) => void;
   onDepositCurrenciesUpdated?: (currencies: DepositCurrencyConfig[]) => void;
@@ -57,50 +51,25 @@ export function WalletView({
   siteSettings,
   depositCurrencies = [],
   selectedWallet = 'main',
-  cashierRequestId = 0,
-  handledCashierRequestId = 0,
   refreshTick = 0,
-  onCashierRequestHandled,
+  onOpenCashier,
   onSelectWallet,
   onUserUpdate,
   onDepositCurrenciesUpdated,
   onRequireAuth,
 }: WalletViewProps) {
-  const [walletTab, setWalletTab] = useState<'deposit' | 'withdraw'>('deposit');
   const [activeDetailWallet, setActiveDetailWallet] = useState<WalletType>(selectedWallet);
-  const [detailExpanded, setDetailExpanded] = useState(true);
+  const [detailExpanded, setDetailExpanded] = useState(false);
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [cashierOpen, setCashierOpen] = useState(false);
+  const [checkingTxId, setCheckingTxId] = useState<string | null>(null);
+  const [pendingCheckMsg, setPendingCheckMsg] = useState<
+    Record<string, { ok: boolean; text: string }>
+  >({});
 
   useEffect(() => {
     setActiveDetailWallet(selectedWallet);
   }, [selectedWallet]);
-
-  useEffect(() => {
-    if (!cashierOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setCashierOpen(false);
-    };
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [cashierOpen]);
-
-  useEffect(() => {
-    if (cashierRequestId <= handledCashierRequestId) return;
-    setWalletTab('deposit');
-    setCashierOpen(true);
-    onCashierRequestHandled?.(cashierRequestId);
-  }, [
-    cashierRequestId,
-    handledCashierRequestId,
-    onCashierRequestHandled,
-  ]);
 
   // Build enabled deposit currencies (always falling back to default USDT ERC20 & BEP20)
   const fallbackDefaults: DepositCurrencyConfig[] = [
@@ -134,26 +103,10 @@ export function WalletView({
   const rawCurrencies = depositCurrencies.length > 0 ? depositCurrencies : fallbackDefaults;
   const enabledDepositCurrencies = rawCurrencies.filter((c) => c.enabled);
 
-  // Deposit state (Dynamic Admin-configured Currencies & Networks)
+  // Active deposit currency shown in the wallet quick-address strip
   const [selectedCurrencyId, setSelectedCurrencyId] = useState<string>(
     () => enabledDepositCurrencies[0]?.id || 'depcur_usdt_erc20'
   );
-  const [depAmount, setDepAmount] = useState('100');
-  const [depTxHash, setDepTxHash] = useState('');
-  const [depQrUrl, setDepQrUrl] = useState<string>('');
-  const [depLoading, setDepLoading] = useState(false);
-  const [depMsg, setDepMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [checkingTxId, setCheckingTxId] = useState<string | null>(null);
-  const [pendingCheckMsg, setPendingCheckMsg] = useState<
-    Record<string, { ok: boolean; text: string }>
-  >({});
-
-  // Withdraw state (USDT ERC20 / BEP20)
-  const [wdNetwork, setWdNetwork] = useState<UsdtNetwork>('ERC20');
-  const [wdAmount, setWdAmount] = useState('');
-  const [wdAddress, setWdAddress] = useState('');
-  const [wdLoading, setWdLoading] = useState(false);
-  const [wdMsg, setWdMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Rain & Bonus wallet transfer states
   const [rainLoading, setRainLoading] = useState(false);
@@ -245,29 +198,6 @@ export function WalletView({
     return activeCurrency.address || DEFAULT_FALLBACK_USDT_ADDRESS;
   })();
 
-  useEffect(() => {
-    if (walletTab !== 'deposit' || !activeDepositAddress) {
-      setDepQrUrl('');
-      return;
-    }
-    let cancelled = false;
-    QRCode.toDataURL(activeDepositAddress, {
-      width: 240,
-      margin: 1,
-      errorCorrectionLevel: 'M',
-      color: { dark: '#0B0E14', light: '#FFFFFF' },
-    })
-      .then((url) => {
-        if (!cancelled) setDepQrUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setDepQrUrl('');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [walletTab, activeDepositAddress]);
-
   if (!user) {
     return (
       <div className="wallet-mobile-login wallet-themed-surface border rounded-2xl p-5 sm:p-8 space-y-5">
@@ -290,15 +220,15 @@ export function WalletView({
         </p>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: 'Main', icon: Wallet, tone: 'text-amber-500' },
-            { label: 'Rain', icon: CloudRain, tone: 'text-sky-500' },
-            { label: 'Bonus', icon: Gift, tone: 'text-rose-500' },
-          ].map(({ label, icon: Icon, tone }) => (
+            { id: 'main' as const, label: 'Main' },
+            { id: 'rain' as const, label: 'Rain' },
+            { id: 'bonus' as const, label: 'Bonus' },
+          ].map(({ id, label }) => (
             <div
               key={label}
               className="min-w-0 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 dark:border-white/[0.08] dark:bg-[#111827]/70"
             >
-              <Icon className={`mb-2 h-4 w-4 ${tone}`} />
+              <WalletCurrencyMark walletType={id} size="md" />
               <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 {label}
               </div>
@@ -329,27 +259,11 @@ export function WalletView({
     copyValue(activeCurrency.id, activeDepositAddress);
   };
 
-  const handleSelectDepositCurrency = (cur: DepositCurrencyConfig) => {
-    setSelectedCurrencyId(cur.id);
-    setDepMsg(null);
-    if (cur.symbol.toUpperCase() === 'USDT' && cur.usdRate === 1) {
-      setDepAmount('100');
-    } else if (cur.usdRate > 0) {
-      const targetTokenAmt = 100 / cur.usdRate;
-      setDepAmount(
-        targetTokenAmt >= 1
-          ? Number(targetTokenAmt.toFixed(2)).toString()
-          : Number(targetTokenAmt.toFixed(6)).toString()
-      );
-    }
-  };
-
   const jumpToCashier = (tab: 'deposit' | 'withdraw', cur?: DepositCurrencyConfig) => {
-    setWalletTab(tab);
     if (cur) {
-      handleSelectDepositCurrency(cur);
+      setSelectedCurrencyId(cur.id);
     }
-    setCashierOpen(true);
+    onOpenCashier?.(tab, cur?.id);
   };
 
   const handleWalletCardClick = (walletId: WalletType) => {
@@ -360,45 +274,6 @@ export function WalletView({
       setDetailExpanded(true);
     }
     onSelectWallet?.(walletId);
-  };
-
-  const handleDeposit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeCurrency) return;
-    setDepMsg(null);
-    setDepLoading(true);
-    const numericAmt = Number(depAmount);
-    const creditUsdtPreview = numericAmt * (activeCurrency.usdRate || 1);
-    try {
-      const res = await apiRequest<{
-        pending?: boolean;
-        autoApproved?: boolean;
-        user: ClientUser;
-        transaction?: TransactionRecord;
-        transactions: TransactionRecord[];
-      }>('/api/wallet/deposit', {
-        method: 'POST',
-        body: JSON.stringify({
-          depositCurrencyId: activeCurrency.id,
-          network: activeCurrency.network,
-          tokenAmount: numericAmt,
-          txHash: depTxHash.trim() || undefined,
-        }),
-      });
-      onUserUpdate(res.user);
-      setTransactions(res.transactions);
-      setDepTxHash('');
-      setDepMsg({
-        ok: true,
-        text: res.autoApproved
-          ? `On-chain transfer verified & deposit auto-approved! +${creditUsdtPreview.toFixed(2)} USDT (${activeCurrency.network}) credited to your Main Wallet.`
-          : `Deposit request (${numericAmt} ${activeCurrency.symbol} ≈ ${creditUsdtPreview.toFixed(2)} USDT via ${activeCurrency.network}) submitted. Scanning public blockchain every 20s for automatic approval.`,
-      });
-    } catch (err) {
-      setDepMsg({ ok: false, text: err instanceof Error ? err.message : 'Deposit failed.' });
-    } finally {
-      setDepLoading(false);
-    }
   };
 
   const handleCheckDepositOnchain = async (txId: string) => {
@@ -435,37 +310,6 @@ export function WalletView({
       }));
     } finally {
       setCheckingTxId(null);
-    }
-  };
-
-  const handleWithdraw = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setWdMsg(null);
-    setWdLoading(true);
-    try {
-      const res = await apiRequest<{
-        user: ClientUser;
-        estimatedTime?: string;
-        transactions: TransactionRecord[];
-      }>('/api/wallet/withdraw', {
-        method: 'POST',
-        body: JSON.stringify({
-          network: wdNetwork,
-          amount: Number(wdAmount),
-          address: wdAddress,
-        }),
-      });
-      onUserUpdate(res.user);
-      setTransactions(res.transactions);
-      setWdAmount('');
-      setWdMsg({
-        ok: true,
-        text: `USDT (${wdNetwork}) withdrawal request submitted for Admin approval (${res.estimatedTime || '5–20 mins'} · No KYC required).`,
-      });
-    } catch (err) {
-      setWdMsg({ ok: false, text: err instanceof Error ? err.message : 'Withdrawal failed.' });
-    } finally {
-      setWdLoading(false);
     }
   };
 
@@ -618,7 +462,6 @@ export function WalletView({
     progressPct: number;
     tag: string;
     themeLabel: string;
-    icon: typeof Wallet;
     cardBorderActive: string;
     labelText: string;
     balanceText: string;
@@ -633,7 +476,6 @@ export function WalletView({
       progressPct: 100,
       tag: '0x WAGER',
       themeLabel: WALLET_THEME_SPECS.main.tag,
-      icon: Wallet,
       cardBorderActive:
         'border-amber-500 ring-2 ring-amber-500/20 shadow-[0_12px_28px_-14px_rgba(245,158,11,0.5)]',
       labelText: 'text-amber-700 dark:text-amber-300',
@@ -649,7 +491,6 @@ export function WalletView({
       progressPct: rainPct,
       tag: rainWagerLeft > 0.005 ? `${rainPct.toFixed(0)}% WAGER` : 'UNLOCKED',
       themeLabel: WALLET_THEME_SPECS.rain.tag,
-      icon: CloudRain,
       cardBorderActive:
         'border-sky-500 ring-2 ring-sky-500/20 shadow-[0_12px_28px_-14px_rgba(14,165,233,0.5)]',
       labelText: 'text-sky-700 dark:text-sky-300',
@@ -668,7 +509,6 @@ export function WalletView({
       progressPct: bonusPct,
       tag: bonusWagerLeft > 0.005 ? `${bonusPct.toFixed(0)}% WAGER` : 'UNLOCKED',
       themeLabel: WALLET_THEME_SPECS.bonus.tag,
-      icon: Gift,
       cardBorderActive:
         'border-rose-500 ring-2 ring-rose-500/20 shadow-[0_12px_28px_-14px_rgba(244,63,94,0.5)]',
       labelText: 'text-rose-700 dark:text-rose-300',
@@ -687,9 +527,9 @@ export function WalletView({
 
   return (
     <div className="space-y-5 animate-fade-up">
-      {/* 1. Separate Dedicated Deposit Bar */}
+      {/* 1. Wallet overview header */}
       <section
-        aria-label="Separate Deposit Bar"
+        aria-label="Wallet overview"
         className="wallet-mobile-overview wallet-themed-surface border rounded-2xl p-4 sm:p-5 shadow-sm"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -711,50 +551,63 @@ export function WalletView({
             />
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono uppercase tracking-wider font-bold text-[var(--wallet-accent)]">
-                  Separate Deposit Bar
+                <span className="text-[11px] font-mono uppercase tracking-[0.14em] font-bold text-[var(--wallet-accent)]">
+                  Wallet overview
                 </span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[var(--wallet-accent-soft)] border border-[var(--wallet-border)] text-[var(--wallet-accent)]">
                   <Palette className="w-3 h-3 shrink-0" />
-                  <span>UI Theme: {activeThemeSpec.tag}</span>
+                  <span>{activeThemeSpec.tag}</span>
                 </span>
               </div>
               <h1 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Wallet
+                Your Wallets
               </h1>
-              <div className="wallet-overview-balance">
+              <button
+                type="button"
+                onClick={() =>
+                  handleWalletCardClick(
+                    activeDetailWallet === selectedWallet ? activeDetailWallet : selectedWallet
+                  )
+                }
+                aria-expanded={detailExpanded && activeDetailWallet === selectedWallet}
+                className="wallet-overview-balance group w-full text-left cursor-pointer rounded-xl -mx-1 px-1 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wallet-accent)]"
+              >
                 <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
                   {WALLET_THEME_SPECS[selectedWallet].tag} balance
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-display text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+                <span className="flex items-center gap-2">
+                  <span className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
                     {formatUsd(activeWalletBalance)}
                   </span>
-                  <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                </div>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Select a wallet below to view its balance and activity.
-              </p>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${
+                      detailExpanded && activeDetailWallet === selectedWallet ? 'rotate-180' : ''
+                    }`}
+                  />
+                </span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Tap to {detailExpanded && activeDetailWallet === selectedWallet ? 'hide' : 'show'} wallet details, or switch wallets below.
+                </span>
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid w-full grid-cols-2 items-center gap-2 shrink-0 sm:flex sm:w-auto">
             <button
               type="button"
               onClick={() => jumpToCashier('deposit')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs shadow-sm cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
-              <span>Deposit Crypto</span>
+              <span>Deposit</span>
             </button>
             <button
               type="button"
               onClick={() => jumpToCashier('withdraw')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#111113] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-slate-200 font-semibold text-xs cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#111113] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-slate-200 font-semibold text-xs cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowUpFromLine className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-              <span>Withdraw USDT</span>
+              <span>Withdraw</span>
             </button>
           </div>
         </div>
@@ -762,7 +615,7 @@ export function WalletView({
         {/* Quick Network / Currency Strip inside Separate Deposit Bar */}
         {siteSettings?.depositsEnabled !== false && enabledDepositCurrencies.length > 0 && (
           <div className="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:w-auto lg:flex-wrap lg:overflow-visible">
               {enabledDepositCurrencies.map((cur) => {
                 const isSelected = cur.id === activeCurrency?.id;
                 return (
@@ -786,11 +639,11 @@ export function WalletView({
             </div>
 
             {activeDepositAddress && activeCurrency && (
-              <div className="flex items-center gap-2 bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 py-1.5 min-w-0">
+              <div className="flex w-full items-center gap-2 bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 py-1.5 min-w-0 lg:w-auto">
                 <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400 shrink-0">
                   {activeCurrency.network} Addr:
                 </span>
-                <span className="text-[11px] font-mono text-slate-800 dark:text-slate-200 truncate max-w-[190px] sm:max-w-[260px]">
+                <span className="flex-1 min-w-0 text-[11px] font-mono text-slate-800 dark:text-slate-200 truncate lg:max-w-[260px]">
                   {activeDepositAddress}
                 </span>
                 <button
@@ -819,7 +672,6 @@ export function WalletView({
       {/* 2. 3 Clickable Currency Wallets (Smaller Wallet Icons + Bigger Smart Animated Balance Icon) */}
       <div className="wallet-card-grid grid grid-cols-1 lg:grid-cols-3 gap-4">
         {walletCards.map((card) => {
-          const SmallIcon = card.icon;
           const isInspected = detailExpanded && activeDetailWallet === card.id;
           const isThemeActive = selectedWallet === card.id;
 
@@ -831,7 +683,7 @@ export function WalletView({
               aria-pressed={isThemeActive}
               aria-expanded={isInspected}
               title={`Activate ${card.title} theme and view wallet details`}
-              className={`text-left wallet-themed-surface border rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-all duration-200 cursor-pointer valence-card-hover ${
+              className={`text-left wallet-themed-surface border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-3 transition-all duration-200 cursor-pointer valence-card-hover ${
                 isInspected || isThemeActive
                   ? card.cardBorderActive
                   : 'border-slate-200 dark:border-white/[0.1] hover:border-slate-300 dark:hover:border-white/25'
@@ -842,7 +694,7 @@ export function WalletView({
                 <span
                   className={`inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-tight ${card.labelText}`}
                 >
-                  <SmallIcon className="w-3.5 h-3.5 shrink-0" />
+                  <WalletCurrencyMark walletType={card.id} />
                   <span>{card.title}</span>
                 </span>
                 <span
@@ -853,7 +705,7 @@ export function WalletView({
               </div>
 
               {/* Main row with BIGGER Smart Animated Balance Icon + Balance */}
-              <div className="flex items-center gap-3.5 min-w-0 w-full">
+              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 w-full">
                 <SmartBalanceIcon
                   walletType={card.id}
                   balance={card.balance}
@@ -863,7 +715,7 @@ export function WalletView({
                 />
                 <div className="min-w-0 flex-1">
                   <div
-                    className={`text-2xl sm:text-[26px] font-mono tabular-nums font-extrabold truncate leading-tight ${card.balanceText}`}
+                    className={`text-xl sm:text-[26px] font-mono tabular-nums font-extrabold truncate leading-tight ${card.balanceText}`}
                   >
                     {formatCryptoAmount(card.balance)}{' '}
                     <span className="text-xs font-semibold opacity-75">USDT</span>
@@ -916,7 +768,7 @@ export function WalletView({
                   <span
                     className={`inline-flex items-center gap-1 text-xs font-mono font-bold uppercase ${activeDetailCard.labelText}`}
                   >
-                    <activeDetailCard.icon className="w-3.5 h-3.5 shrink-0" />
+                    <WalletCurrencyMark walletType={activeDetailWallet} />
                     <span>{activeDetailCard.title} · Inside Details</span>
                   </span>
                   <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[var(--wallet-accent-soft)] border border-[var(--wallet-border)] text-[var(--wallet-accent)]">
@@ -934,7 +786,6 @@ export function WalletView({
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {walletCards.map((tabCard) => {
-                const TabIcon = tabCard.icon;
                 const active = activeDetailWallet === tabCard.id;
                 return (
                   <button
@@ -950,7 +801,7 @@ export function WalletView({
                         : 'bg-slate-50 dark:bg-[#111113] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <TabIcon className="w-3 h-3 shrink-0" />
+                    <WalletCurrencyMark walletType={tabCard.id} />
                     <span>{tabCard.title.replace(' Wallet', '')}</span>
                   </button>
                 );
@@ -1382,501 +1233,79 @@ export function WalletView({
         </a>
       </div>
 
-      {/* Deposit & Withdraw Operations */}
-      {cashierOpen && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-0 backdrop-blur-sm animate-backdrop-fade sm:p-5"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setCashierOpen(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cashier-modal-title"
-            className="wallet-themed-surface animate-wallet-detail-in h-dvh max-h-dvh w-full max-w-6xl overflow-y-auto border-0 p-4 shadow-2xl sm:h-auto sm:max-h-[92dvh] sm:rounded-2xl sm:border sm:p-6"
-          >
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h2
-                  id="cashier-modal-title"
-                  className="font-display text-lg font-bold text-slate-900 dark:text-white sm:text-xl"
-                >
-                  Deposit &amp; withdraw
-                </h2>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                  Scan the deposit QR code or submit a withdrawal request.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCashierOpen(false)}
-                aria-label="Close deposit and withdraw"
-                className="rounded-lg border border-slate-200 p-2 text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/[0.08]"
-              >
-                <X className="h-4 w-4" />
-              </button>
+      {/* Pending Approval Requests */}
+      {transactions.some((t) => t.status === 'pending') && (
+        <section className="wallet-themed-surface border rounded-xl overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-white/[0.09] sm:px-5">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Pending Admin Approval
+              </h3>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                Deposit and withdrawal requests awaiting confirmation.
+              </p>
             </div>
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="wallet-themed-surface border rounded-xl p-5 space-y-5">
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#111113] p-1 rounded-lg border border-slate-200 dark:border-white/[0.09]">
-            <button
-              type="button"
-              onClick={() => setWalletTab('deposit')}
-              className={`flex-1 py-2.5 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-                walletTab === 'deposit'
-                  ? 'bg-[var(--wallet-accent)] text-stone-950 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              <Download className="w-3.5 h-3.5" />
-              Deposit Crypto
-            </button>
-            <button
-              type="button"
-              onClick={() => setWalletTab('withdraw')}
-              className={`flex-1 py-2.5 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-                walletTab === 'withdraw'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-              }`}
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Withdraw USDT
-            </button>
+            <span className="shrink-0 rounded-full border border-yellow-500/35 bg-yellow-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-yellow-700 dark:text-yellow-300">
+              {transactions.filter((t) => t.status === 'pending').length} pending
+            </span>
           </div>
-
-          {walletTab === 'deposit' &&
-            (siteSettings?.depositsEnabled === false || enabledDepositCurrencies.length === 0 ? (
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-6 text-center text-xs text-slate-600 dark:text-slate-400">
-                Deposits are temporarily paused by Admin. Please check back shortly.
-              </div>
-            ) : (
-              <form onSubmit={handleDeposit} className="space-y-4">
-                <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5">
-                    Select Currency &amp; Network ({enabledDepositCurrencies.length} available)
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {enabledDepositCurrencies.map((cur) => {
-                      const isSelected = cur.id === activeCurrency.id;
-                      return (
-                        <button
-                          key={cur.id}
-                          type="button"
-                          onClick={() => handleSelectDepositCurrency(cur)}
-                          className={`py-2.5 px-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                            isSelected
-                              ? 'bg-[var(--wallet-accent-soft)] border-[var(--wallet-accent)] text-slate-900 dark:text-white'
-                              : 'bg-slate-50 dark:bg-[#111113] border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
-                          }`}
-                        >
-                          <CurrencyBadge symbol={cur.symbol} size="sm" />
-                          <span className="truncate">
-                            {cur.symbol} · {cur.network}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-3.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3.5">
-                    {depQrUrl && (
-                      <div className="shrink-0 self-center sm:self-start bg-white p-1.5 rounded-lg border border-slate-200 dark:border-white/10 shadow-sm">
-                        <img
-                          src={depQrUrl}
-                          alt={`${activeCurrency.symbol} ${activeCurrency.network} deposit QR code`}
-                          className="w-48 h-48 block"
-                        />
+          <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
+            {transactions
+              .filter((t) => t.status === 'pending')
+              .map((tx) => (
+                <div key={tx.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-semibold uppercase text-yellow-600 dark:text-yellow-400">
+                        {tx.type}
+                      </span>
+                      <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                        {formatCryptoAmount(Math.abs(tx.amount))} USDT
+                      </span>
+                      {tx.network && <NetworkLabel network={tx.network} />}
+                    </div>
+                    {tx.address && (
+                      <div className="break-all font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                        Address: {tx.address}
                       </div>
                     )}
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                        <span>
-                          {activeCurrency.symbol} (<NetworkLabel network={activeCurrency.network} />)
-                          Deposit Address
-                        </span>
-                        <button
-                          type="button"
-                          onClick={copyActiveAddress}
-                          className="inline-flex items-center gap-1 text-yellow-600 dark:text-yellow-400 hover:underline cursor-pointer shrink-0"
-                        >
-                          <Copy className="w-3 h-3" />
-                          {copiedKey === activeCurrency.id ? 'Copied' : 'Copy'}
-                        </button>
-                      </div>
-                      <div className="text-xs font-mono text-slate-800 dark:text-slate-200 break-all bg-white dark:bg-[#18171A] border border-slate-200 dark:border-white/[0.09] rounded-md px-2.5 py-2">
-                        {activeDepositAddress || 'Generating address...'}
-                      </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                        Scan QR or copy the {activeCurrency.network} address above to send{' '}
-                        <span className="text-slate-900 dark:text-slate-200 font-medium">
-                          {activeCurrency.symbol}
-                        </span>
-                        {activeCurrency.usdRate !== 1 && (
-                          <span className="font-mono text-yellow-600 dark:text-yellow-400">
-                            {' '}
-                            (1 {activeCurrency.symbol} = $
-                            {activeCurrency.usdRate.toLocaleString('en-US')} USDT)
-                          </span>
-                        )}
-                        . Credits directly to your Main USDT Wallet.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 mb-1.5">
-                    <span>Deposit Amount ({activeCurrency.symbol})</span>
-                    <span className="font-mono text-yellow-600 dark:text-yellow-400">
-                      ≈ {formatUsd((Number(depAmount) || 0) * (activeCurrency.usdRate || 1))} USDT
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-2 mb-2">
-                    {[50, 100, 500, 1000].map((usdPreset) => {
-                      const rate = activeCurrency.usdRate > 0 ? activeCurrency.usdRate : 1;
-                      const tokenPreset =
-                        rate === 1
-                          ? usdPreset
-                          : Number((usdPreset / rate).toFixed(rate >= 100 ? 6 : 3));
-                      const isPresetMatch =
-                        Math.abs((Number(depAmount) || 0) * rate - usdPreset) < 0.02;
-                      return (
-                        <button
-                          key={usdPreset}
-                          type="button"
-                          onClick={() => setDepAmount(String(tokenPreset))}
-                          className={`py-1.5 rounded-lg border text-xs font-mono cursor-pointer ${
-                            isPresetMatch
-                              ? 'bg-yellow-400/15 border-yellow-400/60 text-yellow-700 dark:text-yellow-300'
-                              : 'bg-slate-50 dark:bg-[#111113] border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300'
-                          }`}
-                        >
-                          ${usdPreset}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <input
-                    type="number"
-                    min="0.000001"
-                    step="any"
-                    required
-                    value={depAmount}
-                    onChange={(e) => setDepAmount(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.1] rounded-lg px-3 py-2 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
-                  />
-                  <div className="mt-1 flex items-center justify-between text-[11px] font-mono text-slate-500">
-                    <span>
-                      Min: ${Math.max(0.1, activeCurrency.minDepositUsd || 1).toFixed(2)} USD
-                    </span>
-                    <span>Settles as USDT in Main Wallet</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
-                    Transaction Hash / Reference (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={depTxHash}
-                    onChange={(e) => setDepTxHash(e.target.value)}
-                    placeholder={`Paste ${activeCurrency.network} TX hash after sending ${activeCurrency.symbol}`}
-                    className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.1] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Deposits automatically scan your public{' '}
-                  <span className="text-blue-600 dark:text-blue-400 font-semibold">
-                    on-chain transactions
-                  </span>{' '}
-                  and auto-approve as soon as the matching amount confirms (or Admin can approve
-                  manually). Approved deposits carry{' '}
-                  <span className="font-mono text-yellow-600 dark:text-yellow-400 font-semibold">
-                    no wager requirement
-                  </span>{' '}
-                  to withdraw.
-                </div>
-
-                {depMsg && (
-                  <div
-                    className={`text-xs px-3 py-2 rounded-lg border ${
-                      depMsg.ok
-                        ? 'bg-blue-500/10 border-blue-500/40 text-blue-700 dark:text-blue-300'
-                        : 'bg-red-500/10 border-red-500/40 text-red-700 dark:text-red-300'
-                    }`}
-                  >
-                    {depMsg.text}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={depLoading}
-                  className="w-full py-2.5 px-4 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-bold text-sm cursor-pointer disabled:opacity-50"
-                >
-                  Submit {activeCurrency.symbol} ({activeCurrency.network}) Deposit Request
-                </button>
-              </form>
-            ))}
-
-          {walletTab === 'withdraw' &&
-            (siteSettings?.withdrawalsEnabled === false ? (
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-6 text-center text-xs text-slate-600 dark:text-slate-400">
-                Withdrawals are temporarily paused by Admin. Please check back shortly.
-              </div>
-            ) : (
-              <form onSubmit={handleWithdraw} className="space-y-4">
-                <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-3 space-y-2 text-xs">
-                  <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 font-medium">
-                    <span>Admin Approval Required · 5–20 mins</span>
-                    <span>
-                      {siteSettings?.requireKycForWithdrawal
-                        ? user.kyc?.status === 'verified'
-                          ? 'KYC Verified'
-                          : 'KYC Required to Withdraw'
-                        : 'No KYC · No Extra Verification'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200 dark:border-white/[0.09] text-[11px]">
-                    <div>
-                      <span className="text-slate-500 dark:text-slate-400 block">
-                        Withdrawal Limits
-                      </span>
-                      <span className="font-mono text-yellow-600 dark:text-yellow-400 font-semibold">
-                        ${(siteSettings?.minWithdrawalUsd ?? 10).toFixed(2)} – $
-                        {(siteSettings?.maxWithdrawalUsd ?? 50000).toLocaleString('en-US')} USDT
-                      </span>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-slate-500 dark:text-slate-400 block">
-                        Withdrawal Source
-                      </span>
-                      <span className="font-mono text-slate-900 dark:text-white font-semibold">
-                        Main Wallet USDT
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-400 pt-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Main Wallet USDT carries 0x deposit wager and can be withdrawn anytime.
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1.5">
-                    Withdrawal Chain
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['ERC20', 'BEP20'] as UsdtNetwork[]).map((net) => (
-                      <button
-                        key={net}
-                        type="button"
-                        onClick={() => setWdNetwork(net)}
-                        className={`py-2.5 px-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 cursor-pointer ${
-                          wdNetwork === net
-                            ? 'bg-red-600/15 border-red-500 text-red-700 dark:text-red-300'
-                            : 'bg-slate-50 dark:bg-[#111113] border-slate-200 dark:border-white/[0.09] text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
+                    {tx.type === 'deposit' && pendingCheckMsg[tx.id] && (
+                      <div
+                        className={`text-[11px] ${
+                          pendingCheckMsg[tx.id].ok
+                            ? 'text-blue-600 dark:text-blue-400'
+                            : 'text-yellow-700 dark:text-yellow-300'
                         }`}
                       >
-                        <CurrencyBadge currency="USDT" size="sm" />
-                        <span>USDT · {net}</span>
+                        {pendingCheckMsg[tx.id].text}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="rounded-md border border-yellow-500/30 bg-yellow-500/10 px-2 py-1 font-mono text-[10px] font-semibold text-yellow-700 dark:text-yellow-300">
+                      {tx.type === 'deposit' ? 'Scanning on-chain' : 'Pending review'}
+                    </span>
+                    {tx.type === 'deposit' && (
+                      <button
+                        type="button"
+                        disabled={checkingTxId === tx.id}
+                        onClick={() => void handleCheckDepositOnchain(tx.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#18171A] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                      >
+                        <RefreshCw className={`h-3 w-3 ${checkingTxId === tx.id ? 'animate-spin' : ''}`} />
+                        {checkingTxId === tx.id ? 'Checking…' : 'Check now'}
                       </button>
-                    ))}
+                    )}
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">
-                    Destination {wdNetwork} Address
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={wdAddress}
-                    onChange={(e) => setWdAddress(e.target.value)}
-                    placeholder="0x..."
-                    className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.1] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-red-500"
-                  />
-                </div>
-
-                <div>
-                  <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mb-1">
-                    <span>Amount (Main USDT)</span>
-                    <button
-                      type="button"
-                      onClick={() => setWdAmount(formatCryptoAmount(mainUsdt))}
-                      className="font-mono text-yellow-600 dark:text-yellow-400 hover:underline cursor-pointer"
-                    >
-                      Max: {formatCryptoAmount(mainUsdt)} USDT
-                    </button>
-                  </div>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    required
-                    value={wdAmount}
-                    onChange={(e) => setWdAmount(e.target.value)}
-                    placeholder="0.0000"
-                    className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.1] rounded-lg px-3 py-2 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-red-500"
-                  />
-                </div>
-
-                {wdMsg && (
-                  <div
-                    className={`text-xs px-3 py-2 rounded-lg border ${
-                      wdMsg.ok
-                        ? 'bg-blue-500/10 border-blue-500/40 text-blue-700 dark:text-blue-300'
-                        : 'bg-red-500/10 border-red-500/40 text-red-700 dark:text-red-300'
-                    }`}
-                  >
-                    {wdMsg.text}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={wdLoading}
-                  className="w-full py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-sm cursor-pointer disabled:opacity-40"
-                >
-                  Submit USDT ({wdNetwork}) Withdrawal
-                </button>
-              </form>
-            ))}
-        </div>
-
-        {/* Wallet Rules & Pending Admin Approval Requests */}
-        <div className="space-y-4">
-          <div className="wallet-themed-surface border rounded-xl p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-              3 Separate Wallets &amp; Color Themes
-            </h2>
-            <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-3">
-                <div className="font-semibold text-amber-600 dark:text-amber-400">
-                  1. Main Wallet (Gold Vault Theme · 0x Deposit Wager)
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  Supported on <span className="font-mono text-slate-800 dark:text-slate-200">ERC20</span> and{' '}
-                  <span className="font-mono text-slate-800 dark:text-slate-200">BEP20</span>. Zero
-                  wager requirement on deposited funds — withdraw to your address anytime.
-                </p>
-              </div>
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-3">
-                <div className="font-semibold text-sky-700 dark:text-sky-400">
-                  2. Rain Wallet (Azure Pool Theme · Transferable After 3x Wager)
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  Hourly Rainbot &amp; bot chat rains credit to your separate Rain Wallet. Once its
-                  3x wager clears on ≥ 1.20x bets, transfer straight to Main Wallet.
-                </p>
-              </div>
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg p-3">
-                <div className="font-semibold text-rose-700 dark:text-rose-400">
-                  3. Bonus Wallet (Ruby Boost Theme · Transferable After Required Wager)
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  Promotional bonus funds stay separate from your Main Wallet. Select Bonus in any
-                  game; once its required wager (≥ 1.20x) clears, transfer to Main Wallet.
-                </p>
-              </div>
-            </div>
+              ))}
           </div>
-
-          {transactions.some((t) => t.status === 'pending') && (
-            <div className="wallet-themed-surface border border-yellow-500/40 rounded-xl overflow-hidden">
-              <div className="px-5 py-3 border-b border-yellow-500/20 bg-yellow-400/10 dark:bg-yellow-400/5 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-yellow-700 dark:text-yellow-300">
-                  Pending Admin Approval (
-                  {transactions.filter((t) => t.status === 'pending').length})
-                </h3>
-                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  Live updates
-                </span>
-              </div>
-              <div className="divide-y divide-slate-200 dark:divide-white/[0.06]">
-                {transactions
-                  .filter((t) => t.status === 'pending')
-                  .map((tx) => (
-                    <div
-                      key={tx.id}
-                      className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-semibold uppercase text-yellow-600 dark:text-yellow-400">
-                            {tx.type}
-                          </span>
-                          <span className="text-slate-900 dark:text-white font-mono font-semibold">
-                            {formatCryptoAmount(Math.abs(tx.amount))} USDT
-                          </span>
-                          {tx.network && <NetworkLabel network={tx.network} />}
-                        </div>
-                        {tx.address && (
-                          <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 break-all">
-                            Address: {tx.address}
-                          </div>
-                        )}
-                        {tx.txHash && (
-                          <div className="text-[11px] font-mono text-slate-500 break-all">
-                            TX: {tx.txHash}
-                          </div>
-                        )}
-                        {tx.type === 'deposit' && pendingCheckMsg[tx.id] && (
-                          <div
-                            className={`text-[11px] ${
-                              pendingCheckMsg[tx.id].ok
-                                ? 'text-blue-600 dark:text-blue-400'
-                                : 'text-yellow-700 dark:text-yellow-300'
-                            }`}
-                          >
-                            {pendingCheckMsg[tx.id].text}
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-right flex flex-col items-end gap-1.5">
-                        <span className="font-mono text-[11px] font-semibold text-yellow-700 dark:text-yellow-300 uppercase">
-                          {tx.type === 'deposit' ? 'Scanning On-Chain' : 'Pending'}
-                        </span>
-                        {tx.type === 'deposit' && (
-                          <button
-                            type="button"
-                            disabled={checkingTxId === tx.id}
-                            onClick={() => handleCheckDepositOnchain(tx.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/40 text-[11px] font-semibold text-blue-700 dark:text-blue-300 cursor-pointer disabled:opacity-50"
-                          >
-                            <RefreshCw
-                              className={`w-3 h-3 ${checkingTxId === tx.id ? 'animate-spin' : ''}`}
-                            />
-                            {checkingTxId === tx.id ? 'Checking...' : 'Check On-Chain'}
-                          </button>
-                        )}
-                        <div className="text-[11px] font-mono text-slate-500">
-                          {new Date(tx.createdAt).toLocaleTimeString()}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-        </div>
-            </div>
-          </section>
-        </div>
+        </section>
       )}
 
       {/* Improved Wallet Transaction Ledger */}
       <div className="wallet-themed-surface border rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-white/[0.09] space-y-3">
+        <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-white/[0.09] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -1887,7 +1316,7 @@ export function WalletView({
                 settlements.
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+            <div className="grid w-full grid-cols-3 gap-1.5 text-xs font-mono sm:w-auto sm:gap-2">
               <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">Deposited</div>
                 <div className="text-blue-600 dark:text-blue-400 font-semibold">
@@ -1920,7 +1349,7 @@ export function WalletView({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-[#111113] p-1 rounded-lg border border-slate-200 dark:border-white/[0.09] text-[11px]">
+            <div className="flex w-full items-center gap-1 overflow-x-auto bg-slate-100 dark:bg-[#111113] p-1 rounded-lg border border-slate-200 dark:border-white/[0.09] text-[11px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto sm:flex-wrap">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -1934,7 +1363,7 @@ export function WalletView({
                   key={tab.id}
                   type="button"
                   onClick={() => setTxTypeFilter(tab.id)}
-                  className={`px-2.5 py-1 rounded font-medium cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                     txTypeFilter === tab.id
                       ? 'bg-blue-600 text-white'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -1945,7 +1374,7 @@ export function WalletView({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 flex-1 sm:flex-initial justify-end">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1 justify-end">
               <select
                 value={txStatusFilter}
                 onChange={(e) => setTxStatusFilter(e.target.value as typeof txStatusFilter)}
@@ -1957,7 +1386,7 @@ export function WalletView({
                 <option value="rejected">Rejected</option>
               </select>
 
-              <div className="relative w-full sm:w-56">
+              <div className="relative min-w-0 flex-1 sm:flex-none sm:w-56">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -2009,7 +1438,119 @@ export function WalletView({
 
           return (
             <>
-              <div className="overflow-x-auto">
+              <div className="md:hidden divide-y divide-slate-200 dark:divide-white/[0.06]">
+                {visibleTx.map((tx) => {
+                  const status = tx.status || 'approved';
+                  const isCopiedAddr = copiedTxField === `${tx.id}:addr`;
+                  const isCopiedHash = copiedTxField === `${tx.id}:hash`;
+                  const date = new Date(tx.createdAt);
+                  return (
+                    <div key={tx.id} className="space-y-2.5 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold capitalize text-slate-900 dark:text-white">
+                            {tx.type === 'tip' ? (
+                              <span className="text-yellow-600 dark:text-yellow-400 font-semibold">
+                                Admin Tip
+                              </span>
+                            ) : (
+                              tx.type.replace('_', ' ')
+                            )}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                            <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                              <CurrencyBadge currency="USDT" size="sm" />
+                              USDT
+                            </span>
+                            {tx.network && <NetworkLabel network={tx.network} />}
+                            {tx.walletType === 'rain' && (
+                              <span className="uppercase text-sky-600 dark:text-sky-400">Rain</span>
+                            )}
+                            {tx.walletType === 'bonus' && (
+                              <span className="uppercase text-rose-600 dark:text-rose-400">Bonus</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div
+                            className={`font-mono text-sm font-bold tabular-nums ${
+                              tx.amount >= 0
+                                ? 'text-yellow-600 dark:text-yellow-400'
+                                : 'text-red-600 dark:text-red-400'
+                            }`}
+                          >
+                            {tx.amount >= 0 ? '+' : ''}
+                            {formatCryptoAmount(tx.amount)} USDT
+                          </div>
+                          <div
+                            className={`mt-0.5 font-mono text-[10px] font-semibold uppercase ${
+                              status === 'pending'
+                                ? 'text-yellow-600 dark:text-yellow-400'
+                                : status === 'rejected'
+                                  ? 'text-red-600 dark:text-red-400'
+                                  : 'text-blue-600 dark:text-blue-400'
+                            }`}
+                          >
+                            {status}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="break-words text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                        {tx.details}
+                      </div>
+
+                      {(tx.address || tx.txHash) && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                          {tx.address && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(tx.address || '');
+                                setCopiedTxField(`${tx.id}:addr`);
+                                setTimeout(() => setCopiedTxField(null), 1200);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 hover:text-blue-600 dark:border-white/[0.08] dark:bg-[#111113] dark:hover:text-blue-400"
+                            >
+                              <span>
+                                Addr: {tx.address.slice(0, 8)}...{tx.address.slice(-5)}
+                              </span>
+                              {isCopiedAddr ? (
+                                <Check className="h-2.5 w-2.5 text-yellow-600 dark:text-yellow-400" />
+                              ) : (
+                                <Copy className="h-2.5 w-2.5" />
+                              )}
+                            </button>
+                          )}
+                          {tx.txHash && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(tx.txHash || '');
+                                setCopiedTxField(`${tx.id}:hash`);
+                                setTimeout(() => setCopiedTxField(null), 1200);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 hover:text-blue-600 dark:border-white/[0.08] dark:bg-[#111113] dark:hover:text-blue-400"
+                            >
+                              <span>TX: {tx.txHash.slice(0, 10)}...</span>
+                              {isCopiedHash ? (
+                                <Check className="h-2.5 w-2.5 text-yellow-600 dark:text-yellow-400" />
+                              ) : (
+                                <Copy className="h-2.5 w-2.5" />
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                        {date.toLocaleDateString()} · {date.toLocaleTimeString()}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-white/[0.09] text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#111113]">
@@ -2147,7 +1688,7 @@ export function WalletView({
                 </table>
               </div>
               {filteredTx.length > 30 && (
-                <div className="px-5 py-2.5 border-t border-slate-200 dark:border-white/[0.09] flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
+                <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 dark:border-white/[0.09] flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
                   <span className="font-mono">
                     Showing {visibleTx.length} of {filteredTx.length} entries
                   </span>

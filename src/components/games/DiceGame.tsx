@@ -369,6 +369,7 @@ export function DiceGame({
               type="button"
               disabled={loading}
               onClick={handleRoll}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:brightness-105 text-slate-950 font-bold text-xs sm:text-sm transition-all disabled:opacity-50 cursor-pointer whitespace-nowrap shadow-md shadow-cyan-500/20"
             >
               {loading ? 'Rolling...' : user ? 'Roll Dice' : 'Sign In to Roll'}

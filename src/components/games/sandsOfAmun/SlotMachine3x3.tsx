@@ -25,6 +25,7 @@ interface SlotMachine3x3Props {
   onWalletTypeChange: (w: WalletType) => void;
   onRequireAuth: () => void;
   onSpin: () => void;
+  onSetBet: (amount: number) => void;
   onStepBet: (dir: -1 | 1) => void;
   onMaxBet: () => void;
   onToggleAutoSpin: () => void;
@@ -97,6 +98,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
   onWalletTypeChange,
   onRequireAuth,
   onSpin,
+  onSetBet,
   onStepBet,
   onMaxBet,
   onToggleAutoSpin,
@@ -540,6 +542,20 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
         {/* Control Deck */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-[#362B1C] bg-[#19140E]">
           <div className="flex items-center gap-2">
+            <input
+              type="number"
+              aria-hidden="true"
+              tabIndex={-1}
+              data-auto-bet-amount="true"
+              value={state.bet}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (Number.isFinite(next) && next > 0) {
+                  onSetBet(next);
+                }
+              }}
+              className="sr-only"
+            />
             <div className="flex items-center rounded-lg border border-[#423421] bg-[#110E0A] p-0.5">
               <button
                 type="button"
@@ -609,6 +625,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
             <button
               type="button"
               onClick={onSpin}
+              data-auto-bet-play="true"
               disabled={isSpinning || hasOpenBonus || isLowBalance}
               className={`h-11 min-w-[122px] px-6 rounded-lg font-egyptian text-sm font-bold tracking-[0.1em] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5D061] ${
                 isFreeSpinMode

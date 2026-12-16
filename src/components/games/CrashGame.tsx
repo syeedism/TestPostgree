@@ -91,8 +91,8 @@ export function CrashGame({
     setLiveMult(1.0);
     setCurveProgress(0.02);
     const duration = Math.min(
-      1400,
-      Math.max(420, 420 + Math.log10(Math.max(1, crashMult)) * 420)
+      1800,
+      Math.max(650, 650 + Math.log10(Math.max(1, crashMult)) * 650)
     );
     const start = performance.now();
 
@@ -446,6 +446,7 @@ export function CrashGame({
               type="button"
               disabled={loading || animating}
               onClick={handlePlay}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-400 hover:to-rose-400 text-white font-bold text-xs sm:text-sm transition-all shadow-lg shadow-orange-500/25 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {loading || animating ? 'Flying...' : user ? 'Launch Crash' : 'Sign In to Play'}

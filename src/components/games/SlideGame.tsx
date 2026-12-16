@@ -140,7 +140,7 @@ export function SlideGame({
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        setTransitionMs(1250);
+        setTransitionMs(1600);
         // Subtle off-center stop jitter (+/- 10px inside the winning tile) for arcade realism
         const jitter = ((roundId % 5) - 2) * 5;
         setOffsetPx(finalCenterOffset + jitter);
@@ -152,7 +152,7 @@ export function SlideGame({
       if (won) soundFX.win();
       else soundFX.bust();
       timerRef.current = null;
-    }, 1280);
+    }, 1640);
   };
 
   const handlePlay = async () => {
@@ -420,6 +420,7 @@ export function SlideGame({
               type="button"
               disabled={loading || sliding}
               onClick={handlePlay}
+              data-auto-bet-play="true"
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-xs sm:text-sm transition-all shadow-lg shadow-sky-500/25 disabled:opacity-50 cursor-pointer whitespace-nowrap"
             >
               {loading || sliding ? 'Sliding...' : user ? 'Spin Slide' : 'Sign In to Play'}

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Building2,
   CloudRain,
@@ -188,6 +189,22 @@ export function AppSidebar({
   onOpenSupport,
   onRequireAuth,
 }: AppSidebarProps) {
+  const [mobileMounted, setMobileMounted] = useState(mobileOpen);
+  const [mobileClosing, setMobileClosing] = useState(false);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      setMobileMounted(true);
+      setMobileClosing(false);
+      return;
+    }
+    if (!mobileMounted) return;
+
+    setMobileClosing(true);
+    const timer = window.setTimeout(() => setMobileMounted(false), 240);
+    return () => window.clearTimeout(timer);
+  }, [mobileOpen, mobileMounted]);
+
   const mainNav: {
     id: AppSectionId;
     label: string;
@@ -607,13 +624,13 @@ export function AppSidebar({
       </aside>
 
       {/* Mobile Slide-Over Drawer */}
-      {mobileOpen && (
+      {mobileMounted && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-stone-950/65 backdrop-blur-xs animate-backdrop-fade"
+            className={`fixed inset-0 bg-stone-950/65 backdrop-blur-xs ${mobileClosing ? 'animate-backdrop-fade-out' : 'animate-backdrop-fade'}`}
             onClick={onCloseMobile}
           />
-          <aside className="relative w-[272px] max-w-[85vw] h-full bg-[var(--valence-surface)] border-r border-[var(--wallet-border)] shadow-2xl z-10 animate-drawer-in-left">
+          <aside className={`relative w-[272px] max-w-[85vw] h-full bg-[var(--valence-surface)] border-r border-[var(--wallet-border)] shadow-2xl z-10 ${mobileClosing ? 'animate-drawer-out-left' : 'animate-drawer-in-left'}`}>
             {renderContent(true)}
           </aside>
         </div>
