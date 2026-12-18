@@ -1,0 +1,19 @@
+HOURDROP.ONLINE — HELP CENTER
+========================================
+
+Welcome to the HourDrop Help Center. Here you will find answers to frequently asked questions about account registration, deposits, withdrawals, promotions, and gameplay rules.
+
+1. Getting Started
+- Creating an Account: Sign up easily using your Google account or email address and password.
+- Wallet Structure: Your account features separated Main (0x wager), Rain (3x wager), and Bonus wallets.
+
+2. Deposits & Withdrawals
+- Supported Crypto: USDT (ERC-20 & BEP-20), BNB, TRX, LTC, DOGE, POL, and more as displayed in the cashier.
+- Processing: Crypto deposits are credited after standard network confirmations. Withdrawals are processed promptly once any applicable wagering requirements are met.
+
+3. Community & Hourly Rain
+- Live Chatroom: Participate in our live community chat for updates and scheduled rain drops.
+- Rain Eligibility: Meet the platform's active wager or VIP rain bypass criteria to claim hourly drops.
+
+4. Need More Help?
+If you cannot find the answer you are looking for, reach out to our Live Support team anytime via the on-site chat widget or official support channels.

@@ -1,0 +1,15 @@
+HOURDROP.ONLINE — SAFEZONE
+========================================
+
+SafeZone is HourDrop's dedicated security hub, designed to keep your account, funds, and personal data protected.
+
+Security Features
+- Two-Factor Authentication (2FA): Add an extra layer of protection to your account login and withdrawals.
+- Encrypted Connections: All traffic between your device and HourDrop.online is secured via HTTPS/TLS encryption.
+- Wallet Isolation: Deposits and balances are organized across separated Main, Rain, and Bonus wallets with strict access controls.
+- Session Management: Monitor active logins and sign out immediately if you notice unfamiliar activity.
+
+Safety Tips
+- Never share your password, 2FA codes, or recovery details with anyone.
+- HourDrop staff will never ask for your private keys or seed phrases.
+- Always verify you are on the official domain: hourdrop.online.
