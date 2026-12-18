@@ -238,10 +238,6 @@ export function GameWindow({
     [onBetCompleted]
   );
 
-  const resetSessionStats = useCallback(() => {
-    setSessionStats(createEmptyGameSessionStats());
-  }, []);
-
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -443,9 +439,7 @@ export function GameWindow({
               unsupported={isAutoBetUnsupported}
               unsupportedReason={autoBetUnsupportedReason}
               sessionStats={sessionStats}
-              onResetSessionStats={resetSessionStats}
               completedRounds={sessionStats.rounds}
-              onOpenProvablyFair={() => onOpenProvablyFair?.(null)}
             />
           )}
 
