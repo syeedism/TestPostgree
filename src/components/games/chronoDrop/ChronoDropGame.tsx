@@ -33,6 +33,8 @@ import {
 import { DraggableResizablePanel, type PanelRect } from './DraggableResizablePanel';
 import { LiveStatsPanel, type ChronoLiveStats } from './LiveStatsPanel';
 import { PlaceBetButton } from './PlaceBetButton';
+import { AutoBetRulesFields } from '../AutoBetRulesFields';
+import { nextAutoBetAmount, autoBetStopReason, sanitizeAutoBetRules, type AutoBetAdjustMode } from '../autoBetRules';
 
 interface ChronoDropGameProps {
   user: ClientUser | null;
@@ -53,7 +55,9 @@ interface AutoBetConfig {
   baseBet: string;
   totalDrops: string;
   paceMs: 450 | 240 | 130;
+  onWinMode: AutoBetAdjustMode;
   onWinIncreasePct: string;
+  onLossMode: AutoBetAdjustMode;
   onLossIncreasePct: string;
   stopOnProfit: string;
   stopOnLoss: string;
@@ -128,7 +132,9 @@ export function ChronoDropGame({
     baseBet: '1.00',
     totalDrops: '20',
     paceMs: 240,
+    onWinMode: 'reset',
     onWinIncreasePct: '0',
+    onLossMode: 'reset',
     onLossIncreasePct: '0',
     stopOnProfit: '',
     stopOnLoss: '',
@@ -388,33 +394,24 @@ export function ChronoDropGame({
 
         if (ar.running) {
           const cfg = autoConfigRef.current;
-          const stopProfit = parseFloat(cfg.stopOnProfit) || 0;
-          const stopLoss = parseFloat(cfg.stopOnLoss) || 0;
+          const rules = sanitizeAutoBetRules({
+            onWinMode: cfg.onWinMode,
+            onWinPct: parseFloat(cfg.onWinIncreasePct),
+            onLossMode: cfg.onLossMode,
+            onLossPct: parseFloat(cfg.onLossIncreasePct),
+            stopOnWin: parseFloat(cfg.stopOnProfit),
+            stopOnLoss: parseFloat(cfg.stopOnLoss),
+          });
 
-          if (stopProfit > 0 && ar.sessionProfit >= stopProfit) {
-            stopAutoBet(`Stopped: +${stopProfit.toFixed(2)} profit hit`);
-            return;
-          }
-          if (stopLoss > 0 && -ar.sessionProfit >= stopLoss) {
-            stopAutoBet(`Stopped: -${stopLoss.toFixed(2)} loss hit`);
+          const limitReason = autoBetStopReason(rules, ar.sessionProfit);
+          if (limitReason) {
+            stopAutoBet(limitReason);
             return;
           }
 
           const isWin = orb.outcome.finalMultiplier >= 1;
-          const winPct = parseFloat(cfg.onWinIncreasePct) || 0;
-          const lossPct = parseFloat(cfg.onLossIncreasePct) || 0;
-
-          if (isWin) {
-            ar.currentBet =
-              winPct > 0
-                ? Math.round(ar.currentBet * (1 + winPct / 100) * 100) / 100
-                : ar.baseBet;
-          } else {
-            ar.currentBet =
-              lossPct > 0
-                ? Math.round(ar.currentBet * (1 + lossPct / 100) * 100) / 100
-                : ar.baseBet;
-          }
+          ar.currentBet =
+            Math.round(nextAutoBetAmount(ar.baseBet, ar.currentBet, isWin, rules) * 100) / 100;
           ar.currentBet = Math.max(minBet, ar.currentBet);
           setCurrentAutoBet(ar.currentBet);
         }
@@ -914,83 +911,29 @@ export function ChronoDropGame({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="th-chrono-win-pct" className="text-[11px] text-stone-500 dark:text-stone-400">
-                    On Win (+% · 0=Reset)
-                  </label>
-                  <input
-                    id="th-chrono-win-pct"
-                    type="number"
-                    min="0"
-                    max="500"
-                    step="5"
-                    disabled={isAutoRunning}
-                    value={autoConfig.onWinIncreasePct}
-                    onChange={(e) =>
-                      setAutoConfig((c) => ({ ...c, onWinIncreasePct: e.target.value }))
-                    }
-                    className="min-h-[34px] bg-stone-50 dark:bg-[#0e0e12] border border-stone-300 dark:border-white/[0.1] rounded-lg px-2.5 py-1 text-xs font-mono text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="th-chrono-loss-pct" className="text-[11px] text-stone-500 dark:text-stone-400">
-                    On Loss (+% · 0=Reset)
-                  </label>
-                  <input
-                    id="th-chrono-loss-pct"
-                    type="number"
-                    min="0"
-                    max="500"
-                    step="5"
-                    disabled={isAutoRunning}
-                    value={autoConfig.onLossIncreasePct}
-                    onChange={(e) =>
-                      setAutoConfig((c) => ({ ...c, onLossIncreasePct: e.target.value }))
-                    }
-                    className="min-h-[34px] bg-stone-50 dark:bg-[#0e0e12] border border-stone-300 dark:border-white/[0.1] rounded-lg px-2.5 py-1 text-xs font-mono text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="th-chrono-stop-profit" className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Stop Profit (USDT)
-                  </label>
-                  <input
-                    id="th-chrono-stop-profit"
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder="Off"
-                    disabled={isAutoRunning}
-                    value={autoConfig.stopOnProfit}
-                    onChange={(e) =>
-                      setAutoConfig((c) => ({ ...c, stopOnProfit: e.target.value }))
-                    }
-                    className="min-h-[34px] bg-stone-50 dark:bg-[#0e0e12] border border-stone-300 dark:border-white/[0.1] rounded-lg px-2.5 py-1 text-xs font-mono text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none disabled:opacity-60"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label htmlFor="th-chrono-stop-loss" className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Stop Loss (USDT)
-                  </label>
-                  <input
-                    id="th-chrono-stop-loss"
-                    type="number"
-                    min="0"
-                    step="1"
-                    placeholder="Off"
-                    disabled={isAutoRunning}
-                    value={autoConfig.stopOnLoss}
-                    onChange={(e) =>
-                      setAutoConfig((c) => ({ ...c, stopOnLoss: e.target.value }))
-                    }
-                    className="min-h-[34px] bg-stone-50 dark:bg-[#0e0e12] border border-stone-300 dark:border-white/[0.1] rounded-lg px-2.5 py-1 text-xs font-mono text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none disabled:opacity-60"
-                  />
-                </div>
-              </div>
+              <AutoBetRulesFields
+                forceDark
+                disabled={isAutoRunning}
+                value={sanitizeAutoBetRules({
+                  onWinMode: autoConfig.onWinMode,
+                  onWinPct: parseFloat(autoConfig.onWinIncreasePct),
+                  onLossMode: autoConfig.onLossMode,
+                  onLossPct: parseFloat(autoConfig.onLossIncreasePct),
+                  stopOnWin: parseFloat(autoConfig.stopOnProfit),
+                  stopOnLoss: parseFloat(autoConfig.stopOnLoss),
+                })}
+                onChange={(r) =>
+                  setAutoConfig((c) => ({
+                    ...c,
+                    onWinMode: r.onWinMode,
+                    onWinIncreasePct: String(r.onWinPct),
+                    onLossMode: r.onLossMode,
+                    onLossIncreasePct: String(r.onLossPct),
+                    stopOnProfit: r.stopOnWin > 0 ? String(r.stopOnWin) : '',
+                    stopOnLoss: r.stopOnLoss > 0 ? String(r.stopOnLoss) : '',
+                  }))
+                }
+              />
             </div>
 
             <div className="flex flex-col gap-2 pt-1">

@@ -33,6 +33,7 @@ import type {
 } from '../../../types';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { aureliaAudio } from './aureliaAudio';
+import { AutoBetRulesFields } from '../AutoBetRulesFields';
 import {
   AureliaDockablePanel,
   AureliaFixAllIcon,
@@ -1749,144 +1750,30 @@ export function AureliaTowerGame({
                   )}
                 </div>
 
-                {/* On Win / On Loss Progression */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1 p-2 rounded-xl bg-[#0E1015] border border-[#232634]">
-                    <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                      On Win
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={autoRunning}
-                        onClick={() => setAutoConfig((c) => ({ ...c, onWinMode: 'reset' }))}
-                        className={`flex-1 py-1 rounded text-[10px] font-bold cursor-pointer ${
-                          autoConfig.onWinMode === 'reset'
-                            ? 'bg-[#252936] text-white'
-                            : 'text-stone-500'
-                        }`}
-                      >
-                        Reset
-                      </button>
-                      <button
-                        type="button"
-                        disabled={autoRunning}
-                        onClick={() => setAutoConfig((c) => ({ ...c, onWinMode: 'increase' }))}
-                        className={`flex-1 py-1 rounded text-[10px] font-bold cursor-pointer ${
-                          autoConfig.onWinMode === 'increase'
-                            ? 'bg-emerald-500/20 text-emerald-300'
-                            : 'text-stone-500'
-                        }`}
-                      >
-                        + %
-                      </button>
-                    </div>
-                    <input
-                      type="number"
-                      min={0}
-                      max={500}
-                      disabled={autoRunning || autoConfig.onWinMode === 'reset'}
-                      value={autoConfig.onWinIncreasePct}
-                      onChange={(e) =>
-                        setAutoConfig((c) => ({
-                          ...c,
-                          onWinIncreasePct: Math.max(0, Number(e.target.value) || 0),
-                        }))
-                      }
-                      className="w-full bg-[#151821] border border-[#272B3A] rounded px-2 py-1 text-[11px] font-mono text-white disabled:opacity-40"
-                    />
-                  </div>
-
-                  <div className="space-y-1 p-2 rounded-xl bg-[#0E1015] border border-[#232634]">
-                    <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">
-                      On Loss
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={autoRunning}
-                        onClick={() => setAutoConfig((c) => ({ ...c, onLossMode: 'reset' }))}
-                        className={`flex-1 py-1 rounded text-[10px] font-bold cursor-pointer ${
-                          autoConfig.onLossMode === 'reset'
-                            ? 'bg-[#252936] text-white'
-                            : 'text-stone-500'
-                        }`}
-                      >
-                        Reset
-                      </button>
-                      <button
-                        type="button"
-                        disabled={autoRunning}
-                        onClick={() => setAutoConfig((c) => ({ ...c, onLossMode: 'increase' }))}
-                        className={`flex-1 py-1 rounded text-[10px] font-bold cursor-pointer ${
-                          autoConfig.onLossMode === 'increase'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'text-stone-500'
-                        }`}
-                      >
-                        + %
-                      </button>
-                    </div>
-                    <input
-                      type="number"
-                      min={0}
-                      max={500}
-                      disabled={autoRunning || autoConfig.onLossMode === 'reset'}
-                      value={autoConfig.onLossIncreasePct}
-                      onChange={(e) =>
-                        setAutoConfig((c) => ({
-                          ...c,
-                          onLossIncreasePct: Math.max(0, Number(e.target.value) || 0),
-                        }))
-                      }
-                      className="w-full bg-[#151821] border border-[#272B3A] rounded px-2 py-1 text-[11px] font-mono text-white disabled:opacity-40"
-                    />
-                  </div>
-                </div>
-
-                {/* Stop Conditions */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[10px] text-stone-400 mb-1">
-                      Stop on Profit ($)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="1"
-                      disabled={autoRunning}
-                      value={autoConfig.stopOnProfit}
-                      onChange={(e) =>
-                        setAutoConfig((c) => ({
-                          ...c,
-                          stopOnProfit: Math.max(0, Number(e.target.value) || 0),
-                        }))
-                      }
-                      placeholder="0 = off"
-                      className="w-full bg-[#0E1015] border border-[#252836] rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-stone-400 mb-1">
-                      Stop on Loss ($)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="1"
-                      disabled={autoRunning}
-                      value={autoConfig.stopOnLoss}
-                      onChange={(e) =>
-                        setAutoConfig((c) => ({
-                          ...c,
-                          stopOnLoss: Math.max(0, Number(e.target.value) || 0),
-                        }))
-                      }
-                      placeholder="0 = off"
-                      className="w-full bg-[#0E1015] border border-[#252836] rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-white"
-                    />
-                  </div>
-                </div>
+                {/* On win / On loss / Stop limits */}
+                <AutoBetRulesFields
+                  forceDark
+                  disabled={autoRunning}
+                  value={{
+                    onWinMode: autoConfig.onWinMode,
+                    onWinPct: autoConfig.onWinIncreasePct,
+                    onLossMode: autoConfig.onLossMode,
+                    onLossPct: autoConfig.onLossIncreasePct,
+                    stopOnWin: autoConfig.stopOnProfit,
+                    stopOnLoss: autoConfig.stopOnLoss,
+                  }}
+                  onChange={(r) =>
+                    setAutoConfig((c) => ({
+                      ...c,
+                      onWinMode: r.onWinMode,
+                      onWinIncreasePct: r.onWinPct,
+                      onLossMode: r.onLossMode,
+                      onLossIncreasePct: r.onLossPct,
+                      stopOnProfit: r.stopOnWin,
+                      stopOnLoss: r.stopOnLoss,
+                    }))
+                  }
+                />
 
                 {autoStatusMsg && (
                   <div className="text-[11px] font-mono text-[#F5C438] bg-[#F5C438]/10 border border-[#F5C438]/30 rounded-lg px-2.5 py-1.5">
