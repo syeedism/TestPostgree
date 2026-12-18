@@ -6,6 +6,7 @@ import type { ClientUser } from '../types';
 import { formatUsd } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PWAInstallCard } from './PWAInstallPrompt';
+import { WagerMilestonesCard } from './WagerProgress';
 
 interface ProfileViewProps {
   user: ClientUser | null;
@@ -806,6 +807,8 @@ export function ProfileView({
           </div>
         )}
       </div>
+
+      <WagerMilestonesCard user={user} />
 
       {/* Theme Switcher */}
       {onThemeChange && appearanceCard}
