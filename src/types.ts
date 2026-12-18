@@ -259,6 +259,8 @@ export interface SiteSettings {
   emailWithdrawAlertsEnabled?: boolean;
   emailPromotionsEnabled?: boolean;
   emailAutoPromoOnBanner?: boolean;
+  /** How the home page promo banners rotate. */
+  promoAnimation?: 'slide' | 'flip';
 }
 
 export type EmailLogCategory =
@@ -381,7 +383,8 @@ export interface PromoBannerConfig {
   title: string;
   subtitle: string;
   ctaText: string;
-  ctaTarget: 'wallet' | 'rain' | 'games';
+  /** 'wallet' | 'rain' | 'games', or an external http(s) link set by an admin. */
+  ctaTarget: string;
   accentColor: 'emerald' | 'amber' | 'aurora';
   createdAt: number;
   updatedAt: number;

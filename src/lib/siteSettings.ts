@@ -40,6 +40,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   emailWithdrawAlertsEnabled: true,
   emailPromotionsEnabled: true,
   emailAutoPromoOnBanner: true,
+  promoAnimation: 'slide',
 };
 
 export const ALL_GAME_LABELS: Record<GameType, string> = {

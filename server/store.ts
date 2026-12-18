@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { sanitizePromoAnimation } from '../src/lib/promoLinks.ts';
 import type {
   AnnouncementCtaTarget,
   AnnouncementTone,
@@ -144,6 +145,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   emailWithdrawAlertsEnabled: true,
   emailPromotionsEnabled: true,
   emailAutoPromoOnBanner: true,
+  promoAnimation: 'slide',
 };
 
 export function sanitizeExternalUrl(raw: unknown): string {
@@ -306,6 +308,7 @@ export function sanitizeSiteSettings(
       typeof r.emailAutoPromoOnBanner === 'boolean'
         ? r.emailAutoPromoOnBanner
         : prev.emailAutoPromoOnBanner,
+    promoAnimation: sanitizePromoAnimation(r.promoAnimation, prev.promoAnimation ?? 'slide'),
   };
 }
 

@@ -1,4 +1,5 @@
 import { and, desc, eq, lt, or } from 'drizzle-orm';
+import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
 import { db, isPostgresConfigured } from './index.ts';
 import { flushLocalDbSync, localDb } from './localStore.ts';
@@ -1171,8 +1172,7 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
         title: b.title,
         subtitle: b.subtitle,
         ctaText: b.ctaText,
-        ctaTarget:
-          b.ctaTarget === 'rain' || b.ctaTarget === 'games' ? b.ctaTarget : 'wallet',
+        ctaTarget: sanitizePromoTarget(b.ctaTarget),
         accentColor:
           b.accentColor === 'amber'
             ? 'amber'
