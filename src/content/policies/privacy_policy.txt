@@ -1,0 +1,20 @@
+HOURDROP.ONLINE — PRIVACY POLICY
+========================================
+
+HourDrop.online values your privacy and is committed to protecting your personal information.
+
+1. Information We Collect
+- Account Data: Email address, username, and authentication metadata (such as Google Sign-In identifiers).
+- Transaction Data: Deposit/withdrawal wallet addresses, transaction hashes, and wagering history.
+- Technical Data: IP address, browser type, device information, and session logs for security and anti-fraud purposes.
+
+2. How We Use Your Information
+- To operate, maintain, and improve the Platform.
+- To process deposits, withdrawals, and promotional rewards.
+- To enforce security, prevent fraud, and comply with legal/AML obligations.
+
+3. Data Security & Sharing
+We do not sell your personal information to third parties. Data is stored securely using industry-standard encryption and is only shared with trusted infrastructure providers or authorities when legally required.
+
+4. Your Rights
+You may request access to, correction of, or deletion of your account data by contacting Live Support.

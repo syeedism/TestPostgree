@@ -82,7 +82,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   target_drop: 2,
 };
 
-const GAME_META: Record<
+export const GAME_META: Record<
   GameType,
   { label: string; icon: typeof Gem; iconBg: string }
 > = {
@@ -197,6 +197,8 @@ interface GameWindowProps {
   onRequireAuth: () => void;
   onOpenProvablyFair?: (bet?: BetRecord | null) => void;
   onClose: () => void;
+  /** Rendered inside a floating frame: fills the frame, no body scroll lock, no Back/Close. */
+  embedded?: boolean;
 }
 
 export function GameWindow({
@@ -218,6 +220,7 @@ export function GameWindow({
   onRequireAuth,
   onOpenProvablyFair,
   onClose,
+  embedded = false,
 }: GameWindowProps) {
   const [muted, setMuted] = useState(soundFX.muted);
   const [sessionStats, setSessionStats] = useState(createEmptyGameSessionStats);
@@ -239,12 +242,13 @@ export function GameWindow({
   );
 
   useEffect(() => {
+    if (embedded) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, []);
+  }, [embedded]);
 
   useEffect(() => {
     if (disableEscapeClose) return;
@@ -318,9 +322,11 @@ export function GameWindow({
 
   return (
     <div
-      className="game-engine-shell fixed inset-0 z-[45] bg-[var(--valence-bg)] dark:bg-[#111113] flex flex-col overflow-y-auto animate-fade-up"
+      className={`game-engine-shell ${
+        embedded ? 'absolute inset-0 overflow-auto' : 'fixed inset-0 z-[45] overflow-y-auto animate-fade-up'
+      } bg-[var(--valence-bg)] dark:bg-[#111113] flex flex-col`}
       role="dialog"
-      aria-modal="true"
+      aria-modal={embedded ? undefined : true}
       aria-label={`${meta.label} game window`}
     >
       <div className="game-engine-atmosphere" aria-hidden="true">
@@ -333,6 +339,7 @@ export function GameWindow({
       {/* Minimal Dedicated Window Header */}
       <header className="sticky top-0 z-20 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/90 dark:bg-[#161518]/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          {!embedded && (
           <button
             type="button"
             onClick={onClose}
@@ -341,6 +348,7 @@ export function GameWindow({
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
           </button>
+          )}
 
           <div className="flex items-center gap-2 min-w-0">
             <div
@@ -403,6 +411,7 @@ export function GameWindow({
             )}
           </button>
 
+          {!embedded && (
           <button
             type="button"
             onClick={onClose}
@@ -412,6 +421,7 @@ export function GameWindow({
           >
             <X className="w-4 h-4" />
           </button>
+          )}
         </div>
       </header>
 

@@ -1,0 +1,12 @@
+HOURDROP.ONLINE — AML POLICY
+========================================
+
+HourDrop.online maintains a strict Anti-Money Laundering (AML) and Know Your Customer (KYC) framework to prevent illicit financial activity and protect the integrity of our platform.
+
+Key Measures
+- Transaction Monitoring: Automated and manual reviews of deposits, withdrawals, and wagering patterns to detect unusual or suspicious activity.
+- Source of Funds Verification: Where required, users may be asked to verify the origin of funds before large withdrawals or VIP privileges are processed.
+- KYC Tiers: Verification may be requested at any time to confirm identity, age (18+), and compliance with applicable regulations.
+- Zero Tolerance for Abuse: Mixing, laundering, or using the platform purely as a transfer vehicle without legitimate gameplay is prohibited.
+
+Failure to comply with KYC/AML requests may result in temporary holds or permanent account closure.

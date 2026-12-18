@@ -1,0 +1,21 @@
+HOURDROP.ONLINE — TERMS OF SERVICE
+========================================
+
+By accessing or using HourDrop.online ("the Platform"), you agree to be bound by these Terms of Service.
+
+1. Eligibility
+You must be at least 18 years old (or the legal gambling age in your jurisdiction) to create an account and use the Platform.
+
+2. Account Responsibility
+- You are allowed one account per person. Multiple accounts may result in suspension or forfeiture of bonuses.
+- You are responsible for maintaining the confidentiality of your login credentials.
+
+3. Deposits, Wagering & Withdrawals
+- Main Wallet funds are subject to standard 0x/applicable platform rules; Rain Wallet funds carry a 3x wager requirement unless stated otherwise; Bonus Wallet funds follow specific promotion terms.
+- Promo codes and tournament entries are subject to listed wager, deposit, and usage limits.
+
+4. Prohibited Conduct
+Fraud, collusion, bot abuse, exploiting software bugs, or attempting to bypass AML/KYC checks is strictly prohibited and may lead to account termination.
+
+5. Modifications & Disputes
+HourDrop reserves the right to update these Terms at any time. Disputes will be reviewed fairly by our support and compliance teams.

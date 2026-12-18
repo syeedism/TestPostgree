@@ -51,7 +51,9 @@ import { ChatSidebar } from './components/ChatSidebar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
 import { HomeView } from './components/HomeView';
 import { GamesHub } from './components/games/GamesHub';
+import { FooterInfoModal, type FooterPageKey } from './components/FooterInfoModal';
 import { GameWindow } from './components/games/GameWindow';
+import { FloatingGameWindows, MAX_FLOATING_GAMES } from './components/games/FloatingGameWindows';
 import { RainView } from './components/RainView';
 import { WalletView } from './components/WalletView';
 import { ProfileView } from './components/ProfileView';
@@ -140,10 +142,11 @@ export default function App() {
     currencyId?: string;
   }>({ open: false, tab: 'deposit' });
   const [activeGame, setActiveGame] = useState<GameType>('mines');
-  const [openedGameWindow, setOpenedGameWindow] = useState<GameType | null>(() => {
-    if (typeof window === 'undefined') return null;
+  // Open floating game windows, oldest first (last = focused / on top). Max 2.
+  const [openedGames, setOpenedGames] = useState<GameType[]>(() => {
+    if (typeof window === 'undefined') return [];
     const code = new URLSearchParams(window.location.search).get('poker');
-    return code && code.trim() ? 'poker' : null;
+    return code && code.trim() ? ['poker'] : [];
   });
   const [selectedWallet, setSelectedWallet] = useState<WalletType>('main');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
@@ -181,6 +184,7 @@ export default function App() {
   const [recentBets, setRecentBets] = useState<BetRecord[]>([]);
   const [onlineCount, setOnlineCount] = useState<number>(1);
 
+  const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [fairnessModalOpen, setFairnessModalOpen] = useState(false);
   const [inspectBet, setInspectBet] = useState<BetRecord | null>(null);
@@ -929,7 +933,20 @@ export default function App() {
 
   const handleLaunchGame = useCallback((game: GameType) => {
     setActiveGame(game);
-    setOpenedGameWindow(game);
+    setOpenedGames((prev) => {
+      if (prev[prev.length - 1] === game) return prev;
+      return [...prev.filter((g) => g !== game), game].slice(-MAX_FLOATING_GAMES);
+    });
+  }, []);
+
+  const focusGameWindow = useCallback((game: GameType) => {
+    setOpenedGames((prev) =>
+      prev[prev.length - 1] === game ? prev : [...prev.filter((g) => g !== game), game]
+    );
+  }, []);
+
+  const closeGameWindow = useCallback((game: GameType) => {
+    setOpenedGames((prev) => prev.filter((g) => g !== game));
   }, []);
 
   const openCashierModal = useCallback(
@@ -1419,19 +1436,19 @@ export default function App() {
             <div className="casino-footer-links">
               <div>
                 <h2>Support</h2>
-                <button type="button" onClick={() => setPersonalChatOpen(true)}>Help Center</button>
-                <button type="button" onClick={() => setPersonalChatOpen(true)}>Live Support</button>
-                <button type="button" onClick={() => setFairnessModalOpen(true)}>Provably Fair</button>
-                <button type="button" onClick={() => setSection('security')}>SafeZone</button>
-                <button type="button" onClick={() => setSection('security')}>Blog</button>
+                <button type="button" onClick={() => setFooterPage('help')}>Help Center</button>
+                <button type="button" onClick={() => setFooterPage('support')}>Live Support</button>
+                <button type="button" onClick={() => setFooterPage('fair')}>Provably Fair</button>
+                <button type="button" onClick={() => setFooterPage('safezone')}>SafeZone</button>
+                <button type="button" onClick={() => setFooterPage('blog')}>Blog</button>
               </div>
               <div>
                 <h2>Legal</h2>
-                <button type="button" onClick={() => setSection('security')}>Terms of Service</button>
-                <button type="button" onClick={() => setSection('security')}>Privacy Policy</button>
-                <button type="button" onClick={() => setSection('security')}>Cookie Policy</button>
-                <button type="button" onClick={() => setSection('security')}>AML Policy</button>
-                <button type="button" onClick={() => setSection('security')}>Responsible Gaming</button>
+                <button type="button" onClick={() => setFooterPage('terms')}>Terms of Service</button>
+                <button type="button" onClick={() => setFooterPage('privacy')}>Privacy Policy</button>
+                <button type="button" onClick={() => setFooterPage('cookies')}>Cookie Policy</button>
+                <button type="button" onClick={() => setFooterPage('aml')}>AML Policy</button>
+                <button type="button" onClick={() => setFooterPage('responsible')}>Responsible Gaming</button>
               </div>
             </div>
 
@@ -1650,8 +1667,27 @@ export default function App() {
         </div>
       )}
 
-      {openedGameWindow && (
+      <FooterInfoModal
+        page={footerPage}
+        onClose={() => setFooterPage(null)}
+        action={
+          footerPage === 'help' || footerPage === 'support'
+            ? { label: 'Open Live Support chat', onClick: () => setPersonalChatOpen(true) }
+            : footerPage === 'fair'
+              ? { label: 'Open fairness verifier', onClick: () => setFairnessModalOpen(true) }
+              : footerPage === 'safezone'
+                ? { label: 'Open security settings', onClick: () => setSection('security') }
+                : undefined
+        }
+      />
+
+      <FloatingGameWindows
+        games={openedGames}
+        onFocus={focusGameWindow}
+        onClose={closeGameWindow}
+        renderGame={(openedGameWindow, isTop) => (
         <GameWindow
+          embedded
           game={openedGameWindow}
           user={user}
           siteSettings={siteSettings}
@@ -1662,7 +1698,7 @@ export default function App() {
           latestLudoMatch={latestLudoMatch}
           pokerRefreshTick={pokerRefreshTick}
           initialPokerJoinCode={initialPokerJoinCode}
-          disableEscapeClose={authModalOpen || fairnessModalOpen}
+          disableEscapeClose={!isTop || authModalOpen || fairnessModalOpen}
           onWalletTypeChange={setSelectedWallet}
           onLobbiesUpdated={setLudoLobbies}
           onUserUpdate={handleUserUpdate}
@@ -1672,9 +1708,10 @@ export default function App() {
             setInspectBet(bet ?? null);
             setFairnessModalOpen(true);
           }}
-          onClose={() => setOpenedGameWindow(null)}
+          onClose={() => closeGameWindow(openedGameWindow)}
         />
-      )}
+        )}
+      />
 
       {user && (
         <CashierModal
