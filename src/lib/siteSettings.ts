@@ -13,6 +13,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
   maintenanceMode: false,
+  maintenanceHeadline: 'UNDER MAINTENANCE',
+  maintenanceComebackAt: '',
+  maintenanceUpdates: [],
   maintenanceMessage:
     'Platform maintenance is currently in progress. Gaming and cashier actions are temporarily paused.',
   registrationsOpen: true,

@@ -51,6 +51,7 @@ import { ChatSidebar } from './components/ChatSidebar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
 import { HomeView } from './components/HomeView';
 import { GamesHub } from './components/games/GamesHub';
+import MaintenancePage from './components/MaintenancePage';
 import { FooterInfoModal, type FooterPageKey } from './components/FooterInfoModal';
 import { GameWindow } from './components/games/GameWindow';
 import { FloatingGameWindows, MAX_FLOATING_GAMES } from './components/games/FloatingGameWindows';
@@ -1667,6 +1668,14 @@ export default function App() {
         </div>
       )}
 
+      {siteSettings.maintenanceMode && !user?.isAdmin && (
+        <MaintenancePage
+          siteSettings={siteSettings}
+          user={user}
+          onSignIn={() => setAuthModalOpen(true)}
+        />
+      )}
+
       <FooterInfoModal
         page={footerPage}
         onClose={() => setFooterPage(null)}
@@ -1682,7 +1691,7 @@ export default function App() {
       />
 
       <FloatingGameWindows
-        games={openedGames}
+        games={siteSettings.maintenanceMode && !user?.isAdmin ? [] : openedGames}
         onFocus={focusGameWindow}
         onClose={closeGameWindow}
         renderGame={(openedGameWindow, isTop) => (

@@ -118,6 +118,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
   maintenanceMode: false,
+  maintenanceHeadline: 'UNDER MAINTENANCE',
+  maintenanceComebackAt: '',
+  maintenanceUpdates: [],
   maintenanceMessage:
     'Platform maintenance is currently in progress. Gaming and cashier actions are temporarily paused.',
   registrationsOpen: true,
@@ -257,6 +260,18 @@ export function sanitizeSiteSettings(
       typeof r.maintenanceMessage === 'string' && r.maintenanceMessage.trim()
         ? r.maintenanceMessage.trim().slice(0, 240)
         : prev.maintenanceMessage,
+    maintenanceHeadline:
+      typeof r.maintenanceHeadline === 'string' && r.maintenanceHeadline.trim()
+        ? r.maintenanceHeadline.trim().slice(0, 60)
+        : prev.maintenanceHeadline || 'UNDER MAINTENANCE',
+    maintenanceComebackAt:
+      r.maintenanceComebackAt === ''
+        ? ''
+        : typeof r.maintenanceComebackAt === 'string' && Number.isFinite(Date.parse(r.maintenanceComebackAt))
+          ? new Date(r.maintenanceComebackAt).toISOString()
+          : prev.maintenanceComebackAt || '',
+    // Status board posts only change through the dedicated endpoints.
+    maintenanceUpdates: Array.isArray(prev.maintenanceUpdates) ? prev.maintenanceUpdates : [],
     registrationsOpen:
       typeof r.registrationsOpen === 'boolean' ? r.registrationsOpen : prev.registrationsOpen,
     chatEnabled: typeof r.chatEnabled === 'boolean' ? r.chatEnabled : prev.chatEnabled,

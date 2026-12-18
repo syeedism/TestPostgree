@@ -209,6 +209,13 @@ const TRIVIA_PRESETS = [
   },
 ];
 
+function isoToLocalInput(iso?: string): string {
+  if (!iso) return '';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return '';
+  return new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 export function AdminConsoleView({
   queueRefreshTick = 0,
   latestSupportMessage = null,
@@ -230,6 +237,8 @@ export function AdminConsoleView({
     ...(propSiteSettings || {}),
   }));
   const [siteSaving, setSiteSaving] = useState(false);
+  const [maintNote, setMaintNote] = useState('');
+  const [maintBusy, setMaintBusy] = useState(false);
   const [siteMsg, setSiteMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [clearChatConfirm, setClearChatConfirm] = useState(false);
   const [clearChatBusy, setClearChatBusy] = useState(false);
@@ -1052,6 +1061,46 @@ export function AdminConsoleView({
       });
     } finally {
       setEdgeSaving(false);
+    }
+  };
+
+  const applyMaintenanceResponse = (next: SiteSettings) => {
+    const merged = { ...DEFAULT_SITE_SETTINGS, ...next };
+    // Keep unsaved edits in the draft; only refresh the status board list.
+    setSiteDraft((p) => ({ ...p, maintenanceUpdates: merged.maintenanceUpdates }));
+    onSiteSettingsUpdated?.({ ...(propSiteSettings || merged), ...merged });
+  };
+
+  const handlePostMaintenanceUpdate = async () => {
+    if (!maintNote.trim()) return;
+    setMaintBusy(true);
+    setSiteMsg(null);
+    try {
+      const res = await apiRequest<{ siteSettings: SiteSettings }>('/api/admin/maintenance/updates', {
+        method: 'POST',
+        body: JSON.stringify({ text: maintNote }),
+      });
+      applyMaintenanceResponse(res.siteSettings);
+      setMaintNote('');
+    } catch (err) {
+      setSiteMsg({ ok: false, text: err instanceof Error ? err.message : 'Could not post update.' });
+    } finally {
+      setMaintBusy(false);
+    }
+  };
+
+  const handleDeleteMaintenanceUpdate = async (id: string) => {
+    setMaintBusy(true);
+    try {
+      const res = await apiRequest<{ siteSettings: SiteSettings }>(
+        `/api/admin/maintenance/updates/${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      applyMaintenanceResponse(res.siteSettings);
+    } catch (err) {
+      setSiteMsg({ ok: false, text: err instanceof Error ? err.message : 'Could not delete update.' });
+    } finally {
+      setMaintBusy(false);
     }
   };
 
@@ -4759,6 +4808,91 @@ export function AdminConsoleView({
                     }
                     className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                      Poster Headline
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={siteDraft.maintenanceHeadline ?? ''}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, maintenanceHeadline: e.target.value }))}
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                      Back online at (your local time)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="datetime-local"
+                        value={isoToLocalInput(siteDraft.maintenanceComebackAt)}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({
+                            ...p,
+                            maintenanceComebackAt: e.target.value ? new Date(e.target.value).toISOString() : '',
+                          }))
+                        }
+                        className="flex-1 bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                      {siteDraft.maintenanceComebackAt && (
+                        <button
+                          type="button"
+                          onClick={() => setSiteDraft((p) => ({ ...p, maintenanceComebackAt: '' }))}
+                          className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Headline, return time and the on/off switch apply when you press Save below. Status board posts go live instantly.
+                </p>
+
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                  <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Maintenance status board
+                  </h4>
+                  <textarea
+                    value={maintNote}
+                    maxLength={500}
+                    rows={2}
+                    placeholder="Write an update for players"
+                    onChange={(e) => setMaintNote(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={maintBusy || !maintNote.trim()}
+                    onClick={() => void handlePostMaintenanceUpdate()}
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 disabled:opacity-50 cursor-pointer"
+                  >
+                    Post update
+                  </button>
+                  <ul className="space-y-1.5">
+                    {(siteDraft.maintenanceUpdates || []).map((u) => (
+                      <li
+                        key={u.id}
+                        className="flex items-start justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 border-t border-slate-200 dark:border-slate-800 pt-1.5"
+                      >
+                        <span>
+                          <span className="font-mono text-slate-500">{new Date(u.at).toLocaleString()}</span> — {u.text}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteMaintenanceUpdate(u.id)}
+                          className="shrink-0 text-rose-500 hover:text-rose-400 cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
 
