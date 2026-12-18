@@ -221,6 +221,12 @@ export type RainType = 'balance' | 'wager';
 export type AnnouncementTone = 'emerald' | 'cyan' | 'amber' | 'rose';
 export type AnnouncementCtaTarget = 'none' | 'wallet' | 'rain' | 'games';
 
+export interface MaintenanceUpdate {
+  id: string;
+  text: string;
+  at: string;
+}
+
 export interface SiteSettings {
   siteName: string;
   heroHeadline: string;
@@ -234,6 +240,12 @@ export interface SiteSettings {
   announcementCtaTarget: AnnouncementCtaTarget;
   maintenanceMode: boolean;
   maintenanceMessage: string;
+  /** Poster headline shown to players during maintenance. */
+  maintenanceHeadline?: string;
+  /** ISO time maintenance is expected to end ('' = not set). */
+  maintenanceComebackAt?: string;
+  /** Status board posts shown on the maintenance poster (newest first). */
+  maintenanceUpdates?: MaintenanceUpdate[];
   registrationsOpen: boolean;
   chatEnabled: boolean;
   botsEnabled: boolean;

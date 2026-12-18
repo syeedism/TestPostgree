@@ -4139,6 +4139,52 @@ export function createApiRouter() {
     res.json({ siteSettings: nextSettings, rainConfig: store.rainConfig });
   });
 
+  // Maintenance poster status board (stored inside site settings; no DB schema change)
+  router.post('/admin/maintenance/updates', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const admin = req.authUser!;
+    const text = String((req.body as { text?: string })?.text ?? '').trim().slice(0, 500);
+    if (!text) {
+      res.status(400).json({ error: 'Update text is required.' });
+      return;
+    }
+    const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+    const updates = [
+      { id: `mu_${crypto.randomUUID().slice(0, 10)}`, text, at: new Date().toISOString() },
+      ...(current.maintenanceUpdates || []),
+    ].slice(0, 20);
+    store.rainConfig.siteSettings = { ...current, maintenanceUpdates: updates };
+    await appendAdminLog({
+      adminEmail: admin.email,
+      action: 'POST_MAINTENANCE_UPDATE',
+      reason: text.slice(0, 120),
+    });
+    saveNow();
+    markAdminSyncNeeded();
+    await persistPlatformStateNow();
+    broadcastRainState();
+    res.status(201).json({ siteSettings: store.rainConfig.siteSettings });
+  });
+
+  router.delete('/admin/maintenance/updates/:id', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const admin = req.authUser!;
+    const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+    const id = String(req.params.id || '');
+    store.rainConfig.siteSettings = {
+      ...current,
+      maintenanceUpdates: (current.maintenanceUpdates || []).filter((u) => u.id !== id),
+    };
+    await appendAdminLog({
+      adminEmail: admin.email,
+      action: 'DELETE_MAINTENANCE_UPDATE',
+      reason: id,
+    });
+    saveNow();
+    markAdminSyncNeeded();
+    await persistPlatformStateNow();
+    broadcastRainState();
+    res.json({ siteSettings: store.rainConfig.siteSettings });
+  });
+
   // Per-Game House Edge Control (0.1% - 25% per game)
   router.post('/admin/game-edges', requireAdmin, async (req: AuthedRequest, res: Response) => {
     const admin = req.authUser!;
