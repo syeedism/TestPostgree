@@ -6712,6 +6712,7 @@ export function createApiRouter() {
       blindIntervalMinutes?: number;
       maxSeats?: number;
       passcode?: string;
+      startsAt?: string;
     };
     const guaranteedPrize = Math.max(0, Number(body.guaranteedPrize ?? 0));
     const result = await createPokerTableForUser({
@@ -6730,6 +6731,7 @@ export function createApiRouter() {
       maxSeats: Number(body.maxSeats ?? 6),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
       hostFundedPrize: guaranteedPrize > 0,
+      startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
     });
     if (!result.ok || !result.table) {
       res.status(400).json({ error: result.error ?? 'Could not create tournament.' });
@@ -6884,6 +6886,7 @@ export function createApiRouter() {
       blindIntervalMinutes?: number;
       maxSeats?: number;
       passcode?: string;
+      startsAt?: string;
     };
     const kind: PokerTableKind = body.kind === 'tournament' ? 'tournament' : 'cash';
     const result = await createPokerTableForUser({
@@ -6906,6 +6909,7 @@ export function createApiRouter() {
       maxSeats: Number(body.maxSeats ?? 6),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
       hostFundedPrize: false,
+      startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
     });
     if (!result.ok || !result.table) {
       res.status(400).json({ error: result.error ?? 'Failed to publish poker table.' });

@@ -37,6 +37,7 @@ export function PokerCreateModal({
   const [freerollPrizePot, setFreerollPrizePot] = useState(25);
   const [blindIntervalMinutes, setBlindIntervalMinutes] = useState(5);
   const [maxSeats, setMaxSeats] = useState(6);
+  const [startsAtLocal, setStartsAtLocal] = useState('');
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -121,6 +122,7 @@ export function PokerCreateModal({
               blindIntervalMinutes,
               maxSeats,
               passcode: passcode.trim() || undefined,
+              startsAt: startsAtLocal ? new Date(startsAtLocal).toISOString() : undefined,
             }
           : {
               name: name.trim(),
@@ -368,6 +370,22 @@ export function PokerCreateModal({
                     className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono tabular-nums text-white focus:border-amber-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="pkr-create-start" className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Scheduled start (optional)
+                </label>
+                <input
+                  id="pkr-create-start"
+                  type="datetime-local"
+                  value={startsAtLocal}
+                  onChange={(e) => setStartsAtLocal(e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-mono text-white focus:border-amber-500 focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Starts automatically at this time (your local time) if 2+ players registered. Leave blank to start when full.
+                </p>
               </div>
 
               {tournamentMode === 'freeroll' && (

@@ -831,6 +831,8 @@ export interface PokerTableSummary {
   registeredCount: number;
   isPasscodeProtected: boolean;
   hostFundedPrize: boolean;
+  /** ISO time a scheduled tournament auto-starts. */
+  startsAt?: string;
   status: PokerTableStatus;
   stage: PokerGameStage;
   pot: number;

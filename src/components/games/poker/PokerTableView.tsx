@@ -1,3 +1,4 @@
+import { PokerStartTime } from './PokerStartTime';
 import {
   ArrowLeft,
   Coins,
@@ -68,9 +69,41 @@ const SEAT_POSITIONS: Record<number, { x: string; y: string }[]> = {
   ],
 };
 
-function getSeatCoords(maxSeats: number, visualSlot: number): { x: string; y: string } {
+const SEAT_POSITIONS_PORTRAIT: Record<number, { x: string; y: string }[]> = {
+  2: [{ x: '50%', y: '90%' }, { x: '50%', y: '9%' }],
+  4: [{ x: '50%', y: '90%' }, { x: '13%', y: '50%' }, { x: '50%', y: '9%' }, { x: '87%', y: '50%' }],
+  6: [
+    { x: '50%', y: '90%' },
+    { x: '14%', y: '72%' },
+    { x: '14%', y: '30%' },
+    { x: '50%', y: '9%' },
+    { x: '86%', y: '30%' },
+    { x: '86%', y: '72%' },
+  ],
+  9: [
+    { x: '50%', y: '91%' },
+    { x: '17%', y: '82%' },
+    { x: '12%', y: '62%' },
+    { x: '12%', y: '41%' },
+    { x: '26%', y: '19%' },
+    { x: '74%', y: '19%' },
+    { x: '88%', y: '41%' },
+    { x: '88%', y: '62%' },
+    { x: '83%', y: '82%' },
+  ],
+};
+
+// Fixed design spaces; the whole table is scaled to fit the available area.
+const DESIGN_LANDSCAPE = { w: 980, h: 540, seatW: 176, inset: 36 };
+const DESIGN_PORTRAIT = { w: 440, h: 680, seatW: 120, inset: 18 };
+
+function getSeatCoords(
+  maxSeats: number,
+  visualSlot: number,
+  portrait = false
+): { x: string; y: string } {
   const bucket = maxSeats <= 2 ? 2 : maxSeats <= 4 ? 4 : maxSeats <= 6 ? 6 : 9;
-  const arr = SEAT_POSITIONS[bucket];
+  const arr = (portrait ? SEAT_POSITIONS_PORTRAIT : SEAT_POSITIONS)[bucket];
   return arr[visualSlot % arr.length];
 }
 
@@ -101,6 +134,27 @@ export function PokerTableView({
 
   const prevStageRef = useRef(table.stage);
   const prevTurnRef = useRef(table.currentTurnSeat);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [hostBox, setHostBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    const update = () => setHostBox({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const portrait = hostBox.w > 0 && hostBox.h > 0 && hostBox.w / hostBox.h < 0.95;
+  const design = portrait ? DESIGN_PORTRAIT : DESIGN_LANDSCAPE;
+  const tableScale =
+    hostBox.w > 0 && hostBox.h > 0
+      ? Math.max(0.3, Math.min(hostBox.w / design.w, hostBox.h / design.h, 1.15))
+      : 0.6;
 
   const heroSeat = useMemo(
     () => (user ? table.seats.find((s) => s.userId === user.id) ?? null : null),
@@ -510,6 +564,9 @@ export function PokerTableView({
                     <p>Buy-In: {table.tournamentBuyIn === 0 ? 'Freeroll' : `$${table.tournamentBuyIn.toFixed(2)}`}</p>
                     <p>Prize Pool: ${table.prizePool.toFixed(2)} USDT</p>
                     <p>Blind Level: {table.blindLevel}</p>
+                {table.status === 'open' && table.startsAt && (
+                  <p><PokerStartTime startsAt={table.startsAt} /></p>
+                )}
                     {table.isPasscodeProtected && (
                       <p className="text-amber-300">Access: Passcode Protected</p>
                     )}
@@ -605,11 +662,22 @@ export function PokerTableView({
       </div>
 
       {/* Fullscreen Oval Felt Centerpiece */}
-      <div className="flex-1 min-h-0 flex items-center justify-center px-3 sm:px-8 py-2">
-        <div className="relative w-full max-w-5xl h-full max-h-[540px] min-h-[380px]">
+      <div
+        ref={hostRef}
+        className="flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden px-1 sm:px-4 py-1"
+      >
+        <div
+          className="relative shrink-0"
+          style={{ width: design.w * tableScale, height: design.h * tableScale }}
+        >
+        <div
+          className="absolute left-0 top-0 origin-top-left"
+          style={{ width: design.w, height: design.h, transform: `scale(${tableScale})` }}
+        >
           <div
-            className="absolute inset-6 sm:inset-9 rounded-[999px] border-[12px] border-[#381608] ring-1 ring-amber-400/35 shadow-[0_24px_80px_rgba(0,0,0,0.88),inset_0_4px_24px_rgba(0,0,0,0.65)] flex items-center justify-center overflow-hidden"
+            className="absolute rounded-[999px] border-[12px] border-[#381608] ring-1 ring-amber-400/35 shadow-[0_24px_80px_rgba(0,0,0,0.88),inset_0_4px_24px_rgba(0,0,0,0.65)] flex items-center justify-center overflow-hidden"
             style={{
+              inset: design.inset,
               background:
                 'radial-gradient(ellipse at 50% 44%, #157347 0%, #0F5132 52%, #073320 88%, #042215 100%)',
             }}
@@ -675,7 +743,7 @@ export function PokerTableView({
           {Array.from({ length: table.maxSeats }, (_, i) => {
             const actualSeatIndex = (i + rotationOffset) % table.maxSeats;
             const seat = seatByIndex.get(actualSeatIndex);
-            const pos = getSeatCoords(table.maxSeats, i);
+            const pos = getSeatCoords(table.maxSeats, i, portrait);
             const isTurn = table.currentTurnSeat === actualSeatIndex;
             const isHero = Boolean(heroSeat && heroSeat.seatIndex === actualSeatIndex);
             const isWinner = Boolean(
@@ -695,7 +763,8 @@ export function PokerTableView({
                 {seat ? (
                   <div className="flex flex-col items-center gap-1.5">
                     <div
-                      className={`w-38 sm:w-44 rounded-xl border px-3 py-2 transition-all backdrop-blur-sm ${
+                      style={{ width: design.seatW }}
+                      className={`rounded-xl border px-2.5 py-2 transition-all backdrop-blur-sm ${
                         seat.eliminated
                           ? 'bg-slate-950/85 border-slate-800 opacity-50'
                           : seat.folded
@@ -820,10 +889,11 @@ export function PokerTableView({
             );
           })}
         </div>
+        </div>
       </div>
 
       {/* Pinned Fullscreen Bottom Action Dock */}
-      <div className="relative z-30 border-t border-slate-800/90 bg-slate-900/92 backdrop-blur-sm px-4 sm:px-6 py-3 shrink-0">
+      <div className="relative z-30 border-t border-slate-800/90 bg-slate-900/92 backdrop-blur-sm px-3 sm:px-6 py-2 sm:py-3 shrink-0 max-h-[38vh] overflow-y-auto">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           {isMyTurn && heroSeat ? (
             table.variant === 'all_in_fold' ? (

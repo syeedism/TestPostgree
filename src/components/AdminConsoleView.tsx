@@ -527,6 +527,7 @@ export function AdminConsoleView({
   const [pokerMaxBuyIn, setPokerMaxBuyIn] = useState('200');
   const [pokerMaxSeats, setPokerMaxSeats] = useState('6');
   const [pokerBlindInterval, setPokerBlindInterval] = useState('4');
+  const [pokerStartsAt, setPokerStartsAt] = useState('');
 
   // Deposit / withdrawal review modal state
   const [reviewTarget, setReviewTarget] = useState<{
@@ -707,6 +708,7 @@ export function AdminConsoleView({
               blindIntervalMinutes: Math.max(1, Number(pokerBlindInterval) || 4),
               maxSeats: Math.min(9, Math.max(2, Number(pokerMaxSeats) || 6)),
               passcode: pokerPasscode.trim() || undefined,
+              startsAt: pokerStartsAt ? new Date(pokerStartsAt).toISOString() : undefined,
             }
           : {
               name: pokerName.trim(),
@@ -7563,6 +7565,28 @@ export function AdminConsoleView({
                         onChange={(e) => setPokerBlindInterval(e.target.value)}
                         className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
+                    </div>
+                    <div className="col-span-2 sm:col-span-3">
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                        Scheduled start (optional — auto-starts at this time, your local time)
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="datetime-local"
+                          value={pokerStartsAt}
+                          onChange={(e) => setPokerStartsAt(e.target.value)}
+                          className="flex-1 bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        />
+                        {pokerStartsAt && (
+                          <button
+                            type="button"
+                            onClick={() => setPokerStartsAt('')}
+                            className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ) : (
