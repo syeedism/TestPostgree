@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react';
+import { Info, RotateCcw } from 'lucide-react';
 import type { AutoBetAdjustMode, AutoBetRules } from './autoBetRules';
 
 interface AutoBetRulesFieldsProps {
@@ -61,10 +61,24 @@ export function AutoBetRulesFields({
     mode: AutoBetAdjustMode,
     pct: number,
     setMode: (m: AutoBetAdjustMode) => void,
-    setPct: (n: number) => void
+    setPct: (n: number) => void,
+    resetRow: () => void
   ) => (
     <div className="space-y-1.5">
-      <div className={`text-xs font-semibold ${p.label}`}>{label}</div>
+      <div className="flex items-center justify-between">
+        <span className={`text-xs font-semibold ${p.label}`}>{label}</span>
+        <button
+          type="button"
+          disabled={disabled || (mode === 'reset' && pct === 0)}
+          onClick={resetRow}
+          aria-label={`Reset ${label} settings`}
+          title={`Reset ${label} to default`}
+          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-default cursor-pointer ${p.muted} hover:text-amber-500`}
+        >
+          <RotateCcw className="h-3 w-3" aria-hidden="true" />
+          Reset
+        </button>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
         <div className={`grid grid-cols-2 gap-1 rounded-xl border p-1 ${p.segWrap}`} role="group" aria-label={label}>
           {(
@@ -145,14 +159,16 @@ export function AutoBetRulesFields({
         value.onWinMode,
         value.onWinPct,
         (onWinMode) => patch({ onWinMode }),
-        (onWinPct) => patch({ onWinPct })
+        (onWinPct) => patch({ onWinPct }),
+        () => patch({ onWinMode: 'reset', onWinPct: 0 })
       )}
       {adjustRow(
         'On loss',
         value.onLossMode,
         value.onLossPct,
         (onLossMode) => patch({ onLossMode }),
-        (onLossPct) => patch({ onLossPct })
+        (onLossPct) => patch({ onLossPct }),
+        () => patch({ onLossMode: 'reset', onLossPct: 0 })
       )}
       {stopRow('Stop on win', value.stopOnWin, (stopOnWin) => patch({ stopOnWin }))}
       {stopRow('Stop on loss', value.stopOnLoss, (stopOnLoss) => patch({ stopOnLoss }))}
