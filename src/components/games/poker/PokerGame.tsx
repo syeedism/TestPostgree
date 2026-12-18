@@ -1,3 +1,4 @@
+import { PokerStartTime } from './PokerStartTime';
 import { Copy, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
@@ -347,6 +348,11 @@ export function PokerGame({
                     </button>
                   </div>
 
+                  {table.kind === 'tournament' && table.status === 'open' && table.startsAt && (
+                    <p className="mt-2 text-xs">
+                      <PokerStartTime startsAt={table.startsAt} />
+                    </p>
+                  )}
                   {table.promoNote && (
                     <p className="mt-2 text-xs text-amber-600 dark:text-amber-300/90">{table.promoNote}</p>
                   )}

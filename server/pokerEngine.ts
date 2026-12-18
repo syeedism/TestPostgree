@@ -368,6 +368,7 @@ export function getPokerTableSummary(table: InternalPokerTable): PokerTableSumma
     registeredCount: table.registeredUserIds.length,
     isPasscodeProtected: Boolean(table.passcodeHash),
     hostFundedPrize: Boolean(table.hostFundedPrize),
+    startsAt: table.startsAt,
     status: table.status,
     stage: table.stage,
     pot: table.pot,
@@ -1236,6 +1237,7 @@ export async function registerForPokerTournament(
   if (table.registeredUserIds.length >= table.maxSeats) {
     table.status = 'running';
     table.blindLevelStartedAtMs = Date.now();
+    table.startsAt = undefined;
     pushLog(table, 'Table full — tournament starting automatically!');
     startPokerHand(table);
   } else {
@@ -1297,6 +1299,7 @@ export function startPokerTournamentNow(
 
   table.status = 'running';
   table.blindLevelStartedAtMs = Date.now();
+  table.startsAt = undefined;
   pushLog(table, `Tournament started by ${actor.username}!`);
   startPokerHand(table);
   return { ok: true };
@@ -1321,6 +1324,8 @@ export async function createPokerTableForUser(input: {
   maxSeats: number;
   passcode?: string;
   hostFundedPrize?: boolean;
+  /** ISO time a tournament should auto-start (optional). */
+  startsAt?: string | null;
 }): Promise<{ ok: boolean; table?: InternalPokerTable; error?: string }> {
   if (!input.isOfficial) {
     const gateErr = validateUserCanPlayPoker(input.createdBy);
@@ -1330,6 +1335,15 @@ export async function createPokerTableForUser(input: {
   const name = input.name.trim();
   if (name.length < 3 || name.length > 56) {
     return { ok: false, error: 'Name must be 3–56 characters.' };
+  }
+
+  let startsAt: string | undefined;
+  if (input.kind === 'tournament' && input.startsAt) {
+    const ms = Date.parse(String(input.startsAt));
+    if (!Number.isFinite(ms)) return { ok: false, error: 'Invalid start time.' };
+    if (ms < Date.now() + 60_000) return { ok: false, error: 'Start time must be at least 1 minute in the future.' };
+    if (ms > Date.now() + 60 * 24 * 3600_000) return { ok: false, error: 'Start time must be within 60 days.' };
+    startsAt = new Date(ms).toISOString();
   }
 
   const rawPass = (input.passcode ?? '').trim();
@@ -1394,6 +1408,7 @@ export async function createPokerTableForUser(input: {
     registeredCount: 0,
     isPasscodeProtected: Boolean(passcodeHash),
     hostFundedPrize: Boolean(input.hostFundedPrize && guaranteed > 0),
+    startsAt,
     status: 'open',
     stage: 'waiting',
     pot: 0,
@@ -1472,12 +1487,39 @@ export async function adminDeletePokerTable(tableId: string): Promise<{ ok: bool
   return { ok: true };
 }
 
+const SCHEDULE_RETRY_MS = 5 * 60_000;
+
+function autoStartScheduledTournament(table: InternalPokerTable, now: number): void {
+  if (table.seats.length < 2) {
+    // Not enough players: push the start back and keep registration open.
+    table.startsAt = new Date(now + SCHEDULE_RETRY_MS).toISOString();
+    pushLog(table, 'Not enough players at start time — start delayed by 5 minutes.');
+    persistPokerTables();
+    broadcastPokerTableUpdated(table.id);
+    broadcastPokerLobby();
+    return;
+  }
+  table.status = 'running';
+  table.blindLevelStartedAtMs = now;
+  pushLog(table, 'Scheduled start time reached — tournament starting!');
+  startPokerHand(table);
+}
+
 export function startPokerTurnWatchdog(): void {
   if (watchdogStarted) return;
   watchdogStarted = true;
   setInterval(() => {
     const now = Date.now();
     for (const table of pokerTables) {
+      if (
+        table.kind === 'tournament' &&
+        table.status === 'open' &&
+        table.startsAt &&
+        now >= Date.parse(table.startsAt)
+      ) {
+        autoStartScheduledTournament(table, now);
+        continue;
+      }
       if (
         table.status === 'running' &&
         table.stage !== 'waiting' &&
