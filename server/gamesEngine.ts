@@ -23,6 +23,11 @@ import {
 } from '../src/db/repository.ts';
 import { applyWagerProgression } from './rainEngine.ts';
 import type {
+  AureliaTowerRisk,
+  ChronoDropRisk,
+  ChronoDropRows,
+  CoinFlipSide,
+  AureliaTowerSession,
   BetRecord,
   ColorGameChoice,
   Currency,
@@ -44,6 +49,14 @@ import {
   WHEEL_OF_RA_SEGMENTS,
   WHEEL_SEGMENT_WEIGHTS,
 } from '../src/components/games/sandsOfAmun/constants.ts';
+import {
+  clampGuessMultiplier,
+  evaluateTargetDropRound,
+  rollMultiplierFromFloat,
+} from '../src/components/games/targetDrop/targetDropMath.ts';
+import {
+  getChronoMultipliers,
+} from '../src/components/games/chronoDrop/chronoMultipliers.ts';
 import type {
   CanopicBonusState,
   CanopicJarItem,
@@ -183,7 +196,13 @@ function clearDustWagerIfDepleted(user: UserRecord, walletType: WalletType): voi
     Boolean(sandsSession?.canopicBonus?.active) ||
     Boolean(sandsSession?.wheelOfRa?.active) ||
     (sandsSession?.freeSpinsRemaining || 0) > 0;
-  if (user.activeMines || user.activeTower || user.activeBlackjack || hasActiveSands) return;
+  if (
+    user.activeMines ||
+    user.activeTower ||
+    user.activeBlackjack ||
+    hasActiveSands ||
+    hasActiveAureliaTower(user.id)
+  ) return;
   if (walletType === 'bonus' && (user.bonusBalanceUsdt || 0) < 0.01) {
     user.bonusWagerRemainingUsd = 0;
     user.bonusWagerTargetUsd = 0;
@@ -765,6 +784,270 @@ export async function cashoutTower(user: UserRecord) {
   });
 
   await saveAndSyncPlayer(user, bet);
+  return {
+    status: 'cashed_out' as const,
+    floors: allFloors,
+    clearedFloors: cleared,
+    multiplier: mult,
+    payout,
+    bet,
+  };
+}
+
+// =======================
+// 3B. AURELIA TOWER (9 floors, dynamic cols/risk)
+// =======================
+const AURELIA_TOWER_FLOORS = 9;
+
+const AURELIA_TOWER_CONFIG: Record<
+  AureliaTowerRisk,
+  { cols: number; bombs: number; safe: number }
+> = {
+  low: { cols: 4, bombs: 1, safe: 3 },
+  medium: { cols: 3, bombs: 1, safe: 2 },
+  high: { cols: 2, bombs: 1, safe: 1 },
+  extreme: { cols: 3, bombs: 2, safe: 1 },
+};
+
+const aureliaTowerSessions = new Map<string, AureliaTowerSession>();
+
+export function hasActiveAureliaTower(userId: string, walletType?: WalletType): boolean {
+  const sess = aureliaTowerSessions.get(userId);
+  if (!sess) return false;
+  if (walletType) return sess.walletType === walletType;
+  return true;
+}
+
+function calcAureliaTowerMultiplier(
+  risk: AureliaTowerRisk,
+  clearedCount: number,
+  rtp = getGameRtp('aurelia_tower')
+): number {
+  if (clearedCount <= 0) return 1;
+  const cfg = AURELIA_TOWER_CONFIG[risk];
+  const stepRatio = cfg.cols / cfg.safe;
+  const raw = rtp * Math.pow(stepRatio, clearedCount);
+  return Math.max(1.01, Math.floor(raw * 100) / 100);
+}
+
+export function sanitizeAureliaTowerSession(session: AureliaTowerSession | null | undefined) {
+  if (!session) return null;
+  return {
+    id: session.id,
+    currency: session.currency,
+    walletType: session.walletType,
+    betAmount: session.betAmount,
+    risk: session.risk,
+    clearedFloors: session.clearedFloors,
+    currentFloor: session.currentFloor,
+    multiplier: session.multiplier,
+    serverSeedHash: session.serverSeedHash,
+    clientSeed: session.clientSeed,
+    nonce: session.nonce,
+  };
+}
+
+export function getAureliaTowerState(user: UserRecord) {
+  return sanitizeAureliaTowerSession(aureliaTowerSessions.get(user.id));
+}
+
+export async function startAureliaTower(
+  user: UserRecord,
+  currency: Currency,
+  betAmount: number,
+  risk: AureliaTowerRisk,
+  walletType: WalletType = 'main'
+) {
+  if (aureliaTowerSessions.has(user.id)) {
+    throw new Error('Finish your active Aurelia Tower climb first.');
+  }
+  const err = validateBetParams(user, currency, betAmount, walletType, 'aurelia_tower');
+  if (err) throw new Error(err);
+  const cfg = AURELIA_TOWER_CONFIG[risk];
+  if (!cfg) throw new Error('Invalid Aurelia Tower risk level.');
+
+  const nonce = user.fairness.nonce++;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+
+  const colsPool = Array.from({ length: cfg.cols }, (_, i) => i);
+  const floors: number[][] = [];
+  for (let f = 0; f < AURELIA_TOWER_FLOORS; f++) {
+    const shuffled = fairShuffle(
+      colsPool,
+      serverSeed,
+      clientSeed,
+      nonce,
+      `aurelia_tower:${risk}:${f}`
+    );
+    floors.push(shuffled.slice(0, cfg.bombs).sort((a, b) => a - b));
+  }
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(
+    user,
+    'bet',
+    currency,
+    -betAmount,
+    `Aurelia Tower (${risk}) stake (${walletLabel(walletType)})`,
+    walletType
+  );
+
+  const session: AureliaTowerSession = {
+    id: `atw_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+    betId: `bet_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+    currency,
+    walletType,
+    betAmount,
+    risk,
+    floors,
+    clearedFloors: [],
+    currentFloor: 0,
+    multiplier: 1,
+    serverSeed,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    createdAt: Date.now(),
+  };
+
+  aureliaTowerSessions.set(user.id, session);
+  await saveAndSyncPlayer(user);
+  return sanitizeAureliaTowerSession(session);
+}
+
+export async function pickAureliaTowerTile(user: UserRecord, colIndex: number) {
+  if (user.suspended) throw new Error('Account is suspended.');
+  const session = aureliaTowerSessions.get(user.id);
+  if (!session) throw new Error('No active Aurelia Tower climb.');
+
+  const cfg = AURELIA_TOWER_CONFIG[session.risk];
+  if (!Number.isInteger(colIndex) || colIndex < 0 || colIndex >= cfg.cols) {
+    throw new Error(`Tile index must be between 0 and ${cfg.cols - 1}.`);
+  }
+
+  const walletType = session.walletType || 'main';
+  const floorIdx = session.currentFloor;
+  const bombsOnFloor = session.floors[floorIdx];
+  const hitBomb = bombsOnFloor.includes(colIndex);
+
+  if (hitBomb) {
+    const allFloors = session.floors;
+    const cleared = [...session.clearedFloors];
+    aureliaTowerSessions.delete(user.id);
+    const attemptedMult = calcAureliaTowerMultiplier(session.risk, cleared.length + 1);
+
+    const bet = finalizeBetRecord({
+      user,
+      game: 'aurelia_tower',
+      currency: session.currency,
+      walletType,
+      betAmount: session.betAmount,
+      multiplier: 0,
+      effectiveOdd: attemptedMult,
+      payoutAmount: 0,
+      won: false,
+      qualifiesForWager: attemptedMult >= 1.2,
+      summary: `Aurelia Tower trap on floor ${floorIdx + 1}/${AURELIA_TOWER_FLOORS} (${session.risk})`,
+      serverSeedHash: session.serverSeedHash,
+      clientSeed: session.clientSeed,
+      nonce: session.nonce,
+      gameData: {
+        risk: session.risk,
+        clearedFloors: cleared,
+        failedFloor: floorIdx,
+        failedCol: colIndex,
+        floors: allFloors,
+        houseEdge: getGameHouseEdgePercent('aurelia_tower'),
+      },
+    });
+    await saveAndSyncPlayer(user, bet);
+
+    return {
+      status: 'busted' as const,
+      floor: floorIdx,
+      colIndex,
+      floors: allFloors,
+      clearedFloors: cleared,
+      multiplier: 0,
+      bet,
+    };
+  }
+
+  session.clearedFloors.push(colIndex);
+  session.currentFloor += 1;
+  session.multiplier = calcAureliaTowerMultiplier(
+    session.risk,
+    session.clearedFloors.length
+  );
+
+  if (session.currentFloor >= AURELIA_TOWER_FLOORS) {
+    return await cashoutAureliaTower(user);
+  }
+
+  await saveAndSyncPlayer(user);
+  return {
+    status: 'active' as const,
+    floor: floorIdx,
+    colIndex,
+    clearedFloors: session.clearedFloors,
+    currentFloor: session.currentFloor,
+    multiplier: session.multiplier,
+    nextMultiplier: calcAureliaTowerMultiplier(
+      session.risk,
+      session.clearedFloors.length + 1
+    ),
+  };
+}
+
+export async function cashoutAureliaTower(user: UserRecord) {
+  if (user.suspended) throw new Error('Account is suspended.');
+  const session = aureliaTowerSessions.get(user.id);
+  if (!session) throw new Error('No active Aurelia Tower climb.');
+  if (session.clearedFloors.length < 1) {
+    throw new Error('Clear at least one floor before cashing out.');
+  }
+
+  const walletType = session.walletType || 'main';
+  const payout = capGamePayout(session.currency, session.betAmount * session.multiplier);
+
+  addWalletBalance(user, walletType, payout);
+  await recordGameTx(
+    user,
+    'payout',
+    session.currency,
+    payout,
+    `Aurelia Tower cashout (Floor ${session.clearedFloors.length}/${AURELIA_TOWER_FLOORS} @ ${session.multiplier.toFixed(2)}x · ${walletLabel(walletType)})`,
+    walletType
+  );
+
+  const allFloors = session.floors;
+  const cleared = [...session.clearedFloors];
+  const mult = session.multiplier;
+  aureliaTowerSessions.delete(user.id);
+
+  const bet = finalizeBetRecord({
+    user,
+    game: 'aurelia_tower',
+    currency: session.currency,
+    walletType,
+    betAmount: session.betAmount,
+    multiplier: mult,
+    payoutAmount: payout,
+    won: true,
+    qualifiesForWager: mult >= 1.2,
+    summary: `Aurelia Tower ${cleared.length}/${AURELIA_TOWER_FLOORS} (${session.risk}) @ ${mult.toFixed(2)}x`,
+    serverSeedHash: session.serverSeedHash,
+    clientSeed: session.clientSeed,
+    nonce: session.nonce,
+    gameData: {
+      risk: session.risk,
+      clearedFloors: cleared,
+      floors: allFloors,
+      houseEdge: getGameHouseEdgePercent('aurelia_tower'),
+    },
+  });
+  await saveAndSyncPlayer(user, bet);
+
   return {
     status: 'cashed_out' as const,
     floors: allFloors,
@@ -2579,7 +2862,13 @@ export async function collectSandsOfAmunWheel(user: UserRecord) {
 // =======================
 export async function rotateServerSeed(user: UserRecord) {
   if (user.suspended) throw new Error('Account is suspended.');
-  if (user.activeMines || user.activeTower || user.activeBlackjack || hasActiveSandsOfAmunBonus(user.id)) {
+  if (
+    user.activeMines ||
+    user.activeTower ||
+    user.activeBlackjack ||
+    hasActiveSandsOfAmunBonus(user.id) ||
+    hasActiveAureliaTower(user.id)
+  ) {
     throw new Error('Complete your active game before rotating your server seed.');
   }
   const oldSeed = user.fairness.serverSeed;
@@ -2619,5 +2908,338 @@ export async function rotateServerSeed(user: UserRecord) {
     newServerSeedHash: user.fairness.serverSeedHash,
     clientSeed: user.fairness.clientSeed,
     nonce: user.fairness.nonce,
+  };
+}
+
+// =======================
+// 13. CHRONODROP (8/12/16 hex rows + 2x Golden Hourglass Prism)
+// =======================
+export async function playChronoDrop(
+  user: UserRecord,
+  currency: Currency,
+  betAmount: number,
+  risk: ChronoDropRisk = 'balanced',
+  rows: ChronoDropRows = 12,
+  walletType: WalletType = 'main'
+) {
+  const err = validateBetParams(user, currency, betAmount, walletType, 'chrono_drop');
+  if (err) throw new Error(err);
+  if (!['steady', 'balanced', 'surge'].includes(risk)) {
+    throw new Error('ChronoDrop risk must be steady, balanced, or surge.');
+  }
+  if (rows !== 8 && rows !== 12 && rows !== 16) {
+    throw new Error('ChronoDrop chamber depth must be 8, 12, or 16 rows.');
+  }
+
+  const houseEdge = getGameHouseEdgePercent('chrono_drop');
+  const nonce = user.fairness.nonce++;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+
+  const hmacBuf = hmacSha256Buffer(serverSeed, `${clientSeed}:${nonce}`);
+  const hmacHex = hmacBuf.toString('hex');
+
+  const directions: ('L' | 'R')[] = [];
+  let rightCount = 0;
+  const goldenRow = Math.floor(rows / 2);
+  let pinAtGoldenRow = 0;
+
+  for (let i = 0; i < rows; i++) {
+    if (i === goldenRow) {
+      pinAtGoldenRow = rightCount;
+    }
+    const dir = hmacBuf[i] % 2 === 0 ? 'L' : 'R';
+    directions.push(dir);
+    if (dir === 'R') {
+      rightCount += 1;
+    }
+  }
+
+  const b16 = hmacBuf[16];
+  const b17 = hmacBuf[17];
+  const goldenValue = (b16 << 8) | b17;
+  const goldenPin = goldenValue % (goldenRow + 1);
+  const goldenHit = pinAtGoldenRow === goldenPin;
+
+  const table = getChronoMultipliers(risk, rows, houseEdge);
+  const baseMultiplier = table[rightCount];
+  const finalMultiplier = goldenHit
+    ? Math.round(baseMultiplier * 2 * 100) / 100
+    : baseMultiplier;
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(
+    user,
+    'bet',
+    currency,
+    -betAmount,
+    `ChronoDrop (${risk}, ${rows}R · ${walletLabel(walletType)})`,
+    walletType
+  );
+
+  const payout = finalMultiplier > 0 ? capGamePayout(currency, betAmount * finalMultiplier) : 0;
+  if (payout > 0) {
+    addWalletBalance(user, walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      currency,
+      payout,
+      `ChronoDrop slot ${rightCount}${goldenHit ? ' (2x Prism)' : ''} @ ${finalMultiplier.toFixed(2)}x`,
+      walletType
+    );
+  }
+
+  const won = finalMultiplier >= 1;
+  const qualifiesForWager = finalMultiplier >= 1.2;
+
+  const bet = finalizeBetRecord({
+    user,
+    game: 'chrono_drop',
+    currency,
+    walletType,
+    betAmount,
+    multiplier: finalMultiplier,
+    effectiveOdd: finalMultiplier,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager,
+    summary: `${risk.toUpperCase()} ${rows}R · Slot ${rightCount}${goldenHit ? ' · 2x Prism' : ''} @ ${finalMultiplier.toFixed(2)}x`,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    gameData: {
+      risk,
+      rows,
+      slotIndex: rightCount,
+      goldenRow,
+      goldenPin,
+      goldenHit,
+      baseMultiplier,
+      finalMultiplier,
+      houseEdge,
+    },
+  });
+
+  await saveAndSyncPlayer(user, bet);
+
+  return {
+    outcome: {
+      hmacHex,
+      directions,
+      slotIndex: rightCount,
+      goldenRow,
+      goldenPin,
+      goldenHit,
+      baseMultiplier,
+      finalMultiplier,
+    },
+    multiplier: finalMultiplier,
+    payout,
+    houseEdge,
+    bet,
+  };
+}
+
+// =======================
+// 14. COIN FLIP (call Heads/Tails across 1–5 coins; every coin must match)
+// =======================
+export const COIN_FLIP_MAX_COINS = 5;
+
+export async function playCoinFlip(
+  user: UserRecord,
+  currency: Currency,
+  betAmount: number,
+  pick: CoinFlipSide,
+  coinCount = 1,
+  walletType: WalletType = 'main'
+) {
+  const err = validateBetParams(user, currency, betAmount, walletType, 'coin_flip');
+  if (err) throw new Error(err);
+  if (pick !== 'heads' && pick !== 'tails') {
+    throw new Error('Coin Flip pick must be heads or tails.');
+  }
+  if (!Number.isInteger(coinCount) || coinCount < 1 || coinCount > COIN_FLIP_MAX_COINS) {
+    throw new Error(`Coin Flip supports 1 to ${COIN_FLIP_MAX_COINS} coins.`);
+  }
+
+  const houseEdge = getGameHouseEdgePercent('coin_flip');
+  const rtp = (100 - houseEdge) / 100;
+  // Every coin must match, so win chance is 0.5^n and the fair multiplier is 2^n.
+  const winChance = Math.round(Math.pow(0.5, coinCount) * 100 * 10000) / 10000;
+  const cleanMultiplier = Math.round(rtp * Math.pow(2, coinCount) * 100) / 100;
+
+  const nonce = user.fairness.nonce++;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+
+  const flips: CoinFlipSide[] = [];
+  for (let i = 0; i < coinCount; i++) {
+    flips.push(fairFloat(serverSeed, clientSeed, nonce, i) < 0.5 ? 'heads' : 'tails');
+  }
+  const won = flips.every((side) => side === pick);
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(
+    user,
+    'bet',
+    currency,
+    -betAmount,
+    `Coin Flip ${pick} x${coinCount} (${walletLabel(walletType)})`,
+    walletType
+  );
+
+  const payout = won ? capGamePayout(currency, betAmount * cleanMultiplier) : 0;
+  if (won && payout > 0) {
+    addWalletBalance(user, walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      currency,
+      payout,
+      `Coin Flip win ${pick} x${coinCount} @ ${cleanMultiplier.toFixed(2)}x`,
+      walletType
+    );
+  }
+
+  const bet = finalizeBetRecord({
+    user,
+    game: 'coin_flip',
+    currency,
+    walletType,
+    betAmount,
+    multiplier: won ? cleanMultiplier : 0,
+    effectiveOdd: cleanMultiplier,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager: cleanMultiplier >= 1.2,
+    summary: `${pick.toUpperCase()} x${coinCount} · Landed ${flips.join('/')} @ ${cleanMultiplier.toFixed(2)}x`,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    gameData: {
+      pick,
+      coinCount,
+      flips,
+      winChance,
+      houseEdge,
+    },
+  });
+
+  await saveAndSyncPlayer(user, bet);
+
+  return {
+    pick,
+    coinCount,
+    flips,
+    winChance,
+    won,
+    multiplier: won ? cleanMultiplier : 0,
+    payout,
+    houseEdge,
+    bet,
+  };
+}
+
+// =======================
+// 15. TARGET DROP (guess a multiplier; paid by closeness inside a +/-25% zone)
+// =======================
+export async function playTargetDrop(
+  user: UserRecord,
+  currency: Currency,
+  betAmount: number,
+  guessMultiplier: number,
+  walletType: WalletType = 'main'
+) {
+  const err = validateBetParams(user, currency, betAmount, walletType, 'target_drop');
+  if (err) throw new Error(err);
+  if (!Number.isFinite(guessMultiplier) || guessMultiplier < 1.1 || guessMultiplier > 100) {
+    throw new Error('Target Drop guess must be between 1.10x and 100.00x.');
+  }
+
+  const guess = clampGuessMultiplier(guessMultiplier);
+  const houseEdge = getGameHouseEdgePercent('target_drop');
+  const rtp = (100 - houseEdge) / 100;
+
+  const nonce = user.fairness.nonce++;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+
+  const rolled = rollMultiplierFromFloat(fairFloat(serverSeed, clientSeed, nonce, 0));
+  const evaluation = evaluateTargetDropRound(guess, rolled, rtp);
+  const payoutMultiplier = evaluation.payoutMultiplier;
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(
+    user,
+    'bet',
+    currency,
+    -betAmount,
+    `Target Drop guess ${guess.toFixed(2)}x (${walletLabel(walletType)})`,
+    walletType
+  );
+
+  const payout = payoutMultiplier > 0 ? capGamePayout(currency, betAmount * payoutMultiplier) : 0;
+  if (payout > 0) {
+    addWalletBalance(user, walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      currency,
+      payout,
+      `Target Drop ${evaluation.isBullseye ? 'bullseye' : 'hit'} ${rolled.toFixed(2)}x vs ${guess.toFixed(2)}x @ ${payoutMultiplier.toFixed(2)}x`,
+      walletType
+    );
+  }
+
+  const won = payoutMultiplier >= 1;
+  const bet = finalizeBetRecord({
+    user,
+    game: 'target_drop',
+    currency,
+    walletType,
+    betAmount,
+    multiplier: payoutMultiplier,
+    effectiveOdd: payoutMultiplier,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager: payoutMultiplier >= 1.2,
+    summary: `Guess ${guess.toFixed(2)}x · Rolled ${rolled.toFixed(2)}x · ${
+      evaluation.isHit ? `${evaluation.closenessPct.toFixed(1)}% close @ ${payoutMultiplier.toFixed(2)}x` : 'Missed zone'
+    }`,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    gameData: {
+      guessMultiplier: guess,
+      rolledMultiplier: rolled,
+      payoutMultiplier,
+      closenessPct: evaluation.closenessPct,
+      isHit: evaluation.isHit,
+      isBullseye: evaluation.isBullseye,
+      zoneMin: evaluation.zoneMin,
+      zoneMax: evaluation.zoneMax,
+      houseEdge,
+    },
+  });
+
+  await saveAndSyncPlayer(user, bet);
+
+  return {
+    round: {
+      id: bet.id,
+      betAmount,
+      guessMultiplier: guess,
+      rolledMultiplier: rolled,
+      payoutMultiplier,
+      payoutAmount: payout,
+      closenessPct: evaluation.closenessPct,
+      isHit: evaluation.isHit,
+      isBullseye: evaluation.isBullseye,
+      zoneMin: evaluation.zoneMin,
+      zoneMax: evaluation.zoneMax,
+    },
+    won,
+    multiplier: payoutMultiplier,
+    payout,
+    houseEdge,
+    bet,
   };
 }
