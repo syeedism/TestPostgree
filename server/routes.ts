@@ -72,15 +72,22 @@ import {
 import {
   normalizeWalletType,
   actionBlackjack,
+  cashoutAureliaTower,
   cashoutMines,
   cashoutTower,
   collectSandsOfAmunCanopic,
   collectSandsOfAmunWheel,
+  getAureliaTowerState,
   getSandsOfAmunState,
+  hasActiveAureliaTower,
   hasActiveSandsOfAmunBonus,
+  pickAureliaTowerTile,
   pickSandsOfAmunCanopicJar,
   pickTowerColumn,
   playBaccarat,
+  playChronoDrop,
+  playCoinFlip,
+  playTargetDrop,
   playColorGame,
   playCrash,
   playDice,
@@ -91,6 +98,7 @@ import {
   rotateServerSeed,
   spinSandsOfAmun,
   spinSandsOfAmunWheel,
+  startAureliaTower,
   startBlackjack,
   startMines,
   startTower,
@@ -107,6 +115,19 @@ import {
   listLudoLobbySummaries,
   sanitizeLudoMatchForClient,
 } from './ludoEngine.ts';
+import {
+  adminDeletePokerTable,
+  createPokerTableForUser,
+  findPokerTable,
+  getPublicPokerTableDetail,
+  joinPokerCashTable,
+  leavePokerCashTable,
+  listPokerTableSummaries,
+  performPokerAction,
+  registerForPokerTournament,
+  startPokerTournamentNow,
+  unregisterFromPokerTournament,
+} from './pokerEngine.ts';
 import {
   applyWagerProgression,
   broadcastBet,
@@ -186,6 +207,9 @@ import type {
   DepositCurrencyConfig,
   GameHouseEdges,
   GameType,
+  PokerActionType,
+  PokerTableKind,
+  PokerTableVariant,
   KenoRisk,
   KycStatus,
   PromoBannerConfig,
@@ -1322,6 +1346,7 @@ export function createApiRouter() {
       user.activeTower?.walletType === 'rain' ||
       user.activeBlackjack?.walletType === 'rain' ||
       hasActiveSandsOfAmunBonus(user.id, 'rain') ||
+      hasActiveAureliaTower(user.id, 'rain') ||
       getActiveLudoMatchForUser(user.id)?.walletType === 'rain'
     ) {
       res.status(400).json({ error: 'Finish your active Rain Wallet game round first.' });
@@ -1396,6 +1421,7 @@ export function createApiRouter() {
       user.activeTower?.walletType === 'bonus' ||
       user.activeBlackjack?.walletType === 'bonus' ||
       hasActiveSandsOfAmunBonus(user.id, 'bonus') ||
+      hasActiveAureliaTower(user.id, 'bonus') ||
       getActiveLudoMatchForUser(user.id)?.walletType === 'bonus'
     ) {
       res.status(400).json({ error: 'Finish your active Bonus Wallet game round first.' });
@@ -1903,7 +1929,8 @@ export function createApiRouter() {
       user.activeMines ||
       user.activeTower ||
       user.activeBlackjack ||
-      hasActiveSandsOfAmunBonus(user.id)
+      hasActiveSandsOfAmunBonus(user.id) ||
+      hasActiveAureliaTower(user.id)
     ) {
       res.status(400).json({ error: 'Finish your active game round before changing client seed.' });
       return;
@@ -2076,6 +2103,89 @@ export function createApiRouter() {
     }
   });
 
+  router.get('/games/aurelia-tower/state', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    res.json({
+      session: getAureliaTowerState(user),
+      user: sanitizeUserForClient(user),
+    });
+  });
+
+  router.post('/games/aurelia-tower/start', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const { betAmount, risk, walletType } = req.body as {
+        betAmount: number;
+        risk: 'low' | 'medium' | 'high' | 'extreme';
+        walletType?: WalletType;
+      };
+      const session = await startAureliaTower(
+        user,
+        'USDT',
+        Number(betAmount),
+        risk,
+        normalizeWalletType(walletType)
+      );
+      res.json({
+        session,
+        user: sanitizeUserForClient(user),
+      });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to start Aurelia Tower.' });
+    }
+  });
+
+  router.post('/games/aurelia-tower/pick', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const { colIndex } = req.body as { colIndex: number };
+      const result = await pickAureliaTowerTile(user, Number(colIndex));
+      if ('bet' in result && result.bet) {
+        broadcastBet(result.bet);
+      }
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to pick Aurelia Tower tile.' });
+    }
+  });
+
+  router.post('/games/chrono-drop/play', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const { betAmount, risk, rows, walletType } = req.body as {
+        betAmount: number;
+        risk?: 'steady' | 'balanced' | 'surge';
+        rows?: 8 | 12 | 16;
+        walletType?: WalletType;
+      };
+      const cleanRisk = risk === 'steady' || risk === 'surge' ? risk : 'balanced';
+      const cleanRows = rows === 8 || rows === 16 ? rows : 12;
+      const result = await playChronoDrop(
+        user,
+        'USDT',
+        Number(betAmount),
+        cleanRisk,
+        cleanRows,
+        normalizeWalletType(walletType)
+      );
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play ChronoDrop.' });
+    }
+  });
+
+  router.post('/games/aurelia-tower/cashout', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const result = await cashoutAureliaTower(user);
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to cash out Aurelia Tower.' });
+    }
+  });
+
   router.post('/games/blackjack/start', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {
       const user = req.authUser!;
@@ -2153,6 +2263,52 @@ export function createApiRouter() {
       res.json({ ...result, user: sanitizeUserForClient(user) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Limbo.' });
+    }
+  });
+
+  router.post('/games/coin-flip/play', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const { betAmount, pick, coinCount, walletType } = req.body as {
+        betAmount: number;
+        pick: 'heads' | 'tails';
+        coinCount?: number;
+        walletType?: WalletType;
+      };
+      const result = await playCoinFlip(
+        user,
+        'USDT',
+        Number(betAmount),
+        pick,
+        Number(coinCount ?? 1),
+        normalizeWalletType(walletType)
+      );
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Coin Flip.' });
+    }
+  });
+
+  router.post('/games/target-drop/play', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const { betAmount, guessMultiplier, walletType } = req.body as {
+        betAmount: number;
+        guessMultiplier: number;
+        walletType?: WalletType;
+      };
+      const result = await playTargetDrop(
+        user,
+        'USDT',
+        Number(betAmount),
+        Number(guessMultiplier),
+        normalizeWalletType(walletType)
+      );
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Target Drop.' });
     }
   });
 
@@ -6474,6 +6630,258 @@ export function createApiRouter() {
       providerInfo: getEmailProviderStatus(),
       logs: (store.emailLogs || []).slice(0, 150),
     });
+  });
+
+
+  // =======================
+  // HOURDROP P2P POKER
+  // =======================
+  router.get('/poker/tables', (_req: AuthedRequest, res: Response) => {
+    res.json({ tables: listPokerTableSummaries() });
+  });
+
+  router.get('/poker/tables/:idOrCode', async (req: AuthedRequest, res: Response) => {
+    const token = extractSessionToken(req);
+    let viewerId: string | null = null;
+    try {
+      const resolved = await resolveUserFromToken(token);
+      if (resolved) viewerId = resolved.user.id;
+    } catch {
+      // Optional auth for spectating
+    }
+    const table = findPokerTable(String(req.params.idOrCode || ''));
+    if (!table) {
+      res.status(404).json({ error: 'Poker table or tournament not found.' });
+      return;
+    }
+    res.json({ table: getPublicPokerTableDetail(table, viewerId) });
+  });
+
+  router.post('/poker/tables/tournament', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const body = (req.body || {}) as {
+      name?: string;
+      variant?: PokerTableVariant;
+      smallBlind?: number;
+      bigBlind?: number;
+      startingStack?: number;
+      tournamentBuyIn?: number;
+      guaranteedPrize?: number;
+      blindIntervalMinutes?: number;
+      maxSeats?: number;
+      passcode?: string;
+    };
+    const guaranteedPrize = Math.max(0, Number(body.guaranteedPrize ?? 0));
+    const result = await createPokerTableForUser({
+      name: String(body.name ?? ''),
+      kind: 'tournament',
+      variant: body.variant === 'all_in_fold' ? 'all_in_fold' : 'texas_holdem',
+      isOfficial: false,
+      isPromotional: false,
+      createdBy: user,
+      smallBlind: Number(body.smallBlind ?? 25),
+      bigBlind: Number(body.bigBlind ?? 50),
+      startingStack: Number(body.startingStack ?? 3000),
+      tournamentBuyIn: Number(body.tournamentBuyIn ?? 0),
+      guaranteedPrize,
+      blindIntervalMinutes: Number(body.blindIntervalMinutes ?? 5),
+      maxSeats: Number(body.maxSeats ?? 6),
+      passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
+      hostFundedPrize: guaranteedPrize > 0,
+    });
+    if (!result.ok || !result.table) {
+      res.status(400).json({ error: result.error ?? 'Could not create tournament.' });
+      return;
+    }
+    res.status(201).json({
+      table: getPublicPokerTableDetail(result.table, user.id),
+      tables: listPokerTableSummaries(),
+      user: sanitizeUserForClient(user),
+    });
+  });
+
+  router.post('/poker/tables/cash', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const body = (req.body || {}) as {
+      name?: string;
+      variant?: PokerTableVariant;
+      smallBlind?: number;
+      bigBlind?: number;
+      minBuyIn?: number;
+      maxBuyIn?: number;
+      maxSeats?: number;
+    };
+    const bb = Number(body.bigBlind ?? 1);
+    const result = await createPokerTableForUser({
+      name: String(body.name ?? ''),
+      kind: 'cash',
+      variant: body.variant === 'all_in_fold' ? 'all_in_fold' : 'texas_holdem',
+      isOfficial: false,
+      isPromotional: false,
+      createdBy: user,
+      smallBlind: Number(body.smallBlind ?? 0.5),
+      bigBlind: bb,
+      minBuyIn: Number(body.minBuyIn ?? bb * 20),
+      maxBuyIn: Number(body.maxBuyIn ?? bb * 100),
+      maxSeats: Number(body.maxSeats ?? 6),
+    });
+    if (!result.ok || !result.table) {
+      res.status(400).json({ error: result.error ?? 'Could not open cash table.' });
+      return;
+    }
+    res.status(201).json({
+      table: getPublicPokerTableDetail(result.table, user.id),
+      tables: listPokerTableSummaries(),
+    });
+  });
+
+  router.post('/poker/tables/:id/join', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const table = findPokerTable(String(req.params.id || ''));
+    if (!table) {
+      res.status(404).json({ error: 'Poker table not found.' });
+      return;
+    }
+    if (table.kind === 'cash') {
+      const buyInAmount = Number(req.body?.buyInAmount ?? table.minBuyIn);
+      const seatIndex = req.body?.seatIndex !== undefined ? Number(req.body.seatIndex) : undefined;
+      const result = await joinPokerCashTable(table.id, user, buyInAmount, seatIndex);
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+    } else {
+      const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode : undefined;
+      const result = await registerForPokerTournament(table.id, user, passcode);
+      if (!result.ok) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+    }
+    res.json({
+      table: getPublicPokerTableDetail(table, user.id),
+      tables: listPokerTableSummaries(),
+      user: sanitizeUserForClient(user),
+    });
+  });
+
+  router.post('/poker/tables/:id/leave', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const table = findPokerTable(String(req.params.id || ''));
+    if (!table) {
+      res.status(404).json({ error: 'Poker table not found.' });
+      return;
+    }
+    const result =
+      table.kind === 'cash'
+        ? await leavePokerCashTable(table.id, user)
+        : await unregisterFromPokerTournament(table.id, user);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json({
+      table: getPublicPokerTableDetail(table, user.id),
+      tables: listPokerTableSummaries(),
+      user: sanitizeUserForClient(user),
+    });
+  });
+
+  router.post('/poker/tables/:id/start', requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const table = findPokerTable(String(req.params.id || ''));
+    if (!table) {
+      res.status(404).json({ error: 'Tournament not found.' });
+      return;
+    }
+    const result = startPokerTournamentNow(table.id, user);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json({
+      table: getPublicPokerTableDetail(table, user.id),
+      tables: listPokerTableSummaries(),
+    });
+  });
+
+  router.post('/poker/tables/:id/action', requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const action = String(req.body?.action ?? '') as PokerActionType;
+    if (!['fold', 'check', 'call', 'bet', 'raise', 'all_in'].includes(action)) {
+      res.status(400).json({ error: 'Invalid poker action.' });
+      return;
+    }
+    const raiseToAmount =
+      req.body?.raiseToAmount !== undefined ? Number(req.body.raiseToAmount) : undefined;
+    const result = performPokerAction(String(req.params.id), user.id, action, raiseToAmount);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    const table = findPokerTable(String(req.params.id))!;
+    res.json({ table: getPublicPokerTableDetail(table, user.id) });
+  });
+
+  router.post('/poker/admin/tables', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const admin = req.authUser!;
+    const body = (req.body || {}) as {
+      name?: string;
+      kind?: PokerTableKind;
+      variant?: PokerTableVariant;
+      isOfficial?: boolean;
+      isPromotional?: boolean;
+      promoNote?: string;
+      smallBlind?: number;
+      bigBlind?: number;
+      minBuyIn?: number;
+      maxBuyIn?: number;
+      startingStack?: number;
+      tournamentBuyIn?: number;
+      guaranteedPrize?: number;
+      blindIntervalMinutes?: number;
+      maxSeats?: number;
+      passcode?: string;
+    };
+    const kind: PokerTableKind = body.kind === 'tournament' ? 'tournament' : 'cash';
+    const result = await createPokerTableForUser({
+      name: String(body.name ?? ''),
+      kind,
+      variant: body.variant === 'all_in_fold' ? 'all_in_fold' : 'texas_holdem',
+      isOfficial: body.isOfficial !== false,
+      isPromotional: Boolean(body.isPromotional),
+      promoNote: body.promoNote,
+      createdBy: admin,
+      smallBlind: Number(body.smallBlind ?? (kind === 'tournament' ? 25 : 0.5)),
+      bigBlind: Number(body.bigBlind ?? (kind === 'tournament' ? 50 : 1)),
+      minBuyIn: body.minBuyIn !== undefined ? Number(body.minBuyIn) : undefined,
+      maxBuyIn: body.maxBuyIn !== undefined ? Number(body.maxBuyIn) : undefined,
+      startingStack: body.startingStack !== undefined ? Number(body.startingStack) : 3000,
+      tournamentBuyIn: body.tournamentBuyIn !== undefined ? Number(body.tournamentBuyIn) : 10,
+      guaranteedPrize: body.guaranteedPrize !== undefined ? Number(body.guaranteedPrize) : 0,
+      blindIntervalMinutes:
+        body.blindIntervalMinutes !== undefined ? Number(body.blindIntervalMinutes) : 4,
+      maxSeats: Number(body.maxSeats ?? 6),
+      passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
+      hostFundedPrize: false,
+    });
+    if (!result.ok || !result.table) {
+      res.status(400).json({ error: result.error ?? 'Failed to publish poker table.' });
+      return;
+    }
+    res.status(201).json({
+      table: getPublicPokerTableDetail(result.table, admin.id),
+      tables: listPokerTableSummaries(),
+    });
+  });
+
+  router.delete('/poker/admin/tables/:id', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const result = await adminDeletePokerTable(String(req.params.id || ''));
+    if (!result.ok) {
+      res.status(404).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, tables: listPokerTableSummaries() });
   });
 
   return router;
