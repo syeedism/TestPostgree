@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
   ArrowDownUp,
   ArrowLeft,
@@ -453,7 +454,9 @@ export function AdminConsoleView({
   const [promoTitle, setPromoTitle] = useState('');
   const [promoSubtitle, setPromoSubtitle] = useState('');
   const [promoCtaText, setPromoCtaText] = useState('Deposit Now');
-  const [promoCtaTarget, setPromoCtaTarget] = useState<'wallet' | 'rain' | 'games'>('wallet');
+  const [promoCtaTarget, setPromoCtaTarget] = useState<'wallet' | 'rain' | 'games' | 'custom'>('wallet');
+  const [promoCtaUrl, setPromoCtaUrl] = useState('');
+  const [promoAnimSaving, setPromoAnimSaving] = useState(false);
   const [promoAccent, setPromoAccent] = useState<'aurora' | 'emerald' | 'amber'>('aurora');
   const [promoNotifyEmail, setPromoNotifyEmail] = useState(true);
   const [promoMsg, setPromoMsg] = useState('');
@@ -1348,12 +1351,45 @@ export function AdminConsoleView({
     setPromoSubtitle('');
     setPromoCtaText('Deposit Now');
     setPromoCtaTarget('wallet');
+    setPromoCtaUrl('');
     setPromoAccent('aurora');
+  };
+
+  const handleSavePromoAnimation = async (mode: 'slide' | 'flip') => {
+    setPromoMsg('');
+    setPromoAnimSaving(true);
+    try {
+      const res = await apiRequest<{ siteSettings: SiteSettings; rainConfig: RainConfig }>(
+        '/api/admin/site-settings',
+        {
+          method: 'POST',
+          body: JSON.stringify({ ...siteDraft, promoAnimation: mode }),
+        }
+      );
+      const merged = { ...DEFAULT_SITE_SETTINGS, ...res.siteSettings };
+      setSiteDraft(merged);
+      onSiteSettingsUpdated?.(merged);
+      if (res.rainConfig) onConfigUpdated(res.rainConfig);
+      setPromoMsg(`Banner rotation set to ${mode}.`);
+    } catch (err) {
+      setPromoMsg(err instanceof Error ? err.message : 'Failed to save banner animation.');
+    } finally {
+      setPromoAnimSaving(false);
+    }
   };
 
   const handleSavePromo = async (e: React.FormEvent) => {
     e.preventDefault();
     setPromoMsg('');
+    let resolvedTarget: string = promoCtaTarget;
+    if (promoCtaTarget === 'custom') {
+      const url = normalizePromoUrl(promoCtaUrl);
+      if (!url) {
+        setPromoMsg('Enter a valid button link, e.g. https://example.com/offer');
+        return;
+      }
+      resolvedTarget = url;
+    }
     setPromoSaving(true);
     try {
       const payload = {
@@ -1362,7 +1398,7 @@ export function AdminConsoleView({
         title: promoTitle,
         subtitle: promoSubtitle,
         ctaText: promoCtaText,
-        ctaTarget: promoCtaTarget,
+        ctaTarget: resolvedTarget,
         accentColor: promoAccent,
         ...(editingBannerId ? {} : { notifyUsersByEmail: promoNotifyEmail }),
       };
@@ -6707,6 +6743,33 @@ export function AdminConsoleView({
               )}
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">Rotation Animation</div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  How banners change on the homepage (auto-rotates every 7 seconds).
+                </p>
+              </div>
+              <div className="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden" role="group" aria-label="Banner rotation animation">
+                {(['slide', 'flip'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    disabled={promoAnimSaving}
+                    onClick={() => void handleSavePromoAnimation(mode)}
+                    aria-pressed={sanitizePromoAnimation(siteDraft.promoAnimation) === mode}
+                    className={`px-4 py-1.5 text-xs font-semibold capitalize cursor-pointer disabled:opacity-60 ${
+                      sanitizePromoAnimation(siteDraft.promoAnimation) === mode
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-white dark:bg-[#18171A] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#221F25]'
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <form
               onSubmit={handleSavePromo}
               className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
@@ -6796,13 +6859,14 @@ export function AdminConsoleView({
                   <select
                     value={promoCtaTarget}
                     onChange={(e) =>
-                      setPromoCtaTarget(e.target.value as 'wallet' | 'rain' | 'games')
+                      setPromoCtaTarget(e.target.value as 'wallet' | 'rain' | 'games' | 'custom')
                     }
                     className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="wallet">Wallet &amp; Deposit</option>
                     <option value="rain">Hourly Rain</option>
                     <option value="games">Games Hub</option>
+                    <option value="custom">Custom link (any URL)</option>
                   </select>
                 </div>
                 <div>
@@ -6820,6 +6884,22 @@ export function AdminConsoleView({
                   </select>
                 </div>
               </div>
+
+              {promoCtaTarget === 'custom' && (
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Button Link (opens in a new tab)
+                  </label>
+                  <input
+                    type="url"
+                    required
+                    value={promoCtaUrl}
+                    onChange={(e) => setPromoCtaUrl(e.target.value)}
+                    placeholder="https://example.com/offer"
+                    className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">{promoMsg}</span>
@@ -6888,7 +6968,13 @@ export function AdminConsoleView({
                           setPromoTitle(b.title);
                           setPromoSubtitle(b.subtitle);
                           setPromoCtaText(b.ctaText);
-                          setPromoCtaTarget(b.ctaTarget);
+                          if (isPromoExternalTarget(b.ctaTarget)) {
+                            setPromoCtaTarget('custom');
+                            setPromoCtaUrl(b.ctaTarget);
+                          } else {
+                            setPromoCtaTarget(isPromoInternalTarget(b.ctaTarget) ? b.ctaTarget : 'wallet');
+                            setPromoCtaUrl('');
+                          }
                           setPromoAccent(b.accentColor);
                           setPromoMsg('');
                         }}

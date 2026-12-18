@@ -412,6 +412,7 @@ export interface SiteSettings {
   emailWithdrawAlertsEnabled?: boolean;
   emailPromotionsEnabled?: boolean;
   emailAutoPromoOnBanner?: boolean;
+  promoAnimation?: 'slide' | 'flip';
 }
 
 export interface RainConfig {
@@ -465,7 +466,8 @@ export interface PromoBannerConfig {
   title: string;
   subtitle: string;
   ctaText: string;
-  ctaTarget: 'wallet' | 'rain' | 'games';
+  /** 'wallet' | 'rain' | 'games', or an external http(s) link set by an admin. */
+  ctaTarget: string;
   accentColor: 'emerald' | 'amber' | 'aurora';
   createdAt: number;
   updatedAt: number;

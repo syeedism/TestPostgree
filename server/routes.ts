@@ -1,4 +1,9 @@
 import crypto from 'node:crypto';
+import {
+  isPromoInternalTarget,
+  normalizePromoUrl,
+  sanitizePromoTarget,
+} from '../src/lib/promoLinks.ts';
 import type { AureliaRisk } from '../src/lib/aureliaKeno.ts';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
@@ -4175,7 +4180,7 @@ export function createApiRouter() {
         title?: string;
         subtitle?: string;
         ctaText?: string;
-        ctaTarget?: 'wallet' | 'rain' | 'games';
+        ctaTarget?: string;
         accentColor?: 'emerald' | 'amber' | 'aurora';
         notifyUsersByEmail?: boolean;
       };
@@ -4187,6 +4192,10 @@ export function createApiRouter() {
 
     if (!cleanTitle) {
       res.status(400).json({ error: 'Promotional banner title is required.' });
+      return;
+    }
+    if (ctaTarget && !isPromoInternalTarget(ctaTarget) && !normalizePromoUrl(ctaTarget)) {
+      res.status(400).json({ error: 'Button link must be a valid http(s) URL, e.g. https://example.com/offer.' });
       return;
     }
     if (store.promoBanners.length >= 12) {
@@ -4202,7 +4211,7 @@ export function createApiRouter() {
       title: cleanTitle,
       subtitle: cleanSubtitle,
       ctaText: cleanCta,
-      ctaTarget: ctaTarget && ['wallet', 'rain', 'games'].includes(ctaTarget) ? ctaTarget : 'wallet',
+      ctaTarget: sanitizePromoTarget(ctaTarget),
       accentColor:
         accentColor === 'amber'
           ? 'amber'
@@ -4259,16 +4268,20 @@ export function createApiRouter() {
       title?: string;
       subtitle?: string;
       ctaText?: string;
-      ctaTarget?: 'wallet' | 'rain' | 'games';
+      ctaTarget?: string;
       accentColor?: 'emerald' | 'amber' | 'aurora';
     };
 
+    if (ctaTarget && !isPromoInternalTarget(ctaTarget) && !normalizePromoUrl(ctaTarget)) {
+      res.status(400).json({ error: 'Button link must be a valid http(s) URL, e.g. https://example.com/offer.' });
+      return;
+    }
     if (typeof enabled === 'boolean') banner.enabled = enabled;
     if (typeof badge === 'string' && badge.trim()) banner.badge = badge.trim().slice(0, 32);
     if (typeof title === 'string' && title.trim()) banner.title = title.trim().slice(0, 120);
     if (typeof subtitle === 'string') banner.subtitle = subtitle.trim().slice(0, 220);
     if (typeof ctaText === 'string' && ctaText.trim()) banner.ctaText = ctaText.trim().slice(0, 40);
-    if (ctaTarget && ['wallet', 'rain', 'games'].includes(ctaTarget)) banner.ctaTarget = ctaTarget;
+    if (ctaTarget) banner.ctaTarget = sanitizePromoTarget(ctaTarget);
     if (accentColor === 'amber' || accentColor === 'emerald' || accentColor === 'aurora') {
       banner.accentColor = accentColor;
     }
@@ -6256,8 +6269,7 @@ export function createApiRouter() {
         title,
         subtitle: typeof b.subtitle === 'string' ? b.subtitle : '',
         ctaText: typeof b.ctaText === 'string' ? b.ctaText : 'Deposit Now',
-        ctaTarget:
-          b.ctaTarget === 'rain' || b.ctaTarget === 'games' ? b.ctaTarget : 'wallet',
+        ctaTarget: sanitizePromoTarget(b.ctaTarget),
         accentColor:
           b.accentColor === 'amber'
             ? 'amber'

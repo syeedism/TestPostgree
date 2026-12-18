@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isPromoExternalTarget, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,6 +10,7 @@ import {
   CloudRain,
   Crown,
   Dices,
+  ExternalLink,
   Folder,
   FolderOpen,
   Gamepad2,
@@ -460,6 +462,7 @@ export function HomeView({
   const [failedZoneImgs, setFailedZoneImgs] = useState<Partial<Record<HomeFolderId, boolean>>>({});
   const [openFolder, setOpenFolder] = useState<HomeFolderId | null>(null);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
+  const [promoDir, setPromoDir] = useState<1 | -1>(1);
   const [promoPaused, setPromoPaused] = useState(false);
   const brandName = siteSettings?.siteName || 'HourDrop';
 
@@ -470,6 +473,7 @@ export function HomeView({
   useEffect(() => {
     if (enabledPromos.length <= 1 || promoPaused) return;
     const timer = setInterval(() => {
+      setPromoDir(1);
       setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length);
     }, 7000);
     return () => clearInterval(timer);
@@ -483,7 +487,19 @@ export function HomeView({
     setFailedZoneImgs((prev) => ({ ...prev, [id]: true }));
   };
 
+  const promoAnimation = sanitizePromoAnimation(siteSettings?.promoAnimation);
+  const promoAnimClass =
+    promoAnimation === 'flip'
+      ? 'promo-anim-flip'
+      : promoDir === 1
+        ? 'promo-anim-slide-next'
+        : 'promo-anim-slide-prev';
+
   const handlePromoCta = (target: PromoBannerConfig['ctaTarget']) => {
+    if (isPromoExternalTarget(target)) {
+      window.open(target, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (target === 'wallet') {
       if (!user) onRequireAuth();
       else onNavigateSection('wallet');
@@ -616,14 +632,16 @@ export function HomeView({
           aria-label="Promotional announcements"
           onMouseEnter={() => setPromoPaused(true)}
           onMouseLeave={() => setPromoPaused(false)}
-          className="animate-fade-up"
+          className="animate-fade-up overflow-x-clip"
+          style={{ perspective: '1200px' }}
         >
           {(() => {
             const style = getPromoStyle(activePromo.accentColor);
             const PromoIcon = style.Icon;
             return (
               <div
-                className={`relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#18171A] p-5 sm:p-6 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
+                key={activePromo.id}
+                className={`${promoAnimClass} relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#18171A] p-5 sm:p-6 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
               >
                 <div
                   aria-hidden="true"
@@ -661,11 +679,12 @@ export function HomeView({
                       <div className="inline-flex items-center gap-1 mr-1">
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            setPromoDir(-1);
                             setActivePromoIdx(
                               (idx) => (idx - 1 + enabledPromos.length) % enabledPromos.length
-                            )
-                          }
+                            );
+                          }}
                           className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
                           aria-label="Previous promotion"
                         >
@@ -676,9 +695,10 @@ export function HomeView({
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
-                            setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length)
-                          }
+                          onClick={() => {
+                            setPromoDir(1);
+                            setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length);
+                          }}
                           className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
                           aria-label="Next promotion"
                         >
@@ -693,7 +713,11 @@ export function HomeView({
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl ${style.cta} hover:brightness-105 font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer shadow-sm transition-all`}
                     >
                       <span>{activePromo.ctaText}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      {isPromoExternalTarget(activePromo.ctaTarget) ? (
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -704,7 +728,10 @@ export function HomeView({
                       <button
                         key={banner.id}
                         type="button"
-                        onClick={() => setActivePromoIdx(idx)}
+                        onClick={() => {
+                          setPromoDir(idx >= safePromoIdx ? 1 : -1);
+                          setActivePromoIdx(idx);
+                        }}
                         className={`text-left text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                           idx === safePromoIdx
                             ? 'bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-200 font-semibold'
