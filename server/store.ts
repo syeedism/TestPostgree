@@ -117,6 +117,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementTone: 'emerald',
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
+  futuresEnabled: false,
+  futuresMaxLeverage: 100,
+  futuresMaxMarginUsd: 1000,
+  futuresFeePercent: 0.02,
   maintenanceMode: false,
   maintenanceHeadline: 'MAINTENANCE MODE',
   maintenanceStatusText: 'SYSTEM UPGRADE IN PROGRESS',
@@ -256,6 +260,20 @@ export function sanitizeSiteSettings(
     announcementCtaTarget: validCtaTargets.includes(r.announcementCtaTarget as AnnouncementCtaTarget)
       ? (r.announcementCtaTarget as AnnouncementCtaTarget)
       : prev.announcementCtaTarget,
+    futuresEnabled:
+      typeof r.futuresEnabled === 'boolean' ? r.futuresEnabled : prev.futuresEnabled ?? false,
+    futuresMaxLeverage:
+      typeof r.futuresMaxLeverage === 'number' && Number.isFinite(r.futuresMaxLeverage)
+        ? Math.min(1000, Math.max(1, Math.round(r.futuresMaxLeverage)))
+        : prev.futuresMaxLeverage ?? 100,
+    futuresMaxMarginUsd:
+      typeof r.futuresMaxMarginUsd === 'number' && Number.isFinite(r.futuresMaxMarginUsd)
+        ? Math.min(1_000_000, Math.max(1, r.futuresMaxMarginUsd))
+        : prev.futuresMaxMarginUsd ?? 1000,
+    futuresFeePercent:
+      typeof r.futuresFeePercent === 'number' && Number.isFinite(r.futuresFeePercent)
+        ? Math.min(2, Math.max(0, r.futuresFeePercent))
+        : prev.futuresFeePercent ?? 0.02,
     maintenanceMode:
       typeof r.maintenanceMode === 'boolean' ? r.maintenanceMode : prev.maintenanceMode,
     maintenanceMessage:
@@ -637,6 +655,7 @@ function createInitialStore(): StoreState {
     adminLogs: [],
     emailLogs: [],
     ludoMatches: [],
+    futuresPositions: [],
   };
 }
 
@@ -801,6 +820,7 @@ async function performInitialDbLoad(): Promise<void> {
   store.emailLogs = snapshot.emailLogs;
   store.kycDocumentHashes = snapshot.kycDocumentHashes;
   store.ludoMatches = Array.isArray(snapshot.ludoMatches) ? snapshot.ludoMatches : [];
+  store.futuresPositions = Array.isArray(snapshot.futuresPositions) ? snapshot.futuresPositions : [];
 
   const balanceRounds = snapshot.rainRounds
     .filter((r) => (r.rainType || 'balance') === 'balance')

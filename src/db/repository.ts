@@ -15,6 +15,7 @@ import {
   emailLogs,
   kycDocumentHashes,
   ludoMatches,
+  futuresPositions,
   platformState,
   promoBanners,
   rainRounds,
@@ -38,6 +39,7 @@ import type {
   EmailLogCategory,
   EmailLogRecord,
   EmailLogStatus,
+  FuturesPositionRecord,
   LudoMatch,
   PromoBannerConfig,
   RainConfig,
@@ -1133,6 +1135,32 @@ export async function upsertLudoMatchDb(match: LudoMatch): Promise<void> {
   }
 }
 
+export async function upsertFuturesPositionDb(rec: FuturesPositionRecord): Promise<void> {
+  if (!isPostgresConfigured()) {
+    localDb.upsertFuturesPosition(rec);
+    return;
+  }
+  try {
+    await ensurePostgresTables();
+    await db
+      .insert(futuresPositions)
+      .values({
+        id: rec.id,
+        userId: rec.userId,
+        status: rec.status,
+        data: rec,
+        updatedAtMs: Number(rec.updatedAt || Date.now()),
+        createdAtMs: Number(rec.openedAt || Date.now()),
+      })
+      .onConflictDoUpdate({
+        target: futuresPositions.id,
+        set: { status: rec.status, data: rec, updatedAtMs: Number(rec.updatedAt || Date.now()) },
+      });
+  } catch (error) {
+    throw wrapDbError('upsertFuturesPositionDb', error);
+  }
+}
+
 export async function deleteLudoMatchDb(matchId: string): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.deleteLudoMatch(matchId);
@@ -1172,6 +1200,7 @@ export interface LoadedDbSnapshot {
   emailLogs: EmailLogRecord[];
   kycDocumentHashes: Record<string, string>;
   ludoMatches: LudoMatch[];
+  futuresPositions: FuturesPositionRecord[];
 }
 
 export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
@@ -1201,6 +1230,7 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
       emailLogRows,
       kycRows,
       ludoMatchRows,
+      futuresRows,
     ] = await Promise.all([
       db.select().from(platformState).where(eq(platformState.key, 'default')).limit(1),
       db.select().from(users),
@@ -1237,6 +1267,7 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
       db.select().from(emailLogs).orderBy(desc(emailLogs.createdAtMs)).limit(250),
       db.select().from(kycDocumentHashes),
       db.select().from(ludoMatches).orderBy(desc(ludoMatches.updatedAtMs)).limit(80),
+      db.select().from(futuresPositions).orderBy(desc(futuresPositions.updatedAtMs)).limit(3000),
     ]);
 
     const rainRoundsById = new Map<string, RainRound>();
@@ -1418,6 +1449,7 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
       })),
       kycDocumentHashes: kycMap,
       ludoMatches: ludoMatchRows.map((r) => r.data),
+      futuresPositions: futuresRows.map((r) => r.data),
     };
   } catch (error) {
     throw wrapDbError('fetchAllSnapshotFromDb', error);

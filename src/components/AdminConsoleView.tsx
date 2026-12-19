@@ -5048,6 +5048,66 @@ export function AdminConsoleView({
                       className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
+                  <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(siteDraft.futuresEnabled)}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, futuresEnabled: e.target.checked }))}
+                      />
+                      Futures trading enabled (uses players' Main Wallet; sidebar entry shows when on)
+                    </label>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Futures max leverage (x)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="1000"
+                      value={siteDraft.futuresMaxLeverage ?? 100}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          futuresMaxLeverage: Math.min(1000, Math.max(1, Number(e.target.value) || 1)),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Futures max margin / position (USDT)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={siteDraft.futuresMaxMarginUsd ?? 1000}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          futuresMaxMarginUsd: Math.max(1, Number(e.target.value) || 1),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Futures open fee (% of notional)</label>
+                    <input
+                      type="number"
+                      step="0.005"
+                      min="0"
+                      max="2"
+                      value={siteDraft.futuresFeePercent ?? 0.02}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          futuresFeePercent: Math.min(2, Math.max(0, Number(e.target.value) || 0)),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
                 </div>
 
                 <div>

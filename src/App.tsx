@@ -51,6 +51,7 @@ import { BigWinTicker } from './components/BigWinTicker';
 import { ChatSidebar } from './components/ChatSidebar';
 import { LiveBetsBar } from './components/LiveBetsBar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
+import { FuturesTradingPostgres } from './plugins/futures/FuturesTradingPostgres';
 import { HomeView } from './components/HomeView';
 import { GamesHub } from './components/games/GamesHub';
 import MaintenancePage from './components/MaintenancePage';
@@ -1362,6 +1363,28 @@ export default function App() {
                   setFairnessModalOpen(true);
                 }}
               />
+            )}
+
+            {section === 'futures' && (
+              user ? (
+                <FuturesTradingPostgres
+                  refreshTick={walletRefreshTick}
+                  onWalletChanged={() => void refreshBootstrap()}
+                />
+              ) : (
+                <div className="px-6 py-20 text-center">
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Sign in to trade futures with your Main Wallet.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAuthModalOpen(true)}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 text-black"
+                  >
+                    Sign in
+                  </button>
+                </div>
+              )
             )}
 
             {section === 'rain' && (
