@@ -32,6 +32,7 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "rain_bypass_requirements" boolean NOT NULL DEFAULT false,
     "wager_ledger" jsonb NOT NULL DEFAULT '[]'::jsonb,
     "wager_milestones" jsonb NOT NULL DEFAULT '[]'::jsonb,
+    "vip_badge_override" text,
     "kyc" jsonb NOT NULL,
     "two_factor" jsonb NOT NULL,
     "fairness" jsonb NOT NULL,
@@ -237,6 +238,8 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "updated_at_ms" bigint NOT NULL,
     "created_at_ms" bigint NOT NULL
   )`,
+  // Columns added after the first release: CREATE TABLE IF NOT EXISTS does not add them to existing tables.
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vip_badge_override" text`,
   `CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions" ("user_id")`,
   `CREATE INDEX IF NOT EXISTS "idx_transactions_user_created" ON "transactions" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_bets_created" ON "bets" ("created_at_ms" DESC)`,

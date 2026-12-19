@@ -36,6 +36,9 @@ import type {
 } from '../types';
 import { formatCryptoAmount, formatUsd } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
+import { isSharedBetMeta } from '../lib/betDisplay';
+import { SharedBetCard } from './SharedBetCard';
+import { VipBadge } from './VipBadge';
 
 interface ChatSidebarProps {
   user: ClientUser | null;
@@ -1720,6 +1723,7 @@ export function ChatSidebar({
                       />
                       {isAdminChat && <Shield className="w-3 h-3 shrink-0" />}
                       <span className="truncate">{isAdminChat ? 'ADMIN' : m.username}</span>
+                      {!isAdminChat && <VipBadge tier={m.meta?.vipTier as string | undefined} size="xs" />}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {modControls}
@@ -1728,13 +1732,17 @@ export function ChatSidebar({
                       </span>
                     </div>
                   </div>
-                  <p
-                    className={`mt-1 break-words leading-relaxed text-slate-800 dark:text-slate-100 ${
-                      isPinned ? 'text-sm font-semibold' : ''
-                    }`}
-                  >
-                    {m.text}
-                  </p>
+                  {isSharedBetMeta(m.meta?.sharedBet) ? (
+                    <SharedBetCard bet={m.meta.sharedBet} />
+                  ) : (
+                    <p
+                      className={`mt-1 break-words leading-relaxed text-slate-800 dark:text-slate-100 ${
+                        isPinned ? 'text-sm font-semibold' : ''
+                      }`}
+                    >
+                      {m.text}
+                    </p>
+                  )}
 
                   {sharedCashCode && (
                     <div className="mt-2 p-2.5 rounded-lg bg-gradient-to-r from-blue-600/12 to-yellow-400/10 border border-blue-500/35 flex items-center justify-between gap-2">

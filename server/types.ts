@@ -1,3 +1,5 @@
+import type { VipTierId } from '../src/lib/vip.ts';
+
 export type Currency = 'USDT';
 
 export type UsdtNetwork = 'ERC20' | 'BEP20';
@@ -226,6 +228,8 @@ export interface UserRecord {
   wagerLedger?: WagerLedgerEntry[];
   rainBypassRequirements?: boolean;
   wagerMilestones?: UserWagerMilestone[];
+  /** VIP badge granted by an admin. The displayed tier is max(earned by wager, this). */
+  vipBadgeOverride?: VipTierId;
   kyc: KycRecord;
   twoFactor: TwoFactorRecord;
   fairness: FairnessState;

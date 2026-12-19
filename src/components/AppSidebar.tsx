@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import type { ClientUser, GameType, SiteSettings } from '../types';
 import { formatUsd } from './CryptoIcon';
+import { VipSidebarRow } from './VipBadge';
 
 export type AppSectionId =
   | 'home'
@@ -672,6 +673,7 @@ export function AppSidebar({
                     {formatUsd(user.totalBalanceUsd)}
                   </span>
                 </div>
+                <VipSidebarRow user={user} />
                 {user.rainBypassRequirements && (
                   <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2 py-1">
                     <Sparkles className="w-3 h-3 shrink-0" />

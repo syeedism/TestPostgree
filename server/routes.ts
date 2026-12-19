@@ -5,6 +5,13 @@ import {
   sanitizePromoTarget,
 } from '../src/lib/promoLinks.ts';
 import type { AureliaRisk } from '../src/lib/aureliaKeno.ts';
+import { getVipTier, isVipTierId, resolveVipStatus } from '../src/lib/vip.ts';
+import {
+  formatMultiplier,
+  gameDisplayName,
+  shortBetId,
+  type SharedBetMeta,
+} from '../src/lib/betDisplay.ts';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import QRCode from 'qrcode';
@@ -528,6 +535,7 @@ export function createApiRouter() {
       const p = req.path || '';
       const skipSync =
         p === '/chat/send' ||
+        p === '/chat/share-bet' ||
         p.startsWith('/support/') ||
         p.startsWith('/admin/support/') ||
         (p.startsWith('/admin/bots/') && p.endsWith('/chat')) ||
@@ -2984,6 +2992,10 @@ export function createApiRouter() {
       return;
     }
 
+    // Stamp the sender's VIP tier on the message (stored in meta, so it persists without a schema change).
+    const senderVip = isVerifiedAdmin
+      ? null
+      : resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride).tier;
     const msg = {
       id: `msg-${crypto.randomUUID()}`,
       userId: user.id,
@@ -2992,6 +3004,7 @@ export function createApiRouter() {
       isAdmin: isVerifiedAdmin,
       type: 'user' as const,
       text: clean,
+      ...(senderVip ? { meta: { vipTier: senderVip.id } } : {}),
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
@@ -3020,6 +3033,80 @@ export function createApiRouter() {
       triviaWon,
       user: triviaWon ? sanitizeUserForClient(user) : undefined,
     });
+  });
+
+  // Share one of the caller's own recent bets into public chat as a compact card.
+  const lastBetShareAt = new Map<string, number>();
+  router.post('/chat/share-bet', requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const isVerifiedAdmin =
+      user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google';
+
+    if (!getSiteSettings().chatEnabled && !isVerifiedAdmin) {
+      res.status(403).json({ error: 'Public chat is temporarily muted by Admin.' });
+      return;
+    }
+    if (user.suspended && !isVerifiedAdmin) {
+      res.status(403).json({ error: 'Suspended accounts cannot post in chat.' });
+      return;
+    }
+
+    const { betId } = req.body as { betId?: unknown };
+    if (typeof betId !== 'string' || !betId.trim() || betId.length > 80) {
+      res.status(400).json({ error: 'Choose a bet to share.' });
+      return;
+    }
+
+    const now = Date.now();
+    const last = lastBetShareAt.get(user.id) || 0;
+    if (now - last < 3000) {
+      res.status(429).json({ error: 'Slow down — wait a few seconds before sharing another bet.' });
+      return;
+    }
+
+    // Ownership check: only the player who placed the bet can share it.
+    const bet = store.bets.find((b) => b.id === betId.trim());
+    if (!bet || bet.userId !== user.id) {
+      res.status(404).json({ error: 'Bet not found. Only your own recent bets can be shared.' });
+      return;
+    }
+    if (store.chatMessages.some((m) => (m.meta?.['sharedBet'] as { betId?: string } | undefined)?.betId === bet.id)) {
+      res.status(409).json({ error: 'This bet has already been shared in chat.' });
+      return;
+    }
+    lastBetShareAt.set(user.id, now);
+    if (lastBetShareAt.size > 5000) {
+      for (const [uid, at] of lastBetShareAt) {
+        if (now - at > 60_000) lastBetShareAt.delete(uid);
+      }
+    }
+
+    const sharedBet: SharedBetMeta = {
+      betId: bet.id,
+      placedBy: bet.username,
+      game: bet.game,
+      multiplier: Number(bet.multiplier.toFixed(4)),
+      betUsd: Number(bet.betUsd.toFixed(2)),
+      payoutUsd: Number(bet.payoutUsd.toFixed(2)),
+      won: bet.won,
+      placedAt: bet.createdAt,
+    };
+    const senderVip = isVerifiedAdmin
+      ? null
+      : resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride).tier;
+    const msg: ChatMessage = {
+      id: `msg-${crypto.randomUUID()}`,
+      userId: user.id,
+      username: isVerifiedAdmin ? 'ADMIN' : user.username,
+      avatarUrl: user.avatarUrl,
+      isAdmin: isVerifiedAdmin,
+      type: 'user',
+      text: `Shared bet ${shortBetId(bet.id)}: ${gameDisplayName(bet.game)} ${formatMultiplier(bet.multiplier)}`,
+      meta: { sharedBet, ...(senderVip ? { vipTier: senderVip.id } : {}) },
+      createdAt: now,
+    };
+    broadcastChatMessage(msg);
+    res.json({ ok: true, message: msg });
   });
 
   router.post('/chat/coindrops/:dropId/join', requireAuth, (req: AuthedRequest, res: Response) => {
@@ -3154,6 +3241,7 @@ export function createApiRouter() {
         wagerCompletedUsd: Number((u.wagerCompletedUsd || 0).toFixed(4)),
         rainBypassRequirements: Boolean(u.rainBypassRequirements),
         wagerMilestones: Array.isArray(u.wagerMilestones) ? u.wagerMilestones.slice(0, 40) : [],
+        vipBadgeOverride: u.vipBadgeOverride,
         clientSeed: u.fairness?.clientSeed || '',
         rainEligible:
           !u.suspended &&
@@ -3859,6 +3947,75 @@ export function createApiRouter() {
       notifyUserWalletUpdated(target.id);
 
       res.json({ ok: true, wagerMilestones: target.wagerMilestones });
+    }
+  );
+
+  // Admin: Instantly grant a VIP badge to a user. The shown badge is max(earned by wager, granted).
+  router.post(
+    '/admin/users/:userId/vip-badge',
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const admin = req.authUser!;
+      const target = store.users[req.params.userId];
+      if (!target) {
+        res.status(404).json({ error: 'User not found.' });
+        return;
+      }
+      const { tier, reason } = req.body as { tier?: unknown; reason?: unknown };
+      if (!isVipTierId(tier)) {
+        res.status(400).json({ error: 'Choose a valid VIP tier.' });
+        return;
+      }
+      const tierDef = getVipTier(tier)!;
+      const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 140) : '';
+
+      target.vipBadgeOverride = tier;
+      await appendAdminLog({
+        adminEmail: admin.email,
+        action: 'GRANT_VIP_BADGE',
+        targetUserId: target.id,
+        targetUsername: target.username,
+        reason: `${tierDef.label} VIP badge granted${cleanReason ? `: ${cleanReason}` : ''}`,
+      });
+      saveNow();
+      await upsertUserDb(target);
+      notifyUserWalletUpdated(target.id);
+
+      const vip = resolveVipStatus(target.wagerCompletedUsd, target.vipBadgeOverride);
+      res.json({
+        ok: true,
+        vipBadgeOverride: target.vipBadgeOverride,
+        displayedTier: vip.tier?.id ?? null,
+      });
+    }
+  );
+
+  // Admin: Remove a granted VIP badge. The player keeps any tier they earned through wagering.
+  router.delete(
+    '/admin/users/:userId/vip-badge',
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const admin = req.authUser!;
+      const target = store.users[req.params.userId];
+      if (!target) {
+        res.status(404).json({ error: 'User not found.' });
+        return;
+      }
+      const previous = getVipTier(target.vipBadgeOverride);
+      delete target.vipBadgeOverride;
+      await appendAdminLog({
+        adminEmail: admin.email,
+        action: 'REVOKE_VIP_BADGE',
+        targetUserId: target.id,
+        targetUsername: target.username,
+        reason: previous ? `${previous.label} VIP badge grant removed` : 'VIP badge grant cleared',
+      });
+      saveNow();
+      await upsertUserDb(target);
+      notifyUserWalletUpdated(target.id);
+
+      const vip = resolveVipStatus(target.wagerCompletedUsd, target.vipBadgeOverride);
+      res.json({ ok: true, vipBadgeOverride: null, displayedTier: vip.tier?.id ?? null });
     }
   );
 
@@ -5369,6 +5526,7 @@ export function createApiRouter() {
         wagerCompletedUsd: Number((u.wagerCompletedUsd || 0).toFixed(4)),
         rainBypassRequirements: Boolean(u.rainBypassRequirements),
         wagerMilestones: Array.isArray(u.wagerMilestones) ? u.wagerMilestones.slice(0, 40) : [],
+        vipBadgeOverride: u.vipBadgeOverride,
         kyc: {
           status: u.kyc.status,
           fullName: u.kyc.fullName,

@@ -2526,3 +2526,23 @@ input[type="range"].dice-slider::-moz-range-thumb {
     animation: none !important;
   }
 }
+
+/* Big-win ticker: slides right-to-left; the track holds two copies of the list for a seamless loop. */
+.bigwin-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: bigwin-slide var(--bigwin-duration, 30s) linear infinite;
+}
+.bigwin-marquee:hover .bigwin-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes bigwin-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bigwin-marquee-track {
+    animation: none;
+    overflow-x: auto;
+  }
+}
