@@ -5,6 +5,8 @@ import type { BetRecord } from '../types';
 
 const MAX_WINS = 15;
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** Roughly 300px per item, so 12 items cover very wide screens. */
+const MIN_ITEMS_PER_HALF = 12;
 
 /** Keeps big wins even after they scroll out of the (short) recent-bets feed. */
 function useBigWins(bets: BetRecord[]): BetRecord[] {
@@ -48,7 +50,15 @@ function WinItem({ bet }: { bet: BetRecord }) {
 /** Slides recent big wins across the top of the site like a news ticker. Renders nothing until one happens. */
 export function BigWinTicker({ bets }: { bets: BetRecord[] }) {
   const wins = useBigWins(bets);
-  const durationSec = useMemo(() => Math.max(20, wins.length * 7), [wins.length]);
+
+  // Each half of the loop must be wider than the screen, otherwise the track scrolls past an empty gap.
+  // With few wins, repeat the list until a half holds enough items.
+  const half = useMemo(() => {
+    if (wins.length === 0) return [];
+    const reps = Math.max(1, Math.ceil(MIN_ITEMS_PER_HALF / wins.length));
+    return Array.from({ length: reps }, () => wins).flat();
+  }, [wins]);
+  const durationSec = Math.max(24, half.length * 6);
 
   if (wins.length === 0) return null;
 
@@ -62,15 +72,15 @@ export function BigWinTicker({ bets }: { bets: BetRecord[] }) {
         Big Wins
       </span>
       <div className="bigwin-marquee-track pl-24" style={{ ['--bigwin-duration' as string]: `${durationSec}s` }}>
-        {/* The list is rendered twice so the loop is seamless. */}
-        <div className="flex items-center">
-          {wins.map((w) => (
-            <WinItem key={`a-${w.id}`} bet={w} />
+        {/* Two identical halves make the -50% loop seamless. */}
+        <div className="flex items-center shrink-0">
+          {half.map((w, i) => (
+            <WinItem key={`a-${i}-${w.id}`} bet={w} />
           ))}
         </div>
-        <div className="flex items-center" aria-hidden="true">
-          {wins.map((w) => (
-            <WinItem key={`b-${w.id}`} bet={w} />
+        <div className="flex items-center shrink-0" aria-hidden="true">
+          {half.map((w, i) => (
+            <WinItem key={`b-${i}-${w.id}`} bet={w} />
           ))}
         </div>
       </div>
