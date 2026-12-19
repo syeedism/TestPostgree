@@ -9,6 +9,10 @@ import { getVipTier, isVipTierId, resolveVipStatus } from '../src/lib/vip.ts';
 import {
   formatMultiplier,
   gameDisplayName,
+  HIGH_ROLLER_MIN_BET_USD,
+  isHighRollerBet,
+  isLuckyWinBet,
+  LUCKY_WIN_MIN_MULTIPLIER,
   shortBetId,
   type SharedBetMeta,
 } from '../src/lib/betDisplay.ts';
@@ -73,6 +77,9 @@ import {
   upsertSupportMessageDb,
   upsertTransactionDb,
   getUserTransactionsDb,
+  getUserBetsDb,
+  getBetsFeedDb,
+  getBetByIdDb,
   upsertTriviaDropDb,
   upsertUserDb,
   upsertWagerRaceDb,
@@ -3037,7 +3044,47 @@ export function createApiRouter() {
 
   // Share one of the caller's own recent bets into public chat as a compact card.
   const lastBetShareAt = new Map<string, number>();
-  router.post('/chat/share-bet', requireAuth, (req: AuthedRequest, res: Response) => {
+  // Betting history tabs for the home page table (DB-backed so they are not limited to in-memory bets).
+  const mergeBetsById = (fromDb: BetRecord[] | null, fromMem: BetRecord[], limit: number): BetRecord[] => {
+    const map = new Map<string, BetRecord>();
+    for (const b of fromDb || []) map.set(b.id, b);
+    for (const b of fromMem) map.set(b.id, b);
+    return [...map.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  };
+
+  router.get('/bets/mine', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const mem = store.bets.filter((b) => b.userId === user.id);
+    let fromDb: BetRecord[] | null = null;
+    if (isDbLoaded()) {
+      try {
+        fromDb = await getUserBetsDb(user.id, 50);
+      } catch (err) {
+        console.error('[DB] my bets failed, using memory:', err);
+      }
+    }
+    res.json({ bets: mergeBetsById(fromDb, mem, 50) });
+  });
+
+  router.get('/bets/feed', async (req: Request, res: Response) => {
+    const kind = req.query['type'] === 'lucky' ? 'lucky' : 'high_roller';
+    const mem = store.bets.filter((b) => (kind === 'lucky' ? isLuckyWinBet(b) : isHighRollerBet(b)));
+    let fromDb: BetRecord[] | null = null;
+    if (isDbLoaded()) {
+      try {
+        fromDb = await getBetsFeedDb(
+          kind,
+          kind === 'lucky' ? LUCKY_WIN_MIN_MULTIPLIER : HIGH_ROLLER_MIN_BET_USD,
+          50
+        );
+      } catch (err) {
+        console.error('[DB] bets feed failed, using memory:', err);
+      }
+    }
+    res.json({ bets: mergeBetsById(fromDb, mem, 50) });
+  });
+
+  router.post('/chat/share-bet', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     const isVerifiedAdmin =
       user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google';
@@ -3065,7 +3112,10 @@ export function createApiRouter() {
     }
 
     // Ownership check: only the player who placed the bet can share it.
-    const bet = store.bets.find((b) => b.id === betId.trim());
+    let bet = store.bets.find((b) => b.id === betId.trim());
+    if (!bet && isDbLoaded()) {
+      bet = (await getBetByIdDb(betId.trim()).catch(() => null)) ?? undefined;
+    }
     if (!bet || bet.userId !== user.id) {
       res.status(404).json({ error: 'Bet not found. Only your own recent bets can be shared.' });
       return;
