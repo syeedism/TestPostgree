@@ -13,6 +13,7 @@ import type {
   CashCodeClaim,
   CoinDropRecord,
   FairnessState,
+  FuturesPositionRecord,
   KycRecord,
   LudoMatch,
   MinesSession,
@@ -275,6 +276,15 @@ export const emailLogs = pgTable('email_logs', {
   status: text('status').notNull(),
   provider: text('provider').notNull(),
   errorMessage: text('error_message'),
+  createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
+});
+
+export const futuresPositions = pgTable('futures_positions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  status: text('status').notNull(),
+  data: jsonb('data').$type<FuturesPositionRecord>().notNull(),
+  updatedAtMs: bigint('updated_at_ms', { mode: 'number' }).notNull(),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
 });
 

@@ -238,6 +238,15 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "updated_at_ms" bigint NOT NULL,
     "created_at_ms" bigint NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS "futures_positions" (
+    "id" text PRIMARY KEY NOT NULL,
+    "user_id" text NOT NULL,
+    "status" text NOT NULL,
+    "data" jsonb NOT NULL,
+    "updated_at_ms" bigint NOT NULL,
+    "created_at_ms" bigint NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS "idx_futures_positions_user" ON "futures_positions" ("user_id", "updated_at_ms" DESC)`,
   // Columns added after the first release: CREATE TABLE IF NOT EXISTS does not add them to existing tables.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vip_badge_override" text`,
   `CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions" ("user_id")`,

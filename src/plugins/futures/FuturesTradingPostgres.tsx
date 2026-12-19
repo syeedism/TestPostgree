@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
-  Database,
   Flame,
   TrendingDown,
   TrendingUp,
+  Wallet,
   X,
 } from 'lucide-react';
+import { apiRequest } from '../../lib/api';
 import { useLiveCryptoFeed } from '../../hooks/useLiveCryptoFeed';
 import {
   calcBustDistancePercent,
@@ -17,85 +18,69 @@ import {
   calcOpenFee,
   calcPositionSize,
   calcRoePercent,
-  calcSettlement,
   calcUnrealizedPnl,
-  checkTpSl,
   clampLeverage,
   formatCompactNumber,
   formatPrice,
   formatSignedUsd,
   FUTURES_MARKETS,
-  FUTURES_MAX_LEVERAGE,
-  shouldLiquidate,
   type FuturesPosition,
   type FuturesSide,
   type FuturesTimeframe,
-  type FuturesTradeRecord,
 } from '../../utils/futuresMath';
 import { FuturesChart } from '../../components/FuturesChart';
 
-const LOCAL_STORAGE_KEY = 'hd_pg_futures_state_v1';
-const LEVERAGE_PRESETS = [10, 50, 100, 250, 500, 1000];
+const LEVERAGE_PRESETS = [5, 10, 25, 50, 100, 250, 500, 1000];
 
-export interface FuturesTradingPostgresProps {
-  /** Base path where `createFuturesRouter` is mounted (default: `/api/futures`). */
-  apiBaseUrl?: string;
-  /** Starting demo balance used when the Postgres API is not yet mounted. */
-  initialBalance?: number;
-  /** Optional auth headers (e.g. Bearer token) sent to your TestPostgree backend. */
-  getAuthHeaders?: () => Record<string, string>;
-  /** Optional callback fired whenever a trade settles. */
-  onTradeSettled?: (trade: FuturesTradeRecord) => void;
+export interface FuturesLimits {
+  enabled: boolean;
+  maxLeverage: number;
+  minMarginUsd: number;
+  maxMarginUsd: number;
+  feeRate: number;
 }
 
-interface StoredState {
+interface FuturesApiPosition extends FuturesPosition {
+  status: 'open' | 'closed';
+  exitPrice?: number;
+  reason?: 'manual' | 'tp' | 'sl' | 'liquidated';
+  realizedPnl?: number;
+  roePercent?: number;
+  payout?: number;
+  closedAt?: number;
+}
+
+interface FuturesApiState {
+  limits: FuturesLimits;
   balance: number;
-  positions: FuturesPosition[];
-  history: FuturesTradeRecord[];
-  nonce: number;
+  prices: Record<string, number>;
+  openPositions: FuturesApiPosition[];
+  history: FuturesApiPosition[];
+  unrealizedPnl: number;
 }
 
-function loadLocalState(fallbackBalance: number): StoredState {
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return { balance: fallbackBalance, positions: [], history: [], nonce: 1 };
-    const parsed = JSON.parse(raw) as Partial<StoredState>;
-    return {
-      balance: typeof parsed.balance === 'number' && parsed.balance >= 0 ? parsed.balance : fallbackBalance,
-      positions: Array.isArray(parsed.positions) ? parsed.positions.slice(0, 30) : [],
-      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 40) : [],
-      nonce: typeof parsed.nonce === 'number' && parsed.nonce > 0 ? parsed.nonce : 1,
-    };
-  } catch {
-    return { balance: fallbackBalance, positions: [], history: [], nonce: 1 };
-  }
+export interface FuturesTradingProps {
+  /** Bump to reload state after wallet changes elsewhere (websocket `wallet:updated`). */
+  refreshTick?: number;
+  /** Called after any open/close so the app can refresh the signed-in user's wallet. */
+  onWalletChanged?: () => void;
 }
 
 /**
- * Zero-Firebase standalone Live Crypto Futures module (max 1000x, 15s/1m/5m/15m/1h candles).
- * Automatically syncs with your PostgreSQL backend (`/api/futures/*`) when available and
- * falls back cleanly to localStorage so you can plug and play right away in TestPostgree.
+ * Live crypto futures. Everything that moves money is server-authoritative:
+ * margin comes from the Main Wallet, prices are fetched by the server, and the
+ * server liquidates / fills TP+SL itself. The chart prices here are display-only.
  */
-export function FuturesTradingPostgres({
-  apiBaseUrl = '/api/futures',
-  initialBalance = 1000,
-  getAuthHeaders,
-  onTradeSettled,
-}: FuturesTradingPostgresProps) {
-  const localSeed = useMemo(() => loadLocalState(initialBalance), [initialBalance]);
-
-  const [backendMode, setBackendMode] = useState<'checking' | 'postgres' | 'local'>('checking');
-  const [balance, setBalance] = useState<number>(localSeed.balance);
-  const [positions, setPositions] = useState<FuturesPosition[]>(localSeed.positions);
-  const [history, setHistory] = useState<FuturesTradeRecord[]>(localSeed.history);
-  const nonceRef = useRef<number>(localSeed.nonce);
-  const closingIdsRef = useRef<Set<string>>(new Set());
+export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: FuturesTradingProps) {
+  const [state, setState] = useState<FuturesApiState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const [marketId, setMarketId] = useState<string>('btc');
   const [timeframe, setTimeframe] = useState<FuturesTimeframe>('15s');
   const [side, setSide] = useState<FuturesSide>('long');
   const [marginInput, setMarginInput] = useState<string>('25');
-  const [leverage, setLeverage] = useState<number>(100);
+  const [leverage, setLeverage] = useState<number>(10);
   const [tpInput, setTpInput] = useState<string>('');
   const [slInput, setSlInput] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'positions' | 'history'>('positions');
@@ -108,53 +93,60 @@ export function FuturesTradingPostgres({
 
   const { tickers, activeTicker, candles, source } = useLiveCryptoFeed(activeMarket, timeframe);
 
-  // Probe TestPostgree backend once on mount
-  useEffect(() => {
-    let cancelled = false;
-    async function syncFromPostgres() {
-      try {
-        const res = await fetch(`${apiBaseUrl}/state`, {
-          headers: {
-            Accept: 'application/json',
-            ...(getAuthHeaders ? getAuthHeaders() : {}),
-          },
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = (await res.json()) as {
-          balance: number;
-          positions: FuturesPosition[];
-          history: FuturesTradeRecord[];
-        };
-        if (cancelled) return;
-        setBalance(Number(data.balance) || 0);
-        setPositions(Array.isArray(data.positions) ? data.positions : []);
-        setHistory(Array.isArray(data.history) ? data.history : []);
-        setBackendMode('postgres');
-      } catch {
-        if (!cancelled) setBackendMode('local');
-      }
-    }
-    syncFromPostgres();
-    return () => {
-      cancelled = true;
-    };
-  }, [apiBaseUrl, getAuthHeaders]);
+  const positions = state?.openPositions ?? [];
+  const history = state?.history ?? [];
+  const balance = state?.balance ?? 0;
+  const limits: FuturesLimits = state?.limits ?? {
+    enabled: false,
+    maxLeverage: 100,
+    minMarginUsd: 0.5,
+    maxMarginUsd: 1000,
+    feeRate: 0.0002,
+  };
 
-  // Persist local fallback state whenever running without the Postgres API
-  useEffect(() => {
-    if (backendMode !== 'local') return;
+  const loadState = useCallback(async () => {
     try {
-      const payload: StoredState = {
-        balance,
-        positions: positions.slice(0, 30),
-        history: history.slice(0, 40),
-        nonce: nonceRef.current,
-      };
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors
+      const data = await apiRequest<FuturesApiState>('/api/futures/state');
+      setState(data);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Could not load futures.');
     }
-  }, [backendMode, balance, history, positions]);
+  }, []);
+
+  useEffect(() => {
+    void loadState();
+  }, [loadState, refreshTick]);
+
+  // Positions can be liquidated / TP-SL filled by the server at any time: poll state.
+  useEffect(() => {
+    const t = window.setInterval(() => void loadState(), positions.length > 0 ? 3000 : 15000);
+    return () => window.clearInterval(t);
+  }, [loadState, positions.length]);
+
+  // Surface server-side settlements (liquidation / TP / SL) that happened between polls.
+  const [seenClosed, setSeenClosed] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!state) return;
+    const ids = new Set(state.history.map((h) => h.id));
+    if (seenClosed === null) {
+      setSeenClosed(ids);
+      return;
+    }
+    const fresh = state.history.filter((h) => !seenClosed.has(h.id));
+    if (fresh.length > 0) {
+      const h = fresh[0];
+      if (h.reason && h.reason !== 'manual') {
+        const label = h.reason === 'liquidated' ? 'Liquidated' : h.reason === 'tp' ? 'Take profit hit' : 'Stop loss hit';
+        setNotice({
+          text: `${label}: ${h.base} ${h.leverage}x · ${formatSignedUsd(h.realizedPnl ?? 0)}`,
+          tone: (h.realizedPnl ?? 0) >= 0 ? 'win' : 'loss',
+        });
+      }
+      setSeenClosed(new Set([...seenClosed, ...ids]));
+      onWalletChanged?.();
+    }
+  }, [state, seenClosed, onWalletChanged]);
 
   useEffect(() => {
     if (!notice) return;
@@ -166,112 +158,54 @@ export function FuturesTradingPostgres({
     setNotice({ text, tone });
   }, []);
 
-  const settlePosition = useCallback(
-    async (pos: FuturesPosition, exitPrice: number, reason: FuturesTradeRecord['reason']) => {
-      if (closingIdsRef.current.has(pos.id)) return;
-      closingIdsRef.current.add(pos.id);
+  useEffect(() => {
+    if (leverage > limits.maxLeverage) setLeverage(limits.maxLeverage);
+  }, [leverage, limits.maxLeverage]);
 
+  const closePosition = useCallback(
+    async (pos: FuturesApiPosition) => {
+      if (busy) return;
+      setBusy(true);
       try {
-        if (backendMode === 'postgres') {
-          const res = await fetch(`${apiBaseUrl}/close/${encodeURIComponent(pos.id)}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(getAuthHeaders ? getAuthHeaders() : {}),
-            },
-            body: JSON.stringify({ reason, clientPrice: exitPrice }),
-          });
-          if (!res.ok) {
-            const errJson = (await res.json().catch(() => ({}))) as { error?: string };
-            throw new Error(errJson.error || `HTTP ${res.status}`);
-          }
-          const data = (await res.json()) as { trade: FuturesTradeRecord; balance: number };
-          setBalance(Number(data.balance));
-          setPositions((prev) => prev.filter((p) => p.id !== pos.id));
-          setHistory((prev) => [data.trade, ...prev].slice(0, 40));
-          onTradeSettled?.(data.trade);
-          showNotice(
-            `${data.trade.reason === 'liquidated' ? 'Liquidated' : 'Closed'} ${data.trade.base} ${data.trade.leverage}x · ${formatSignedUsd(data.trade.realizedPnl)}`,
-            data.trade.realizedPnl >= 0 ? 'win' : 'loss'
-          );
-        } else {
-          const settled = calcSettlement(pos, exitPrice, reason);
-          const trade: FuturesTradeRecord = {
-            id: `fut-${Date.now()}-${pos.nonce}`,
-            marketId: pos.marketId,
-            pairLabel: pos.pairLabel,
-            base: pos.base,
-            side: pos.side,
-            margin: pos.margin,
-            leverage: pos.leverage,
-            notional: pos.notional,
-            size: pos.size,
-            entryPrice: pos.entryPrice,
-            exitPrice,
-            realizedPnl: settled.realizedPnl,
-            roePercent: settled.roePercent,
-            payout: settled.payout,
-            reason,
-            closedAt: new Date().toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-            }),
-            nonce: pos.nonce,
-          };
-          setPositions((prev) => prev.filter((p) => p.id !== pos.id));
-          setHistory((prev) => [trade, ...prev].slice(0, 40));
-          if (settled.payout > 0) {
-            setBalance((prev) => Math.round((prev + settled.payout) * 100) / 100);
-          }
-          onTradeSettled?.(trade);
-          showNotice(
-            `${reason === 'liquidated' ? 'Liquidated' : 'Closed'} ${pos.base} ${pos.leverage}x · ${formatSignedUsd(settled.realizedPnl)}`,
-            settled.won ? 'win' : 'loss'
-          );
-        }
+        const data = await apiRequest<{ position: FuturesApiPosition; state: FuturesApiState }>(
+          `/api/futures/close/${encodeURIComponent(pos.id)}`,
+          { method: 'POST', body: JSON.stringify({}) }
+        );
+        setState(data.state);
+        setSeenClosed((prev) => new Set([...(prev ?? []), data.position.id]));
+        onWalletChanged?.();
+        const pnl = data.position.realizedPnl ?? 0;
+        showNotice(
+          `${data.position.reason === 'liquidated' ? 'Liquidated' : 'Closed'} ${pos.base} ${pos.leverage}x · ${formatSignedUsd(pnl)}`,
+          pnl >= 0 ? 'win' : 'loss'
+        );
       } catch (err) {
         showNotice(err instanceof Error ? err.message : 'Could not close position', 'warn');
+        void loadState();
       } finally {
-        closingIdsRef.current.delete(pos.id);
+        setBusy(false);
       }
     },
-    [apiBaseUrl, backendMode, getAuthHeaders, onTradeSettled, showNotice]
+    [busy, loadState, onWalletChanged, showNotice]
   );
 
-  // Automatic real-time liquidation and TP/SL check on every live price tick
-  useEffect(() => {
-    if (positions.length === 0) return;
-    for (const pos of positions) {
-      const livePrice = tickers[pos.marketId]?.price;
-      if (!livePrice || livePrice <= 0) continue;
-      if (shouldLiquidate(pos.side, livePrice, pos.liquidationPrice)) {
-        void settlePosition(pos, pos.liquidationPrice, 'liquidated');
-        continue;
-      }
-      const hit = checkTpSl(pos.side, livePrice, pos.takeProfit, pos.stopLoss);
-      if (hit) {
-        void settlePosition(pos, livePrice, hit);
-      }
-    }
-  }, [positions, settlePosition, tickers]);
-
   const parsedMargin = Math.max(0, Number(marginInput) || 0);
-  const effectiveLev = clampLeverage(leverage, FUTURES_MAX_LEVERAGE);
+  const effectiveLev = clampLeverage(leverage, limits.maxLeverage);
   const entryPrice = activeTicker.price;
   const estNotional = calcNotional(parsedMargin, effectiveLev);
   const estSize = calcPositionSize(parsedMargin, effectiveLev, entryPrice);
-  const estOpenFee = calcOpenFee(parsedMargin, effectiveLev);
+  const estOpenFee = calcOpenFee(parsedMargin, effectiveLev, limits.feeRate);
   const estLiqPrice = calcLiquidationPrice(side, entryPrice, effectiveLev);
   const estLiqDistance = calcBustDistancePercent(side, entryPrice, estLiqPrice);
+  void estSize;
 
   const totalUnrealizedPnl = useMemo(
     () =>
       positions.reduce((acc, pos) => {
-        const mark = tickers[pos.marketId]?.price ?? pos.entryPrice;
+        const mark = tickers[pos.marketId]?.price ?? state?.prices[pos.marketId] ?? pos.entryPrice;
         return acc + calcUnrealizedPnl(pos.side, pos.entryPrice, mark, pos.size);
       }, 0),
-    [positions, tickers]
+    [positions, tickers, state?.prices]
   );
 
   const activeMarketPositions = useMemo(
@@ -280,78 +214,63 @@ export function FuturesTradingPostgres({
   );
 
   const handleOpenPosition = async () => {
-    if (parsedMargin < 0.5) {
-      showNotice('Minimum margin is $0.50.', 'warn');
+    if (busy) return;
+    if (parsedMargin < limits.minMarginUsd) {
+      showNotice(`Minimum margin is $${limits.minMarginUsd.toFixed(2)}.`, 'warn');
       return;
     }
-    if (parsedMargin > balance) {
-      showNotice(`Insufficient balance ($${balance.toFixed(2)}).`, 'warn');
+    if (parsedMargin > limits.maxMarginUsd) {
+      showNotice(`Maximum margin per position is $${limits.maxMarginUsd.toFixed(2)}.`, 'warn');
       return;
     }
-    const parsedTp = tpInput.trim() ? Number(tpInput) : null;
-    const parsedSl = slInput.trim() ? Number(slInput) : null;
-
-    if (backendMode === 'postgres') {
-      try {
-        const res = await fetch(`${apiBaseUrl}/open`, {
+    if (parsedMargin + estOpenFee > balance + 1e-9) {
+      showNotice(`Insufficient Main Wallet balance ($${balance.toFixed(2)}).`, 'warn');
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await apiRequest<{ position: FuturesApiPosition; state: FuturesApiState }>(
+        '/api/futures/open',
+        {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(getAuthHeaders ? getAuthHeaders() : {}),
-          },
           body: JSON.stringify({
             marketId: activeMarket.id,
             side,
             margin: parsedMargin,
             leverage: effectiveLev,
-            takeProfit: parsedTp,
-            stopLoss: parsedSl,
-            clientPrice: entryPrice,
+            takeProfit: tpInput.trim() ? Number(tpInput) : null,
+            stopLoss: slInput.trim() ? Number(slInput) : null,
           }),
-        });
-        if (!res.ok) {
-          const errJson = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(errJson.error || `HTTP ${res.status}`);
         }
-        const data = (await res.json()) as { position: FuturesPosition; balance: number };
-        setBalance(Number(data.balance));
-        setPositions((prev) => [data.position, ...prev]);
-        setTpInput('');
-        setSlInput('');
-        setActiveTab('positions');
-        showNotice(`Opened ${side.toUpperCase()} ${activeMarket.base} ${effectiveLev}x`, 'win');
-      } catch (err) {
-        showNotice(err instanceof Error ? err.message : 'Failed to open position', 'warn');
-      }
-      return;
+      );
+      setState(data.state);
+      setTpInput('');
+      setSlInput('');
+      setActiveTab('positions');
+      onWalletChanged?.();
+      showNotice(`Opened ${side.toUpperCase()} ${activeMarket.base} ${effectiveLev}x at $${formatPrice(data.position.entryPrice, activeMarket.priceDecimals)}`, 'win');
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : 'Failed to open position', 'warn');
+    } finally {
+      setBusy(false);
     }
-
-    const nonce = nonceRef.current++;
-    const position: FuturesPosition = {
-      id: `pos-${Date.now()}-${nonce}`,
-      marketId: activeMarket.id,
-      pairLabel: activeMarket.pairLabel,
-      base: activeMarket.base,
-      side,
-      margin: Math.round(parsedMargin * 100) / 100,
-      leverage: effectiveLev,
-      notional: estNotional,
-      size: estSize,
-      entryPrice,
-      liquidationPrice: estLiqPrice,
-      openFee: estOpenFee,
-      takeProfit: parsedTp,
-      stopLoss: parsedSl,
-      openedAt: Date.now(),
-      nonce,
-    };
-    setBalance((prev) => Math.max(0, Math.round((prev - position.margin) * 100) / 100));
-    setPositions((prev) => [position, ...prev]);
-    setTpInput('');
-    setSlInput('');
-    setActiveTab('positions');
-    showNotice(`Opened ${side.toUpperCase()} ${activeMarket.base} ${effectiveLev}x`, 'win');
   };
+
+  if (!state && !loadError) {
+    return <div className="px-6 py-16 text-center text-sm text-[#8b8273]">Loading futures…</div>;
+  }
+  if (!state && loadError) {
+    return (
+      <div className="px-6 py-16 text-center text-sm text-[#FCA5A5]">
+        {loadError}
+        <div className="mt-3">
+          <button type="button" onClick={() => void loadState()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#f4b41a] text-[#0e0d0b]">
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const tickUp = activeTicker.price >= activeTicker.prevPrice;
   const extremeLev = effectiveLev >= 250;
@@ -389,6 +308,12 @@ export function FuturesTradingPostgres({
           );
         })}
       </div>
+
+      {!limits.enabled && (
+        <div className="px-4 py-2.5 rounded-xl border border-[#f4b41a]/40 bg-[#f4b41a]/10 text-xs font-medium text-[#f4b41a]">
+          Futures trading is currently paused by Admin. You can still close open positions.
+        </div>
+      )}
 
       {notice && (
         <div
@@ -431,7 +356,7 @@ export function FuturesTradingPostgres({
                   <div className="flex items-center gap-2">
                     <h2 className="font-bold text-lg">{activeMarket.pairLabel}</h2>
                     <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#c84300]/25 text-[#FF9B62]">
-                      Up to {FUTURES_MAX_LEVERAGE}x
+                      Up to {limits.maxLeverage}x
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-[#8b8273]">
@@ -440,8 +365,8 @@ export function FuturesTradingPostgres({
                       {source === 'binance-live' ? 'Live Market' : source === 'coinbase-spot' ? 'Spot Sync' : 'Live Sim'}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Database className="w-3 h-3" />
-                      {backendMode === 'postgres' ? 'PostgreSQL' : 'Local Mode'}
+                      <Wallet className="w-3 h-3" />
+                      Main Wallet
                     </span>
                   </div>
                 </div>
@@ -521,7 +446,7 @@ export function FuturesTradingPostgres({
             {activeTab === 'positions' ? (
               positions.length === 0 ? (
                 <div className="px-6 py-8 text-center text-xs text-[#8b8273]">
-                  No open positions yet. Pick Long or Short with up to 1000x leverage.
+                  No open positions yet. Pick Long or Short — margin is taken from your Main Wallet.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -539,7 +464,7 @@ export function FuturesTradingPostgres({
                     <tbody>
                       {positions.map((pos) => {
                         const m = FUTURES_MARKETS.find((x) => x.id === pos.marketId) || activeMarket;
-                        const mark = tickers[pos.marketId]?.price ?? pos.entryPrice;
+                        const mark = tickers[pos.marketId]?.price ?? state?.prices[pos.marketId] ?? pos.entryPrice;
                         const pnl = calcUnrealizedPnl(pos.side, pos.entryPrice, mark, pos.size);
                         const roe = calcRoePercent(pnl, pos.margin);
                         const isLong = pos.side === 'long';
@@ -560,8 +485,9 @@ export function FuturesTradingPostgres({
                             <td className="py-3 px-4 text-right">
                               <button
                                 type="button"
-                                onClick={() => void settlePosition(pos, mark, 'manual')}
-                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#f4b41a] text-[#0e0d0b]"
+                                onClick={() => void closePosition(pos)}
+                                disabled={busy}
+                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#f4b41a] text-[#0e0d0b] disabled:opacity-50"
                               >
                                 Close
                               </button>
@@ -591,15 +517,15 @@ export function FuturesTradingPostgres({
                   <tbody>
                     {history.map((tr) => {
                       const m = FUTURES_MARKETS.find((x) => x.id === tr.marketId) || activeMarket;
-                      const won = tr.realizedPnl >= 0;
+                      const won = (tr.realizedPnl ?? 0) >= 0;
                       return (
                         <tr key={tr.id} className="border-b border-white/5 last:border-b-0">
                           <td className="py-3 px-4 font-semibold">{tr.pairLabel} · {tr.side.toUpperCase()} {tr.leverage}x</td>
                           <td className="py-3 px-3 font-mono text-[#b8afa0]">
-                            ${formatPrice(tr.entryPrice, m.priceDecimals)} → ${formatPrice(tr.exitPrice, m.priceDecimals)}
+                            ${formatPrice(tr.entryPrice, m.priceDecimals)} → ${formatPrice(tr.exitPrice ?? tr.entryPrice, m.priceDecimals)}
                           </td>
                           <td className="py-3 px-3 font-mono font-semibold" style={{ color: won ? '#34D399' : '#E53935' }}>
-                            {formatSignedUsd(tr.realizedPnl)} ({tr.roePercent >= 0 ? '+' : ''}{tr.roePercent.toFixed(1)}%)
+                            {formatSignedUsd(tr.realizedPnl ?? 0)} ({(tr.roePercent ?? 0) >= 0 ? '+' : ''}{(tr.roePercent ?? 0).toFixed(1)}%)
                           </td>
                           <td className="py-3 px-4 text-right font-mono uppercase text-[10px] text-[#8b8273]">{tr.reason}</td>
                         </tr>
@@ -650,7 +576,8 @@ export function FuturesTradingPostgres({
             </div>
             <input
               type="number"
-              min={0.5}
+              min={limits.minMarginUsd}
+              max={limits.maxMarginUsd}
               step="any"
               value={marginInput}
               onChange={(e) => setMarginInput(e.target.value)}
@@ -669,19 +596,19 @@ export function FuturesTradingPostgres({
             <input
               type="range"
               min={1}
-              max={FUTURES_MAX_LEVERAGE}
+              max={limits.maxLeverage}
               step={1}
               value={effectiveLev}
               onChange={(e) => setLeverage(Number(e.target.value))}
               className="w-full accent-[#f4b41a]"
             />
-            <div className="grid grid-cols-6 gap-1">
-              {LEVERAGE_PRESETS.map((preset) => (
+            <div className="flex flex-wrap gap-1">
+              {LEVERAGE_PRESETS.filter((p) => p <= limits.maxLeverage).map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setLeverage(preset)}
-                  className="py-1 rounded-md border font-mono text-[10px] font-semibold"
+                  className="px-2 py-1 rounded-md border font-mono text-[10px] font-semibold"
                   style={{
                     borderColor: effectiveLev === preset ? '#f4b41a' : '#2a2620',
                     backgroundColor: effectiveLev === preset ? 'rgba(244,180,26,0.14)' : '#1c1a17',
@@ -721,8 +648,9 @@ export function FuturesTradingPostgres({
 
           <button
             type="button"
+            disabled={busy || !limits.enabled}
             onClick={() => void handleOpenPosition()}
-            className="w-full py-3 rounded-xl font-bold text-sm"
+            className="w-full py-3 rounded-xl font-bold text-sm disabled:opacity-50"
             style={{
               background: side === 'long' ? '#10B981' : '#E53935',
               color: side === 'long' ? '#041C13' : '#FFFFFF',
@@ -745,7 +673,7 @@ export function FuturesTradingPostgres({
               <span className="font-mono">{estLiqDistance.toFixed(effectiveLev >= 200 ? 3 : 2)}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#8b8273]">Est. Fee (0.02%)</span>
+              <span className="text-[#8b8273]">Open Fee ({(limits.feeRate * 100).toFixed(3)}%)</span>
               <span className="font-mono">${estOpenFee.toFixed(2)}</span>
             </div>
           </div>

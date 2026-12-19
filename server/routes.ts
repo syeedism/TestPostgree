@@ -138,6 +138,13 @@ import {
   sanitizeLudoMatchForClient,
 } from './ludoEngine.ts';
 import {
+  closeFuturesPosition,
+  getFuturesStateForUser,
+  openFuturesPosition,
+  sanitizePositionForClient,
+  updateFuturesTpSl,
+} from './futuresEngine.ts';
+import {
   adminDeletePokerTable,
   createPokerTableForUser,
   findPokerTable,
@@ -2619,6 +2626,56 @@ export function createApiRouter() {
       return;
     }
     res.json({ match: sanitizeLudoMatchForClient(match) });
+  });
+
+  // =======================
+  // FUTURES (main wallet, server-side prices, admin-controlled limits)
+  // =======================
+  router.get('/futures/state', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      res.json(await getFuturesStateForUser(req.authUser!));
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to load futures state.' });
+    }
+  });
+
+  router.post('/futures/open', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as Record<string, unknown>;
+      const position = await openFuturesPosition(user, {
+        marketId: String(body.marketId || ''),
+        side: body.side === 'short' ? 'short' : body.side === 'long' ? 'long' : ('' as 'long'),
+        margin: Number(body.margin),
+        leverage: Number(body.leverage),
+        takeProfit: body.takeProfit,
+        stopLoss: body.stopLoss,
+      });
+      res.json({ position: sanitizePositionForClient(position), state: await getFuturesStateForUser(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not open position.' });
+    }
+  });
+
+  router.post('/futures/close/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const position = await closeFuturesPosition(user, String(req.params.id));
+      res.json({ position: sanitizePositionForClient(position), state: await getFuturesStateForUser(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not close position.' });
+    }
+  });
+
+  router.post('/futures/tpsl/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as Record<string, unknown>;
+      const position = await updateFuturesTpSl(user, String(req.params.id), body.takeProfit, body.stopLoss);
+      res.json({ position: sanitizePositionForClient(position), state: await getFuturesStateForUser(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not update TP/SL.' });
+    }
   });
 
   router.post('/ludo/create', requireAuth, async (req: AuthedRequest, res: Response) => {

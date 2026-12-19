@@ -11,6 +11,7 @@ import type {
   CoinDropRecord,
   DepositCurrencyConfig,
   EmailLogRecord,
+  FuturesPositionRecord,
   LudoMatch,
   PromoBannerConfig,
   RainConfig,
@@ -47,6 +48,7 @@ interface LocalDbFilePayload {
   emailLogs: EmailLogRecord[];
   kycDocumentHashes: Record<string, string>;
   ludoMatches: Record<string, LudoMatch>;
+  futuresPositions: Record<string, FuturesPositionRecord>;
 }
 
 function createEmptyPayload(): LocalDbFilePayload {
@@ -70,6 +72,7 @@ function createEmptyPayload(): LocalDbFilePayload {
     emailLogs: [],
     kycDocumentHashes: {},
     ludoMatches: {},
+    futuresPositions: {},
   };
 }
 
@@ -123,6 +126,7 @@ function ensureLoaded(): LocalDbFilePayload {
         emailLogs: Array.isArray(parsed.emailLogs) ? parsed.emailLogs : [],
         kycDocumentHashes: parsed.kycDocumentHashes || {},
         ludoMatches: parsed.ludoMatches || {},
+        futuresPositions: parsed.futuresPositions || {},
       };
       return cachedPayload;
     }
@@ -534,6 +538,13 @@ export const localDb = {
     scheduleFlush();
   },
 
+  upsertFuturesPosition(rec: FuturesPositionRecord): void {
+    const db = ensureLoaded();
+    db.futuresPositions = db.futuresPositions || {};
+    db.futuresPositions[rec.id] = structuredClone(rec);
+    scheduleFlush();
+  },
+
   deleteLudoMatch(matchId: string): void {
     const db = ensureLoaded();
     if (db.ludoMatches[matchId]) {
@@ -593,6 +604,10 @@ export const localDb = {
       adminLogs: db.adminLogs.slice(0, 200).map((l) => structuredClone(l)),
       emailLogs: db.emailLogs.slice(0, 250).map((e) => structuredClone(e)),
       kycDocumentHashes: { ...db.kycDocumentHashes },
+      futuresPositions: Object.values(db.futuresPositions || {})
+        .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
+        .slice(0, 2000)
+        .map((m) => structuredClone(m)),
       ludoMatches: Object.values(db.ludoMatches || {})
         .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0))
         .slice(0, 80)

@@ -395,6 +395,12 @@ export interface SiteSettings {
   announcementTone: AnnouncementTone;
   announcementCtaLabel: string;
   announcementCtaTarget: AnnouncementCtaTarget;
+  /** Futures trading (admin-controlled; off until enabled). */
+  futuresEnabled?: boolean;
+  futuresMaxLeverage?: number;
+  futuresMaxMarginUsd?: number;
+  /** Fee as a percent of notional, charged when a position opens. */
+  futuresFeePercent?: number;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   /** Poster headline shown to players during maintenance. */
@@ -659,6 +665,7 @@ export interface StoreState {
   adminLogs: AdminAuditLog[];
   emailLogs?: EmailLogRecord[];
   ludoMatches?: LudoMatch[];
+  futuresPositions?: FuturesPositionRecord[];
 }
 
 export type EmailLogCategory =
@@ -723,6 +730,35 @@ export interface LudoMoveEvent {
   bonusTurn: boolean;
   reason?: string;
   at: number;
+}
+
+/** One futures position (open or settled). Settled rows double as trade history. */
+export interface FuturesPositionRecord {
+  id: string;
+  userId: string;
+  status: 'open' | 'closed';
+  marketId: string;
+  pairLabel: string;
+  base: string;
+  side: 'long' | 'short';
+  margin: number;
+  leverage: number;
+  notional: number;
+  size: number;
+  entryPrice: number;
+  liquidationPrice: number;
+  openFee: number;
+  takeProfit: number | null;
+  stopLoss: number | null;
+  openedAt: number;
+  nonce: number;
+  exitPrice?: number;
+  reason?: 'manual' | 'tp' | 'sl' | 'liquidated';
+  realizedPnl?: number;
+  roePercent?: number;
+  payout?: number;
+  closedAt?: number;
+  updatedAt: number;
 }
 
 export interface LudoMatch {

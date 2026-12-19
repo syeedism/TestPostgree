@@ -40,6 +40,7 @@ export type AppSectionId =
   | 'home'
   | 'games'
   | 'rain'
+  | 'futures'
   | 'wallet'
   | 'profile'
   | 'security'
@@ -291,6 +292,19 @@ export function AppSidebar({
         'bg-gradient-to-r from-sky-500/20 to-emerald-500/10 border-sky-500/50 text-sky-800 dark:text-sky-300',
       iconColor: 'text-sky-500',
     },
+    ...(siteSettings?.futuresEnabled || user?.isAdmin
+      ? [
+          {
+            id: 'futures' as AppSectionId,
+            label: 'Futures Trading',
+            icon: TrendingUp,
+            badge: siteSettings?.futuresEnabled ? 'LIVE' : 'OFF',
+            activeClass:
+              'bg-gradient-to-r from-amber-500/20 to-orange-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
+            iconColor: 'text-orange-500',
+          },
+        ]
+      : []),
     {
       id: 'wallet',
       label: 'Wallet & Cash',

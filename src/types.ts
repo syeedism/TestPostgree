@@ -241,6 +241,12 @@ export interface SiteSettings {
   announcementTone: AnnouncementTone;
   announcementCtaLabel: string;
   announcementCtaTarget: AnnouncementCtaTarget;
+  /** Futures trading (admin-controlled; off until enabled). */
+  futuresEnabled?: boolean;
+  futuresMaxLeverage?: number;
+  futuresMaxMarginUsd?: number;
+  /** Fee as a percent of notional, charged when a position opens. */
+  futuresFeePercent?: number;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   /** Poster headline shown to players during maintenance. */
