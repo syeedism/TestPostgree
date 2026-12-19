@@ -4,8 +4,14 @@ import {
   fairShuffle,
   generateServerSeed,
   hmacSha256Buffer,
+  hmacSha256Hex,
   sha256Hex,
 } from './cryptoUtils.ts';
+import {
+  calcDiceMultiplier,
+  calcDiceWinChance,
+  deriveDiceRoll,
+} from '../src/utils/payoutMath.ts';
 import {
   currencyToUsd,
   DEFAULT_GAME_HOUSE_EDGES,
@@ -571,6 +577,87 @@ export async function playDice(
   const bet = finalizeBetRecord({
     user,
     game: 'dice',
+    currency,
+    walletType,
+    betAmount,
+    multiplier: won ? multiplier : 0,
+    effectiveOdd: multiplier,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager: multiplier >= 1.2,
+    summary: `Rolled ${roll.toFixed(2)} (${mode === 'under' ? '<' : '>'} ${cleanTarget.toFixed(2)})`,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    gameData: {
+      mode,
+      target: cleanTarget,
+      roll,
+      winChance,
+      houseEdge,
+    },
+  });
+
+  await saveAndSyncPlayer(user, bet);
+  return { roll, won, multiplier: won ? multiplier : 0, payout, winChance, houseEdge, bet };
+}
+
+// ===================================================
+// 2b. HOURDROP ORIGINALS DICE (Originals Kit engine)
+// ===================================================
+export async function playOriginalsDice(
+  user: UserRecord,
+  currency: Currency,
+  betAmount: number,
+  mode: 'over' | 'under',
+  target: number,
+  walletType: WalletType = 'main'
+) {
+  const err = validateBetParams(user, currency, betAmount, walletType, 'originals_dice');
+  if (err) throw new Error(err);
+  if (mode !== 'over' && mode !== 'under') throw new Error('Mode must be over or under.');
+  if (!Number.isFinite(target) || target < 2 || target > 98) {
+    throw new Error('Target must be between 2.00 and 98.00.');
+  }
+
+  const cleanTarget = Math.round(target * 100) / 100;
+  const houseEdge = getGameHouseEdgePercent('originals_dice');
+  const winChance = calcDiceWinChance(cleanTarget, mode);
+  const multiplier = calcDiceMultiplier(winChance, houseEdge);
+
+  const nonce = user.fairness.nonce++;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+
+  const rollHex = hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:0`);
+  const roll = deriveDiceRoll(rollHex);
+  const won = mode === 'under' ? roll < cleanTarget : roll > cleanTarget;
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(
+    user,
+    'bet',
+    currency,
+    -betAmount,
+    `Dice ${mode.toUpperCase()} ${cleanTarget.toFixed(2)} (${walletLabel(walletType)})`,
+    walletType
+  );
+
+  const payout = won ? capGamePayout(currency, betAmount * multiplier) : 0;
+  if (won && payout > 0) {
+    addWalletBalance(user, walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      currency,
+      payout,
+      `Dice win @ ${multiplier.toFixed(2)}x (rolled ${roll.toFixed(2)})`,
+      walletType
+    );
+  }
+
+  const bet = finalizeBetRecord({
+    user,
+    game: 'originals_dice',
     currency,
     walletType,
     betAmount,

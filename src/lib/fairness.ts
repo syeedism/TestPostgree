@@ -92,6 +92,14 @@ export async function verifyBetInBrowser(params: {
     const floatVal = readUInt32BE(bytes, 0) / 0x100000000;
     const roll = Math.floor(floatVal * 10000) / 100;
     computedOutcome = `Dice Roll: ${roll.toFixed(2)}`;
+  } else if (params.game === 'originals_dice') {
+    const bytes = await hmacSha256Bytes(
+      params.serverSeed,
+      `${params.clientSeed}:${params.nonce}:0`
+    );
+    const floatVal = readUInt32BE(bytes, 0) / 0x100000000;
+    const roll = Math.round(Math.floor(floatVal * 10001)) / 100;
+    computedOutcome = `Dice Roll: ${roll.toFixed(2)}`;
   } else if (params.game === 'mines') {
     const count = params.minesCount ?? 3;
     const indices = Array.from({ length: 25 }, (_, i) => i);

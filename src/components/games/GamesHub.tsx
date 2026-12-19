@@ -1,26 +1,19 @@
 import { useState } from 'react';
 import {
   ArrowRight,
-  Building2,
-  Coins,
-  Crosshair,
-  Crown,
   Dices,
   Gem,
   Grid3X3,
-  Hourglass,
-  Palette,
   Rocket,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
   Spade,
-  Sun,
   TrendingUp,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { soundFX } from '../../lib/sound';
+import { ORIGINALS_CATALOG, type GameCategory } from '../../data/originalsCatalog';
 import type {
   BetRecord,
   ClientUser,
@@ -53,6 +46,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   chrono_drop: 1,
   coin_flip: 1,
   target_drop: 2,
+  originals_dice: 1,
 };
 
 interface GamesHubProps {
@@ -74,126 +68,41 @@ interface GamesHubProps {
   onOpenFairness: (bet: BetRecord | null) => void;
 }
 
-const GAME_CARDS: {
-  id: GameType;
-  label: string;
-  subtitle: string;
-  icon: typeof Gem;
-  iconWrap: string;
-}[] = [
-  {
-    id: 'mines',
-    label: 'Mines',
-    subtitle: 'Gems & Traps',
-    icon: Gem,
-    iconWrap: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950',
-  },
-  {
-    id: 'dice',
-    label: 'Dice',
-    subtitle: '0.00–99.99',
-    icon: Dices,
-    iconWrap: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950',
-  },
-  {
-    id: 'tower',
-    label: 'Tower',
-    subtitle: '8-Tier Climb',
-    icon: Building2,
-    iconWrap: 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950',
-  },
-  {
-    id: 'chrono_drop',
-    label: 'ChronoDrop',
-    subtitle: '8/12/16R · 2× Prism',
-    icon: Hourglass,
-    iconWrap: 'bg-gradient-to-br from-red-600 via-amber-400 to-orange-500 text-stone-950',
-  },
-  {
-    id: 'coin_flip',
-    label: 'Coin Flip',
-    subtitle: '1–5 Coins',
-    icon: Coins,
-    iconWrap: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950',
-  },
-  {
-    id: 'target_drop',
-    label: 'Target Drop',
-    subtitle: 'Guess & Land',
-    icon: Crosshair,
-    iconWrap: 'bg-gradient-to-br from-yellow-400 to-rose-500 text-stone-950',
-  },
-  {
-    id: 'aurelia_tower',
-    label: 'Aurelia Tower',
-    subtitle: '9-Floor Aurelia',
-    icon: Crown,
-    iconWrap: 'bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 text-stone-950',
-  },
-  {
-    id: 'aurelia_keno',
-    label: 'Aurelia Keno',
-    subtitle: '7 boards · 4 risks',
-    icon: Grid3X3,
-    iconWrap: 'bg-gradient-to-br from-amber-400 to-yellow-600 text-stone-950',
-  },
-  {
-    id: 'blackjack',
-    label: 'Blackjack',
-    subtitle: 'Pays 3 : 2',
-    icon: Spade,
-    iconWrap: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white',
-  },
-  {
-    id: 'baccarat',
-    label: 'Baccarat',
-    subtitle: 'Punto Banco',
-    icon: Crown,
-    iconWrap: 'bg-gradient-to-br from-rose-500 to-red-600 text-white',
-  },
-  {
-    id: 'limbo',
-    label: 'Limbo',
-    subtitle: 'Target Mult',
+const KIT_CATEGORY_STYLES: Record<
+  GameCategory,
+  { icon: typeof Gem; iconWrap: string }
+> = {
+  Instant: {
     icon: Rocket,
     iconWrap: 'bg-gradient-to-br from-orange-400 to-amber-500 text-slate-950',
   },
-  {
-    id: 'keno',
-    label: 'Keno',
-    subtitle: 'Pick 1–10',
+  'Grid & Board': {
     icon: Grid3X3,
-    iconWrap: 'bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950',
+    iconWrap: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950',
   },
-  {
-    id: 'crash',
-    label: 'Crash',
-    subtitle: 'Auto Cashout',
+  'Table & Cards': {
+    icon: Spade,
+    iconWrap: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white',
+  },
+  'Crash & Curve': {
     icon: TrendingUp,
     iconWrap: 'bg-gradient-to-br from-orange-500 to-red-600 text-white',
   },
-  {
-    id: 'slide',
-    label: 'Slide',
-    subtitle: 'Reel Target',
-    icon: SlidersHorizontal,
-    iconWrap: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white',
+  Arcade: {
+    icon: Dices,
+    iconWrap: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950',
   },
-  {
-    id: 'color_game',
-    label: 'Color Game',
-    subtitle: 'Red·Grn·Vio',
-    icon: Palette,
-    iconWrap: 'bg-gradient-to-br from-red-500 to-orange-500 text-white',
-  },
-  {
-    id: 'sands_of_amun',
-    label: 'Sands of Amun',
-    subtitle: '3×3 Slot',
-    icon: Sun,
-    iconWrap: 'bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-600 text-stone-950',
-  },
-];
+};
+
+const KIT_DICE_STYLE = {
+  icon: Dices,
+  iconWrap: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
+};
+
+/** Originals Kit games wired to the server bet flow, keyed by kit game id. */
+const KIT_GAME_ROUTES: Record<string, GameType> = {
+  dice: 'originals_dice',
+};
 
 export function GamesHub({
   user,
@@ -259,52 +168,73 @@ export function GamesHub({
         </div>
       </div>
 
-      {/* 11 Provably Fair Games Grid — clicking opens dedicated Game Window */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-        {GAME_CARDS.map((card, index) => {
-          const Icon = card.icon;
-          const isPaused = Boolean(siteSettings?.disabledGames?.includes(card.id));
-          const rtp = (100 - getEdge(card.id)).toFixed(1);
-          return (
-            <button
-              key={card.id}
-              type="button"
-              disabled={isPaused && !user?.isAdmin}
-              onClick={() => openGame(card.id)}
-              style={{ animationDelay: `${index * 45}ms` }}
-              className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] hover:border-amber-500/50 dark:hover:border-amber-400/50 p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
-                isPaused && !user?.isAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 group-focus-visible:scale-110 shadow-xs ${card.iconWrap}`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <span
-                  className={`font-mono tabular-nums text-[11px] font-medium ${
-                    isPaused
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-stone-500 dark:text-stone-400'
-                  }`}
-                >
-                  {isPaused ? 'Paused' : `${rtp}% RTP`}
-                </span>
-              </div>
+      {/* HourDrop Originals — 30 games from the Originals Kit */}
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-sm font-bold text-stone-950 dark:text-white">
+            HourDrop Originals
+          </h2>
+          <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+            {ORIGINALS_CATALOG.length} games
+          </span>
+        </div>
 
-              <div>
-                <div className="font-display text-sm font-bold text-stone-950 dark:text-white flex items-center justify-between gap-2">
-                  <span className="truncate">{card.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+          {ORIGINALS_CATALOG.map((game, index) => {
+            const appGame = KIT_GAME_ROUTES[game.id];
+            const style =
+              appGame === 'originals_dice'
+                ? KIT_DICE_STYLE
+                : KIT_CATEGORY_STYLES[game.category];
+            const Icon = style.icon;
+            const isPaused = appGame ? Boolean(siteSettings?.disabledGames?.includes(appGame)) : false;
+            const rtp = appGame ? (100 - getEdge(appGame)).toFixed(1) : game.rtp.toFixed(1);
+            const locked = !appGame || (isPaused && !user?.isAdmin);
+            return (
+              <button
+                key={game.id}
+                type="button"
+                disabled={locked}
+                onClick={() => appGame && openGame(appGame)}
+                style={{ animationDelay: `${index * 30}ms` }}
+                className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
+                  appGame ? 'hover:border-amber-500/50 dark:hover:border-amber-400/50' : 'opacity-60'
+                } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 group-focus-visible:scale-110 shadow-xs ${style.iconWrap}`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <span
+                    className={`font-mono tabular-nums text-[11px] font-medium ${
+                      isPaused
+                        ? 'text-red-600 dark:text-red-400'
+                        : appGame
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-stone-500 dark:text-stone-400'
+                    }`}
+                  >
+                    {isPaused ? 'Paused' : appGame ? `${rtp}% RTP` : 'Soon'}
+                  </span>
                 </div>
-                <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5">
-                  {card.subtitle}
+
+                <div>
+                  <div className="font-display text-sm font-bold text-stone-950 dark:text-white flex items-center justify-between gap-2">
+                    <span className="truncate">{game.name}</span>
+                    {appGame ? (
+                      <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    ) : null}
+                  </div>
+                  <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                    {game.category} · {game.volatility}
+                  </div>
                 </div>
-              </div>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Live Provably Fair Bets Verifier */}

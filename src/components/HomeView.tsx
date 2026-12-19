@@ -215,6 +215,7 @@ const DEFAULT_HOME_HOUSE_EDGES: Record<GameType, number> = {
   chrono_drop: 1,
   coin_flip: 1,
   target_drop: 2,
+  originals_dice: 1,
 };
 
 const SKILL_ZONE_GAMES: {

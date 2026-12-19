@@ -39,6 +39,7 @@ import type {
 import { formatCryptoAmount } from '../CryptoIcon';
 import { MinesGame } from './MinesGame';
 import { DiceGame } from './DiceGame';
+import { OriginalsDiceGame } from './originals/OriginalsDiceGame';
 import { TowerGame } from './TowerGame';
 import { BlackjackGame } from './BlackjackGame';
 import { BaccaratGame } from './BaccaratGame';
@@ -81,6 +82,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   chrono_drop: 1,
   coin_flip: 1,
   target_drop: 2,
+  originals_dice: 1,
 };
 
 export const GAME_META: Record<
@@ -176,6 +178,11 @@ export const GAME_META: Record<
     label: 'ChronoDrop',
     icon: Hourglass,
     iconBg: 'bg-gradient-to-br from-red-600 via-amber-400 to-orange-500 text-stone-950',
+  },
+  originals_dice: {
+    label: 'Dice',
+    icon: Dices,
+    iconBg: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
   },
 };
 
@@ -471,6 +478,18 @@ export function GameWindow({
             )}
             {game === 'dice' && (
               <DiceGame
+                user={user}
+                rates={rates}
+                houseEdge={edge}
+                walletType={walletType}
+                onWalletTypeChange={onWalletTypeChange}
+                onUserUpdate={onUserUpdate}
+                onBetCompleted={handleBetCompleted}
+                onRequireAuth={onRequireAuth}
+              />
+            )}
+            {game === 'originals_dice' && (
+              <OriginalsDiceGame
                 user={user}
                 rates={rates}
                 houseEdge={edge}

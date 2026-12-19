@@ -154,6 +154,7 @@ const ADMIN_GAME_EDGE_CONFIG: {
   { id: 'coin_flip', label: 'Coin Flip', defaultEdge: 1, note: 'Scales the 1–5 coin multiplier ladder (RTP × 2ⁿ) for Heads/Tails calls.' },
   { id: 'target_drop', label: 'Target Drop', defaultEdge: 2, note: 'Sets the calibrated RTP of the closeness-paid multiplier curve (default 98% RTP).' },
   { id: 'chrono_drop', label: 'ChronoDrop', defaultEdge: 1, note: 'Scales all 8/12/16-row hex cascade multipliers & 2x Golden Hourglass Prism payouts.' },
+  { id: 'originals_dice', label: 'Dice (Originals)', defaultEdge: 1, note: 'Controls the Originals Kit over/under multiplier (100 - edge) / winChance.' },
 ];
 
 function buildDefaultEdgeDraft(): Record<GameType, string> {
@@ -176,6 +177,7 @@ function buildDefaultEdgeDraft(): Record<GameType, string> {
     chrono_drop: '1',
     coin_flip: '1',
     target_drop: '2',
+    originals_dice: '1',
   };
 }
 

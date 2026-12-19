@@ -71,4 +71,5 @@ export const ALL_GAME_LABELS: Record<GameType, string> = {
   chrono_drop: 'ChronoDrop',
   coin_flip: 'Coin Flip',
   target_drop: 'Target Drop',
+  originals_dice: 'Dice',
 };
