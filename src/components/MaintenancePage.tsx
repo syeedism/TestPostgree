@@ -20,6 +20,13 @@ export default function MaintenancePage({
 }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+  useEffect(() => {
     const c = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(c);
   }, []);
@@ -116,7 +123,7 @@ export default function MaintenancePage({
 
 /* Slow, calm timings: letters glide in over 5s, the hourglass turns once every 36s, the light drifts over 28s. */
 const CSS = `
-.hd-overlay{position:fixed;inset:0;z-index:49;overflow-y:auto}
+.hd-m.hd-overlay{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain}
 .hd-staff{align-self:center;background:none;border:1px solid var(--edge);color:var(--gold);border-radius:999px;padding:8px 22px;font:inherit;cursor:pointer}
 .hd-m{--wall:#1d1c1a;--wall2:#2a2926;--ink:#f3ecdc;--mute:#a59f90;--red:#d8473a;--orange:#ea8230;--gold:#f0cf45;--edge:rgba(240,207,69,.28);
   min-height:100vh;background:#121110;color:var(--ink);font-family:"Chakra Petch",system-ui,sans-serif;
