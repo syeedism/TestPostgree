@@ -123,6 +123,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   futuresMaxLeverage: 100,
   futuresMaxMarginUsd: 1000,
   futuresFeePercent: 0.02,
+  futuresDisabledMarkets: [],
   maintenanceMode: false,
   maintenanceHeadline: 'MAINTENANCE MODE',
   maintenanceStatusText: 'SYSTEM UPGRADE IN PROGRESS',
@@ -276,6 +277,9 @@ export function sanitizeSiteSettings(
       typeof r.futuresFeePercent === 'number' && Number.isFinite(r.futuresFeePercent)
         ? Math.min(2, Math.max(0, r.futuresFeePercent))
         : prev.futuresFeePercent ?? 0.02,
+    futuresDisabledMarkets: Array.isArray(r.futuresDisabledMarkets)
+      ? [...new Set(r.futuresDisabledMarkets.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 24)))].slice(0, 50)
+      : prev.futuresDisabledMarkets ?? [],
     maintenanceMode:
       typeof r.maintenanceMode === 'boolean' ? r.maintenanceMode : prev.maintenanceMode,
     maintenanceMessage:
