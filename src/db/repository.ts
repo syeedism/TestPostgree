@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, or } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
@@ -464,6 +464,80 @@ export async function upsertBetDb(bet: BetRecord): Promise<void> {
       });
   } catch (error) {
     throw wrapDbError('upsertBetDb', error);
+  }
+}
+
+function rowToBetRecord(b: typeof bets.$inferSelect): BetRecord {
+  return {
+    id: b.id,
+    userId: b.userId,
+    username: b.username,
+    avatarUrl: b.avatarUrl ?? undefined,
+    game: b.game as BetRecord['game'],
+    currency: 'USDT',
+    walletType: (b.walletType as WalletType) || 'main',
+    betAmount: Number(b.betAmount),
+    betUsd: Number(b.betUsd),
+    multiplier: Number(b.multiplier),
+    payoutAmount: Number(b.payoutAmount),
+    payoutUsd: Number(b.payoutUsd),
+    profitAmount: Number(b.profitAmount),
+    won: Boolean(b.won),
+    qualifiesForWager: b.qualifiesForWager ?? undefined,
+    wagerCreditedUsd: b.wagerCreditedUsd ?? undefined,
+    summary: b.summary,
+    serverSeedHash: b.serverSeedHash,
+    serverSeedRevealed: b.serverSeedRevealed ?? undefined,
+    clientSeed: b.clientSeed,
+    nonce: Math.trunc(b.nonce),
+    gameData: b.gameData || {},
+    createdAt: Number(b.createdAtMs),
+  };
+}
+
+/** Newest bets of one player straight from Postgres (null when Postgres is not configured). */
+export async function getUserBetsDb(userId: string, limit = 50): Promise<BetRecord[] | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db
+      .select()
+      .from(bets)
+      .where(eq(bets.userId, userId))
+      .orderBy(desc(bets.createdAtMs))
+      .limit(Math.min(200, Math.max(1, limit)));
+    return rows.map(rowToBetRecord);
+  } catch (error) {
+    throw wrapDbError('getUserBetsDb', error);
+  }
+}
+
+/** Newest high-roller (bet >= minBetUsd) or lucky (won, multiplier >= minMultiplier) bets across all players. */
+export async function getBetsFeedDb(
+  kind: 'high_roller' | 'lucky',
+  threshold: number,
+  limit = 50
+): Promise<BetRecord[] | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db
+      .select()
+      .from(bets)
+      .where(kind === 'high_roller' ? gte(bets.betUsd, threshold) : and(eq(bets.won, true), gte(bets.multiplier, threshold)))
+      .orderBy(desc(bets.createdAtMs))
+      .limit(Math.min(100, Math.max(1, limit)));
+    return rows.map(rowToBetRecord);
+  } catch (error) {
+    throw wrapDbError('getBetsFeedDb', error);
+  }
+}
+
+export async function getBetByIdDb(betId: string): Promise<BetRecord | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db.select().from(bets).where(eq(bets.id, betId)).limit(1);
+    return rows[0] ? rowToBetRecord(rows[0]) : null;
+  } catch (error) {
+    throw wrapDbError('getBetByIdDb', error);
   }
 }
 

@@ -34,8 +34,10 @@ import {
 } from 'lucide-react';
 import originalZoneImg from '../assets/images/zone_original_casino_1797153402804.jpg';
 import skillZoneImg from '../assets/images/zone_skill_arena_1797153401800.jpg';
+import { LiveBetsTable } from './LiveBetsTable';
 import sportsZoneImg from '../assets/images/zone_sports_book_1797153403125.jpg';
 import type {
+  BetRecord,
   ChatMessage,
   ClientUser,
   CoinDropRecord,
@@ -63,6 +65,7 @@ interface HomeViewProps {
   currentWagerRainRound: RainRound | null;
   nextWagerRainAt: number;
   wagerRaces: WagerRaceRecord[];
+  recentBets?: BetRecord[];
   onNavigateSection: (s: AppSectionId) => void;
   onLaunchGame: (g: GameType) => void;
   onOpenChat: () => void;
@@ -454,6 +457,7 @@ export function HomeView({
   siteSettings,
   promoBanners,
   rainConfig,
+  recentBets = [],
   onNavigateSection,
   onLaunchGame,
   onRequireAuth,
@@ -750,6 +754,7 @@ export function HomeView({
       )}
 
       {openFolder === null ? (
+        <>
         /* Animated 3D Folders Overview with Hologram Shadows */
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-7 pt-1 animate-fade-up">
           {/* 1. Casino -> Original Folder */}
@@ -1083,6 +1088,8 @@ export function HomeView({
             </button>
           </section>
         </div>
+        <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />
+        </>
       ) : openFolder === 'original' ? (
         /* Animated Open Folder View: Casino / Original */
         <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/30 bg-white dark:bg-[#18171A] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(245,158,11,0.32)]">

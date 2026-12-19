@@ -1332,6 +1332,7 @@ export default function App() {
                 currentWagerRainRound={currentWagerRainRound}
                 nextWagerRainAt={nextWagerRainAt}
                 wagerRaces={wagerRaces}
+                recentBets={recentBets}
                 onNavigateSection={setSection}
                 onLaunchGame={handleLaunchGame}
                 onOpenChat={() => setMobileChatOpen(true)}

@@ -44,3 +44,16 @@ test('shared bet meta validation rejects malformed data', () => {
   assert.equal(isSharedBetMeta(null), false);
   assert.equal(isSharedBetMeta('x'), false);
 });
+
+import { isHighRollerBet, isLuckyWinBet } from './betDisplay.ts';
+
+test('high roller is a bet of $50 or more', () => {
+  assert.equal(isHighRollerBet({ betUsd: 50 }), true);
+  assert.equal(isHighRollerBet({ betUsd: 49.99 }), false);
+});
+
+test('lucky win needs a win at 50x or more', () => {
+  assert.equal(isLuckyWinBet({ won: true, multiplier: 50 }), true);
+  assert.equal(isLuckyWinBet({ won: true, multiplier: 49.9 }), false);
+  assert.equal(isLuckyWinBet({ won: false, multiplier: 80 }), false);
+});

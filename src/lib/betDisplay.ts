@@ -97,3 +97,16 @@ export function isSharedBetMeta(value: unknown): value is SharedBetMeta {
     typeof v['won'] === 'boolean'
   );
 }
+
+/** Bets of at least this many USD appear in the High Roller tab. */
+export const HIGH_ROLLER_MIN_BET_USD = 50;
+/** Winning bets at or above this multiplier appear in the Lucky Win tab. */
+export const LUCKY_WIN_MIN_MULTIPLIER = 50;
+
+export function isHighRollerBet(bet: Pick<DisplayBet, 'betUsd'>): boolean {
+  return bet.betUsd >= HIGH_ROLLER_MIN_BET_USD;
+}
+
+export function isLuckyWinBet(bet: Pick<DisplayBet, 'won' | 'multiplier'>): boolean {
+  return bet.won && bet.multiplier >= LUCKY_WIN_MIN_MULTIPLIER;
+}
