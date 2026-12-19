@@ -138,7 +138,9 @@ import {
   sanitizeLudoMatchForClient,
 } from './ludoEngine.ts';
 import {
+  adminCloseFuturesPosition,
   closeFuturesPosition,
+  getFuturesAdminOverview,
   getFuturesStateForUser,
   openFuturesPosition,
   sanitizePositionForClient,
@@ -4125,6 +4127,35 @@ export function createApiRouter() {
       res.json({ ok: true, vipBadgeOverride: null, displayedTier: vip.tier?.id ?? null });
     }
   );
+
+  // Admin: Futures overview (markets, limits, open positions, per-user wallets).
+  router.get('/admin/futures', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    try {
+      res.json(await getFuturesAdminOverview());
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to load futures overview.' });
+    }
+  });
+
+  // Admin: force-close a player's open futures position at the live price.
+  router.post('/admin/futures/:id/close', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const admin = req.authUser!;
+    try {
+      const rec = await adminCloseFuturesPosition(String(req.params.id));
+      const target = store.users[rec.userId];
+      await appendAdminLog({
+        adminEmail: admin.email,
+        action: 'FORCE_CLOSE_FUTURES',
+        targetUserId: rec.userId,
+        targetUsername: target?.username ?? 'unknown',
+        reason: `${rec.side.toUpperCase()} ${rec.pairLabel} ${rec.leverage}x closed by admin · PnL ${(rec.realizedPnl ?? 0).toFixed(2)}`,
+      });
+      res.json({ ok: true, position: rec });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to close position.';
+      res.status(message === 'Position not found.' ? 404 : 400).json({ error: message });
+    }
+  });
 
   router.post(
     '/admin/deposits/scan-onchain',

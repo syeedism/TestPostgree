@@ -12,6 +12,7 @@ import {
   Coins,
   Copy,
   Crown,
+  LineChart,
   Database,
   Download,
   Eye,
@@ -99,6 +100,7 @@ import type {
 } from '../types';
 import type { VipTierId } from '../lib/vip';
 import { AdminVipPanel } from './AdminVipPanel';
+import { AdminFuturesPanel } from './AdminFuturesPanel';
 import { CurrencyBadge, formatCryptoAmount, formatUsd, NetworkLabel } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
 
@@ -114,7 +116,7 @@ interface AdminConsoleViewProps {
   onDepositCurrenciesUpdated?: (currencies: DepositCurrencyConfig[]) => void;
 }
 
-type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'chat' | 'platform';
+type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'futures' | 'chat' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
@@ -2769,6 +2771,11 @@ export function AdminConsoleView({
               icon: Crown,
             },
             {
+              id: 'futures',
+              label: 'Futures',
+              icon: LineChart,
+            },
+            {
               id: 'chat',
               label: `Chat & Drops${totalSupportUnread > 0 ? ` (${totalSupportUnread})` : ''}`,
               icon: MessageCircle,
@@ -3658,6 +3665,22 @@ export function AdminConsoleView({
       {/* TAB 4: PUBLIC CHAT STUDIO & PERSONAL 1-ON-1 INBOX */}
       {activeTab === 'vip' && (
         <AdminVipPanel users={users} onBadgeChanged={handleVipBadgeChanged} />
+      )}
+
+      {activeTab === 'futures' && (
+        <AdminFuturesPanel
+          onSettingsSaved={(saved) => {
+            setSiteDraft((prev) => ({
+              ...prev,
+              futuresEnabled: saved.futuresEnabled,
+              futuresMaxLeverage: saved.futuresMaxLeverage,
+              futuresMaxMarginUsd: saved.futuresMaxMarginUsd,
+              futuresFeePercent: saved.futuresFeePercent,
+              futuresDisabledMarkets: saved.futuresDisabledMarkets,
+            }));
+            onSiteSettingsUpdated?.({ ...DEFAULT_SITE_SETTINGS, ...saved });
+          }}
+        />
       )}
 
       {activeTab === 'chat' && (

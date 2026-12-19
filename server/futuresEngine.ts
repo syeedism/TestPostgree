@@ -28,6 +28,8 @@ export interface FuturesLimits {
   minMarginUsd: number;
   maxMarginUsd: number;
   feeRate: number; // fraction of notional
+  /** Market ids admins have switched off (new positions blocked; open ones can still be closed). */
+  disabledMarkets: string[];
 }
 
 export function getFuturesLimits(): FuturesLimits {
@@ -38,6 +40,7 @@ export function getFuturesLimits(): FuturesLimits {
     minMarginUsd: FUTURES_MIN_MARGIN_USD,
     maxMarginUsd: Math.max(FUTURES_MIN_MARGIN_USD, s?.futuresMaxMarginUsd ?? 1000),
     feeRate: Math.max(0, (s?.futuresFeePercent ?? 0.02) / 100),
+    disabledMarkets: Array.isArray(s?.futuresDisabledMarkets) ? s!.futuresDisabledMarkets! : [],
   };
 }
 
@@ -61,11 +64,11 @@ async function persistPosition(rec: FuturesPositionRecord) {
 }
 
 function trimClosedHistory() {
-  const closed = store.futuresPositions.filter((p) => p.status === 'closed');
+  const closed = store.futuresPositions!.filter((p) => p.status === 'closed');
   if (closed.length <= MAX_CLOSED_IN_MEMORY) return;
   closed.sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0));
   const drop = new Set(closed.slice(MAX_CLOSED_IN_MEMORY).map((p) => p.id));
-  store.futuresPositions = store.futuresPositions.filter((p) => !drop.has(p.id));
+  store.futuresPositions = store.futuresPositions!.filter((p) => !drop.has(p.id));
 }
 
 function toMathPosition(rec: FuturesPositionRecord): FuturesPosition {
@@ -115,6 +118,9 @@ export async function openFuturesPosition(
 
   const market = FUTURES_MARKETS.find((m) => m.id === input.marketId);
   if (!market) throw new Error('Unknown market.');
+  if (limits.disabledMarkets.includes(market.id) && !user.isAdmin) {
+    throw new Error(`${market.pairLabel} trading is currently disabled by Admin.`);
+  }
   if (input.side !== 'long' && input.side !== 'short') throw new Error('Invalid side.');
 
   const margin = round2(Number(input.margin));
@@ -132,7 +138,7 @@ export async function openFuturesPosition(
     throw new Error(`Maximum leverage is ${limits.maxLeverage}x.`);
   }
 
-  const openCount = store.futuresPositions.filter((p) => p.userId === user.id && p.status === 'open').length;
+  const openCount = store.futuresPositions!.filter((p) => p.userId === user.id && p.status === 'open').length;
   if (openCount >= FUTURES_MAX_OPEN_PER_USER) {
     throw new Error(`You can hold at most ${FUTURES_MAX_OPEN_PER_USER} open positions.`);
   }
@@ -183,13 +189,13 @@ export async function openFuturesPosition(
     takeProfit,
     stopLoss,
     openedAt: now,
-    nonce: store.futuresPositions.length + 1,
+    nonce: store.futuresPositions!.length + 1,
     updatedAt: now,
   };
 
   // Debit synchronously (no await between the balance check and the debit).
   user.balances.USDT = roundCrypto('USDT', Math.max(0, balance - total));
-  store.futuresPositions.unshift(rec);
+  store.futuresPositions!.unshift(rec);
   const tx = recordTransaction(
     user.id,
     'bet',
@@ -262,7 +268,7 @@ export async function closeFuturesPosition(
   positionId: string
 ): Promise<FuturesPositionRecord> {
   if (user.suspended) throw new Error('Account is suspended.');
-  const rec = store.futuresPositions.find((p) => p.id === positionId && p.userId === user.id);
+  const rec = store.futuresPositions!.find((p) => p.id === positionId && p.userId === user.id);
   if (!rec) throw new Error('Position not found.');
   if (rec.status !== 'open') throw new Error('Position already closed.');
   const price = await getFuturesPrice(rec.marketId);
@@ -287,7 +293,7 @@ export async function updateFuturesTpSl(
   takeProfit: unknown,
   stopLoss: unknown
 ): Promise<FuturesPositionRecord> {
-  const rec = store.futuresPositions.find((p) => p.id === positionId && p.userId === user.id);
+  const rec = store.futuresPositions!.find((p) => p.id === positionId && p.userId === user.id);
   if (!rec || rec.status !== 'open') throw new Error('Open position not found.');
   const price = await getFuturesPrice(rec.marketId);
   if (!price) throw new Error('Live price unavailable right now. Please try again shortly.');
@@ -316,7 +322,7 @@ let watchdogRunning = false;
 /** One pass over all open positions: liquidate / TP / SL against live server prices. */
 export async function runFuturesWatchdogOnce(): Promise<number> {
   if (watchdogRunning) return 0;
-  const open = store.futuresPositions.filter((p) => p.status === 'open');
+  const open = store.futuresPositions!.filter((p) => p.status === 'open');
   if (open.length === 0) return 0;
   watchdogRunning = true;
   let settled = 0;
@@ -357,7 +363,7 @@ export function sanitizePositionForClient(rec: FuturesPositionRecord) {
 
 export async function getFuturesStateForUser(user: UserRecord) {
   const limits = getFuturesLimits();
-  const mine = store.futuresPositions.filter((p) => p.userId === user.id);
+  const mine = store.futuresPositions!.filter((p) => p.userId === user.id);
   const open = mine.filter((p) => p.status === 'open');
   const history = mine
     .filter((p) => p.status === 'closed')
@@ -374,4 +380,84 @@ export async function getFuturesStateForUser(user: UserRecord) {
       open.reduce((sum, p) => sum + (prices[p.marketId] ? calcUnrealizedPnl(p.side, p.entryPrice, prices[p.marketId], p.size) : 0), 0)
     ),
   };
+}
+
+
+/** Admin overview: every open position, recent closed ones and per-user totals. */
+export async function getFuturesAdminOverview() {
+  const limits = getFuturesLimits();
+  const prices = await getFuturesPrices();
+  const all = store.futuresPositions!;
+  const view = (p: FuturesPositionRecord) => {
+    const u = store.users[p.userId];
+    const mark = prices[p.marketId];
+    return {
+      ...p,
+      username: u?.username ?? 'unknown',
+      email: u?.email ?? '',
+      markPrice: mark ?? null,
+      unrealizedPnl:
+        p.status === 'open' && mark ? round2(calcUnrealizedPnl(p.side, p.entryPrice, mark, p.size)) : null,
+    };
+  };
+  const open = all.filter((p) => p.status === 'open').map(view);
+  const recentClosed = all
+    .filter((p) => p.status === 'closed')
+    .sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0))
+    .slice(0, 50)
+    .map(view);
+
+  const byUser = new Map<string, { userId: string; username: string; balance: number; openCount: number; openMargin: number; openNotional: number; realizedPnl: number; trades: number; unrealizedPnl: number }>();
+  for (const p of all) {
+    const u = store.users[p.userId];
+    const row =
+      byUser.get(p.userId) ??
+      { userId: p.userId, username: u?.username ?? 'unknown', balance: u?.balances.USDT || 0, openCount: 0, openMargin: 0, openNotional: 0, realizedPnl: 0, trades: 0, unrealizedPnl: 0 };
+    row.trades += 1;
+    if (p.status === 'open') {
+      row.openCount += 1;
+      row.openMargin = round2(row.openMargin + p.margin);
+      row.openNotional = round2(row.openNotional + p.notional);
+      const mark = prices[p.marketId];
+      if (mark) row.unrealizedPnl = round2(row.unrealizedPnl + calcUnrealizedPnl(p.side, p.entryPrice, mark, p.size));
+    } else {
+      row.realizedPnl = round2(row.realizedPnl + (p.realizedPnl || 0));
+    }
+    byUser.set(p.userId, row);
+  }
+  const wallets = [...byUser.values()].sort((a, b) => b.openNotional - a.openNotional || b.trades - a.trades);
+
+  return {
+    limits,
+    markets: FUTURES_MARKETS.map((m) => ({
+      id: m.id,
+      pairLabel: m.pairLabel,
+      maxLeverage: m.maxLeverage,
+      price: prices[m.id] ?? null,
+      enabled: !limits.disabledMarkets.includes(m.id),
+      openCount: open.filter((p) => p.marketId === m.id).length,
+    })),
+    totals: {
+      openCount: open.length,
+      openMargin: round2(open.reduce((a, p) => a + p.margin, 0)),
+      openNotional: round2(open.reduce((a, p) => a + p.notional, 0)),
+      unrealizedPnl: round2(open.reduce((a, p) => a + (p.unrealizedPnl || 0), 0)),
+    },
+    openPositions: open,
+    recentClosed,
+    wallets,
+  };
+}
+
+/** Admin force-close: settles at the live price (or liquidation if it already crossed). */
+export async function adminCloseFuturesPosition(positionId: string): Promise<FuturesPositionRecord> {
+  const rec = store.futuresPositions!.find((p) => p.id === positionId);
+  if (!rec) throw new Error('Position not found.');
+  if (rec.status !== 'open') throw new Error('Position already closed.');
+  const price = await getFuturesPrice(rec.marketId);
+  if (!price) throw new Error('Live price unavailable right now. Please try again shortly.');
+  const reason = shouldLiquidate(rec.side, price, rec.liquidationPrice) ? 'liquidated' : 'manual';
+  const settled = await settleFuturesPosition(rec, price, reason);
+  if (!settled) throw new Error('Position already closed.');
+  return settled;
 }

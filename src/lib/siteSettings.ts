@@ -16,6 +16,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   futuresMaxLeverage: 100,
   futuresMaxMarginUsd: 1000,
   futuresFeePercent: 0.02,
+  futuresDisabledMarkets: [],
   maintenanceMode: false,
   maintenanceHeadline: 'MAINTENANCE MODE',
   maintenanceStatusText: 'SYSTEM UPGRADE IN PROGRESS',

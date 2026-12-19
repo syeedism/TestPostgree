@@ -401,6 +401,8 @@ export interface SiteSettings {
   futuresMaxMarginUsd?: number;
   /** Fee as a percent of notional, charged when a position opens. */
   futuresFeePercent?: number;
+  /** Market ids (e.g. 'btc') admins switched off for new positions. */
+  futuresDisabledMarkets?: string[];
   maintenanceMode: boolean;
   maintenanceMessage: string;
   /** Poster headline shown to players during maintenance. */
