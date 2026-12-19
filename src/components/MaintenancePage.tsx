@@ -5,6 +5,73 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/* ---------- seven-segment digit ---------- */
+const SEGS: Record<string, string> = {
+  a: "12,4 48,4 42,12 18,12",
+  b: "50,6 50,46 44,40 44,14",
+  c: "50,54 50,94 44,86 44,60",
+  d: "12,96 48,96 42,88 18,88",
+  e: "10,54 10,94 16,86 16,60",
+  f: "10,6 10,46 16,40 16,14",
+  g: "12,50 18,44 42,44 48,50 42,56 18,56",
+};
+const DIGIT_MAP: Record<string, string> = {
+  "0": "abcdef", "1": "bc", "2": "abdeg", "3": "abcdg", "4": "bcfg",
+  "5": "acdfg", "6": "acdefg", "7": "abc", "8": "abcdefg", "9": "abcdfg",
+};
+
+function Digit({ ch, color }: { ch: string; color: string }) {
+  const on = DIGIT_MAP[ch] || "";
+  return (
+    <svg className="hdm-digit" viewBox="0 0 60 100" aria-hidden="true">
+      {Object.entries(SEGS).map(([k, pts]) => (
+        <polygon
+          key={k}
+          points={pts}
+          fill={on.includes(k) ? color : "rgba(255,255,255,0.055)"}
+          style={on.includes(k) ? { filter: `drop-shadow(0 0 4px ${color})` } : undefined}
+        />
+      ))}
+    </svg>
+  );
+}
+
+function Logo() {
+  return (
+    <svg className="hdm-logo" viewBox="0 0 200 190" role="img" aria-label="HourDrop">
+      <defs>
+        <linearGradient id="hdmR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff4b3a" /><stop offset="1" stopColor="#b3201a" /></linearGradient>
+        <linearGradient id="hdmO" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ff9a3c" /><stop offset="1" stopColor="#d9561a" /></linearGradient>
+        <linearGradient id="hdmY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe45c" /><stop offset="1" stopColor="#e7a812" /></linearGradient>
+      </defs>
+      <g style={{ filter: "drop-shadow(0 10px 10px rgba(0,0,0,.6))" }}>
+        {/* left C */}
+        <path d="M72 30 L34 52 L22 70 V120 L34 138 L72 160 V138 L50 125 V65 L72 52 Z" fill="url(#hdmR)" stroke="#7d1510" strokeWidth="2" strokeLinejoin="round" />
+        {/* right D */}
+        <path d="M128 30 L166 52 L178 70 V120 L166 138 L128 160 V138 L150 125 V65 L128 52 Z" fill="url(#hdmO)" stroke="#8a3410" strokeWidth="2" strokeLinejoin="round" />
+        {/* center bar + hourglass */}
+        <path d="M100 6 L118 18 V64 H82 V18 Z" fill="url(#hdmY)" stroke="#9a6a08" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M100 184 L118 172 V126 H82 V172 Z" fill="url(#hdmY)" stroke="#9a6a08" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M82 66 H118 L108 95 L118 124 H82 L92 95 Z" fill="#1a1613" stroke="url(#hdmY)" strokeWidth="5" strokeLinejoin="round" />
+        <path d="M89 72 H111 L100 92 Z" fill="#ffd23c" />
+        <path d="M93 118 H107 L100 104 Z" fill="#ffd23c" />
+        <rect x="99" y="92" width="2" height="14" fill="#ffd23c" />
+      </g>
+    </svg>
+  );
+}
+
+function Corner({ className }: { className: string }) {
+  return (
+    <svg className={`hdm-corner ${className}`} viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M2 2 H70 L96 28" fill="none" stroke="#f5a623" strokeWidth="2" />
+      <path d="M2 2 V70 L28 96" fill="none" stroke="#e0402a" strokeWidth="2" />
+      <path d="M14 14 H60 L80 34" fill="none" stroke="#f5a623" strokeWidth="1.2" opacity=".7" />
+      <path d="M-4 30 L30 -4" stroke="#ff8a2a" strokeWidth="7" opacity=".85" />
+    </svg>
+  );
+}
+
 /**
  * Full-screen poster shown to non-admin players while maintenance mode is on.
  * Everything comes from live site settings (updates the moment an admin changes them).
@@ -31,147 +98,143 @@ export default function MaintenancePage({
     return () => clearInterval(c);
   }, []);
 
-  const m = {
-    headline: siteSettings.maintenanceHeadline || "UNDER MAINTENANCE",
-    comebackAt: siteSettings.maintenanceComebackAt || null,
-    updates: siteSettings.maintenanceUpdates || [],
-  };
-  const bal = user ? { balance: user.balances.USDT || 0, currency: "USDT" } : "signedout";
+  const rawHeadline = siteSettings.maintenanceHeadline || "MAINTENANCE MODE";
+  const headline = rawHeadline.toUpperCase() === "UNDER MAINTENANCE" ? "MAINTENANCE MODE" : rawHeadline;
+  const comebackAt = siteSettings.maintenanceComebackAt || null;
+  const updates = siteSettings.maintenanceUpdates || [];
+  const statusText = siteSettings.maintenanceStatusText ?? "SYSTEM UPGRADE IN PROGRESS";
+  const progress = typeof siteSettings.maintenanceProgressPct === "number" ? siteSettings.maintenanceProgressPct : null;
 
-  const left = m.comebackAt ? Math.max(0, Math.floor((new Date(m.comebackAt).getTime() - now) / 1000)) : null;
-  const parts = left === null ? null : [
-    [Math.floor(left / 86400), "days"], [Math.floor((left % 86400) / 3600), "hours"],
-    [Math.floor((left % 3600) / 60), "minutes"], [left % 60, "seconds"],
-  ] as const;
+  const left = comebackAt ? Math.max(0, Math.floor((new Date(comebackAt).getTime() - now) / 1000)) : null;
+  const hh = left === null ? "--" : pad(Math.floor(left / 3600));
+  const mm = left === null ? "--" : pad(Math.floor((left % 3600) / 60));
+  const ss = left === null ? "--" : pad(left % 60);
+  const groups: [string, string][] = [[hh, "#ff5a3c"], [mm, "#ffa11f"], [ss, "#ffd23c"]];
 
-  const money = (b: { balance: number; currency: string }) => `Total $${(b.balance + (user?.rainBalanceUsdt || 0) + (user?.bonusBalanceUsdt || 0)).toFixed(2)} ${b.currency}`;
+  const total = user ? (user.balances.USDT || 0) + (user.rainBalanceUsdt || 0) + (user.bonusBalanceUsdt || 0) : null;
 
   return (
-    <div className="hd-m hd-overlay">
+    <div className="hdm hdm-overlay">
       <style>{CSS}</style>
-      <div className="hd-glow" />
       <main>
-        <section className="poster" aria-label="HourDrop maintenance poster">
-          <div className="stage">
-            <div className="row" aria-hidden="true">
-              <span className="word hour">Hour</span>
-              <svg className="glass" viewBox="0 0 80 150" role="img" aria-label="Hourglass">
-                <defs>
-                  <linearGradient id="hdg" x1="0" x2="1"><stop offset="0" stopColor="#f6dd6a" /><stop offset="1" stopColor="#d9b631" /></linearGradient>
-                  <clipPath id="hdt"><path d="M10 22 H70 C70 52 46 62 44 75 H36 C34 62 10 52 10 22Z" /></clipPath>
-                  <clipPath id="hdb"><path d="M36 75 H44 C46 88 70 98 70 128 H10 C10 98 34 88 36 75Z" /></clipPath>
-                </defs>
-                <path d="M14 2 H66 L74 14 V20 H6 V14Z" fill="url(#hdg)" />
-                <path d="M6 130 H74 V136 L66 148 H14 L6 136Z" fill="url(#hdg)" />
-                <path d="M10 22 H70 C70 52 46 62 44 75 C46 88 70 98 70 128 H10 C10 98 34 88 36 75 C34 62 10 52 10 22Z" fill="#141311" stroke="url(#hdg)" strokeWidth="5" strokeLinejoin="round" />
-                <g clipPath="url(#hdt)"><rect className="sand-top" x="0" y="22" width="80" height="53" fill="#f0cf45" /></g>
-                <g clipPath="url(#hdb)"><rect className="sand-bot" x="0" y="75" width="80" height="53" fill="#f0cf45" /></g>
-                <rect className="stream" x="39" y="75" width="2" height="50" fill="#f0cf45" />
-              </svg>
-              <span className="word drop">Drop</span>
+        <section className="hdm-card" aria-label="HourDrop maintenance">
+          <Corner className="tl" /><Corner className="tr" /><Corner className="bl" /><Corner className="br" />
+          <div className="hdm-frame" aria-hidden="true" />
+          <div className="hdm-inner">
+            <Logo />
+            <h1 className="hdm-title">{headline}</h1>
+
+            <div className="hdm-clock" role="timer" aria-label="Time until maintenance ends">
+              {groups.map(([val, color], gi) => (
+                <div className="hdm-group" key={gi}>
+                  {val.split("").map((ch, i) => (ch === "-" ? <span key={i} className="hdm-dash" style={{ color }}>-</span> : <Digit key={i} ch={ch} color={color} />))}
+                  {gi < 2 && <span className="hdm-colon" aria-hidden="true"><i /><i /></span>}
+                </div>
+              ))}
+            </div>
+            <p className="hdm-when">
+              {comebackAt
+                ? left === 0
+                  ? "Almost ready — refresh in a moment"
+                  : <>Expected back <strong>{fmt(comebackAt)}</strong></>
+                : "The team hasn’t set a return time yet"}
+            </p>
+
+            {progress !== null && (
+              <div className="hdm-progress">
+                <p>{statusText ? `${statusText} - ${progress}%` : `${progress}%`}</p>
+                <div className="hdm-bar"><span style={{ width: `${progress}%` }} /></div>
+              </div>
+            )}
+
+            <div className="hdm-safe">
+              <p>YOUR BALANCE IS SAFE</p>
+              {total === null ? (
+                <div className="hdm-amt hdm-signin">
+                  <span>Sign in to see it</span>
+                  {onSignIn && <button type="button" onClick={onSignIn}>Sign in</button>}
+                </div>
+              ) : (
+                <>
+                  <div className="hdm-amt">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5Zm-3 8V6a3 3 0 1 1 6 0v3H9Zm3 4a2 2 0 0 1 1 3.7V19h-2v-2.3A2 2 0 0 1 12 13Z" /></svg>
+                    <output>${total.toFixed(2)}</output>
+                  </div>
+                  <small>
+                    Main ${(user!.balances.USDT || 0).toFixed(2)} · Rain ${(user!.rainBalanceUsdt || 0).toFixed(2)} · Bonus ${(user!.bonusBalanceUsdt || 0).toFixed(2)}
+                  </small>
+                </>
+              )}
             </div>
           </div>
-          <p className="banner">{m.headline}</p>
         </section>
 
-        <section className="panel">
-          <h2>We’ll be back in</h2>
-          {parts ? (
-            left === 0 ? <p className="done">We’re almost ready. Refresh to check.</p> : (
-              <div className="clock" role="timer">
-                {parts.map(([v, l]) => <div className="cell" key={l}><b>{pad(v)}</b><span>{l}</span></div>)}
-              </div>
-            )
-          ) : <p className="when">The team hasn’t set a return time yet.</p>}
-          {m.comebackAt && <p className="when">Expected back <strong>{fmt(m.comebackAt)}</strong></p>}
-        </section>
-
-        <section className="panel">
-          <h2>Your balance</h2>
-          {user && (
-            <ul className="wallets">
-              {[
-                ["Main wallet", user.balances.USDT || 0],
-                ["Rain wallet", user.rainBalanceUsdt || 0],
-                ["Bonus wallet", user.bonusBalanceUsdt || 0],
-              ].map(([label, v]) => (
-                <li key={label as string}><span>{label}</span><b>${(v as number).toFixed(2)}</b></li>
+        {updates.length > 0 && (
+          <section className="hdm-board">
+            <h2>Status board</h2>
+            <ul>
+              {updates.map((u) => (
+                <li key={u.id}><time dateTime={u.at}>{fmt(u.at)}</time><p>{u.text}</p></li>
               ))}
             </ul>
-          )}
-          <div className="bal">
-            <output>{bal === "signedout" ? "Sign in to see it" : money(bal)}</output>
-            <small>Safe and unchanged during maintenance</small>
-          </div>
-        </section>
-
-        <section className="panel">
-          <h2>Status board</h2>
-          <ul className="board">
-            {m.updates.length ? m.updates.map((u, i) => (
-              <li key={u.id ?? i}><time dateTime={u.at}>{fmt(u.at)}</time><p>{u.text}</p></li>
-            )) : <li><p className="err">No updates yet. Check back soon.</p></li>}
-          </ul>
-        </section>
-        {!user && onSignIn && (
-          <button type="button" className="hd-staff" onClick={onSignIn}>Sign in</button>
+          </section>
         )}
       </main>
     </div>
   );
 }
 
-/* Slow, calm timings: letters glide in over 5s, the hourglass turns once every 36s, the light drifts over 28s. */
 const CSS = `
-.hd-m.hd-overlay{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain}
-.hd-staff{align-self:center;background:none;border:1px solid var(--edge);color:var(--gold);border-radius:999px;padding:8px 22px;font:inherit;cursor:pointer}
-.hd-m{--wall:#1d1c1a;--wall2:#2a2926;--ink:#f3ecdc;--mute:#a59f90;--red:#d8473a;--orange:#ea8230;--gold:#f0cf45;--edge:rgba(240,207,69,.28);
-  min-height:100vh;background:#121110;color:var(--ink);font-family:"Chakra Petch",system-ui,sans-serif;
-  padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;overflow-x:hidden;position:relative}
-.hd-m *{box-sizing:border-box;margin:0}
-.hd-glow{position:fixed;inset:0;background:radial-gradient(60% 40% at 50% 38%,rgba(234,130,48,.22),transparent 70%);pointer-events:none}
-.hd-m main{position:relative;width:100%;max-width:460px;display:flex;flex-direction:column;gap:16px}
-.poster{position:relative;aspect-ratio:3/3.6;border-radius:34px;overflow:hidden;border:1px solid var(--edge);
-  background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.04),transparent 40%),linear-gradient(160deg,var(--wall2),var(--wall) 60%);box-shadow:0 0 60px rgba(234,130,48,.16)}
-.poster::before{content:"";position:absolute;inset:-20% -30%;background:linear-gradient(115deg,transparent 28%,rgba(255,236,190,.17) 40%,rgba(255,236,190,.04) 52%,transparent 60%);
-  transform:translateX(-30%);animation:hdbeam 28s ease-in-out infinite alternate}
-.poster::after{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .6 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
-@keyframes hdbeam{to{transform:translateX(18%)}}
-.stage{position:absolute;inset:0;display:grid;place-items:center;z-index:2}
-.row{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,14px);width:100%}
-.word{font-weight:700;font-size:clamp(46px,16vw,74px);letter-spacing:.02em;line-height:1;text-transform:uppercase}
-.word.hour{color:var(--red);text-shadow:1px 1px #a8332a,2px 2px #a8332a,3px 3px #9a2d25,4px 4px #8c2820,5px 5px #7e231c,6px 6px #701f19,16px 18px 18px rgba(0,0,0,.55);animation:hdl 5s cubic-bezier(.16,.7,.2,1) both}
-.word.drop{color:var(--orange);text-shadow:1px 1px #bb6522,2px 2px #bb6522,3px 3px #ab5a1e,4px 4px #9b501b,5px 5px #8b4618,6px 6px #7c3d15,16px 18px 18px rgba(0,0,0,.55);animation:hdr 5s cubic-bezier(.16,.7,.2,1) both}
-@keyframes hdl{from{transform:translateX(-120%);opacity:0}}
-@keyframes hdr{from{transform:translateX(120%);opacity:0}}
-.glass{width:clamp(54px,17vw,78px);filter:drop-shadow(10px 14px 10px rgba(0,0,0,.55));animation:hdflip 36s cubic-bezier(.45,0,.25,1) 5s infinite}
-@keyframes hdflip{0%,72%{transform:rotate(0)}92%,100%{transform:rotate(180deg)}}
-.sand-top{transform-origin:50% 100%;animation:hddrain 36s linear 5s infinite}
-.sand-bot{transform-origin:50% 100%;animation:hdfill 36s linear 5s infinite}
-.stream{animation:hdstream 36s linear 5s infinite}
-@keyframes hddrain{0%{transform:scaleY(1)}72%,100%{transform:scaleY(.05)}}
-@keyframes hdfill{0%{transform:scaleY(.05)}72%,100%{transform:scaleY(1)}}
-@keyframes hdstream{0%,70%{opacity:1}74%,100%{opacity:0}}
-.banner{position:absolute;left:0;right:0;bottom:7%;z-index:3;text-align:center;font-weight:600;font-size:clamp(15px,4.6vw,19px);letter-spacing:.14em;color:var(--gold);animation:hdpulse 6s ease-in-out infinite}
-@keyframes hdpulse{50%{opacity:.55}}
-.panel{background:linear-gradient(180deg,#1f1e1b,#181715);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--gold);border-radius:6px 22px 22px 6px;padding:16px 18px}
-.panel h2{font-size:15px;font-weight:600;color:var(--mute);margin-bottom:10px;letter-spacing:.04em}
-.clock{display:flex;gap:8px}
-.cell{flex:1;background:#12110f;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 0 8px;text-align:center}
-.cell b{display:block;font-size:30px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
-.cell span{font-size:12px;color:var(--mute)}
-.when{margin-top:10px;font-size:14px;color:var(--mute)}.when strong{color:var(--ink);font-weight:600}
-.done{font-size:20px;font-weight:700;color:var(--gold)}
-.wallets{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
-.wallets li{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
-.wallets b{color:var(--ink);font-variant-numeric:tabular-nums}
-.bal{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.bal output{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
-.bal small{font-size:13px;color:var(--mute);text-align:right;max-width:15ch}
-.board{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
-.board li{padding-left:14px;border-left:2px solid var(--orange)}.board li:first-child{border-color:var(--gold)}
-.board time{display:block;font-size:12px;color:var(--mute);margin-bottom:2px}
-.board p{font-size:15px;line-height:1.45}.err{color:var(--mute);font-size:14px}
-@media (prefers-reduced-motion:reduce){.hd-m *,.hd-m *::before{animation:none!important}}
+.hdm{--gold:#ffc83a;--ora:#ff8a1f;--red:#e0402a;--ink:#f6ecd6;--mute:#b3a98f;
+  font-family:"Chakra Petch","Rajdhani",system-ui,sans-serif;color:var(--ink);background:#101010;
+  background-image:radial-gradient(70% 45% at 50% 18%,rgba(255,120,30,.16),transparent 70%),radial-gradient(circle at 15% 85%,rgba(224,64,42,.10),transparent 45%)}
+.hdm *{box-sizing:border-box;margin:0}
+.hdm.hdm-overlay{position:fixed;inset:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;display:flex;justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px))}
+.hdm main{width:100%;max-width:470px;display:flex;flex-direction:column;gap:16px;margin:auto 0}
+.hdm-card{position:relative;border-radius:22px;background:linear-gradient(170deg,#1d1c1c,#131313 60%);padding:clamp(22px,6vw,34px) clamp(18px,5vw,30px) clamp(24px,6vw,34px);
+  box-shadow:0 0 0 1px rgba(255,160,40,.25),0 0 70px rgba(255,110,20,.22),inset 0 0 60px rgba(0,0,0,.6);overflow:hidden}
+.hdm-card::before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.2px 1.2px at 12% 22%,rgba(255,170,60,.7),transparent),radial-gradient(1px 1px at 80% 14%,rgba(255,170,60,.6),transparent),radial-gradient(1.4px 1.4px at 66% 72%,rgba(255,120,40,.5),transparent),radial-gradient(1px 1px at 30% 88%,rgba(255,200,80,.5),transparent),radial-gradient(1px 1px at 90% 55%,rgba(255,150,50,.5),transparent);animation:hdmTw 6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes hdmTw{to{opacity:.35}}
+.hdm-frame{position:absolute;inset:10px;border:1px solid rgba(255,140,40,.55);border-radius:14px;pointer-events:none}
+.hdm-frame::after{content:"";position:absolute;inset:6px;border:1px solid rgba(224,64,42,.55);border-radius:10px}
+.hdm-corner{position:absolute;width:74px;height:74px;pointer-events:none;filter:drop-shadow(0 0 6px rgba(255,140,40,.7))}
+.hdm-corner.tl{top:0;left:0}.hdm-corner.tr{top:0;right:0;transform:scaleX(-1)}
+.hdm-corner.bl{bottom:0;left:0;transform:scaleY(-1)}.hdm-corner.br{bottom:0;right:0;transform:scale(-1,-1)}
+.hdm-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;gap:clamp(12px,3.4vw,18px)}
+.hdm-logo{width:clamp(96px,28vw,130px);animation:hdmFloat 5s ease-in-out infinite}
+@keyframes hdmFloat{50%{transform:translateY(-4px)}}
+.hdm-title{font-weight:800;text-transform:uppercase;line-height:1.02;letter-spacing:.01em;font-size:clamp(34px,10.6vw,52px);
+  background:linear-gradient(180deg,#fff0a0 0%,#ffc83a 42%,#f08a14 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #b3520e) drop-shadow(0 5px 0 #8a3a0a) drop-shadow(0 12px 14px rgba(0,0,0,.65));text-wrap:balance}
+.hdm-clock{width:100%;display:flex;justify-content:center;align-items:center;gap:clamp(4px,1.6vw,10px);padding:clamp(12px,3.6vw,18px) clamp(10px,3vw,16px);
+  background:linear-gradient(180deg,#1b1b1b,#101010);border-radius:12px;border:2px solid rgba(255,150,40,.55);
+  box-shadow:0 0 0 3px rgba(224,64,42,.35),0 0 26px rgba(255,120,20,.35),inset 0 0 20px rgba(0,0,0,.8)}
+.hdm-group{display:flex;align-items:center;gap:clamp(2px,1vw,6px)}
+.hdm-digit{width:clamp(26px,8.6vw,42px);height:auto;aspect-ratio:3/5}
+.hdm-dash{font-weight:800;font-size:clamp(30px,9vw,44px);width:clamp(26px,8.6vw,42px);text-align:center}
+.hdm-colon{display:flex;flex-direction:column;gap:clamp(8px,2.6vw,14px);margin:0 clamp(2px,1vw,6px)}
+.hdm-colon i{width:clamp(5px,1.6vw,8px);height:clamp(5px,1.6vw,8px);background:#ffc83a;box-shadow:0 0 8px #ffa11f;display:block}
+.hdm-when{font-size:13px;color:var(--mute);margin-top:-4px}
+.hdm-when strong{color:var(--gold)}
+.hdm-progress{width:100%}
+.hdm-progress p{font-weight:700;font-size:clamp(13px,3.8vw,16px);letter-spacing:.03em;color:#ffb62e;margin-bottom:8px;text-shadow:0 1px 6px rgba(255,120,20,.45)}
+.hdm-bar{height:clamp(16px,4.6vw,22px);border-radius:5px;background:#0c0c0c;border:2px solid rgba(255,160,40,.6);box-shadow:0 0 14px rgba(255,120,20,.25),inset 0 0 8px #000;padding:2px;overflow:hidden}
+.hdm-bar span{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#d8281e,#ff8a1f 55%,#ffe05a);box-shadow:0 0 12px rgba(255,160,40,.7);transition:width .6s ease}
+.hdm-safe{position:relative;width:100%;padding:clamp(14px,4vw,20px) 14px;border-radius:16px;border:2px solid rgba(255,160,40,.6);
+  background:linear-gradient(180deg,#191817,#0f0f0f);box-shadow:0 0 0 3px rgba(224,64,42,.25),0 0 22px rgba(255,120,20,.25),inset 0 0 18px rgba(0,0,0,.7);}
+.hdm-safe>p{font-weight:700;font-size:clamp(15px,4.6vw,20px);color:#ffb62e;letter-spacing:.02em}
+.hdm-amt{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.6vw,14px);margin-top:6px;color:#ffc83a}
+.hdm-amt svg{width:clamp(30px,9vw,44px);height:auto;filter:drop-shadow(0 0 8px rgba(255,160,40,.6))}
+.hdm-amt output{font-weight:800;font-size:clamp(38px,12vw,58px);line-height:1;font-variant-numeric:tabular-nums;color:#ffd23c;text-shadow:0 2px 0 #b3520e,0 4px 0 #8a3a0a,0 8px 14px rgba(0,0,0,.6)}
+.hdm-safe small{display:block;margin-top:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hdm-signin{flex-direction:column;gap:10px;font-size:17px;font-weight:700}
+.hdm-signin button{background:linear-gradient(90deg,#ffd23c,#ff8a1f);color:#1b1208;border:0;border-radius:999px;padding:9px 28px;font:700 14px inherit;cursor:pointer}
+.hdm-board{background:#171616;border:1px solid rgba(255,160,40,.3);border-radius:16px;padding:16px}
+.hdm-board h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.hdm-board ul{list-style:none;padding:0;display:grid;gap:12px}
+.hdm-board li{border-left:2px solid var(--ora);padding-left:12px}
+.hdm-board time{font-size:11px;color:var(--mute)}
+.hdm-board p{font-size:14px;margin-top:2px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.hdm-logo,.hdm-card::before{animation:none}}
 `;

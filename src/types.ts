@@ -242,6 +242,10 @@ export interface SiteSettings {
   maintenanceMessage: string;
   /** Poster headline shown to players during maintenance. */
   maintenanceHeadline?: string;
+  /** Line above the progress bar, e.g. "SYSTEM UPGRADE IN PROGRESS". */
+  maintenanceStatusText?: string;
+  /** 0-100 progress shown on the poster; null hides the bar. */
+  maintenanceProgressPct?: number | null;
   /** ISO time maintenance is expected to end ('' = not set). */
   maintenanceComebackAt?: string;
   /** Status board posts shown on the maintenance poster (newest first). */
