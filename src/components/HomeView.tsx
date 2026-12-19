@@ -760,7 +760,7 @@ export function HomeView({
 
       {openFolder === null ? (
         <>
-        /* Animated 3D Folders Overview with Hologram Shadows */
+        {/* Animated 3D Folders Overview with Hologram Shadows */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-7 pt-1 animate-fade-up">
           {/* 1. Casino -> Original Folder */}
           <section aria-labelledby="folder-casino-heading" className="flex flex-col">

@@ -29,15 +29,15 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
   const pct = Math.round(vip.progressPct);
 
   const stats = [
-    { label: 'Main Balance', value: statMoney(user.totalBalanceUsd), tone: 'text-amber-600 dark:text-amber-400' },
-    { label: 'Total Wagered', value: statMoney(user.wagerCompletedUsd || 0), tone: 'text-orange-600 dark:text-orange-400' },
-    { label: 'Total Deposited', value: statMoney(user.totalDepositedUsd || 0), tone: 'text-emerald-600 dark:text-emerald-400' },
+    { label: 'Main Balance', value: statMoney(user.totalBalanceUsd), tone: 'text-amber-700' },
+    { label: 'Total Wagered', value: statMoney(user.wagerCompletedUsd || 0), tone: 'text-orange-700' },
+    { label: 'Total Deposited', value: statMoney(user.totalDepositedUsd || 0), tone: 'text-emerald-700' },
   ];
 
   return (
     <section
       aria-label="Profile overview"
-      className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-5 sm:p-7 animate-fade-up"
+      className="holo-card relative overflow-hidden rounded-2xl p-5 sm:p-7 animate-fade-up"
     >
       <div
         aria-hidden="true"
@@ -45,17 +45,17 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/[0.07] blur-3xl"
+        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-fuchsia-300/30 blur-3xl"
       />
 
       <div className="relative z-10 space-y-5">
         <div className="flex items-center gap-4">
           <PlayerAvatar username={user.username} avatarUrl={user.avatarUrl} size="xl" isAdmin={user.isAdmin} />
           <div className="min-w-0 space-y-1.5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-stone-600">
               Welcome back
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-950 dark:text-white leading-tight truncate">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-950 leading-tight truncate">
               {user.username}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -68,15 +68,15 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
                 </span>
               )}
               {vip.isGranted && (
-                <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">granted by admin</span>
+                <span className="text-[10px] font-mono text-stone-600">granted by admin</span>
               )}
             </div>
           </div>
         </div>
 
-        <div className="rounded-xl bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] p-3.5 space-y-2">
+        <div className="holo-glass rounded-xl p-3.5 space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
-            <span className="font-semibold text-stone-900 dark:text-white">
+            <span className="font-semibold text-stone-900">
               {vip.nextTier ? (
                 <>
                   VIP progress to <span className={nextStyle?.text}>{vip.nextTier.label}</span>
@@ -85,14 +85,14 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
                 'Top VIP tier reached'
               )}
             </span>
-            <span className="font-mono tabular-nums text-stone-600 dark:text-stone-400">
+            <span className="font-mono tabular-nums text-stone-700">
               {vip.nextTier
                 ? `${money(vip.wagerUsd)} / ${money(vip.targetUsd)} (${pct}%)`
                 : `${money(vip.wagerUsd)} wagered`}
             </span>
           </div>
           <div
-            className="w-full h-2.5 rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden"
+            className="w-full h-2.5 rounded-full bg-stone-900/10 overflow-hidden"
             role="progressbar"
             aria-label="VIP progress"
             aria-valuemin={0}
@@ -105,7 +105,7 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
             />
           </div>
           {vip.nextTier && (
-            <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            <p className="text-[11px] text-stone-600">
               Wager {money(vip.remainingUsd)} more to reach {vip.nextTier.label}.
             </p>
           )}
@@ -115,9 +115,9 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
           {stats.map((s) => (
             <div
               key={s.label}
-              className="rounded-xl bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] px-3 py-2.5 min-w-0"
+              className="holo-glass rounded-xl px-3 py-2.5 min-w-0"
             >
-              <div className="text-[10px] sm:text-[11px] text-stone-500 dark:text-stone-400 truncate">{s.label}</div>
+              <div className="text-[10px] sm:text-[11px] text-stone-600 truncate">{s.label}</div>
               <div className={`mt-0.5 font-mono tabular-nums font-bold text-sm sm:text-base truncate ${s.tone}`}>
                 {s.value}
               </div>
@@ -129,7 +129,7 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
           <button
             type="button"
             onClick={() => onNavigateSection('profile')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/25 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/70 hover:bg-white/90 border border-white/80 shadow-sm text-stone-900 font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
           >
             <UserRound className="w-4 h-4 text-amber-500" />
             <span>View Profile &amp; VIP</span>

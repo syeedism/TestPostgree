@@ -2546,3 +2546,60 @@ input[type="range"].dice-slider::-moz-range-thumb {
     overflow-x: auto;
   }
 }
+
+/* Light holographic surface (profile hero) */
+.holo-card {
+  background:
+    linear-gradient(135deg, #f3fbff 0%, #efe8ff 26%, #ffe8f5 50%, #e6fff5 74%, #fff5e0 100%);
+  background-size: 240% 240%;
+  animation: holo-shift 10s ease-in-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 0 0 1px rgba(150, 130, 255, 0.35),
+    0 20px 50px -20px rgba(120, 100, 255, 0.5),
+    0 0 44px rgba(80, 220, 255, 0.2);
+  color: #1c1917;
+}
+.holo-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    conic-gradient(from 210deg at 28% 18%, rgba(0, 240, 220, 0.2), rgba(255, 0, 200, 0.16), rgba(255, 225, 0, 0.18), rgba(90, 120, 255, 0.2), rgba(0, 240, 220, 0.2)),
+    repeating-linear-gradient(125deg, rgba(255, 255, 255, 0) 0 14px, rgba(255, 255, 255, 0.35) 14px 16px);
+  mix-blend-mode: soft-light;
+}
+.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.85) 50%, transparent 62%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  mix-blend-mode: overlay;
+  animation: holo-sheen 6s ease-in-out infinite;
+}
+.holo-glass {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 18px -8px rgba(110, 90, 220, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+@keyframes holo-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes holo-sheen {
+  0% { background-position: 130% 0; }
+  60%, 100% { background-position: -40% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-card, .holo-card::after { animation: none; }
+}
+/* Pale dark-mode text/badges become readable on the light holographic surface */
+.dark .holo-card [class*='dark:text-'] {
+  filter: brightness(0.5) saturate(1.4);
+}
