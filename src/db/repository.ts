@@ -381,6 +381,42 @@ export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> 
   }
 }
 
+/**
+ * A single player's newest transactions straight from Postgres.
+ * Returns null when Postgres is not configured (caller falls back to memory).
+ */
+export async function getUserTransactionsDb(userId: string, limit = 250): Promise<TransactionRecord[] | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db
+      .select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.createdAtMs))
+      .limit(Math.min(1000, Math.max(1, limit)));
+    return rows.map((t) => ({
+      id: t.id,
+      userId: t.userId,
+      type: t.type as TransactionRecord['type'],
+      currency: 'USDT' as const,
+      network: t.network ?? undefined,
+      walletType: (t.walletType as WalletType | null) ?? undefined,
+      amount: Number(t.amount),
+      usdValue: Number(t.usdValue),
+      details: t.details,
+      status: (t.status as TransactionStatus | null) ?? undefined,
+      address: t.address ?? undefined,
+      txHash: t.txHash ?? undefined,
+      reviewedAt: t.reviewedAtMs ?? undefined,
+      reviewedBy: t.reviewedBy ?? undefined,
+      adminNote: t.adminNote ?? undefined,
+      createdAt: Number(t.createdAtMs),
+    }));
+  } catch (error) {
+    throw wrapDbError('getUserTransactionsDb', error);
+  }
+}
+
 export async function upsertBetDb(bet: BetRecord): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertBet(bet);

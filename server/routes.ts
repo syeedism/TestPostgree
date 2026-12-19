@@ -65,6 +65,7 @@ import {
   upsertRainRoundDb,
   upsertSupportMessageDb,
   upsertTransactionDb,
+  getUserTransactionsDb,
   upsertTriviaDropDb,
   upsertUserDb,
   upsertWagerRaceDb,
@@ -190,6 +191,7 @@ import {
   getUsdValue,
   markAdminSyncNeeded,
   persistPlatformStateNow,
+  isDbLoaded,
   pickRandomBotAvatar,
   recordTransaction,
   roundCrypto,
@@ -394,6 +396,26 @@ async function applyWelcomeBonusIfEnabled(user: UserRecord): Promise<void> {
     { walletType: targetWallet, status: 'approved' }
   );
   await upsertTransactionDb(tx);
+}
+
+/**
+ * A player's newest transactions. The in-memory list only holds the latest
+ * 2,500 across ALL players, so read the player's own history from Postgres and
+ * overlay in-memory rows (fresher status for pending items).
+ */
+async function getUserTransactionsForClient(userId: string, limit = 250): Promise<TransactionRecord[]> {
+  const mem = store.transactions.filter((t) => t.userId === userId);
+  if (!isDbLoaded()) return mem.slice(0, limit);
+  try {
+    const rows = await getUserTransactionsDb(userId, limit);
+    if (!rows) return mem.slice(0, limit);
+    const merged = new Map<string, TransactionRecord>(rows.map((t) => [t.id, t]));
+    for (const t of mem) merged.set(t.id, t);
+    return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  } catch (err) {
+    console.error('[DB] user transaction history failed, using memory:', err);
+    return mem.slice(0, limit);
+  }
 }
 
 function getSiteSettings() {
@@ -864,7 +886,7 @@ export function createApiRouter() {
       res.json({
         token,
         user: sanitizeUserForClient(user),
-        transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+        transactions: await getUserTransactionsForClient(user.id),
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed.';
@@ -975,7 +997,7 @@ export function createApiRouter() {
       res.json({
         token,
         user: sanitizeUserForClient(user),
-        transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+        transactions: await getUserTransactionsForClient(user.id),
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Google token verification failed.';
@@ -1028,7 +1050,7 @@ export function createApiRouter() {
       res.json({
         token,
         user: sanitizeUserForClient(user),
-        transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+        transactions: await getUserTransactionsForClient(user.id),
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Firebase session resume failed.';
@@ -1067,7 +1089,7 @@ export function createApiRouter() {
       res.json({
         token,
         user: sanitizeUserForClient(user),
-        transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+        transactions: await getUserTransactionsForClient(user.id),
       });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : '2FA verification failed.' });
@@ -1090,9 +1112,9 @@ export function createApiRouter() {
   // =======================
   // WALLET & TRANSACTIONS
   // =======================
-  router.get('/wallet', requireAuth, (req: AuthedRequest, res: Response) => {
+  router.get('/wallet', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    const transactions = store.transactions.filter((t) => t.userId === user.id).slice(0, 250);
+    const transactions = await getUserTransactionsForClient(user.id);
     res.json({
       user: sanitizeUserForClient(user),
       rates: store.rainConfig.rates,
@@ -1292,7 +1314,7 @@ export function createApiRouter() {
       autoApproved,
       user: sanitizeUserForClient(user),
       transaction: tx,
-      transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+      transactions: await getUserTransactionsForClient(user.id),
     });
   });
 
@@ -1315,7 +1337,7 @@ export function createApiRouter() {
           alreadyApproved: true,
           user: sanitizeUserForClient(user),
           transaction: tx,
-          transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+          transactions: await getUserTransactionsForClient(user.id),
         });
         return;
       }
@@ -1331,7 +1353,7 @@ export function createApiRouter() {
         reason: result.reason,
         user: sanitizeUserForClient(user),
         transaction: tx,
-        transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+        transactions: await getUserTransactionsForClient(user.id),
       });
     }
   );
@@ -1413,7 +1435,7 @@ export function createApiRouter() {
 
     res.json({
       user: sanitizeUserForClient(user),
-      transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+      transactions: await getUserTransactionsForClient(user.id),
     });
   });
 
@@ -1488,7 +1510,7 @@ export function createApiRouter() {
 
     res.json({
       user: sanitizeUserForClient(user),
-      transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+      transactions: await getUserTransactionsForClient(user.id),
     });
   });
 
@@ -1593,7 +1615,7 @@ export function createApiRouter() {
       user: sanitizeUserForClient(user),
       transaction: tx,
       estimatedTime: '5–20 mins',
-      transactions: store.transactions.filter((t) => t.userId === user.id).slice(0, 250),
+      transactions: await getUserTransactionsForClient(user.id),
     });
   });
 
