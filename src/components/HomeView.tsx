@@ -48,6 +48,7 @@ import type {
   WagerRaceRecord,
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
+import { HomeProfileCard } from './HomeProfileCard';
 
 interface HomeViewProps {
   user: ClientUser | null;
@@ -543,7 +544,10 @@ export function HomeView({
 
   return (
     <div className="space-y-8 pb-10 max-w-6xl mx-auto">
-      {/* Minimal Brand Header */}
+      {/* Signed-in players see their profile overview; guests see the brand hero. */}
+      {user ? (
+        <HomeProfileCard user={user} onNavigateSection={onNavigateSection} />
+      ) : (
       <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-6 sm:p-8 animate-fade-up">
         <div
           aria-hidden="true"
@@ -625,6 +629,7 @@ export function HomeView({
           </div>
         </div>
       </section>
+      )}
 
       {/* Promotional Banners Section */}
       {openFolder === null && activePromo && (
