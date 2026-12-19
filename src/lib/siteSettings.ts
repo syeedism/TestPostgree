@@ -13,7 +13,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
   maintenanceMode: false,
-  maintenanceHeadline: 'UNDER MAINTENANCE',
+  maintenanceHeadline: 'MAINTENANCE MODE',
+  maintenanceStatusText: 'SYSTEM UPGRADE IN PROGRESS',
+  maintenanceProgressPct: null,
   maintenanceComebackAt: '',
   maintenanceUpdates: [],
   maintenanceMessage:

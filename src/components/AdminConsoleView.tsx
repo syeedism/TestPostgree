@@ -4850,6 +4850,38 @@ export function AdminConsoleView({
                     </div>
                   </div>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                      Progress label (above the bar)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={siteDraft.maintenanceStatusText ?? ''}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, maintenanceStatusText: e.target.value }))}
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                      Progress % (leave empty to hide the bar)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={siteDraft.maintenanceProgressPct ?? ''}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          maintenanceProgressPct: e.target.value === '' ? null : Number(e.target.value),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                </div>
                 <p className="text-[11px] text-slate-500">
                   Headline, return time and the on/off switch apply when you press Save below. Status board posts go live instantly.
                 </p>

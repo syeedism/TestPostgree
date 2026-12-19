@@ -118,7 +118,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
   maintenanceMode: false,
-  maintenanceHeadline: 'UNDER MAINTENANCE',
+  maintenanceHeadline: 'MAINTENANCE MODE',
+  maintenanceStatusText: 'SYSTEM UPGRADE IN PROGRESS',
+  maintenanceProgressPct: null,
   maintenanceComebackAt: '',
   maintenanceUpdates: [],
   maintenanceMessage:
@@ -263,7 +265,17 @@ export function sanitizeSiteSettings(
     maintenanceHeadline:
       typeof r.maintenanceHeadline === 'string' && r.maintenanceHeadline.trim()
         ? r.maintenanceHeadline.trim().slice(0, 60)
-        : prev.maintenanceHeadline || 'UNDER MAINTENANCE',
+        : prev.maintenanceHeadline || 'MAINTENANCE MODE',
+    maintenanceStatusText:
+      typeof r.maintenanceStatusText === 'string'
+        ? r.maintenanceStatusText.trim().slice(0, 60)
+        : prev.maintenanceStatusText ?? 'SYSTEM UPGRADE IN PROGRESS',
+    maintenanceProgressPct:
+      r.maintenanceProgressPct === null || r.maintenanceProgressPct === ''
+        ? null
+        : typeof r.maintenanceProgressPct === 'number' && Number.isFinite(r.maintenanceProgressPct)
+          ? Math.min(100, Math.max(0, Math.round(r.maintenanceProgressPct)))
+          : prev.maintenanceProgressPct ?? null,
     maintenanceComebackAt:
       r.maintenanceComebackAt === ''
         ? ''
