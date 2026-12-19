@@ -2550,14 +2550,14 @@ input[type="range"].dice-slider::-moz-range-thumb {
 /* Light holographic surface (profile hero) */
 .holo-card {
   background:
-    linear-gradient(135deg, #f3fbff 0%, #efe8ff 26%, #ffe8f5 50%, #e6fff5 74%, #fff5e0 100%);
+    linear-gradient(135deg, #fff9e6 0%, #ffeec2 26%, #ffe0c4 50%, #ffefd6 74%, #fff6db 100%);
   background-size: 240% 240%;
   animation: holo-shift 10s ease-in-out infinite;
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
-    0 0 0 1px rgba(150, 130, 255, 0.35),
-    0 20px 50px -20px rgba(120, 100, 255, 0.5),
-    0 0 44px rgba(80, 220, 255, 0.2);
+    0 0 0 1px rgba(245, 166, 35, 0.45),
+    0 20px 50px -20px rgba(245, 120, 20, 0.5),
+    0 0 44px rgba(255, 190, 60, 0.28);
   color: #1c1917;
 }
 .holo-card::before {
@@ -2566,7 +2566,7 @@ input[type="range"].dice-slider::-moz-range-thumb {
   inset: 0;
   pointer-events: none;
   background:
-    conic-gradient(from 210deg at 28% 18%, rgba(0, 240, 220, 0.2), rgba(255, 0, 200, 0.16), rgba(255, 225, 0, 0.18), rgba(90, 120, 255, 0.2), rgba(0, 240, 220, 0.2)),
+    conic-gradient(from 210deg at 28% 18%, rgba(255, 200, 60, 0.28), rgba(255, 120, 60, 0.2), rgba(255, 90, 120, 0.14), rgba(255, 220, 120, 0.26), rgba(255, 200, 60, 0.28)),
     repeating-linear-gradient(125deg, rgba(255, 255, 255, 0) 0 14px, rgba(255, 255, 255, 0.35) 14px 16px);
   mix-blend-mode: soft-light;
 }
@@ -2584,7 +2584,7 @@ input[type="range"].dice-slider::-moz-range-thumb {
 .holo-glass {
   background: rgba(255, 255, 255, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 4px 18px -8px rgba(110, 90, 220, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 18px -8px rgba(200, 110, 20, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
