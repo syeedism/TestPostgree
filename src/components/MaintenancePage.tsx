@@ -37,7 +37,7 @@ export default function MaintenancePage({
     [Math.floor((left % 3600) / 60), "minutes"], [left % 60, "seconds"],
   ] as const;
 
-  const money = (b: { balance: number; currency: string }) => `$${b.balance.toFixed(2)} ${b.currency}`;
+  const money = (b: { balance: number; currency: string }) => `Total $${(b.balance + (user?.rainBalanceUsdt || 0) + (user?.bonusBalanceUsdt || 0)).toFixed(2)} ${b.currency}`;
 
   return (
     <div className="hd-m hd-overlay">
@@ -81,6 +81,17 @@ export default function MaintenancePage({
 
         <section className="panel">
           <h2>Your balance</h2>
+          {user && (
+            <ul className="wallets">
+              {[
+                ["Main wallet", user.balances.USDT || 0],
+                ["Rain wallet", user.rainBalanceUsdt || 0],
+                ["Bonus wallet", user.bonusBalanceUsdt || 0],
+              ].map(([label, v]) => (
+                <li key={label as string}><span>{label}</span><b>${(v as number).toFixed(2)}</b></li>
+              ))}
+            </ul>
+          )}
           <div className="bal">
             <output>{bal === "signedout" ? "Sign in to see it" : money(bal)}</output>
             <small>Safe and unchanged during maintenance</small>
@@ -145,6 +156,9 @@ const CSS = `
 .cell span{font-size:12px;color:var(--mute)}
 .when{margin-top:10px;font-size:14px;color:var(--mute)}.when strong{color:var(--ink);font-weight:600}
 .done{font-size:20px;font-weight:700;color:var(--gold)}
+.wallets{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:6px}
+.wallets li{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.wallets b{color:var(--ink);font-variant-numeric:tabular-nums}
 .bal{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .bal output{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
 .bal small{font-size:13px;color:var(--mute);text-align:right;max-width:15ch}
