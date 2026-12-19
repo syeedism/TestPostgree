@@ -6,6 +6,7 @@ import type { ClientUser } from '../types';
 import { formatUsd } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PWAInstallCard } from './PWAInstallPrompt';
+import { VipBadge, VipProgressCard, getUserVipTierId } from './VipBadge';
 import { WagerMilestonesCard } from './WagerProgress';
 
 interface ProfileViewProps {
@@ -411,8 +412,9 @@ export function ProfileView({
 
           <div className="flex-1 min-w-[220px] space-y-2.5">
             <div>
-              <div className="text-sm font-semibold text-stone-900 dark:text-white">
-                {user.username}
+              <div className="text-sm font-semibold text-stone-900 dark:text-white flex flex-wrap items-center gap-2">
+                <span>{user.username}</span>
+                <VipBadge tier={getUserVipTierId(user)} />
               </div>
               <div className="text-xs text-stone-600 dark:text-stone-400">{user.email}</div>
             </div>
@@ -807,6 +809,8 @@ export function ProfileView({
           </div>
         )}
       </div>
+
+      <VipProgressCard user={user} />
 
       <WagerMilestonesCard user={user} />
 

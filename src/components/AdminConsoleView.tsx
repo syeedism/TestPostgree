@@ -11,6 +11,7 @@ import {
   CloudRain,
   Coins,
   Copy,
+  Crown,
   Database,
   Download,
   Eye,
@@ -96,6 +97,8 @@ import type {
   WagerRaceRecord,
   WalletType,
 } from '../types';
+import type { VipTierId } from '../lib/vip';
+import { AdminVipPanel } from './AdminVipPanel';
 import { CurrencyBadge, formatCryptoAmount, formatUsd, NetworkLabel } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
 
@@ -111,7 +114,7 @@ interface AdminConsoleViewProps {
   onDepositCurrenciesUpdated?: (currencies: DepositCurrencyConfig[]) => void;
 }
 
-type AdminTab = 'requests' | 'history' | 'users' | 'chat' | 'platform';
+type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'chat' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
@@ -1841,6 +1844,18 @@ export function AdminConsoleView({
     }
   };
 
+  const handleVipBadgeChanged = (targetUserId: string, override: VipTierId | null) => {
+    const next = override ?? undefined;
+    setUsers((prev) =>
+      prev.map((u) => (u.id === targetUserId ? { ...u, vipBadgeOverride: next } : u))
+    );
+    setUserDetails((prev) =>
+      prev && prev.user.id === targetUserId
+        ? { ...prev, user: { ...prev.user, vipBadgeOverride: next } }
+        : prev
+    );
+  };
+
   const handleAddUserWager = async (e: React.FormEvent, targetUserId: string) => {
     e.preventDefault();
     setAddWagerMsg(null);
@@ -2749,6 +2764,11 @@ export function AdminConsoleView({
               icon: Users,
             },
             {
+              id: 'vip',
+              label: 'VIP',
+              icon: Crown,
+            },
+            {
               id: 'chat',
               label: `Chat & Drops${totalSupportUnread > 0 ? ` (${totalSupportUnread})` : ''}`,
               icon: MessageCircle,
@@ -3636,6 +3656,10 @@ export function AdminConsoleView({
       )}
 
       {/* TAB 4: PUBLIC CHAT STUDIO & PERSONAL 1-ON-1 INBOX */}
+      {activeTab === 'vip' && (
+        <AdminVipPanel users={users} onBadgeChanged={handleVipBadgeChanged} />
+      )}
+
       {activeTab === 'chat' && (
         <div className="space-y-4">
           <div className="flex items-center gap-1.5 bg-white dark:bg-[#18171A] p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">

@@ -1,3 +1,5 @@
+import type { VipTierId } from './lib/vip';
+
 export type Currency = 'USDT';
 export type UsdtNetwork = 'ERC20' | 'BEP20';
 export type WalletType = 'main' | 'rain' | 'bonus';
@@ -93,6 +95,7 @@ export interface ClientUser {
   wagerCompletedUsd: number;
   rainBypassRequirements?: boolean;
   wagerMilestones?: UserWagerMilestone[];
+  vipBadgeOverride?: VipTierId;
   canChat: boolean;
   rainEligible: boolean;
   estimatedRainUsd: number;
@@ -597,6 +600,7 @@ export interface AdminUserRow {
   wagerCompletedUsd?: number;
   rainBypassRequirements?: boolean;
   wagerMilestones?: UserWagerMilestone[];
+  vipBadgeOverride?: VipTierId;
   clientSeed?: string;
   rainEligible: boolean;
   kycStatus: KycStatus;

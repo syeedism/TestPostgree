@@ -56,6 +56,7 @@ export const users = pgTable('users', {
   rainBypassRequirements: boolean('rain_bypass_requirements').notNull().default(false),
   wagerLedger: jsonb('wager_ledger').$type<WagerLedgerEntry[]>().notNull().default([]),
   wagerMilestones: jsonb('wager_milestones').$type<UserWagerMilestone[]>().notNull().default([]),
+  vipBadgeOverride: text('vip_badge_override'),
   kyc: jsonb('kyc').$type<KycRecord>().notNull(),
   twoFactor: jsonb('two_factor').$type<TwoFactorRecord>().notNull(),
   fairness: jsonb('fairness').$type<FairnessState>().notNull(),

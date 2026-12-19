@@ -12,11 +12,13 @@ import {
   fetchAllSnapshotFromDb,
   getSessionByTokenDb,
   getUserByIdDb,
+  rowToUserRecord,
   savePlatformStateDb,
   upsertBetDb,
   upsertLudoMatchDb,
   upsertTransactionDb,
   upsertUserDb,
+  userRecordToRow,
 } from './repository.ts';
 import type { BetRecord, LudoMatch, TransactionRecord, UserRecord } from '../../server/types.ts';
 import { DEFAULT_SITE_SETTINGS, ensureDbLoaded, store } from '../../server/store.ts';
@@ -323,4 +325,45 @@ test('Ludo matches persist and reload cleanly via repository', async () => {
     }
     fs.rmSync(path.dirname(tempFile), { recursive: true, force: true });
   }
+});
+
+test('VIP badge grant survives the Postgres row mapping and is dropped when invalid', () => {
+  const granted = { ...makeSampleUser('usr_vip_1'), vipBadgeOverride: 'gold' as const };
+  const row = userRecordToRow(granted);
+  assert.equal(row.vipBadgeOverride, 'gold');
+  const back = rowToUserRecord({ ...row, createdAt: new Date(), updatedAt: new Date() } as Parameters<typeof rowToUserRecord>[0]);
+  assert.equal(back.vipBadgeOverride, 'gold');
+
+  const none = userRecordToRow(makeSampleUser('usr_vip_2'));
+  assert.equal(none.vipBadgeOverride, null);
+
+  const junk = userRecordToRow({ ...makeSampleUser('usr_vip_3'), vipBadgeOverride: 'mythic' as never });
+  assert.equal(junk.vipBadgeOverride, null);
+});
+
+test('VIP badge grant persists through the local store', async () => {
+  const prevHost = process.env['SQL_HOST'];
+  const prevFile = process.env['VALENCE_DB_FILE'];
+  delete process.env['SQL_HOST'];
+  const tempFile = makeTempDbFile();
+  process.env['VALENCE_DB_FILE'] = tempFile;
+  resetLocalDbCacheForTests();
+  try {
+    await upsertUserDb({ ...makeSampleUser('usr_vip_4'), vipBadgeOverride: 'diamond' });
+    flushLocalDbSync();
+    resetLocalDbCacheForTests();
+    const reloaded = await getUserByIdDb('usr_vip_4');
+    assert.equal(reloaded?.vipBadgeOverride, 'diamond');
+  } finally {
+    resetLocalDbCacheForTests();
+    if (prevHost !== undefined) process.env['SQL_HOST'] = prevHost;
+    if (prevFile !== undefined) process.env['VALENCE_DB_FILE'] = prevFile;
+    else delete process.env['VALENCE_DB_FILE'];
+    fs.rmSync(path.dirname(tempFile), { recursive: true, force: true });
+  }
+});
+
+test('bootstrap adds vip_badge_override to existing users tables', () => {
+  const joined = POSTGRES_BOOTSTRAP_STATEMENTS.join('\n');
+  assert.ok(joined.includes('ADD COLUMN IF NOT EXISTS "vip_badge_override"'));
 });

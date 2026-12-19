@@ -1,5 +1,6 @@
 import { and, desc, eq, lt, or } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
+import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
 import { db, isPostgresConfigured } from './index.ts';
 import { flushLocalDbSync, localDb } from './localStore.ts';
@@ -86,6 +87,7 @@ export function userRecordToRow(user: UserRecord): typeof users.$inferInsert {
     rainBypassRequirements: Boolean(user.rainBypassRequirements),
     wagerLedger: Array.isArray(user.wagerLedger) ? user.wagerLedger.slice(-600) : [],
     wagerMilestones: Array.isArray(user.wagerMilestones) ? user.wagerMilestones.slice(0, 40) : [],
+    vipBadgeOverride: isVipTierId(user.vipBadgeOverride) ? user.vipBadgeOverride : null,
     kyc: user.kyc,
     twoFactor: user.twoFactor,
     fairness: user.fairness,
@@ -131,6 +133,7 @@ export function rowToUserRecord(row: typeof users.$inferSelect): UserRecord {
     rainBypassRequirements: Boolean(row.rainBypassRequirements),
     wagerLedger: Array.isArray(row.wagerLedger) ? row.wagerLedger : [],
     wagerMilestones: Array.isArray(row.wagerMilestones) ? row.wagerMilestones : [],
+    vipBadgeOverride: isVipTierId(row.vipBadgeOverride) ? row.vipBadgeOverride : undefined,
     kyc: row.kyc,
     twoFactor: row.twoFactor,
     fairness: row.fairness,
@@ -185,6 +188,7 @@ export async function upsertUserDb(user: UserRecord): Promise<void> {
           rainBypassRequirements: row.rainBypassRequirements,
           wagerLedger: row.wagerLedger,
           wagerMilestones: row.wagerMilestones,
+          vipBadgeOverride: row.vipBadgeOverride,
           kyc: row.kyc,
           twoFactor: row.twoFactor,
           fairness: row.fairness,

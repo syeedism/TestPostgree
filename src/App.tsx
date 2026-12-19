@@ -47,7 +47,9 @@ import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
 import { AuthModal } from './components/AuthModal';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
+import { BigWinTicker } from './components/BigWinTicker';
 import { ChatSidebar } from './components/ChatSidebar';
+import { LiveBetsBar } from './components/LiveBetsBar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
 import { HomeView } from './components/HomeView';
 import { GamesHub } from './components/games/GamesHub';
@@ -1213,6 +1215,7 @@ export default function App() {
             />
           </div>
         )}
+        <BigWinTicker bets={recentBets} />
       </header>
 
       {user && (
@@ -1553,6 +1556,8 @@ export default function App() {
           onToggleDesktop={() => setDesktopChatOpen((v) => !v)}
         />
       </div>
+
+      <LiveBetsBar bets={recentBets} user={user} />
 
       {mobileQuickMenuOpen && (
         <div

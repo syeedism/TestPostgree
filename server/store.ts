@@ -1166,6 +1166,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     wagerCompletedUsd,
     rainBypassRequirements: hasRainBypass,
     wagerMilestones: Array.isArray(user.wagerMilestones) ? user.wagerMilestones.slice(0, 40) : [],
+    vipBadgeOverride: user.vipBadgeOverride,
     canChat:
       isVerifiedAdmin ||
       (!user.suspended &&
