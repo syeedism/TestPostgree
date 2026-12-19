@@ -45,7 +45,7 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-fuchsia-300/30 blur-3xl"
+        className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-orange-300/40 blur-3xl"
       />
 
       <div className="relative z-10 space-y-5">
