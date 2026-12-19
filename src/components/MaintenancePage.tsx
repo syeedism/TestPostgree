@@ -105,6 +105,15 @@ export default function MaintenancePage({
   const statusText = siteSettings.maintenanceStatusText ?? "SYSTEM UPGRADE IN PROGRESS";
   const progress = typeof siteSettings.maintenanceProgressPct === "number" ? siteSettings.maintenanceProgressPct : null;
 
+  // Admin status bar: shows the newest update and rotates when there are several.
+  const [statusIdx, setStatusIdx] = useState(0);
+  useEffect(() => {
+    if (updates.length < 2) return;
+    const t = setInterval(() => setStatusIdx((i) => i + 1), 5000);
+    return () => clearInterval(t);
+  }, [updates.length]);
+  const statusUpdate = updates.length ? updates[statusIdx % updates.length] : null;
+
   const left = comebackAt ? Math.max(0, Math.floor((new Date(comebackAt).getTime() - now) / 1000)) : null;
   const hh = left === null ? "--" : pad(Math.floor(left / 3600));
   const mm = left === null ? "--" : pad(Math.floor((left % 3600) / 60));
@@ -144,6 +153,14 @@ export default function MaintenancePage({
               <div className="hdm-progress">
                 <p>{statusText ? `${statusText} - ${progress}%` : `${progress}%`}</p>
                 <div className="hdm-bar"><span style={{ width: `${progress}%` }} /></div>
+              </div>
+            )}
+
+            {statusUpdate && (
+              <div className="hdm-status" role="status" aria-live="polite">
+                <span className="hdm-status-tag">STATUS UPDATE</span>
+                <p key={statusUpdate.id}>{statusUpdate.text}</p>
+                <time dateTime={statusUpdate.at}>{fmt(statusUpdate.at)}</time>
               </div>
             )}
 
@@ -221,6 +238,11 @@ const CSS = `
 .hdm-progress p{font-weight:700;font-size:clamp(13px,3.8vw,16px);letter-spacing:.03em;color:#ffb62e;margin-bottom:8px;text-shadow:0 1px 6px rgba(255,120,20,.45)}
 .hdm-bar{height:clamp(16px,4.6vw,22px);border-radius:5px;background:#0c0c0c;border:2px solid rgba(255,160,40,.6);box-shadow:0 0 14px rgba(255,120,20,.25),inset 0 0 8px #000;padding:2px;overflow:hidden}
 .hdm-bar span{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#d8281e,#ff8a1f 55%,#ffe05a);box-shadow:0 0 12px rgba(255,160,40,.7);transition:width .6s ease}
+.hdm-status{width:100%;text-align:left;padding:10px 14px 9px;border-radius:10px;background:linear-gradient(180deg,#1b1a19,#121212);border:1px solid rgba(255,160,40,.45);box-shadow:inset 0 0 14px rgba(0,0,0,.7)}
+.hdm-status-tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.14em;color:#1b1208;background:linear-gradient(90deg,#ffd23c,#ff8a1f);border-radius:4px;padding:2px 7px}
+.hdm-status p{font-size:clamp(13px,3.7vw,15px);line-height:1.35;margin-top:6px;color:var(--ink);animation:hdmIn .5s ease}
+.hdm-status time{display:block;font-size:11px;color:var(--mute);margin-top:3px}
+@keyframes hdmIn{from{opacity:0;transform:translateY(4px)}}
 .hdm-safe{position:relative;width:100%;padding:clamp(14px,4vw,20px) 14px;border-radius:16px;border:2px solid rgba(255,160,40,.6);
   background:linear-gradient(180deg,#191817,#0f0f0f);box-shadow:0 0 0 3px rgba(224,64,42,.25),0 0 22px rgba(255,120,20,.25),inset 0 0 18px rgba(0,0,0,.7);}
 .hdm-safe>p{font-weight:700;font-size:clamp(15px,4.6vw,20px);color:#ffb62e;letter-spacing:.02em}
