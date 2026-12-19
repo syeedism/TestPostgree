@@ -56,6 +56,7 @@ import { ChronoDropGame } from './chronoDrop/ChronoDropGame';
 import { CoinFlipGame } from './coinFlip/CoinFlipGame';
 import { TargetDropGame } from './targetDrop/TargetDropGame';
 import { AutoBetPanel } from './AutoBetPanel';
+import { WagerMiniStrip } from '../WagerProgress';
 import {
   accumulateGameSessionStats,
   createEmptyGameSessionStats,
@@ -439,6 +440,8 @@ export function GameWindow({
                 : `This game (${meta.label}) is temporarily paused by site administrators.`}
             </div>
           )}
+
+          <WagerMiniStrip user={user} />
 
           {game !== 'aurelia_tower' && game !== 'chrono_drop' && game !== 'poker' && (
             <AutoBetPanel

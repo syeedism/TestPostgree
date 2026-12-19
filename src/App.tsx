@@ -583,7 +583,7 @@ export default function App() {
       const wgrEnd = currentWagerRainRoundRef.current?.status === 'LIVE' ? currentWagerRainRoundRef.current.endsAt : 0;
       const expiredWaitingRollover =
         (balEnd > 0 && now > balEnd + 3500) || (wgrEnd > 0 && now > wgrEnd + 3500);
-      const staleSync = now - lastBootstrapAtRef.current >= 60_000;
+      const staleSync = now - lastBootstrapAtRef.current >= (userRef.current ? 15_000 : 60_000);
       if ((expiredWaitingRollover && now - lastBootstrapAtRef.current >= 8_000) || staleSync) {
         void refreshBootstrap();
       }
