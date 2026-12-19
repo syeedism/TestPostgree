@@ -234,7 +234,7 @@ export function resolveChickenStep(hex: string, difficulty: keyof typeof CHICKEN
 }
 
 /* 7. Packs (tiered mystery card drops) */
-const PACK_DROP_TABLES: Record<'bronze' | 'standard' | 'gold' | 'apex', Array<{ rarity: string; weight: number; mult: number }>> = {
+export const PACK_DROP_TABLES: Record<'bronze' | 'standard' | 'gold' | 'apex', Array<{ rarity: string; weight: number; mult: number }>> = {
   bronze: [
     { rarity: 'common', weight: 62, mult: 0.4 },
     { rarity: 'uncommon', weight: 26, mult: 1.3 },
@@ -446,7 +446,7 @@ export function resolveRussianRoulette(hex: string, bullets = 1, houseEdge = 1) 
 }
 
 /* 20. Darts (concentric polar rings) */
-const DARTS_RINGS = {
+export const DARTS_RINGS = {
   easy: [
     { maxR: 0.14, mult: 5.0 },
     { maxR: 0.35, mult: 2.0 },

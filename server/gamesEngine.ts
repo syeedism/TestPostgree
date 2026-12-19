@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
+import { resolveSingleShot } from './originalsSingleShot.ts';
 import {
   fairFloat,
   fairShuffle,
@@ -681,6 +683,72 @@ export async function playOriginalsDice(
 
   await saveAndSyncPlayer(user, bet);
   return { roll, won, multiplier: won ? multiplier : 0, payout, winChance, houseEdge, bet };
+}
+
+// ===================================================
+// 2c. ORIGINALS KIT — single-shot games (one bet, one outcome)
+// ===================================================
+export async function playOriginalsSingleShot(
+  user: UserRecord,
+  kitId: string,
+  betAmount: number,
+  params: unknown,
+  walletType: WalletType = 'main'
+) {
+  const def = SINGLE_SHOT_BY_KIT_ID[kitId];
+  if (!def) throw new Error('Unknown originals game.');
+  const game = def.appGame as GameType;
+  const currency: Currency = 'USDT';
+  const err = validateBetParams(user, currency, betAmount, walletType, game);
+  if (err) throw new Error(err);
+
+  const houseEdge = getGameHouseEdgePercent(game);
+  const nonce = user.fairness.nonce;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+  const hex = hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:0`);
+
+  // Validates params and resolves before any money moves or the nonce is consumed.
+  const outcome = resolveSingleShot(kitId, hex, params, houseEdge);
+  user.fairness.nonce = nonce + 1;
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(user, 'bet', currency, -betAmount, `${def.label} (${walletLabel(walletType)})`, walletType);
+
+  const multiplier = outcome.multiplier;
+  const payout = multiplier > 0 ? capGamePayout(currency, betAmount * multiplier) : 0;
+  if (payout > 0) {
+    addWalletBalance(user, walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      currency,
+      payout,
+      multiplier >= 1 ? `${def.label} @ ${multiplier.toFixed(2)}x` : `${def.label} partial refund @ ${multiplier.toFixed(2)}x`,
+      walletType
+    );
+  }
+  const won = multiplier > 1;
+
+  const bet = finalizeBetRecord({
+    user,
+    game,
+    currency,
+    walletType,
+    betAmount,
+    multiplier: won ? multiplier : 0,
+    effectiveOdd: outcome.odds,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager: outcome.odds >= 1.2,
+    summary: outcome.summary,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    gameData: { ...outcome.data, params, houseEdge },
+  });
+
+  await saveAndSyncPlayer(user, bet);
+  return { won, multiplier, payout, houseEdge, summary: outcome.summary, data: outcome.data, bet };
 }
 
 // =======================

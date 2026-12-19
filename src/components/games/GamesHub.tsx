@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SINGLE_SHOT_EDGES, SINGLE_SHOT_GAMES } from '../../lib/originalsSingleShot';
 import {
   ArrowRight,
   Dices,
@@ -47,6 +48,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   coin_flip: 1,
   target_drop: 2,
   originals_dice: 1,
+  ...SINGLE_SHOT_EDGES,
 };
 
 interface GamesHubProps {
@@ -102,6 +104,7 @@ const KIT_DICE_STYLE = {
 /** Originals Kit games wired to the server bet flow, keyed by kit game id. */
 const KIT_GAME_ROUTES: Record<string, GameType> = {
   dice: 'originals_dice',
+  ...Object.fromEntries(SINGLE_SHOT_GAMES.map((g) => [g.kitId, g.appGame])),
 };
 
 export function GamesHub({

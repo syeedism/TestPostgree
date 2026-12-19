@@ -1,3 +1,4 @@
+import { SINGLE_SHOT_LABELS } from './originalsSingleShot';
 /**
  * Shared helpers for showing bets in chat, the live bets bar and the big-win ticker.
  * Pure (type-only imports) so the server and the client can both use it.
@@ -52,6 +53,7 @@ const GAME_NAMES: Record<GameType, string> = {
   coin_flip: 'Coin Flip',
   target_drop: 'Target Drop',
   originals_dice: 'Dice',
+  ...SINGLE_SHOT_LABELS,
 };
 
 export function gameDisplayName(game: string): string {

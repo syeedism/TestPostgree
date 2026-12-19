@@ -296,6 +296,10 @@ export async function verifyBetInBrowser(params: {
       rolls.push(Math.min(6, Math.max(1, Math.floor(floatVal * 6) + 1)));
     }
     computedOutcome = `Ludo Dice Sequence (first ${rolls.length} rolls): [${rolls.join(', ')}]`;
+  } else if (typeof params.game === 'string' && params.game.startsWith('originals_')) {
+    const bytes = await hmacSha256Bytes(params.serverSeed, `${params.clientSeed}:${params.nonce}:0`);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    computedOutcome = `Round digest HMAC-SHA256(serverSeed, "${params.clientSeed}:${params.nonce}:0") = ${hex} — the game turns these bytes into its outcome (see the bet summary).`;
   }
 
   return {
