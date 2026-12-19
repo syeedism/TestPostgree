@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { soundFX } from '../../lib/sound';
 import { ORIGINALS_CATALOG, type GameCategory } from '../../data/originalsCatalog';
+import { isNewOriginal, originalsGameRoute } from '../../data/originalsGames';
+import { gameDisplayName } from '../../lib/betDisplay';
+import { ORIGINAL_ROUNDS } from '../../utils/originalsRounds';
 import type {
   BetRecord,
   ClientUser,
@@ -26,28 +29,6 @@ import type {
 } from '../../types';
 import { CurrencyBadge, formatCryptoAmount } from '../CryptoIcon';
 import { PlayerAvatar } from '../PlayerAvatar';
-
-const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
-  mines: 1,
-  dice: 1,
-  tower: 1,
-  blackjack: 0.5,
-  baccarat: 1,
-  limbo: 1,
-  keno: 1,
-  crash: 1,
-  slide: 1,
-  color_game: 1,
-  sands_of_amun: 1,
-  ludo: 2,
-  poker: 0,
-  aurelia_keno: 1.5,
-  aurelia_tower: 1,
-  chrono_drop: 1,
-  coin_flip: 1,
-  target_drop: 2,
-  originals_dice: 1,
-};
 
 interface GamesHubProps {
   user: ClientUser | null;
@@ -99,24 +80,73 @@ const KIT_DICE_STYLE = {
   iconWrap: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
 };
 
-/** Originals Kit games wired to the server bet flow, keyed by kit game id. */
-const KIT_GAME_ROUTES: Record<string, GameType> = {
-  dice: 'originals_dice',
-};
+export function OriginalsCatalogGrid({ siteSettings, onOpenGame }: {
+  siteSettings?: SiteSettings;
+  onOpenGame: (game: GameType) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      {ORIGINALS_CATALOG.map((game, index) => {
+        const appGame = originalsGameRoute(game.id);
+        const symbol = isNewOriginal(appGame) ? ORIGINAL_ROUNDS[appGame].icon : null;
+        const style =
+          appGame === 'originals_dice'
+            ? KIT_DICE_STYLE
+            : KIT_CATEGORY_STYLES[game.category];
+        const Icon = style.icon;
+        const isPaused = Boolean(siteSettings?.disabledGames?.includes(appGame));
+        return (
+          <button
+            key={game.id}
+            type="button"
+            disabled={isPaused}
+            onClick={() => onOpenGame(appGame)}
+            style={{ animationDelay: `${index * 30}ms` }}
+            className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
+              isPaused ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-amber-500/50 dark:hover:border-amber-400/50'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div
+                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 group-focus-visible:scale-110 shadow-xs ${style.iconWrap}`}
+              >
+                {symbol ? <span aria-hidden="true" className="text-lg">{symbol}</span> : <Icon className="w-4 h-4" />}
+              </div>
+              <span
+                className={`font-mono tabular-nums text-[11px] font-medium ${
+                  isPaused
+                    ? 'text-red-600 dark:text-red-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {isPaused ? 'Paused' : 'Play'}
+              </span>
+            </div>
+
+            <div>
+              <div className="font-display text-sm font-bold text-stone-950 dark:text-white flex items-center justify-between gap-2">
+                <span className="truncate">{game.name}</span>
+                <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+              </div>
+              <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+                {game.category} · {game.volatility}
+              </div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function GamesHub({
-  user,
   siteSettings,
-  gameHouseEdges,
   recentBets,
   onSelectGame,
   onLaunchGame,
   onOpenFairness,
 }: GamesHubProps) {
   const [muted, setMuted] = useState(soundFX.muted);
-
-  const getEdge = (game: GameType) =>
-    gameHouseEdges?.[game] ?? DEFAULT_GAME_HOUSE_EDGES[game];
 
   const toggleMute = () => {
     soundFX.muted = !soundFX.muted;
@@ -179,62 +209,7 @@ export function GamesHub({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-          {ORIGINALS_CATALOG.map((game, index) => {
-            const appGame = KIT_GAME_ROUTES[game.id];
-            const style =
-              appGame === 'originals_dice'
-                ? KIT_DICE_STYLE
-                : KIT_CATEGORY_STYLES[game.category];
-            const Icon = style.icon;
-            const isPaused = appGame ? Boolean(siteSettings?.disabledGames?.includes(appGame)) : false;
-            const rtp = appGame ? (100 - getEdge(appGame)).toFixed(1) : game.rtp.toFixed(1);
-            const locked = !appGame || (isPaused && !user?.isAdmin);
-            return (
-              <button
-                key={game.id}
-                type="button"
-                disabled={locked}
-                onClick={() => appGame && openGame(appGame)}
-                style={{ animationDelay: `${index * 30}ms` }}
-                className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
-                  appGame ? 'hover:border-amber-500/50 dark:hover:border-amber-400/50' : 'opacity-60'
-                } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 group-focus-visible:scale-110 shadow-xs ${style.iconWrap}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <span
-                    className={`font-mono tabular-nums text-[11px] font-medium ${
-                      isPaused
-                        ? 'text-red-600 dark:text-red-400'
-                        : appGame
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-stone-500 dark:text-stone-400'
-                    }`}
-                  >
-                    {isPaused ? 'Paused' : appGame ? `${rtp}% RTP` : 'Soon'}
-                  </span>
-                </div>
-
-                <div>
-                  <div className="font-display text-sm font-bold text-stone-950 dark:text-white flex items-center justify-between gap-2">
-                    <span className="truncate">{game.name}</span>
-                    {appGame ? (
-                      <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
-                    ) : null}
-                  </div>
-                  <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 truncate">
-                    {game.category} · {game.volatility}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <OriginalsCatalogGrid siteSettings={siteSettings} onOpenGame={openGame} />
       </div>
 
       {/* Live Provably Fair Bets Verifier */}
@@ -273,7 +248,7 @@ export function GamesHub({
                     className="hover:bg-stone-50 dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <td className="py-2.5 px-4 font-medium capitalize text-stone-900 dark:text-stone-200">
-                      {b.game.replace(/_/g, ' ')}
+                      {gameDisplayName(b.game)}
                       {b.walletType === 'rain' && (
                         <span className="ml-1.5 text-[10px] font-mono text-cyan-600 dark:text-cyan-400">
                           · Rain

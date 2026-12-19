@@ -1,3 +1,8 @@
+import { isNewOriginal } from '../data/originalsGames';
+import {
+  evaluateOriginalRound, originalProofMessage, originalRandom, ORIGINAL_PROOF_BLOCKS, ORIGINAL_PROOF_VERSION,
+} from '../utils/originalsRounds';
+import type { BetRecord } from '../types';
 import { pickWeightedSandsSymbol, SYMBOLS as SANDS_SYMBOLS } from '../components/games/sandsOfAmun/constants';
 import type { SymbolId } from '../components/games/sandsOfAmun/types';
 import { AURELIA_BOARD_SPECS, type AureliaBoardSize } from './aureliaKeno';
@@ -78,11 +83,48 @@ export async function verifyBetInBrowser(params: {
   targetGuess?: number;
   houseEdge?: number;
   boardSize?: number;
+  originalBet?: BetRecord | null;
 }) {
   const computedHash = await sha256HexClient(params.serverSeed);
   const hashMatches = computedHash.toLowerCase() === params.serverSeedHash.toLowerCase();
 
   let computedOutcome = '';
+  let roundMatches: boolean | undefined;
+
+  if (isNewOriginal(params.game)) {
+    const game = params.game;
+    const bet = params.originalBet;
+    const data = bet?.gameData;
+    if (!bet || bet.game !== game || data?.proofVersion !== ORIGINAL_PROOF_VERSION) {
+      return { hashMatches, computedHash, computedOutcome: 'Open a recorded bet to verify its round settings.' };
+    }
+    const { houseEdge, maxPayout } = data;
+    if (typeof houseEdge !== 'number' || typeof maxPayout !== 'number' ||
+        !Number.isFinite(houseEdge) || houseEdge < .1 || houseEdge > 25 ||
+        !Number.isFinite(maxPayout) || maxPayout <= 0) {
+      throw new Error('Invalid recorded payout settings.');
+    }
+    const blocks = await Promise.all(Array.from({ length: ORIGINAL_PROOF_BLOCKS }, (_, block) =>
+      hmacSha256Bytes(params.serverSeed, originalProofMessage(game, params.clientSeed, params.nonce, block))
+    ));
+    const outcome = evaluateOriginalRound(game, data.options, houseEdge, originalRandom(blocks));
+    const floorWallet = (value: number) => Math.floor(value * 10000 + 1e-9) / 10000;
+    const payout = floorWallet(Math.min(maxPayout, bet.betAmount * outcome.multiplier));
+    const canonical = (value: unknown): string => {
+      if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+      if (value && typeof value === 'object') {
+        return `{${Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, v]) => `${JSON.stringify(key)}:${canonical(v)}`).join(',')}}`;
+      }
+      return JSON.stringify(value);
+    };
+    roundMatches = hashMatches && params.serverSeedHash.toLowerCase() === bet.serverSeedHash.toLowerCase() &&
+      params.clientSeed === bet.clientSeed && params.nonce === bet.nonce &&
+      outcome.multiplier === bet.multiplier && outcome.summary === bet.summary && payout === bet.payoutAmount &&
+      canonical(outcome) === canonical(data.outcome);
+    computedOutcome = `${outcome.summary} · ${outcome.multiplier}× · ${payout.toFixed(4)} USDT payout`;
+    return { hashMatches, computedHash, computedOutcome, roundMatches };
+  }
 
   if (params.game === 'dice') {
     const bytes = await hmacSha256Bytes(
@@ -302,5 +344,6 @@ export async function verifyBetInBrowser(params: {
     hashMatches,
     computedHash,
     computedOutcome,
+    roundMatches,
   };
 }

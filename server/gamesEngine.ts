@@ -1,3 +1,8 @@
+import { NEW_ORIGINAL_LABELS, type NewOriginalId } from '../src/data/originalsGames.ts';
+import {
+  evaluateOriginalRound, originalPaytable, originalProofMessage, originalRandom,
+  readOriginalOptions, ORIGINAL_PROOF_BLOCKS, ORIGINAL_PROOF_VERSION,
+} from '../src/utils/originalsRounds.ts';
 import crypto from 'node:crypto';
 import {
   fairFloat,
@@ -13,6 +18,8 @@ import {
   deriveDiceRoll,
 } from '../src/utils/payoutMath.ts';
 import {
+  createTransactionRecord,
+  publishTransaction,
   currencyToUsd,
   DEFAULT_GAME_HOUSE_EDGES,
   isDbLoaded,
@@ -22,6 +29,7 @@ import {
   store,
 } from './store.ts';
 import {
+  persistOriginalRoundDb,
   revealBetsServerSeedDb,
   upsertBetDb,
   upsertTransactionDb,
@@ -253,6 +261,8 @@ function finalizeBetRecord(params: {
   betAmount: number;
   multiplier: number;
   effectiveOdd?: number;
+  skipWagerLedger?: boolean;
+  deferPublish?: boolean;
   payoutAmount: number;
   won: boolean;
   qualifiesForWager: boolean;
@@ -263,8 +273,8 @@ function finalizeBetRecord(params: {
   gameData: Record<string, unknown>;
 }): BetRecord {
   const now = Date.now();
-  const betRounded = roundCrypto(params.currency, params.betAmount);
-  const payoutRounded = roundCrypto(params.currency, params.payoutAmount);
+  const betRounded = params.deferPublish ? params.betAmount : roundCrypto(params.currency, params.betAmount);
+  const payoutRounded = params.deferPublish ? params.payoutAmount : roundCrypto(params.currency, params.payoutAmount);
   const betUsd = currencyToUsd(params.currency, betRounded);
   const betOdd = Number(
     (
@@ -277,7 +287,7 @@ function finalizeBetRecord(params: {
   if (params.qualifiesForWager) {
     applyWagerCredit(params.user, betUsd, params.walletType);
   }
-  if (betUsd > 0 && betOdd > 0) {
+  if (!params.skipWagerLedger && betUsd > 0 && betOdd > 0) {
     if (!Array.isArray(params.user.wagerLedger)) {
       params.user.wagerLedger = [];
     }
@@ -290,7 +300,7 @@ function finalizeBetRecord(params: {
     if (params.user.wagerLedger.length > 5000) {
       params.user.wagerLedger = params.user.wagerLedger.filter((e) => e.at >= cutoff);
     }
-    applyWagerProgression(params.user, betUsd, betOdd, now);
+    if (!params.deferPublish) applyWagerProgression(params.user, betUsd, betOdd, now);
   }
   if (params.walletType === 'bonus' || params.walletType === 'rain') {
     clearDustWagerIfDepleted(params.user, params.walletType);
@@ -321,11 +331,13 @@ function finalizeBetRecord(params: {
     createdAt: now,
   };
 
-  store.bets.unshift(record);
-  if (store.bets.length > 200) {
-    store.bets.length = 200;
-  }
+  if (!params.deferPublish) publishGameBet(record);
   return record;
+}
+
+function publishGameBet(record: BetRecord): void {
+  store.bets.unshift(record);
+  if (store.bets.length > 200) store.bets.length = 200;
 }
 
 // =======================
@@ -681,6 +693,84 @@ export async function playOriginalsDice(
 
   await saveAndSyncPlayer(user, bet);
   return { roll, won, multiplier: won ? multiplier : 0, payout, winChance, houseEdge, bet };
+}
+
+const originalsPending = new Set<string>();
+
+export function isOriginalRoundPending(userId: string): boolean {
+  return originalsPending.has(userId);
+}
+
+export function matchesOriginalCommitment(user: UserRecord, input: unknown): boolean {
+  if (!input || typeof input !== 'object') return false;
+  const { serverSeedHash, clientSeed, nonce } = input as Record<string, unknown>;
+  return serverSeedHash === user.fairness.serverSeedHash &&
+    clientSeed === user.fairness.clientSeed && nonce === user.fairness.nonce;
+}
+
+export async function playOriginalRound(
+  user: UserRecord,
+  game: NewOriginalId,
+  betAmount: number,
+  walletType: WalletType,
+  rawOptions: unknown,
+  commitment: unknown,
+) {
+  const currency = 'USDT';
+  const label = NEW_ORIGINAL_LABELS[game];
+  if (isOriginalRoundPending(user.id)) throw new Error('Wait for your current round to settle.');
+  if (!matchesOriginalCommitment(user, commitment)) throw new Error('Your fairness seeds changed. Refresh and try again.');
+  const error = validateBetParams(user, currency, betAmount, walletType, game);
+  if (error) throw new Error(error);
+  if (Math.round(betAmount * 10_000) / 10_000 !== betAmount) throw new Error('Use at most four decimal places.');
+  const options = readOriginalOptions(game, rawOptions);
+  const houseEdge = getGameHouseEdgePercent(game);
+  const paytable = originalPaytable(game, options, houseEdge);
+  const { serverSeed, serverSeedHash, clientSeed, nonce } = user.fairness;
+  const outcome = evaluateOriginalRound(game, options, houseEdge, originalRandom(
+    Array.from({ length: ORIGINAL_PROOF_BLOCKS }, (_, block) =>
+      hmacSha256Buffer(serverSeed, originalProofMessage(game, clientSeed, nonce, block))
+    )
+  ));
+  const maxPayout = store.rainConfig.siteSettings?.maxPayoutUsdt ?? 250_000;
+  const payout = capGamePayout(currency, betAmount * outcome.multiplier);
+  // Use the smallest possible net-win odds for playthrough, capped at the
+  // actual payout limits. Pushes and partial returns never qualify on their own.
+  const winOdds = paytable.filter((value) => value > 1);
+  const effectiveOdd = winOdds.length ? Math.min(...winOdds, maxPayout / betAmount) : 0;
+  const hasPartialReturn = paytable.some((value) => value > 0 && value < 1);
+  const qualifiesForWager = payout !== betAmount && !hasPartialReturn && effectiveOdd >= 1.2;
+  const creditedOdd = qualifiesForWager ? effectiveOdd : 0;
+
+  // Stage the settlement. A failed write must not consume the proof or charge the wallet.
+  const nextUser = structuredClone(user);
+  nextUser.fairness.nonce++;
+  const balance = Number((getWalletBalance(user, walletType) - betAmount + payout).toFixed(4));
+  if (walletType === 'main') nextUser.balances.USDT = balance;
+  else if (walletType === 'rain') nextUser.rainBalanceUsdt = balance;
+  else nextUser.bonusBalanceUsdt = balance;
+  const bet = finalizeBetRecord({
+    user: nextUser, game, currency, walletType, betAmount, multiplier: outcome.multiplier,
+    effectiveOdd: creditedOdd, skipWagerLedger: !qualifiesForWager, deferPublish: true,
+    payoutAmount: payout, won: payout > betAmount, qualifiesForWager,
+    summary: outcome.summary, serverSeedHash, clientSeed, nonce,
+    gameData: { proofVersion: ORIGINAL_PROOF_VERSION, options, houseEdge, maxPayout, outcome },
+  });
+  const entries = [createTransactionRecord(user.id, 'bet', currency, -betAmount, `${label} (${walletLabel(walletType)})`, { walletType, status: 'approved' })];
+  if (payout > 0) entries.push(createTransactionRecord(user.id, 'payout', currency, payout, `${label}: ${outcome.summary}`, { walletType, status: 'approved' }));
+
+  originalsPending.add(user.id);
+  try {
+    await persistOriginalRoundDb(nextUser, bet, entries);
+    Object.assign(user, nextUser);
+    publishGameBet(bet);
+    for (const entry of entries) publishTransaction(entry);
+    if (qualifiesForWager) applyWagerProgression(user, bet.betUsd, creditedOdd, bet.createdAt);
+    saveNow();
+    return { bet, outcome };
+  } finally {
+    originalsPending.delete(user.id);
+  }
 }
 
 // =======================

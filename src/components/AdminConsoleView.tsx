@@ -1,3 +1,4 @@
+import { NEW_ORIGINAL_EDGES, NEW_ORIGINAL_IDS, NEW_ORIGINAL_LABELS } from '../data/originalsGames';
 import { useCallback, useEffect, useState } from 'react';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
@@ -157,30 +158,14 @@ const ADMIN_GAME_EDGE_CONFIG: {
   { id: 'target_drop', label: 'Target Drop', defaultEdge: 2, note: 'Sets the calibrated RTP of the closeness-paid multiplier curve (default 98% RTP).' },
   { id: 'chrono_drop', label: 'ChronoDrop', defaultEdge: 1, note: 'Scales all 8/12/16-row hex cascade multipliers & 2x Golden Hourglass Prism payouts.' },
   { id: 'originals_dice', label: 'Dice (Originals)', defaultEdge: 1, note: 'Controls the Originals Kit over/under multiplier (100 - edge) / winChance.' },
+  ...NEW_ORIGINAL_IDS.map((id) => ({
+    id, label: NEW_ORIGINAL_LABELS[id], defaultEdge: NEW_ORIGINAL_EDGES[id],
+    note: 'Sets the theoretical return before wallet rounding and platform payout limits.',
+  })),
 ];
 
 function buildDefaultEdgeDraft(): Record<GameType, string> {
-  return {
-    mines: '1',
-    dice: '1',
-    tower: '1',
-    blackjack: '0.5',
-    baccarat: '1',
-    limbo: '1',
-    keno: '1',
-    crash: '1',
-    slide: '1',
-    color_game: '1',
-    sands_of_amun: '1',
-    ludo: '2',
-    poker: '0',
-    aurelia_tower: '1',
-    aurelia_keno: '1.5',
-    chrono_drop: '1',
-    coin_flip: '1',
-    target_drop: '2',
-    originals_dice: '1',
-  };
+  return Object.fromEntries(ADMIN_GAME_EDGE_CONFIG.map(({ id, defaultEdge }) => [id, String(defaultEdge)])) as Record<GameType, string>;
 }
 
 interface AdminAllTxRow extends TransactionRecord {

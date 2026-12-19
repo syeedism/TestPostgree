@@ -149,14 +149,14 @@ export function rowToUserRecord(row: typeof users.$inferSelect): UserRecord {
   };
 }
 
-export async function upsertUserDb(user: UserRecord): Promise<void> {
+export async function upsertUserDb(user: UserRecord, executor: Pick<typeof db, 'insert'> = db): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertUser(user);
     return;
   }
   try {
     const row = userRecordToRow(user);
-    await db
+    await executor
       .insert(users)
       .values(row)
       .onConflictDoUpdate({
@@ -344,13 +344,13 @@ export async function deleteExpiredSessionsDb(): Promise<void> {
   }
 }
 
-export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> {
+export async function upsertTransactionDb(tx: TransactionRecord, executor: Pick<typeof db, 'insert'> = db): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertTransaction(tx);
     return;
   }
   try {
-    await db
+    await executor
       .insert(transactions)
       .values({
         id: tx.id,
@@ -423,13 +423,13 @@ export async function getUserTransactionsDb(userId: string, limit = 250): Promis
   }
 }
 
-export async function upsertBetDb(bet: BetRecord): Promise<void> {
+export async function upsertBetDb(bet: BetRecord, executor: Pick<typeof db, 'insert'> = db): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertBet(bet);
     return;
   }
   try {
-    await db
+    await executor
       .insert(bets)
       .values({
         id: bet.id,
@@ -467,6 +467,21 @@ export async function upsertBetDb(bet: BetRecord): Promise<void> {
   } catch (error) {
     throw wrapDbError('upsertBetDb', error);
   }
+}
+
+/** Persist the wallet, wager and both journal entries as one settlement. */
+export async function persistOriginalRoundDb(user: UserRecord, bet: BetRecord, entries: TransactionRecord[]): Promise<void> {
+  if (!isPostgresConfigured()) {
+    localDb.upsertUser(user);
+    for (const entry of entries) localDb.upsertTransaction(entry);
+    localDb.upsertBet(bet);
+    return;
+  }
+  await db.transaction(async (tx) => {
+    await upsertUserDb(user, tx);
+    await upsertBetDb(bet, tx);
+    for (const entry of entries) await upsertTransactionDb(entry, tx);
+  });
 }
 
 function rowToBetRecord(b: typeof bets.$inferSelect): BetRecord {

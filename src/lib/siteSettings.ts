@@ -1,3 +1,4 @@
+import { NEW_ORIGINAL_LABELS } from '../data/originalsGames';
 import type { GameType, SiteSettings } from '../types';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -73,4 +74,5 @@ export const ALL_GAME_LABELS: Record<GameType, string> = {
   coin_flip: 'Coin Flip',
   target_drop: 'Target Drop',
   originals_dice: 'Dice',
+  ...NEW_ORIGINAL_LABELS,
 };

@@ -50,7 +50,7 @@ export interface GameControlField {
 }
 
 export interface OriginalGameSpec {
-  id: string;
+  id: PlayableGameId;
   name: string;
   category: GameCategory;
   rtp: number;

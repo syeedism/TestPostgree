@@ -1,3 +1,4 @@
+import { NEW_ORIGINAL_EDGES, NEW_ORIGINAL_IDS } from '../src/data/originalsGames.ts';
 import crypto from 'node:crypto';
 import { sanitizePromoAnimation } from '../src/lib/promoLinks.ts';
 import type {
@@ -58,6 +59,7 @@ export const ALL_GAME_TYPES: GameType[] = [
   'poker',
   'aurelia_keno',
   'originals_dice',
+  ...NEW_ORIGINAL_IDS,
 ];
 
 export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
@@ -80,6 +82,7 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   poker: 0,
   aurelia_keno: 1.5,
   originals_dice: 1,
+  ...NEW_ORIGINAL_EDGES,
 };
 
 export function sanitizeGameHouseEdges(
@@ -1027,6 +1030,46 @@ export function createUserRecord(params: {
   return user;
 }
 
+export function createTransactionRecord(
+  userId: string,
+  type: TransactionRecord['type'],
+  currency: Currency,
+  amount: number,
+  details: string,
+  extra?: Partial<
+    Pick<
+      TransactionRecord,
+      'status' | 'network' | 'walletType' | 'address' | 'txHash' | 'reviewedAt' | 'reviewedBy' | 'adminNote'
+    >
+  >
+): TransactionRecord {
+  return {
+    id: `tx_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`,
+    userId,
+    type,
+    currency,
+    amount,
+    usdValue: currencyToUsd(currency, Math.abs(amount)),
+    details,
+    ...extra,
+    createdAt: Date.now(),
+  };
+}
+
+export function publishTransaction(tx: TransactionRecord): void {
+  store.transactions.unshift(tx);
+  if (store.transactions.length > 2500) {
+    const pending = store.transactions.filter((t) => t.status === 'pending');
+    const settled = store.transactions.filter((t) => t.status !== 'pending');
+    const keepSettled = Math.max(0, 2500 - pending.length);
+    store.transactions = [...pending, ...settled.slice(0, keepSettled)].sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+  }
+  markAdminSyncNeeded();
+
+}
+
 export function recordTransaction(
   userId: string,
   type: TransactionRecord['type'],
@@ -1040,27 +1083,8 @@ export function recordTransaction(
     >
   >
 ): TransactionRecord {
-  const tx: TransactionRecord = {
-    id: `tx_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`,
-    userId,
-    type,
-    currency,
-    amount,
-    usdValue: currencyToUsd(currency, Math.abs(amount)),
-    details,
-    ...extra,
-    createdAt: Date.now(),
-  };
-  store.transactions.unshift(tx);
-  if (store.transactions.length > 2500) {
-    const pending = store.transactions.filter((t) => t.status === 'pending');
-    const settled = store.transactions.filter((t) => t.status !== 'pending');
-    const keepSettled = Math.max(0, 2500 - pending.length);
-    store.transactions = [...pending, ...settled.slice(0, keepSettled)].sort(
-      (a, b) => b.createdAt - a.createdAt
-    );
-  }
-  markAdminSyncNeeded();
+  const tx = createTransactionRecord(userId, type, currency, amount, details, extra);
+  publishTransaction(tx);
   return tx;
 }
 

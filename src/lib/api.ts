@@ -38,6 +38,13 @@ async function runSingleFlightResume(): Promise<boolean> {
   return activeResumePromise;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number, public readonly data: unknown) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -79,7 +86,7 @@ export async function apiRequest<T>(
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = (data as { error?: string }).error || `Request failed (${res.status})`;
-    throw new Error(msg);
+    throw new ApiError(msg, res.status, data);
   }
   return data as T;
 }

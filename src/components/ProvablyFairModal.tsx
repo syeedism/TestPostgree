@@ -1,3 +1,4 @@
+import { NEW_ORIGINAL_IDS, NEW_ORIGINAL_LABELS, isNewOriginal } from '../data/originalsGames';
 import { useState, useEffect } from 'react';
 import { CheckCircle2, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
@@ -41,10 +42,12 @@ export function ProvablyFairModal({
   const [vTargetGuess, setVTargetGuess] = useState('2.00');
   const [vHouseEdge, setVHouseEdge] = useState('1');
   const [vBoardSize, setVBoardSize] = useState('40');
+  const [verifyError, setVerifyError] = useState('');
   const [verifyOutput, setVerifyOutput] = useState<{
     hashMatches: boolean;
     computedHash: string;
     computedOutcome: string;
+    roundMatches?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -57,7 +60,9 @@ export function ProvablyFairModal({
     if (inspectBet) {
       setVGame(inspectBet.game);
       setVServerHash(inspectBet.serverSeedHash);
-      setVServerSeed(inspectBet.serverSeedRevealed || '');
+      setVServerSeed(inspectBet.serverSeedRevealed || user?.fairness.history.find(
+        (entry) => entry.serverSeedHash === inspectBet.serverSeedHash
+      )?.serverSeed || '');
       setVClientSeed(inspectBet.clientSeed);
       setVNonce(String(inspectBet.nonce));
       if (inspectBet.game === 'mines' && typeof inspectBet.gameData.minesCount === 'number') {
@@ -92,8 +97,9 @@ export function ProvablyFairModal({
         setVHouseEdge('1');
       }
       setVerifyOutput(null);
+      setVerifyError('');
     }
-  }, [inspectBet]);
+  }, [inspectBet, user?.fairness.serverSeedHash]);
 
   if (!open) return null;
 
@@ -140,23 +146,30 @@ export function ProvablyFairModal({
 
   const handleRunVerify = async () => {
     if (!vServerSeed.trim() || !vServerHash.trim()) return;
-    const result = await verifyBetInBrowser({
-      game: vGame,
-      serverSeed: vServerSeed.trim(),
-      serverSeedHash: vServerHash.trim(),
-      clientSeed: vClientSeed.trim(),
-      nonce: Number(vNonce) || 0,
-      minesCount: Number(vMinesCount) || 3,
-      towerDifficulty: vTowerDiff,
-      aureliaTowerRisk: vAureliaRisk,
-      chronoRisk: vChronoRisk,
-      chronoRows: vChronoRows,
-      coinCount: vCoinCount,
-      targetGuess: Number(vTargetGuess) || 2,
-      houseEdge: Number(vHouseEdge) || 1,
-      boardSize: Number(vBoardSize) || 40,
-    });
-    setVerifyOutput(result);
+    setVerifyError('');
+    setVerifyOutput(null);
+    try {
+      const result = await verifyBetInBrowser({
+        game: vGame,
+        originalBet: inspectBet,
+        serverSeed: vServerSeed.trim(),
+        serverSeedHash: vServerHash.trim(),
+        clientSeed: vClientSeed.trim(),
+        nonce: Number(vNonce) || 0,
+        minesCount: Number(vMinesCount) || 3,
+        towerDifficulty: vTowerDiff,
+        aureliaTowerRisk: vAureliaRisk,
+        chronoRisk: vChronoRisk,
+        chronoRows: vChronoRows,
+        coinCount: vCoinCount,
+        targetGuess: Number(vTargetGuess) || 2,
+        houseEdge: Number(vHouseEdge) || 1,
+        boardSize: Number(vBoardSize) || 40,
+      });
+      setVerifyOutput(result);
+    } catch (error) {
+      setVerifyError(error instanceof Error ? error.message : 'Unable to verify this round.');
+    }
   };
 
   return (
@@ -270,7 +283,7 @@ export function ProvablyFairModal({
               <div className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg px-3 py-2">
                 Inspecting <span className="font-semibold capitalize text-slate-900 dark:text-white">{inspectBet.game.replace(/_/g, ' ')}</span> bet{' '}
                 <span className="font-mono text-slate-500 dark:text-slate-400">#{inspectBet.id}</span> — {inspectBet.summary}
-                {!inspectBet.serverSeedRevealed && (
+                {!vServerSeed && (
                   <span className="block text-[11px] text-yellow-700 dark:text-yellow-400 mt-1">
                     Rotate your active server seed above to reveal the unhashed server seed for this round.
                   </span>
@@ -288,6 +301,8 @@ export function ProvablyFairModal({
                 >
                   <option value="mines">Mines</option>
                   <option value="dice">Dice</option>
+                  <option value="originals_dice">Dice (Originals)</option>
+                  {NEW_ORIGINAL_IDS.map((id) => <option key={id} value={id}>{NEW_ORIGINAL_LABELS[id]}</option>)}
                   <option value="tower">Tower</option>
                   <option value="chrono_drop">ChronoDrop</option>
                   <option value="coin_flip">Coin Flip</option>
@@ -317,6 +332,24 @@ export function ProvablyFairModal({
               </div>
             </div>
 
+            {isNewOriginal(vGame) && (
+              <p className="text-xs text-stone-600 dark:text-stone-400">
+                {inspectBet?.game === vGame
+                  ? 'GameCheck replays the recorded picks and payout with the revealed seed.'
+                  : 'Open a settled bet to load its recorded picks and payout rules.'}
+              </p>
+            )}
+            {isNewOriginal(vGame) && inspectBet?.game === vGame && (
+              <details className="text-xs text-stone-600 dark:text-stone-400">
+                <summary>Recorded picks and proof rules</summary>
+                <p className="mt-1 break-all font-mono">{JSON.stringify(inspectBet.gameData.options ?? {})}</p>
+                <p className="mt-1">
+                  Proof v1 reads four byte draws from HMAC-SHA256 with the server seed as the key.
+                  Message: <code>clientSeed:nonce:originals-v1:{vGame}:block</code>, starting at block 0.
+                </p>
+              </details>
+            )}
+            {verifyError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{verifyError}</p>}
             {vGame === 'mines' && (
               <div>
                 <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Mines Count</label>
@@ -513,6 +546,11 @@ export function ProvablyFairModal({
                       : 'Hash mismatch — check server seed'}
                   </span>
                 </div>
+                {verifyOutput.roundMatches !== undefined && (
+                  <p className={verifyOutput.roundMatches ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                    {verifyOutput.roundMatches ? 'Round outcome and payout match the recorded bet.' : 'Round outcome or payout does not match the recorded bet.'}
+                  </p>
+                )}
                 <div className="text-slate-700 dark:text-slate-200 break-all">{verifyOutput.computedOutcome}</div>
               </div>
             )}

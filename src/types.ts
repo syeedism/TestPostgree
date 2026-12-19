@@ -1,3 +1,4 @@
+import type { NewOriginalId } from './data/originalsGames';
 import type { VipTierId } from './lib/vip';
 
 export type Currency = 'USDT';
@@ -22,7 +23,8 @@ export type GameType =
   | 'target_drop'
   | 'poker'
   | 'aurelia_keno'
-  | 'originals_dice';
+  | 'originals_dice'
+  | NewOriginalId;
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';

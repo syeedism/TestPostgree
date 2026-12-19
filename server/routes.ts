@@ -1,3 +1,4 @@
+import { isNewOriginal } from '../src/data/originalsGames.ts';
 import crypto from 'node:crypto';
 import {
   isPromoInternalTarget,
@@ -113,6 +114,9 @@ import {
   playCrash,
   playDice,
   playOriginalsDice,
+  isOriginalRoundPending,
+  matchesOriginalCommitment,
+  playOriginalRound,
   playKeno,
   playAureliaKeno,
   playLimbo,
@@ -595,6 +599,8 @@ export function createApiRouter() {
     return { user, token: rawToken, sessionId: dbSession.id };
   }
 
+  const activePlayerWrites = new Map<string, number>();
+
   async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
     try {
       const token = extractSessionToken(req);
@@ -606,6 +612,29 @@ export function createApiRouter() {
       if (!resolved) {
         res.status(401).json({ error: 'Invalid or expired session.' });
         return;
+      }
+      const writes = !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
+      if (writes && isOriginalRoundPending(resolved.user.id)) {
+        res.status(409).json({ error: 'Wait for your current round to settle.' });
+        return;
+      }
+      if (writes) {
+        const id = resolved.user.id;
+        const running = activePlayerWrites.get(id) ?? 0;
+        if (running > 0 && /^\/games\/originals\/[^/]+\/play\/?$/i.test(req.path)) {
+          res.status(409).json({ error: 'Wait for your current wallet or game request to finish.' });
+          return;
+        }
+        activePlayerWrites.set(id, running + 1);
+        const release = () => {
+          res.off('finish', release);
+          res.off('close', release);
+          const remaining = (activePlayerWrites.get(id) ?? 1) - 1;
+          if (remaining > 0) activePlayerWrites.set(id, remaining);
+          else activePlayerWrites.delete(id);
+        };
+        res.once('finish', release);
+        res.once('close', release);
       }
       void touchSessionDb(resolved.sessionId);
       resolved.user.lastActiveAt = Date.now();
@@ -2120,6 +2149,31 @@ export function createApiRouter() {
       res.json({ ...result, user: sanitizeUserForClient(user) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to roll Dice.' });
+    }
+  });
+
+  router.post('/games/originals/:game/play', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const game = req.params.game;
+    if (!isNewOriginal(game)) {
+      res.status(404).json({ error: 'Originals game not found.' });
+      return;
+    }
+    const user = req.authUser!;
+    const { betAmount, walletType, options, commitment } = req.body || {};
+    if (typeof betAmount !== 'number' || (walletType !== 'main' && walletType !== 'bonus' && walletType !== 'rain')) {
+      res.status(400).json({ error: 'Choose a wallet and enter a USDT wager.' });
+      return;
+    }
+    if (!matchesOriginalCommitment(user, commitment)) {
+      res.status(409).json({ error: 'Your fairness seeds changed. Check the new seeds and try again.', user: sanitizeUserForClient(user) });
+      return;
+    }
+    try {
+      const result = await playOriginalRound(user, game, betAmount, walletType, options, commitment);
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to settle this round.' });
     }
   });
 

@@ -1,3 +1,6 @@
+import { originalsGameRoute } from '../data/originalsGames';
+import { ORIGINALS_CATALOG } from '../data/originalsCatalog';
+import { OriginalsCatalogGrid } from './games/GamesHub';
 import { useEffect, useState } from 'react';
 import { isPromoExternalTarget, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
@@ -196,7 +199,10 @@ const ORIGINAL_CASINO_GAMES: {
   },
 ];
 
-const DEFAULT_HOME_HOUSE_EDGES: Record<GameType, number> = {
+const CATALOG_GAME_ROUTES = new Set<GameType>(ORIGINALS_CATALOG.map(({ id }) => originalsGameRoute(id)));
+const MORE_CASINO_GAMES = ORIGINAL_CASINO_GAMES.filter(({ id }) => !CATALOG_GAME_ROUTES.has(id));
+
+const DEFAULT_HOME_HOUSE_EDGES: Partial<Record<GameType, number>> = {
   mines: 1,
   dice: 1,
   tower: 1,
@@ -855,14 +861,14 @@ export function HomeView({
                         Original Zone
                       </h3>
                       <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-                        All {ORIGINAL_CASINO_GAMES.length} provably fair originals inside one clean zone.
+                        {ORIGINALS_CATALOG.length} provably fair Originals, plus more casino games.
                       </p>
                     </div>
 
                     <div className="pt-3 sm:pt-4 border-t border-stone-200 dark:border-amber-500/[0.14] flex items-center justify-between text-xs font-mono">
                       <span className="inline-flex items-center gap-1.5 text-stone-600 dark:text-stone-300">
                         <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-                        <span className="tabular-nums">{ORIGINAL_CASINO_GAMES.length} Games</span>
+                        <span className="tabular-nums">{ORIGINALS_CATALOG.length} Games</span>
                       </span>
                       <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 group-hover:brightness-105 text-stone-950 font-sans font-bold text-xs shadow-xs transition-all">
                         <span>Open</span>
@@ -1127,15 +1133,19 @@ export function HomeView({
             </div>
 
             <span className="text-xs font-mono text-stone-500 dark:text-stone-400 tabular-nums">
-              {ORIGINAL_CASINO_GAMES.length} Provably Fair Games
+              {ORIGINALS_CATALOG.length} Originals
             </span>
           </div>
 
+          <div className="relative z-10">
+            <OriginalsCatalogGrid siteSettings={siteSettings} onOpenGame={onLaunchGame} />
+          </div>
+          <h3 className="relative z-10 text-sm font-semibold">More casino games</h3>
           <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-            {ORIGINAL_CASINO_GAMES.map((g, idx) => {
+            {MORE_CASINO_GAMES.map((g, idx) => {
               const Icon = g.icon;
               const edge =
-                rainConfig.gameHouseEdges?.[g.id] ?? DEFAULT_HOME_HOUSE_EDGES[g.id];
+                rainConfig.gameHouseEdges?.[g.id] ?? DEFAULT_HOME_HOUSE_EDGES[g.id] ?? 1;
               const rtpLabel = `${(100 - edge).toFixed(1)}% RTP`;
               const isPaused = Boolean(siteSettings?.disabledGames?.includes(g.id));
 
@@ -1219,7 +1229,7 @@ export function HomeView({
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4">
             {SKILL_ZONE_GAMES.map((g, idx) => {
               const Icon = g.icon;
-              const edge = rainConfig.gameHouseEdges?.[g.id] ?? DEFAULT_HOME_HOUSE_EDGES[g.id];
+              const edge = rainConfig.gameHouseEdges?.[g.id] ?? DEFAULT_HOME_HOUSE_EDGES[g.id] ?? 1;
               const potPct = (100 - edge).toFixed(1);
               const isPaused = Boolean(siteSettings?.disabledGames?.includes(g.id));
 

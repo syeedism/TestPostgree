@@ -1,3 +1,5 @@
+import { isNewOriginal, NEW_ORIGINAL_EDGES, NEW_ORIGINAL_IDS, NEW_ORIGINAL_LABELS } from '../../data/originalsGames';
+import { OriginalRoundGame } from './originals/OriginalRoundGame';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -83,6 +85,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   coin_flip: 1,
   target_drop: 2,
   originals_dice: 1,
+  ...NEW_ORIGINAL_EDGES,
 };
 
 export const GAME_META: Record<
@@ -100,7 +103,7 @@ export const GAME_META: Record<
     iconBg: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950',
   },
   tower: {
-    label: 'Tower',
+    label: 'Dragon Tower',
     icon: Building2,
     iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950',
   },
@@ -170,7 +173,7 @@ export const GAME_META: Record<
     iconBg: 'bg-gradient-to-br from-yellow-400 to-rose-500 text-stone-950',
   },
   coin_flip: {
-    label: 'Coin Flip',
+    label: 'Flip',
     icon: Coins,
     iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950',
   },
@@ -184,6 +187,10 @@ export const GAME_META: Record<
     icon: Dices,
     iconBg: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
   },
+  ...Object.fromEntries(NEW_ORIGINAL_IDS.map((id) => [id, {
+    label: NEW_ORIGINAL_LABELS[id], icon: Gem,
+    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950',
+  }])) as Record<(typeof NEW_ORIGINAL_IDS)[number], { label: string; icon: typeof Gem; iconBg: string }>,
 };
 
 interface GameWindowProps {
@@ -450,7 +457,7 @@ export function GameWindow({
 
           <WagerMiniStrip user={user} />
 
-          {game !== 'aurelia_tower' && game !== 'chrono_drop' && game !== 'poker' && (
+          {!isNewOriginal(game) && game !== 'aurelia_tower' && game !== 'chrono_drop' && game !== 'poker' && (
             <AutoBetPanel
               gameLabel={meta.label}
               balance={selectedBalance}
@@ -464,6 +471,12 @@ export function GameWindow({
           )}
 
           <div key={game} className="animate-game-pop game-engine-content">
+            {isNewOriginal(game) && (
+              <OriginalRoundGame game={game} user={user} rates={rates} houseEdge={edge}
+                paused={isDisabled} walletType={walletType} onWalletTypeChange={onWalletTypeChange}
+                onUserUpdate={onUserUpdate} onBetCompleted={handleBetCompleted}
+                onRequireAuth={onRequireAuth} onProof={onOpenProvablyFair} />
+            )}
             {game === 'mines' && (
               <MinesGame
                 user={user}

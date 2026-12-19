@@ -1,3 +1,4 @@
+import type { NewOriginalId } from '../src/data/originalsGames.ts';
 import type { VipTierId } from '../src/lib/vip.ts';
 
 export type Currency = 'USDT';
@@ -25,7 +26,8 @@ export type GameType =
   | 'ludo'
   | 'poker'
   | 'aurelia_keno'
-  | 'originals_dice';
+  | 'originals_dice'
+  | NewOriginalId;
 
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
