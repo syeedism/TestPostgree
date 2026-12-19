@@ -100,6 +100,7 @@ import type {
 } from '../types';
 import type { VipTierId } from '../lib/vip';
 import { AdminVipPanel } from './AdminVipPanel';
+import { SINGLE_SHOT_GAMES } from '../lib/originalsSingleShot';
 import { AdminFuturesPanel } from './AdminFuturesPanel';
 import { CurrencyBadge, formatCryptoAmount, formatUsd, NetworkLabel } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -157,6 +158,12 @@ const ADMIN_GAME_EDGE_CONFIG: {
   { id: 'target_drop', label: 'Target Drop', defaultEdge: 2, note: 'Sets the calibrated RTP of the closeness-paid multiplier curve (default 98% RTP).' },
   { id: 'chrono_drop', label: 'ChronoDrop', defaultEdge: 1, note: 'Scales all 8/12/16-row hex cascade multipliers & 2x Golden Hourglass Prism payouts.' },
   { id: 'originals_dice', label: 'Dice (Originals)', defaultEdge: 1, note: 'Controls the Originals Kit over/under multiplier (100 - edge) / winChance.' },
+  ...SINGLE_SHOT_GAMES.map((g) => ({
+    id: g.appGame as GameType,
+    label: `${g.label} (Originals)`,
+    defaultEdge: g.defaultEdge as number,
+    note: 'Scales this Originals Kit game\'s payouts; the edge is applied by the server engine.',
+  })),
 ];
 
 function buildDefaultEdgeDraft(): Record<GameType, string> {
@@ -180,7 +187,8 @@ function buildDefaultEdgeDraft(): Record<GameType, string> {
     coin_flip: '1',
     target_drop: '2',
     originals_dice: '1',
-  };
+    ...Object.fromEntries(SINGLE_SHOT_GAMES.map((g) => [g.appGame, String(g.defaultEdge)])),
+  } as Record<GameType, string>;
 }
 
 interface AdminAllTxRow extends TransactionRecord {

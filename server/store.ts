@@ -1,3 +1,4 @@
+import { SINGLE_SHOT_APP_GAMES, SINGLE_SHOT_EDGES } from '../src/lib/originalsSingleShot.ts';
 import crypto from 'node:crypto';
 import { sanitizePromoAnimation } from '../src/lib/promoLinks.ts';
 import type {
@@ -58,6 +59,7 @@ export const ALL_GAME_TYPES: GameType[] = [
   'poker',
   'aurelia_keno',
   'originals_dice',
+  ...SINGLE_SHOT_APP_GAMES,
 ];
 
 export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
@@ -80,6 +82,7 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   poker: 0,
   aurelia_keno: 1.5,
   originals_dice: 1,
+  ...SINGLE_SHOT_EDGES,
 };
 
 export function sanitizeGameHouseEdges(

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SINGLE_SHOT_EDGES } from '../lib/originalsSingleShot';
 import { isPromoExternalTarget, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
   ArrowLeft,
@@ -216,6 +217,7 @@ const DEFAULT_HOME_HOUSE_EDGES: Record<GameType, number> = {
   coin_flip: 1,
   target_drop: 2,
   originals_dice: 1,
+  ...SINGLE_SHOT_EDGES,
 };
 
 const SKILL_ZONE_GAMES: {

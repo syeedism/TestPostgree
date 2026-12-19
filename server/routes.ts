@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import {
   isPromoInternalTarget,
   normalizePromoUrl,
@@ -113,6 +114,7 @@ import {
   playCrash,
   playDice,
   playOriginalsDice,
+  playOriginalsSingleShot,
   playKeno,
   playAureliaKeno,
   playLimbo,
@@ -2120,6 +2122,34 @@ export function createApiRouter() {
       res.json({ ...result, user: sanitizeUserForClient(user) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to roll Dice.' });
+    }
+  });
+
+  // Originals Kit single-shot games: POST /games/originals/<kit-id>/play { betAmount, walletType, params }
+  router.post('/games/originals/:kitId/play', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const kitId = String(req.params.kitId);
+    if (!SINGLE_SHOT_BY_KIT_ID[kitId]) {
+      res.status(404).json({ error: 'Unknown originals game.' });
+      return;
+    }
+    try {
+      const user = req.authUser!;
+      const { betAmount, walletType, params } = req.body as {
+        betAmount: number;
+        walletType?: WalletType;
+        params?: unknown;
+      };
+      const result = await playOriginalsSingleShot(
+        user,
+        kitId,
+        Number(betAmount),
+        params,
+        normalizeWalletType(walletType)
+      );
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Bet failed.' });
     }
   });
 
