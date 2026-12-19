@@ -21,7 +21,8 @@ export type GameType =
   | 'coin_flip'
   | 'target_drop'
   | 'poker'
-  | 'aurelia_keno';
+  | 'aurelia_keno'
+  | 'originals_dice';
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';

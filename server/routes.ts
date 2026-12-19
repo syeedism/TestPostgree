@@ -112,6 +112,7 @@ import {
   playColorGame,
   playCrash,
   playDice,
+  playOriginalsDice,
   playKeno,
   playAureliaKeno,
   playLimbo,
@@ -2082,6 +2083,30 @@ export function createApiRouter() {
         walletType?: WalletType;
       };
       const result = await playDice(
+        user,
+        'USDT',
+        Number(betAmount),
+        mode,
+        Number(target),
+        normalizeWalletType(walletType)
+      );
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to roll Dice.' });
+    }
+  });
+
+  router.post('/games/originals/dice/roll', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const { betAmount, mode, target, walletType } = req.body as {
+        betAmount: number;
+        mode: 'over' | 'under';
+        target: number;
+        walletType?: WalletType;
+      };
+      const result = await playOriginalsDice(
         user,
         'USDT',
         Number(betAmount),

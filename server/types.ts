@@ -24,7 +24,8 @@ export type GameType =
   | 'sands_of_amun'
   | 'ludo'
   | 'poker'
-  | 'aurelia_keno';
+  | 'aurelia_keno'
+  | 'originals_dice';
 
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;

@@ -51,6 +51,7 @@ const GAME_NAMES: Record<GameType, string> = {
   chrono_drop: 'ChronoDrop',
   coin_flip: 'Coin Flip',
   target_drop: 'Target Drop',
+  originals_dice: 'Dice',
 };
 
 export function gameDisplayName(game: string): string {
