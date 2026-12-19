@@ -121,7 +121,21 @@ export function broadcastChatCleared() {
 
 export function broadcastBet(bet: BetRecord) {
   if (isDbLoaded()) {
-    void upsertBetDb(bet).catch((err) => console.error('[DB] bet upsert failed:', err));
+    // Retry transient DB failures so a bet is not silently lost from history.
+    void (async () => {
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          await upsertBetDb(bet);
+          return;
+        } catch (err) {
+          if (attempt === 4) {
+            console.error('[DB] bet upsert failed after retries:', err);
+            return;
+          }
+          await new Promise((r) => setTimeout(r, 500 * attempt));
+        }
+      }
+    })();
   }
   broadcastEvent('bet:new', bet);
 }
