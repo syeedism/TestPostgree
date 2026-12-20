@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, Crown, ImagePlus, Loader2, Lock, ShieldCheck, Sparkles, X, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Crown, ImagePlus, Loader2, Lock, ShieldCheck, X, XCircle } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
 
@@ -85,35 +85,27 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
 
   return (
     <>
-      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-amber-500/40 bg-gradient-to-br from-[#2a1d0b] via-[#1d1610] to-[#241338] p-5 text-[#F4F0E8] shadow-[0_18px_50px_-22px_rgba(245,158,11,0.45)] sm:p-6">
+      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-amber-500/40 bg-gradient-to-br from-[#2a1d0b] via-[#1d1610] to-[#241338] px-3 py-2.5 text-[#F4F0E8] shadow-[0_14px_36px_-22px_rgba(245,158,11,0.45)] sm:px-4 sm:py-3">
         <div className="holo-layer" aria-hidden="true" />
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 shadow-[0_8px_24px_-6px_rgba(245,158,11,0.7)]">
-              <Crown className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                <Sparkles className="h-3 w-3" /> New · VIP transfer
-              </div>
-              <h2 className="mt-1.5 font-display text-lg font-extrabold leading-tight sm:text-xl">
-                Bring your VIP status to HourDrop
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[#cfc7ba] sm:text-sm">
-                Coming from another casino? Transfer your VIP and earn up to <b className="text-amber-300">$250 cash</b>.
-                Pick a milestone: wager $1,000 → <b>$20</b>, $5,000 → <b>$100</b>, or $10,000 → <b>$250</b>.
-              </p>
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-amber-200/90">
-                <Lock className="h-3 w-3" /> A minimum $20 deposit is required to start the transfer.
-              </p>
-            </div>
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.7)]">
+            <Crown className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-display text-sm font-extrabold leading-tight sm:text-base">
+              Transfer your VIP · earn up to <span className="text-amber-300">$250 cash</span>
+            </h2>
+            <p className="truncate text-[11px] text-[#cfc7ba] sm:text-xs">
+              <Lock className="mr-1 inline h-3 w-3 -translate-y-px text-amber-300" />
+              Min. $20 deposit to start · wager $1k→$20, $5k→$100, $10k→$250
+            </p>
           </div>
           <button
             type="button"
             onClick={() => (user ? setOpen(true) : onRequireAuth())}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-5 py-3 text-sm font-extrabold text-stone-950 shadow-lg transition hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-3 py-2 text-xs font-extrabold text-stone-950 shadow transition hover:brightness-110 active:scale-[0.98]"
           >
-            {user ? 'Start VIP transfer' : 'Sign in to transfer'} <ArrowRight className="h-4 w-4" />
+            {user ? 'Transfer' : 'Sign in'} <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </section>
