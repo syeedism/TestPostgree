@@ -36,6 +36,41 @@ interface Round {
 }
 
 const KENO_PICK_LIMIT = 10;
+
+/** The kit catalog lists UI actions for some games; these are the server-side parameters instead. */
+const CONTROL_OVERRIDES: Record<string, GameControlField[]> = {
+  blackjack: [{ key: 'standAt', label: 'Stand on', type: 'slider', defaultValue: 17, min: 12, max: 20 }],
+  flappy: [
+    { key: 'mode', label: 'Flight Pace', type: 'select', defaultValue: 'normal', options: ['normal', 'turbo'] },
+    { key: 'gates', label: 'Gates to clear', type: 'slider', defaultValue: 5, min: 1, max: 10 },
+  ],
+  lines: [
+    { key: 'lanes', label: 'Active Lines', type: 'slider', defaultValue: 3, min: 1, max: 5 },
+    { key: 'chance', label: 'Chance per line (%)', type: 'number', defaultValue: 50, min: 5, max: 95 },
+  ],
+  blitz: [
+    { key: 'rounds', label: 'Burst Length', type: 'slider', defaultValue: 5, min: 1, max: 16 },
+    { key: 'winChance', label: 'Win chance per round (%)', type: 'number', defaultValue: 55, min: 10, max: 95 },
+  ],
+  slice: [
+    { key: 'difficulty', label: 'Difficulty', type: 'select', defaultValue: 'medium', options: ['easy', 'medium', 'hard'] },
+    { key: 'cuts', label: 'Cuts', type: 'slider', defaultValue: 3, min: 1, max: 12 },
+  ],
+  pump: [
+    { key: 'difficulty', label: 'Pressure Risk', type: 'select', defaultValue: 'medium', options: ['easy', 'medium', 'hard', 'expert'] },
+    { key: 'targetPumps', label: 'Pumps before cash out', type: 'slider', defaultValue: 4, min: 1, max: 11 },
+  ],
+};
+
+/** Games whose pick is a cell on a grid: [columns, selection mode]. */
+function gridFor(kitId: string, values: Record<string, string | number>): { dim: number; rows: number; multi: boolean } | null {
+  if (kitId === 'moles') return { dim: 3, rows: 3, multi: true };
+  if (kitId === 'cash-hunt') {
+    const d = String(values.boardSize ?? '5x5') === '4x4' ? 4 : String(values.boardSize) === '6x6' ? 6 : 5;
+    return { dim: d, rows: d, multi: false };
+  }
+  return null;
+}
 const inputCls =
   'w-full rounded-lg border border-slate-300 dark:border-amber-500/[0.14] bg-slate-50 dark:bg-[#111113] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-slate-100';
 const chip = (active: boolean) =>
@@ -60,6 +95,24 @@ function buildParams(kitId: string, v: Record<string, string | number>, picks: n
       return { target: Number(v.target) };
     case 'russian-roulette':
       return { bullets: Number(v.bullets) };
+    case 'crash':
+      return { autoCashout: Number(v.autoCashout) };
+    case 'blackjack':
+      return { standAt: Number(v.standAt) };
+    case 'flappy':
+      return { mode: v.mode, gates: Number(v.gates) };
+    case 'lines':
+      return { lanes: Number(v.lanes), chance: Number(v.chance) };
+    case 'blitz':
+      return { rounds: Number(v.rounds), winChance: Number(v.winChance) };
+    case 'slice':
+      return { difficulty: v.difficulty, cuts: Number(v.cuts) };
+    case 'pump':
+      return { difficulty: v.difficulty, targetPumps: Number(v.targetPumps) };
+    case 'moles':
+      return { holes: Number(v.holes), picks };
+    case 'cash-hunt':
+      return { boardSize: v.boardSize, pick: Math.min(picks[0] ?? 0, (v.boardSize === '4x4' ? 16 : v.boardSize === '6x6' ? 36 : 25) - 1) };
     default:
       return { ...v };
   }
@@ -174,6 +227,68 @@ function ResultVisual({ kitId, data }: { kitId: string; data: Record<string, any
       </ol>
     );
   }
+  if (kitId === 'baccarat' || kitId === 'blackjack') {
+    const hands: [string, { label: string }[], number][] =
+      kitId === 'baccarat'
+        ? [['Player', data.player, data.playerTotal], ['Banker', data.banker, data.bankerTotal]]
+        : [['You', data.player, data.playerTotal], ['Dealer', data.dealer, data.dealerTotal]];
+    return (
+      <div className="flex justify-center gap-8 flex-wrap">
+        {hands.map(([name, cards, total]) => (
+          <div key={name} className="text-center">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-1">
+              {name} · {total}
+            </div>
+            <div className="flex gap-1 justify-center">
+              {cards.map((c, i) => (
+                <span key={i} className="px-2 py-3 rounded-md border border-slate-300 dark:border-white/15 text-sm font-bold text-slate-800 dark:text-slate-100">
+                  {c.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (kitId === 'cash-hunt') {
+    const wall: number[] = data.wall;
+    const dim = Math.sqrt(wall.length);
+    return (
+      <div className="grid gap-1 max-w-sm mx-auto" style={{ gridTemplateColumns: `repeat(${dim}, minmax(0, 1fr))` }}>
+        {wall.map((m, i) => (
+          <div
+            key={i}
+            className={`${cell} py-1.5 ${
+              i === data.pick ? 'bg-amber-500 text-stone-950 border-amber-400 font-bold' : 'border-slate-200 dark:border-white/10 text-slate-500'
+            }`}
+          >
+            {m}x
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (kitId === 'moles') {
+    return (
+      <div className="grid grid-cols-3 gap-1 w-40 mx-auto">
+        {Array.from({ length: 9 }, (_, i) => {
+          const trap = (data.traps as number[]).includes(i);
+          const picked = (data.picks as number[]).includes(i);
+          return (
+            <div
+              key={i}
+              className={`${cell} py-2 min-h-[34px] ${
+                trap ? 'bg-rose-500/30 border-rose-400 text-rose-500' : picked ? 'bg-emerald-500 text-stone-950 border-emerald-400' : 'border-slate-200 dark:border-white/10 text-slate-400'
+              }`}
+            >
+              {trap ? '✕' : picked ? '✓' : ''}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (kitId === 'packs') {
     return <div className="text-center text-lg font-bold capitalize text-amber-500">{String(data.rarity)}</div>;
   }
@@ -209,9 +324,9 @@ export function OriginalsSingleShotGame({
 
   const [betAmount, setBetAmount] = useState('10.0000');
   const [values, setValues] = useState<Record<string, string | number>>(() =>
-    Object.fromEntries((spec?.controls ?? []).map((c) => [c.key, c.defaultValue as string | number]))
+    Object.fromEntries((CONTROL_OVERRIDES[kitId] ?? spec?.controls ?? []).map((c) => [c.key, c.defaultValue as string | number]))
   );
-  const [picks, setPicks] = useState<number[]>([3, 9, 14, 22, 31]);
+  const [picks, setPicks] = useState<number[]>(kitId === 'keno' ? [3, 9, 14, 22, 31] : [0]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<PlayResult | null>(null);
@@ -221,9 +336,12 @@ export function OriginalsSingleShotGame({
 
   const numericBet = Number(betAmount) || 0;
   const isKeno = kitId === 'keno';
-  const controls = spec.controls.filter((c) => !(isKeno && c.key === 'picks'));
+  const grid = gridFor(kitId, values);
+  const controls = (CONTROL_OVERRIDES[kitId] ?? spec.controls).filter((c) => !(isKeno && c.key === 'picks'));
 
   const setValue = (key: string, v: string | number) => setValues((p) => ({ ...p, [key]: v }));
+  const toggleCell = (i: number) =>
+    setPicks((p) => (grid?.multi ? (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)) : [i]));
   const togglePick = (n: number) =>
     setPicks((p) => (p.includes(n) ? p.filter((x) => x !== n) : p.length >= KENO_PICK_LIMIT ? p : [...p, n].sort((a, b) => a - b)));
 
@@ -359,6 +477,33 @@ export function OriginalsSingleShotGame({
       </div>
 
       <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+        {grid && (
+          <div>
+            <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">
+              {grid.multi ? 'Pick the holes to dig (more picks = bigger multiplier, more risk)' : 'Pick a cell on the wall'}
+            </div>
+            <div className="grid gap-1 max-w-xs" style={{ gridTemplateColumns: `repeat(${grid.dim}, minmax(0, 1fr))` }}>
+              {Array.from({ length: grid.dim * grid.rows }, (_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={loading}
+                  aria-pressed={picks.includes(i)}
+                  aria-label={`Cell ${i + 1}`}
+                  onClick={() => toggleCell(i)}
+                  className={`rounded-md border py-2 text-[11px] font-mono cursor-pointer ${
+                    picks.includes(i)
+                      ? 'bg-amber-500 text-stone-950 border-amber-400 font-bold'
+                      : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/60'
+                  }`}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {isKeno && (
           <div>
             <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">
@@ -402,7 +547,7 @@ export function OriginalsSingleShotGame({
             type="button"
             data-auto-bet-play="true"
             onClick={() => void play()}
-            disabled={loading || numericBet <= 0 || (isKeno && picks.length === 0)}
+            disabled={loading || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0)}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}

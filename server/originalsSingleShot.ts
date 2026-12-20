@@ -5,6 +5,7 @@ import {
   calcPlinkoMultipliers,
   calcWheelSegments,
   clamp,
+  deriveCrashPoint,
   deriveLimboResult,
   deriveWheelIndex,
   roundTo,
@@ -12,6 +13,8 @@ import {
 } from '../src/utils/payoutMath.ts';
 import {
   DARTS_RINGS,
+  resolveBaccaratRound,
+  resolveBlackjackRound,
   PACK_DROP_TABLES,
   calcKenoMultiplier,
   resolveDartThrow,
@@ -94,6 +97,29 @@ function drawKeno(hex: string): number[] {
 /** Independent fair coin per row (one hex byte each) so pockets follow the binomial table exactly. */
 function plinkoPath(hex: string, rows: number): number[] {
   return Array.from({ length: rows }, (_, r) => (parseInt(hex.slice(r * 2, r * 2 + 2), 16) >= 128 ? 1 : 0));
+}
+
+/** Independent 16-bit uniform float per index (2 bytes of the HMAC each, up to 16 of them). */
+function f16(hex: string, i: number): number {
+  return parseInt(hex.slice(i * 4, i * 4 + 4), 16) / 65536;
+}
+
+const MIN_COMBINED_CHANCE = 0.001; // caps single-shot multipliers at ~1000x
+
+function requireChance(p: number) {
+  if (p < MIN_COMBINED_CHANCE) throw new ParamError('That combination is too unlikely (max about 1000x). Lower the difficulty.');
+}
+
+const SLICE_SAFE = { easy: 0.8, medium: 0.65, hard: 0.45 } as const;
+const PUMP_MAX = { easy: 24, medium: 20, hard: 16, expert: 12 } as const;
+const HUNT_DIM = { '4x4': 4, '5x5': 5, '6x6': 6 } as const;
+
+/** Kit Cash Hunt wall (relative values, edge-calibrated later). */
+function huntBase(count: number): number[] {
+  return Array.from({ length: count }, (_, i) => {
+    const pct = i / count;
+    return pct < 0.45 ? 0.2 : pct < 0.72 ? 0.8 : pct < 0.9 ? 1.8 : pct < 0.96 ? 4.0 : 10.0;
+  });
 }
 
 const RISKS = ['low', 'medium', 'high'] as const;
@@ -289,6 +315,173 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
       odds: roundTo(5 * (1 - edge / 100), 2),
       summary: `Marble race: ${r.winner} won, picked ${marble}`,
       data: { marble, order: r.order, winner: r.winner },
+    };
+  },
+  baccarat(hex, p) {
+    const side = oneOf(p.side, ['player', 'banker', 'tie'] as const, 'Hand');
+    const r = resolveBaccaratRound(hex, side);
+    return {
+      multiplier: r.multiplier,
+      odds: side === 'tie' ? 9 : side === 'banker' ? 1.95 : 2,
+      summary: `Baccarat ${r.playerTotal}-${r.bankerTotal} -> ${r.winner}, bet ${side}`,
+      data: { side, player: r.player, banker: r.banker, playerTotal: r.playerTotal, bankerTotal: r.bankerTotal, winner: r.winner },
+    };
+  },
+
+  blackjack(hex, p) {
+    const standAt = Math.floor(numIn(p.standAt ?? 17, 12, 20, 'Stand on'));
+    const r = resolveBlackjackRound(hex, standAt);
+    return {
+      multiplier: r.multiplier,
+      odds: 2,
+      summary: `Blackjack ${r.playerTotal} vs dealer ${r.dealerTotal} -> ${r.outcome}`,
+      data: { standAt, player: r.player, dealer: r.dealer, playerTotal: r.playerTotal, dealerTotal: r.dealerTotal, outcome: r.outcome },
+    };
+  },
+
+  crash(hex, p, edge) {
+    const cashout = roundTo(numIn(p.autoCashout, 1.01, 10_000, 'Auto cashout'), 2);
+    const point = deriveCrashPoint(hex, edge);
+    const won = point >= cashout;
+    return {
+      multiplier: won ? cashout : 0,
+      odds: cashout,
+      summary: `Crash at ${point.toFixed(2)}x, auto cashout ${cashout.toFixed(2)}x`,
+      data: { crashPoint: point, cashout },
+    };
+  },
+
+  flappy(hex, p, edge) {
+    const mode = oneOf(p.mode ?? 'normal', ['normal', 'turbo'] as const, 'Flight pace');
+    const gates = Math.floor(numIn(p.gates ?? 5, 1, 10, 'Gates'));
+    const surviveP = mode === 'turbo' ? 0.68 : 0.78;
+    let cleared = 0;
+    while (cleared < gates && f16(hex, cleared) < surviveP) cleared++;
+    const odds = roundTo((1 - edge / 100) / surviveP ** gates, 4);
+    return {
+      multiplier: cleared >= gates ? odds : 0,
+      odds,
+      summary: `Flappy ${mode}: cleared ${cleared}/${gates} gates`,
+      data: { mode, gates, cleared },
+    };
+  },
+
+  lines(hex, p, edge) {
+    const lanes = Math.floor(numIn(p.lanes, 1, 5, 'Lines'));
+    const chance = numIn(p.chance ?? 50, 5, 95, 'Chance');
+    const combined = (chance / 100) ** lanes;
+    requireChance(combined);
+    const rolls = Array.from({ length: lanes }, (_, i) => {
+      const roll = roundTo(f16(hex, i) * 100, 2);
+      return { roll, hit: roll < chance };
+    });
+    const odds = roundTo((1 - edge / 100) / combined, 4);
+    const all = rolls.every((r) => r.hit);
+    return {
+      multiplier: all ? odds : 0,
+      odds,
+      summary: `Lines ${rolls.filter((r) => r.hit).length}/${lanes} hit (under ${chance}%)`,
+      data: { lanes, chance, rolls },
+    };
+  },
+
+  blitz(hex, p, edge) {
+    const rounds = Math.floor(numIn(p.rounds, 1, 16, 'Burst length'));
+    const winChance = numIn(p.winChance ?? 55, 10, 95, 'Win chance');
+    const prob = (winChance / 100) ** rounds;
+    requireChance(prob);
+    const results = Array.from({ length: rounds }, (_, i) => f16(hex, i) < winChance / 100);
+    const odds = roundTo((1 - edge / 100) / prob, 4);
+    return {
+      multiplier: results.every(Boolean) ? odds : 0,
+      odds,
+      summary: `Blitz ${results.filter(Boolean).length}/${rounds} rounds won`,
+      data: { rounds, winChance, results },
+    };
+  },
+
+  slice(hex, p, edge) {
+    const difficulty = oneOf(p.difficulty, ['easy', 'medium', 'hard'] as const, 'Difficulty');
+    const cuts = Math.floor(numIn(p.cuts ?? 3, 1, 12, 'Cuts'));
+    const safe = SLICE_SAFE[difficulty];
+    requireChance(safe ** cuts);
+    const results = Array.from({ length: cuts }, (_, i) => f16(hex, i) < safe);
+    const odds = roundTo((1 - edge / 100) / safe ** cuts, 4);
+    return {
+      multiplier: results.every(Boolean) ? odds : 0,
+      odds,
+      summary: `Slice ${difficulty}: ${results.filter(Boolean).length}/${cuts} clean cuts`,
+      data: { difficulty, cuts, results },
+    };
+  },
+
+  moles(hex, p, edge) {
+    const holes = Math.floor(numIn(p.holes, 1, 6, 'Hazard count'));
+    const raw = Array.isArray(p.picks) ? p.picks.map(Number) : [];
+    const picks = Array.from(new Set(raw.filter((n) => Number.isInteger(n) && n >= 0 && n < 9)));
+    if (picks.length < 1 || picks.length !== raw.length || picks.length > 9 - holes) {
+      throw new ParamError(`Pick between 1 and ${9 - holes} different holes (0-8).`);
+    }
+    const pool = Array.from({ length: 9 }, (_, i) => i);
+    const traps: number[] = [];
+    for (let i = 0; i < holes; i++) traps.push(pool.splice(Math.floor(f16(hex, i) * pool.length), 1)[0]);
+    const hit = picks.some((n) => traps.includes(n));
+    let prob = 1;
+    for (let i = 0; i < picks.length; i++) prob *= (9 - holes - i) / (9 - i);
+    const odds = roundTo((1 - edge / 100) / prob, 4);
+    return {
+      multiplier: hit ? 0 : odds,
+      odds,
+      summary: hit ? 'Moles: hit a hazard' : `Moles: ${picks.length} safe pick(s)`,
+      data: { holes, picks, traps: traps.sort((a, b) => a - b) },
+    };
+  },
+
+  'cash-hunt'(hex, p, edge) {
+    const size = oneOf(p.boardSize ?? '5x5', ['4x4', '5x5', '6x6'] as const, 'Wall size');
+    const dim = HUNT_DIM[size];
+    const count = dim * dim;
+    const pickIndex = Math.floor(numIn(p.pick, 0, count - 1, 'Pick'));
+    const base = huntBase(count);
+    const k = rtpScale(base, base.map(() => 1 / count), edge);
+    const values = base.map((v) => roundTo(v * k, 2));
+    // The outcome is one uniformly random wall value; the rest of the wall is a display shuffle.
+    const winIdx = Math.min(count - 1, Math.floor(f16(hex, 0) * count));
+    const wall = [...values];
+    let seed = parseInt(hex.slice(4, 12), 16) >>> 0;
+    const rand = () => {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = count - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [wall[i], wall[j]] = [wall[j], wall[i]];
+    }
+    const at = wall.indexOf(values[winIdx]);
+    [wall[at], wall[pickIndex]] = [wall[pickIndex], wall[at]];
+    return {
+      multiplier: wall[pickIndex],
+      odds: 2,
+      summary: `Cash Hunt ${size} cell ${pickIndex + 1} -> ${wall[pickIndex].toFixed(2)}x`,
+      data: { boardSize: size, pick: pickIndex, wall },
+    };
+  },
+
+  pump(hex, p, edge) {
+    const difficulty = oneOf(p.difficulty, ['easy', 'medium', 'hard', 'expert'] as const, 'Pressure risk');
+    const max = PUMP_MAX[difficulty];
+    const target = Math.floor(numIn(p.targetPumps ?? 4, 1, max - 1, 'Target pumps'));
+    const popAt = Math.min(max, Math.floor(f16(hex, 0) * max) + 1);
+    const survived = target < popAt;
+    const odds = roundTo((1 - edge / 100) / ((max - target) / max), 4);
+    return {
+      multiplier: survived ? odds : 0,
+      odds,
+      summary: survived ? `Pump: cashed ${target} pumps, it popped at ${popAt}` : `Pump: popped at ${popAt} (target ${target})`,
+      data: { difficulty, target, popAt, max },
     };
   },
 };

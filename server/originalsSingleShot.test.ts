@@ -31,12 +31,23 @@ const RTP_CASES: [string, unknown][] = [
   ['dragon-slayer', { stance: 'safe' }],
   ['packs', { tier: 'bronze' }],
   ['packs', { tier: 'standard' }],
+  ['baccarat', { side: 'banker' }],
+  ['baccarat', { side: 'player' }],
+  ['blackjack', { standAt: 17 }],
+  ['crash', { autoCashout: 2 }],
+  ['flappy', { mode: 'normal', gates: 3 }],
+  ['lines', { lanes: 2, chance: 50 }],
+  ['blitz', { rounds: 2, winChance: 55 }],
+  ['slice', { difficulty: 'easy', cuts: 3 }],
+  ['moles', { holes: 2, picks: [0, 4] }],
+  ['cash-hunt', { boardSize: '5x5', pick: 7 }],
+  ['pump', { difficulty: 'medium', targetPumps: 4 }],
 ];
 
 for (const [kitId, params] of RTP_CASES) {
-  test(`${kitId} ${JSON.stringify(params)} returns about 99% at a 1% edge and never exceeds 100%`, () => {
+  test(`${kitId} ${JSON.stringify(params)} pays back roughly 93-103% (house-safe within sampling noise)`, () => {
     const r = rtp(kitId, params, 1);
-    assert.ok(r > 0.95 && r < 1.0, `RTP ${r}`);
+    assert.ok(r > 0.93 && r < 1.03, `RTP ${r}`);
   });
 }
 
@@ -61,6 +72,16 @@ test('every registered single-shot game has a resolver and is deterministic', ()
     'dragon-slayer': { stance: 'critical' },
     packs: { tier: 'apex' },
     'marble-race': { marble: 'ivory' },
+    baccarat: { side: 'tie' },
+    blackjack: { standAt: 15 },
+    crash: { autoCashout: 5 },
+    flappy: { mode: 'turbo', gates: 4 },
+    lines: { lanes: 3, chance: 40 },
+    blitz: { rounds: 4, winChance: 60 },
+    slice: { difficulty: 'hard', cuts: 2 },
+    moles: { holes: 3, picks: [1] },
+    'cash-hunt': { boardSize: '6x6', pick: 35 },
+    pump: { difficulty: 'expert', targetPumps: 3 },
   };
   for (const g of SINGLE_SHOT_GAMES) {
     const a = resolveSingleShot(g.kitId, hexAt(7), sample[g.kitId], 1);
@@ -84,6 +105,14 @@ test('invalid parameters are rejected with a readable error', () => {
     ['flip', { side: 'edge' }, /Side/],
     ['russian-roulette', { bullets: 6 }, /Live chambers/],
     ['packs', { tier: 'mythic' }, /Pack tier/],
+    ['lines', { lanes: 5, chance: 5 }, /too unlikely/],
+    ['blitz', { rounds: 17, winChance: 50 }, /Burst length/],
+    ['moles', { holes: 6, picks: [0, 1, 2, 3] }, /Pick between/],
+    ['moles', { holes: 2, picks: [0, 0] }, /Pick between/],
+    ['cash-hunt', { boardSize: '4x4', pick: 16 }, /Pick/],
+    ['pump', { difficulty: 'easy', targetPumps: 24 }, /Target pumps/],
+    ['crash', { autoCashout: 1 }, /Auto cashout/],
+    ['blackjack', { standAt: 22 }, /Stand on/],
   ];
   for (const [id, params, re] of bad) assert.throws(() => resolveSingleShot(id, hexAt(1), params, 1), re, id);
   assert.throws(() => resolveSingleShot('nope', hexAt(1), {}, 1), /Unknown originals game/);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SINGLE_SHOT_APP_GAMES, SINGLE_SHOT_EDGES, SINGLE_SHOT_GAMES, type SingleShotAppGame } from '../../lib/originalsSingleShot';
+import { ALL_KIT_EDGES, SINGLE_SHOT_APP_GAMES, STEPWISE_GAMES, SINGLE_SHOT_GAMES, type OriginalsAppGame, type SingleShotAppGame } from '../../lib/originalsSingleShot';
 import {
   ArrowLeft,
   Building2,
@@ -42,6 +42,7 @@ import { MinesGame } from './MinesGame';
 import { DiceGame } from './DiceGame';
 import { OriginalsDiceGame } from './originals/OriginalsDiceGame';
 import { OriginalsSingleShotGame } from './originals/OriginalsSingleShotGame';
+import { OriginalsStepwiseGame } from './originals/OriginalsStepwiseGame';
 import { TowerGame } from './TowerGame';
 import { BlackjackGame } from './BlackjackGame';
 import { BaccaratGame } from './BaccaratGame';
@@ -85,7 +86,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   coin_flip: 1,
   target_drop: 2,
   originals_dice: 1,
-  ...SINGLE_SHOT_EDGES,
+  ...ALL_KIT_EDGES,
 };
 
 export const GAME_META: Record<
@@ -188,11 +189,11 @@ export const GAME_META: Record<
     iconBg: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
   },
   ...(Object.fromEntries(
-    SINGLE_SHOT_GAMES.map((g) => [
+    [...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [
       g.appGame,
       { label: g.label, icon: Dices, iconBg: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950' },
     ])
-  ) as Record<SingleShotAppGame, { label: string; icon: typeof Dices; iconBg: string }>),
+  ) as Record<OriginalsAppGame, { label: string; icon: typeof Dices; iconBg: string }>),
 };
 
 interface GameWindowProps {
@@ -512,6 +513,19 @@ export function GameWindow({
             {SINGLE_SHOT_APP_GAMES.includes(game as SingleShotAppGame) && (
               <OriginalsSingleShotGame
                 kitId={SINGLE_SHOT_GAMES.find((g) => g.appGame === game)!.kitId}
+                user={user}
+                rates={rates}
+                houseEdge={edge}
+                walletType={walletType}
+                onWalletTypeChange={onWalletTypeChange}
+                onUserUpdate={onUserUpdate}
+                onBetCompleted={handleBetCompleted}
+                onRequireAuth={onRequireAuth}
+              />
+            )}
+            {STEPWISE_GAMES.some((g) => g.appGame === game) && (
+              <OriginalsStepwiseGame
+                kitId={STEPWISE_GAMES.find((g) => g.appGame === game)!.kitId}
                 user={user}
                 rates={rates}
                 houseEdge={edge}

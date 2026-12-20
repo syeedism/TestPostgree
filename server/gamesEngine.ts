@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import { resolveSingleShot } from './originalsSingleShot.ts';
+import { applyStep, nextStepOdds, startRound, StepError, type StepwiseContext } from './originalsStepwise.ts';
+import { STEPWISE_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import {
   fairFloat,
   fairShuffle,
@@ -213,6 +215,7 @@ function clearDustWagerIfDepleted(user: UserRecord, walletType: WalletType): voi
     (sandsSession?.freeSpinsRemaining || 0) > 0;
   if (
     user.activeMines ||
+    user.activeOriginals ||
     user.activeTower ||
     user.activeBlackjack ||
     hasActiveSands ||
@@ -749,6 +752,158 @@ export async function playOriginalsSingleShot(
 
   await saveAndSyncPlayer(user, bet);
   return { won, multiplier, payout, houseEdge, summary: outcome.summary, data: outcome.data, bet };
+}
+
+// ===================================================
+// 2d. ORIGINALS KIT — stepwise games (start -> step... -> cash out)
+// ===================================================
+function originalsContext(user: UserRecord, nonce: number): StepwiseContext {
+  const { serverSeed, clientSeed } = user.fairness;
+  return {
+    hex: (label) => hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:${label}`),
+    shuffle: (items, label) => fairShuffle(items, serverSeed, clientSeed, nonce, label),
+  };
+}
+
+function stepwiseDef(kitId: string) {
+  const def = STEPWISE_BY_KIT_ID[kitId];
+  if (!def) throw new Error('Unknown originals game.');
+  return def;
+}
+
+function requireActiveRound(user: UserRecord, kitId: string) {
+  const session = user.activeOriginals;
+  if (!session) throw new Error('No active round. Place a bet to start.');
+  if (session.kitId !== kitId) throw new Error(`Finish your active ${stepwiseDef(session.kitId).label} round first.`);
+  return session;
+}
+
+async function settleOriginalsRound(
+  user: UserRecord,
+  kitId: string,
+  outcome: 'cashout' | 'complete' | 'bust',
+  extra: { summary: string; reveal?: Record<string, unknown> }
+) {
+  const session = user.activeOriginals!;
+  const def = stepwiseDef(kitId);
+  const game = def.appGame as GameType;
+  const edge = getGameHouseEdgePercent(game);
+  const multiplier = outcome === 'bust' ? 0 : session.state.multiplier;
+  const payout = multiplier > 0 ? capGamePayout(session.currency, session.betAmount * multiplier) : 0;
+  user.activeOriginals = undefined;
+
+  if (payout > 0) {
+    addWalletBalance(user, session.walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      session.currency,
+      payout,
+      `${def.label} ${outcome === 'cashout' ? 'cash out' : 'win'} @ ${multiplier.toFixed(2)}x`,
+      session.walletType
+    );
+  }
+  const won = multiplier > 1;
+  const odds = outcome === 'bust' ? nextStepOdds(kitId, session.state, edge) : multiplier;
+  const bet = finalizeBetRecord({
+    user,
+    game,
+    currency: session.currency,
+    walletType: session.walletType,
+    betAmount: session.betAmount,
+    multiplier: won ? multiplier : 0,
+    effectiveOdd: odds,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager: odds >= 1.2,
+    summary: extra.summary,
+    serverSeedHash: session.serverSeedHash,
+    clientSeed: session.clientSeed,
+    nonce: session.nonce,
+    gameData: { ...session.params, state: session.state, reveal: extra.reveal ?? null, outcome, houseEdge: edge },
+  });
+  await saveAndSyncPlayer(user, bet);
+  return { won, multiplier, payout, bet };
+}
+
+export async function startOriginalsRound(
+  user: UserRecord,
+  kitId: string,
+  betAmount: number,
+  params: unknown,
+  walletType: WalletType = 'main'
+) {
+  const def = stepwiseDef(kitId);
+  const game = def.appGame as GameType;
+  if (user.activeOriginals) {
+    throw new Error(`Finish your active ${stepwiseDef(user.activeOriginals.kitId).label} round first.`);
+  }
+  const err = validateBetParams(user, 'USDT', betAmount, walletType, game);
+  if (err) throw new Error(err);
+
+  const nonce = user.fairness.nonce;
+  const ctx = originalsContext(user, nonce);
+  let started;
+  try {
+    started = startRound(kitId, params && typeof params === 'object' ? (params as Record<string, unknown>) : {}, ctx);
+  } catch (e) {
+    if (e instanceof StepError) throw new Error(e.message);
+    throw e;
+  }
+  user.fairness.nonce = nonce + 1;
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(user, 'bet', 'USDT', -betAmount, `${def.label} stake (${walletLabel(walletType)})`, walletType);
+  user.activeOriginals = {
+    id: `og_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+    kitId,
+    currency: 'USDT',
+    walletType,
+    betAmount,
+    params: started.params,
+    state: started.state,
+    serverSeedHash: user.fairness.serverSeedHash,
+    clientSeed: user.fairness.clientSeed,
+    nonce,
+    createdAt: Date.now(),
+  };
+  await saveAndSyncPlayer(user);
+  return { session: user.activeOriginals };
+}
+
+export async function stepOriginalsRound(user: UserRecord, kitId: string, action: unknown) {
+  if (user.suspended) throw new Error('Account is suspended.');
+  const session = requireActiveRound(user, kitId);
+  const def = stepwiseDef(kitId);
+  const edge = getGameHouseEdgePercent(def.appGame as GameType);
+  const ctx = originalsContext(user, session.nonce);
+  let result;
+  try {
+    result = applyStep(kitId, session.state, action && typeof action === 'object' ? (action as Record<string, unknown>) : {}, edge, ctx);
+  } catch (e) {
+    if (e instanceof StepError) throw new Error(e.message);
+    throw e;
+  }
+  session.state = result.state;
+  if (result.kind === 'continue') {
+    await saveAndSyncPlayer(user);
+    return { finished: false as const, note: result.note, session };
+  }
+  const settled = await settleOriginalsRound(user, kitId, result.kind === 'bust' ? 'bust' : 'complete', {
+    summary: result.note,
+    reveal: result.reveal,
+  });
+  return { finished: true as const, note: result.note, state: result.state, reveal: result.reveal ?? null, ...settled };
+}
+
+export async function cashOutOriginalsRound(user: UserRecord, kitId: string) {
+  if (user.suspended) throw new Error('Account is suspended.');
+  const session = requireActiveRound(user, kitId);
+  if (session.state.step < 1) throw new Error('Make at least one move before cashing out.');
+  const def = stepwiseDef(kitId);
+  const summary = `${def.label} cashed out at ${session.state.multiplier.toFixed(2)}x after ${session.state.step} step(s)`;
+  const settled = await settleOriginalsRound(user, kitId, 'cashout', { summary });
+  return { finished: true as const, note: summary, state: session.state, reveal: null, ...settled };
 }
 
 // =======================
@@ -3144,6 +3299,7 @@ export async function rotateServerSeed(user: UserRecord) {
   if (user.suspended) throw new Error('Account is suspended.');
   if (
     user.activeMines ||
+    user.activeOriginals ||
     user.activeTower ||
     user.activeBlackjack ||
     hasActiveSandsOfAmunBonus(user.id) ||

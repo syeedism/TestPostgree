@@ -17,6 +17,16 @@ export const SINGLE_SHOT_GAMES = [
   { kitId: 'dragon-slayer', appGame: 'originals_dragon_slayer', label: 'Dragon Slayer', defaultEdge: 1.5 },
   { kitId: 'packs', appGame: 'originals_packs', label: 'Packs', defaultEdge: 1 },
   { kitId: 'marble-race', appGame: 'originals_marble_race', label: 'Marble Race', defaultEdge: 2.5 },
+  { kitId: 'baccarat', appGame: 'originals_baccarat', label: 'Baccarat', defaultEdge: 1 },
+  { kitId: 'blackjack', appGame: 'originals_blackjack', label: 'Blackjack', defaultEdge: 1 },
+  { kitId: 'crash', appGame: 'originals_crash', label: 'Crash', defaultEdge: 1 },
+  { kitId: 'flappy', appGame: 'originals_flappy', label: 'Flappy', defaultEdge: 1 },
+  { kitId: 'lines', appGame: 'originals_lines', label: 'Lines', defaultEdge: 1 },
+  { kitId: 'blitz', appGame: 'originals_blitz', label: 'Blitz', defaultEdge: 1 },
+  { kitId: 'slice', appGame: 'originals_slice', label: 'Slice', defaultEdge: 1.5 },
+  { kitId: 'moles', appGame: 'originals_moles', label: 'Moles', defaultEdge: 1 },
+  { kitId: 'cash-hunt', appGame: 'originals_cash_hunt', label: 'Cash Hunt', defaultEdge: 2 },
+  { kitId: 'pump', appGame: 'originals_pump', label: 'Pump', defaultEdge: 2 },
 ] as const;
 
 export type SingleShotAppGame = (typeof SINGLE_SHOT_GAMES)[number]['appGame'];
@@ -35,3 +45,40 @@ export const SINGLE_SHOT_EDGES = Object.fromEntries(
 export const SINGLE_SHOT_LABELS = Object.fromEntries(
   SINGLE_SHOT_GAMES.map((g) => [g.appGame, g.label])
 ) as Record<SingleShotAppGame, string>;
+
+/**
+ * Originals Kit games played over several requests (start -> step... -> cash out). The server keeps the
+ * round in `user.activeOriginals`, so a restart never loses a staked round.
+ */
+export const STEPWISE_GAMES = [
+  { kitId: 'mines', appGame: 'originals_mines', label: 'Mines', defaultEdge: 1 },
+  { kitId: 'hilo', appGame: 'originals_hilo', label: 'Hilo', defaultEdge: 1 },
+  { kitId: 'chicken', appGame: 'originals_chicken', label: 'Chicken', defaultEdge: 1 },
+  { kitId: 'dragon-tower', appGame: 'originals_dragon_tower', label: 'Dragon Tower', defaultEdge: 2 },
+  { kitId: 'snakes', appGame: 'originals_snakes', label: 'Snakes', defaultEdge: 2 },
+] as const;
+
+export type StepwiseAppGame = (typeof STEPWISE_GAMES)[number]['appGame'];
+export type StepwiseKitId = (typeof STEPWISE_GAMES)[number]['kitId'];
+
+export const STEPWISE_BY_KIT_ID: Record<string, (typeof STEPWISE_GAMES)[number]> = Object.fromEntries(
+  STEPWISE_GAMES.map((g) => [g.kitId, g])
+);
+export const STEPWISE_APP_GAMES: StepwiseAppGame[] = STEPWISE_GAMES.map((g) => g.appGame);
+export const STEPWISE_EDGES = Object.fromEntries(STEPWISE_GAMES.map((g) => [g.appGame, g.defaultEdge])) as Record<
+  StepwiseAppGame,
+  number
+>;
+export const STEPWISE_LABELS = Object.fromEntries(STEPWISE_GAMES.map((g) => [g.appGame, g.label])) as Record<
+  StepwiseAppGame,
+  string
+>;
+
+/** Every Originals-kit game that runs on the server (single-shot + stepwise). */
+export type OriginalsAppGame = SingleShotAppGame | StepwiseAppGame;
+export const KIT_APP_GAME_BY_KIT_ID: Record<string, OriginalsAppGame> = Object.fromEntries([
+  ...SINGLE_SHOT_GAMES.map((g) => [g.kitId, g.appGame]),
+  ...STEPWISE_GAMES.map((g) => [g.kitId, g.appGame]),
+]);
+export const ALL_KIT_EDGES = { ...SINGLE_SHOT_EDGES, ...STEPWISE_EDGES } as Record<OriginalsAppGame, number>;
+export const ALL_KIT_LABELS = { ...SINGLE_SHOT_LABELS, ...STEPWISE_LABELS } as Record<OriginalsAppGame, string>;

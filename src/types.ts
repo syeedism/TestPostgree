@@ -1,4 +1,4 @@
-import type { SingleShotAppGame } from './lib/originalsSingleShot';
+import type { OriginalsAppGame } from './lib/originalsSingleShot';
 import type { VipTierId } from './lib/vip';
 
 export type Currency = 'USDT';
@@ -24,7 +24,7 @@ export type GameType =
   | 'poker'
   | 'aurelia_keno'
   | 'originals_dice'
-  | SingleShotAppGame;
+  | OriginalsAppGame;
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';
@@ -129,6 +129,17 @@ export interface ClientUser {
     nonce: number;
     history: SeedHistoryEntry[];
   };
+  activeOriginals?: {
+    id: string;
+    kitId: string;
+    walletType: WalletType;
+    betAmount: number;
+    params: Record<string, unknown>;
+    state: Record<string, any> & { step: number; multiplier: number };
+    serverSeedHash: string;
+    clientSeed: string;
+    nonce: number;
+  } | null;
   activeMines: {
     id: string;
     currency: Currency;
