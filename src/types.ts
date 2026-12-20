@@ -311,6 +311,7 @@ export interface SiteSettings {
   welcomeBonusUsdt: number;
   welcomeBonusWallet: 'bonus' | 'main';
   welcomeBonusWagerMult: number;
+  adminAiMaxBonusUsd: number;
   supportEmail: string;
   telegramUrl: string;
   discordUrl: string;
@@ -720,13 +721,14 @@ export interface AdminSupportThread {
 export interface TxNotification {
   id: string;
   txId: string;
-  type: 'deposit' | 'withdrawal' | 'tip';
+  type: 'deposit' | 'withdrawal' | 'tip' | 'admin';
   status: TransactionStatus;
   amount: number;
   network?: string;
   address?: string;
   txHash?: string;
   adminNote?: string;
+  title?: string;
   message: string;
   read?: boolean;
   createdAt: number;

@@ -59,6 +59,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusUsdt: 5,
   welcomeBonusWallet: 'bonus',
   welcomeBonusWagerMult: 3,
+  adminAiMaxBonusUsd: 100,
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
   discordUrl: '',

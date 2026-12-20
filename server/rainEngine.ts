@@ -58,12 +58,14 @@ export function registerWsClient(ws: WebSocket, userId?: string): ConnectedClien
   const client: ConnectedClient = { ws, userId };
   clients.add(client);
   broadcastOnlineCount();
+  flushOfflineNotifications(client);
   return client;
 }
 
 export function updateWsClientUser(client: ConnectedClient, userId?: string) {
   client.userId = userId;
   broadcastOnlineCount();
+  flushOfflineNotifications(client);
 }
 
 export function unregisterWsClient(client: ConnectedClient) {
@@ -270,13 +272,15 @@ export function notifyUserTransactionEvent(
   data: {
     id: string;
     txId: string;
-    type: 'deposit' | 'withdrawal' | 'tip';
+    type: 'deposit' | 'withdrawal' | 'tip' | 'admin';
     status: 'pending' | 'approved' | 'rejected';
     amount: number;
     network?: string;
     address?: string;
     txHash?: string;
     adminNote?: string;
+    /** Headline for `admin` messages. */
+    title?: string;
     message: string;
     createdAt: number;
   }
@@ -287,6 +291,44 @@ export function notifyUserTransactionEvent(
       safeWsSend(client.ws, payload);
     }
   }
+}
+
+type UserNotificationData = Parameters<typeof notifyUserTransactionEvent>[1];
+
+/** Messages for users who are offline; delivered the next time their socket identifies them. In memory only. */
+const OFFLINE_NOTIFICATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const OFFLINE_NOTIFICATION_MAX_PER_USER = 20;
+const offlineNotifications = new Map<string, UserNotificationData[]>();
+
+function flushOfflineNotifications(client: ConnectedClient) {
+  if (!client.userId) return;
+  const queued = offlineNotifications.get(client.userId);
+  if (!queued || queued.length === 0) return;
+  offlineNotifications.delete(client.userId);
+  const cutoff = Date.now() - OFFLINE_NOTIFICATION_TTL_MS;
+  for (const data of queued) {
+    if (data.createdAt < cutoff) continue;
+    safeWsSend(client.ws, JSON.stringify({ event: 'tx:notification', data }));
+  }
+}
+
+/** Deliver now if the user has an open socket, otherwise keep it for their next visit. */
+export function sendOrQueueUserNotification(
+  userId: string,
+  data: UserNotificationData
+): 'delivered' | 'queued' {
+  const online = [...clients].some((c) => c.ws.readyState === 1 && c.userId === userId);
+  if (online) {
+    notifyUserTransactionEvent(userId, data);
+    return 'delivered';
+  }
+  const list = offlineNotifications.get(userId) || [];
+  list.push(data);
+  if (list.length > OFFLINE_NOTIFICATION_MAX_PER_USER) {
+    list.splice(0, list.length - OFFLINE_NOTIFICATION_MAX_PER_USER);
+  }
+  offlineNotifications.set(userId, list);
+  return 'queued';
 }
 
 export function notifyAdminTransactionRequest(data: {

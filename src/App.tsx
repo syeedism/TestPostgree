@@ -46,6 +46,7 @@ import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
 import { TxPopup } from './components/TxPopup';
+import { AdminAiFloating } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
@@ -739,7 +740,7 @@ export default function App() {
             setLatestSupportMessage(msg);
           } else if (payload.event === 'tx:notification') {
             const notif = payload.data as TxNotification;
-            if ((notif.type === 'deposit' || notif.type === 'withdrawal') && notif.status !== 'pending') {
+            if ((notif.type === 'deposit' || notif.type === 'withdrawal' || notif.type === 'admin') && notif.status !== 'pending') {
               setTxPopups((prev) => (prev.some((n) => n.id === notif.id) ? prev : [...prev, notif].slice(-5)));
               soundFX.win();
             }
@@ -1760,6 +1761,8 @@ export default function App() {
         />
         )}
       />
+
+      {user?.isAdmin && section !== 'admin' && <AdminAiFloating />}
 
       <TxPopup
         items={txPopups}
