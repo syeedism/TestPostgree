@@ -80,7 +80,7 @@ export async function ensureUserHdAddress(user: UserRecord): Promise<string | nu
     pathByUser.set(user.id, path);
     return addr;
   }
-  if (!isReplaceableAddress(current)) return null; // admin custom address: leave alone
+  if (!isReplaceableAddress(current) && !getHdConfig().replaceCustomAddresses) return null; // admin custom address: leave alone
   user.depositAddresses = { ...user.depositAddresses, BEP20: addr };
   watched.set(addr, user.id);
   pathByUser.set(user.id, path);

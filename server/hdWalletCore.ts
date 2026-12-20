@@ -25,6 +25,8 @@ export interface HdConfig {
   enabled: boolean;
   /** Second switch: move funds to the mother wallet. Off by default. */
   sweepEnabled: boolean;
+  /** Also replace addresses an admin set by hand (default: leave them alone). */
+  replaceCustomAddresses: boolean;
   motherAddress: string;
   rpcUrls: string[];
   confirmations: number;
@@ -77,6 +79,7 @@ export function readHdConfig(env: Record<string, string | undefined>): HdConfig 
   return {
     enabled,
     sweepEnabled,
+    replaceCustomAddresses: bool(env.HD_REPLACE_CUSTOM_ADDRESSES),
     motherAddress,
     rpcUrls: rpcList.length
       ? rpcList
