@@ -5077,6 +5077,35 @@ export function AdminConsoleView({
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
+                        checked={Boolean(siteDraft.rakebackEnabled)}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, rakebackEnabled: e.target.checked }))}
+                      />
+                      Rakeback enabled (weekly + monthly % of Main &amp; Rain wallet wagers; Bonus wallet play never counts)
+                    </label>
+                  </div>
+                  {([
+                    ['rakebackWeeklyPct', 'Rakeback: weekly % of wager', 0.5, '0.01'],
+                    ['rakebackMonthlyPct', 'Rakeback: monthly % of wager', 0.25, '0.01'],
+                    ['rakebackWagerMultiplier', 'Rakeback wager multiplier (0 = Main Wallet, no wager)', 0, '0.1'],
+                    ['rakebackMaxPayoutUsd', 'Rakeback: max payout per claim (USDT, 0 = no cap)', 500, '1'],
+                    ['rakebackMinClaimUsd', 'Rakeback: minimum claim (USDT)', 0.01, '0.01'],
+                  ] as const).map(([key, label, fallback, step]) => (
+                    <div key={key}>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                      <input
+                        type="number"
+                        step={step}
+                        min="0"
+                        value={siteDraft[key] ?? fallback}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  ))}
+                  <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
                         checked={Boolean(siteDraft.userCashCodesEnabled)}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, userCashCodesEnabled: e.target.checked }))}
                       />

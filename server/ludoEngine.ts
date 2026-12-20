@@ -1,3 +1,4 @@
+import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
 import {
   fairFloat,
@@ -400,6 +401,7 @@ async function settleLudoMatchWinner(match: LudoMatch, winnerSeat: LudoSeat, rea
       const used = Math.min(player.rainWagerRemainingUsd, betUsd);
       player.rainWagerRemainingUsd = player.rainWagerRemainingUsd - used < 1e-6 ? 0 : player.rainWagerRemainingUsd - used;
     }
+    accrueRakeback(player, betUsd, match.walletType, now);
     // Bonus Wallet stakes never count toward lifetime/VIP wager or Wager Rain.
     if (match.walletType !== 'bonus') {
       player.wagerCompletedUsd = (player.wagerCompletedUsd || 0) + betUsd;
