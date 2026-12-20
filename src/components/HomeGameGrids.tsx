@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Activity, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy, X } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy } from 'lucide-react';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
 import type { ClientUser, GameType, SiteSettings } from '../types';
+
+export type CategoryId = 'original' | 'pvp' | 'sports';
 
 interface Props {
   user: ClientUser | null;
@@ -10,6 +12,9 @@ interface Props {
   /** e.g. "98.0% RTP" for a game id */
   rtpFor: (id: GameType) => string;
   onLaunchGame: (g: GameType) => void;
+  /** Which category page is open (null = the homepage with the three cards). Owned by HomeView so it can hide the rest of the home. */
+  category: CategoryId | null;
+  onCategoryChange: (c: CategoryId | null) => void;
 }
 
 const CATEGORY_HUE: Record<HourginalsCategory, [string, string]> = {
@@ -211,7 +216,6 @@ const SPORTS: { name: string; meta: string; icon: LucideIcon; hue: [string, stri
   { name: 'Fighting', meta: 'MMA · Boxing', icon: Swords, hue: ['#D98BE0', '#40163f'] },
 ];
 
-type CategoryId = 'original' | 'pvp' | 'sports';
 
 /** Big animated category card shown on the homepage (three in one row). */
 function CategoryCard({
@@ -252,74 +256,70 @@ function CategoryCard({
   );
 }
 
-/** The "different window" a category opens in: bottom sheet on phones, centred window on larger screens. */
-function CategoryWindow({
+/** Full page for one category, with a back button. */
+function CategoryPage({
   title,
   hint,
-  onClose,
+  onBack,
   children,
 }: {
   title: string;
   hint: string;
-  onClose: () => void;
+  onBack: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
   return (
-    <div
-      className="fixed inset-0 z-[105] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="txp-in flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-amber-500/30 bg-[#1A1815] text-[#F4F0E8] shadow-2xl sm:rounded-3xl"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-5">
-          <div>
-            <h2 className="font-display text-lg font-extrabold sm:text-xl">{title}</h2>
-            <p className="text-[11px] text-stone-400 sm:text-xs">{hint}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+    <div className="animate-fade-up space-y-4 pt-1">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to home"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition hover:border-amber-500/55 hover:text-amber-600 dark:border-amber-500/[0.18] dark:bg-[#1A1815] dark:text-stone-200"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-xl font-extrabold text-stone-950 sm:text-2xl dark:text-white">{title}</h1>
+          <p className="truncate text-[11px] text-stone-500 sm:text-xs dark:text-stone-400">{hint}</p>
         </div>
-        <div className="overflow-y-auto px-3 py-4 sm:px-5">{children}</div>
       </div>
+      {children}
     </div>
   );
 }
 
-export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Props) {
-  const [open, setOpen] = useState<CategoryId | null>(null);
+export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, category: open, onCategoryChange }: Props) {
   const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
-  const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3';
-  const close = () => setOpen(null);
-  const launch = (g: GameType) => {
-    setOpen(null);
-    onLaunchGame(g);
+  const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6';
+
+  // Each category is a real page: the phone's back button / gesture returns to the homepage.
+  const openCategory = (c: CategoryId) => {
+    try {
+      window.history.pushState({ hgCat: c }, '');
+    } catch {
+      /* history unavailable: still switch the view */
+    }
+    window.scrollTo({ top: 0 });
+    onCategoryChange(c);
   };
+  const closeCategory = () => {
+    if ((window.history.state as { hgCat?: string } | null)?.hgCat) window.history.back();
+    else onCategoryChange(null);
+  };
+  useEffect(() => {
+    const onPop = () => onCategoryChange(((window.history.state as { hgCat?: CategoryId } | null)?.hgCat ?? null) as CategoryId | null);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [onCategoryChange]);
+  const launch = (g: GameType) => onLaunchGame(g);
 
   const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
   const coverImage = HOURGINALS_GAMES.find((g) => g.image)?.image;
 
   return (
+    <>
+      {open === null && (
     <div className="pt-1 animate-fade-up">
       {/* Homepage: only the three categories, in one row */}
       <div className="mx-auto grid max-w-4xl grid-cols-3 gap-2 sm:gap-4">
@@ -328,7 +328,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
           meta={`${liveOriginals} originals`}
           a="#E5A93C"
           b="#4d2f08"
-          onClick={() => setOpen('original')}
+          onClick={() => openCategory('original')}
         >
           {coverImage ? <img src={coverImage} alt="" loading="lazy" /> : null}
           <div className="hg-icon">
@@ -336,21 +336,23 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
           </div>
           <Sparks />
         </CategoryCard>
-        <CategoryCard title="PvP" meta="Poker · Ludo" a="#2EC486" b="#0d3a2a" onClick={() => setOpen('pvp')}>
+        <CategoryCard title="PvP" meta="Poker · Ludo" a="#2EC486" b="#0d3a2a" onClick={() => openCategory('pvp')}>
           <span className="hg-fan f1" style={{ color: '#E55B4D' }}>A♥</span>
           <span className="hg-fan f2" style={{ color: '#11100E' }}>K♠</span>
           <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
           <Sparks n={3} />
         </CategoryCard>
-        <CategoryCard title="Sports" meta="Coming soon" a="#5aa9ff" b="#10284d" onClick={() => setOpen('sports')}>
+        <CategoryCard title="Sports" meta="Coming soon" a="#5aa9ff" b="#10284d" onClick={() => openCategory('sports')}>
           <span className="hg-shadow" />
           <span className="hg-ball" />
           <Sparks n={3} />
         </CategoryCard>
       </div>
+    </div>
+      )}
 
       {open === 'original' && (
-        <CategoryWindow title="HOURGINALS" hint="Provably fair originals made for HourDrop" onClose={close}>
+        <CategoryPage title="HOURGINALS" hint="Provably fair originals made for HourDrop" onBack={closeCategory}>
           <div className={grid}>
             {HOURGINALS_GAMES.map((g, i) => {
               const live = g.appGame !== null;
@@ -377,11 +379,11 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
               );
             })}
           </div>
-        </CategoryWindow>
+        </CategoryPage>
       )}
 
       {open === 'pvp' && (
-        <CategoryWindow title="PvP" hint="Play real people for real USDT" onClose={close}>
+        <CategoryPage title="PvP" hint="Play real people for real USDT" onBack={closeCategory}>
           <div className={grid}>
             <GameTile
               name="PvP Poker"
@@ -398,11 +400,11 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
               onClick={() => launch('ludo')}
             />
           </div>
-        </CategoryWindow>
+        </CategoryPage>
       )}
 
       {open === 'sports' && (
-        <CategoryWindow title="Sports" hint="Sportsbook is on its way" onClose={close}>
+        <CategoryPage title="Sports" hint="Sportsbook is on its way" onBack={closeCategory}>
           <div className={grid}>
             {SPORTS.map((s, i) => (
               <GameTile
@@ -422,8 +424,8 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
               />
             ))}
           </div>
-        </CategoryWindow>
+        </CategoryPage>
       )}
-    </div>
+    </>
   );
 }

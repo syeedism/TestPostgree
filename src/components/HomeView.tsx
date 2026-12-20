@@ -53,7 +53,7 @@ import type {
   WagerRaceRecord,
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
-import { HomeGameGrids } from './HomeGameGrids';
+import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { VipTransferBanner } from './VipTransferBanner';
 import { HomeProfileCard } from './HomeProfileCard';
 
@@ -356,6 +356,7 @@ export function HomeView({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [failedZoneImgs, setFailedZoneImgs] = useState<Partial<Record<HomeFolderId, boolean>>>({});
   const [openFolder, setOpenFolder] = useState<HomeFolderId | null>(null);
+  const [category, setCategory] = useState<CategoryId | null>(null);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
   const [promoDir, setPromoDir] = useState<1 | -1>(1);
   const [promoPaused, setPromoPaused] = useState(false);
@@ -526,7 +527,7 @@ export function HomeView({
       )}
 
       {/* Promotional Banners Section */}
-      {openFolder === null && activePromo && (
+      {openFolder === null && category === null && activePromo && (
         <section
           aria-label="Promotional announcements"
           onMouseEnter={() => setPromoPaused(true)}
@@ -650,17 +651,21 @@ export function HomeView({
 
       {openFolder === null ? (
         <>
-        <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
+        {category === null && (
+          <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
+        )}
         <HomeGameGrids
           user={user}
           siteSettings={siteSettings}
           onLaunchGame={onLaunchGame}
+          category={category}
+          onCategoryChange={setCategory}
           rtpFor={(id) => {
             const edge = rainConfig.gameHouseEdges?.[id] ?? DEFAULT_HOME_HOUSE_EDGES[id];
             return `${(100 - edge).toFixed(1)}% RTP`;
           }}
         />
-        <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />
+        {category === null && <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />}
         </>
       ) : openFolder === 'original' ? (
         /* Animated Open Folder View: Casino / Original */
