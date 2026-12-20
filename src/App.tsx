@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, ShieldCheck, Snowflake, Sun, Swords, Trophy, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { applyWalletTheme } from './lib/walletTheme';
@@ -667,7 +667,7 @@ export default function App() {
               void refreshBootstrap();
             }
 
-            setOnlineCount(d.onlineCount);
+            startTransition(() => setOnlineCount(d.onlineCount));
             setRainConfig(d.rainConfig);
             applySiteSettingsFromPayload(d.siteSettings, d.rainConfig);
             if (Array.isArray(d.promoBanners) && d.promoBanners.length > 0) {
@@ -708,9 +708,11 @@ export default function App() {
             setOnlineCount(d.onlineCount);
           } else if (payload.event === 'chat:message') {
             const msg = payload.data as ChatMessage;
-            setChatMessages((prev) =>
-              prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-149), msg]
-            );
+            startTransition(() => {
+              setChatMessages((prev) =>
+                prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-149), msg]
+              );
+            });
           } else if (payload.event === 'chat:pin') {
             const d = payload.data as { pinnedMessage: ChatMessage | null };
             setPinnedChatMessage(d.pinnedMessage || null);
@@ -772,9 +774,11 @@ export default function App() {
             }
           } else if (payload.event === 'bet:new') {
             const bet = payload.data as BetRecord;
-            setRecentBets((prev) =>
-              prev.some((b) => b.id === bet.id) ? prev : [bet, ...prev.slice(0, 49)]
-            );
+            startTransition(() => {
+              setRecentBets((prev) =>
+                prev.some((b) => b.id === bet.id) ? prev : [bet, ...prev.slice(0, 49)]
+              );
+            });
           } else if (payload.event === 'rain:state') {
             const d = payload.data as {
               rainConfig: RainConfig;

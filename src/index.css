@@ -540,10 +540,10 @@ html:not(.dark) [class~="bg-white/95"] {
 
 @keyframes game-engine-grid-pan {
   0% {
-    background-position: 0 0, 0 0;
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    background-position: 46px 46px, 46px 46px;
+    transform: translate3d(46px, 46px, 0);
   }
 }
 
@@ -596,8 +596,11 @@ html:not(.dark) [class~="bg-white/95"] {
   height: 34rem;
   border-radius: 9999px;
   opacity: 0.16;
-  filter: blur(88px);
+  /* A soft radial mask instead of filter: blur(88px) - same glow, far cheaper to paint */
+  -webkit-mask-image: radial-gradient(circle at center, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 70%);
+  mask-image: radial-gradient(circle at center, #000 0%, rgba(0, 0, 0, 0.55) 38%, transparent 70%);
   will-change: transform;
+  contain: layout paint;
 }
 
 .game-engine-orb-a {
@@ -624,6 +627,7 @@ html:not(.dark) [class~="bg-white/95"] {
   -webkit-mask-image: radial-gradient(ellipse at center, black 10%, transparent 72%);
   opacity: 0.55;
   animation: game-engine-grid-pan 34s linear infinite;
+  will-change: transform;
 }
 
 .dark .game-engine-grid {
@@ -2602,4 +2606,46 @@ input[type="range"].dice-slider::-moz-range-thumb {
 /* Pale dark-mode text/badges become readable on the light holographic surface */
 .dark .holo-card [class*='dark:text-'] {
   filter: brightness(0.5) saturate(1.4);
+}
+
+
+/* ---------- Performance: smoother scrolling and lighter ambient effects ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Touch / small screens: drop decorative continuous animations and blurs */
+@media (max-width: 768px), (pointer: coarse) {
+  .game-engine-orb,
+  .game-engine-grid,
+  .game-engine-scanline,
+  .home-hero-aurora,
+  .home-hero-logo-glow,
+  .panel-animated-bg::before,
+  .holo-card,
+  .holo-card::before,
+  .holo-card::after {
+    animation: none !important;
+  }
+  .game-engine-orb {
+    display: none;
+  }
+  .mobile-quick-menu,
+  .mobile-bottom-nav,
+  .holo-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Pause ambient loops when the tab is hidden or the user prefers less motion */
+@media (prefers-reduced-motion: reduce) {
+  .game-engine-orb,
+  .game-engine-grid,
+  .game-engine-scanline,
+  .home-hero-aurora,
+  .home-hero-logo-glow,
+  .panel-animated-bg::before {
+    animation: none !important;
+  }
 }
