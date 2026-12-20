@@ -135,6 +135,8 @@ function creditDeposit(d: {
   return ok;
 }
 
+let lastHeartbeat = 0;
+let lastErrorLog = 0;
 let scanBusy = false;
 let sweepBusy = false;
 
@@ -157,9 +159,21 @@ export async function runHdScan(fromBlock?: number) {
       fromBlock
     );
     scanState.lastError = null;
+    const now = Date.now();
+    if (result.credited > 0 || now - lastHeartbeat > 5 * 60_000) {
+      lastHeartbeat = now;
+      console.log(
+        `[HD] scan ok: blocks ${result.fromBlock}-${result.toBlock}, watching ${watched.size} addresses, credited ${result.credited}`
+      );
+    }
     return result;
   } catch (err) {
     scanState.lastError = err instanceof Error ? err.message.slice(0, 200) : 'scan failed';
+    const now = Date.now();
+    if (now - lastErrorLog > 60_000) {
+      lastErrorLog = now;
+      console.error(`[HD] scan error: ${scanState.lastError}`);
+    }
     return null;
   } finally {
     scanState.lastRunAt = Date.now();
@@ -233,6 +247,7 @@ export function startHdWalletWorker(): void {
   if (timer) return;
   // Re-arm sweeping for earlier auto-credited deposits that may not be swept yet.
   void assignAll().then(() => {
+    console.log(`[HD] ${watched.size} user deposit addresses assigned.`);
     for (const t of store.transactions) {
       if (t.type === 'deposit' && t.status === 'approved' && t.reviewedBy === HD_REVIEWER && t.address) {
         sweepAddresses.add(t.address.toLowerCase());
