@@ -18,6 +18,7 @@ import { SlideTape, slideDurationMs } from './kit/SlideTape';
 import { CoinStage, coinDurationMs } from './kit/CoinStage';
 import { DartBoard, dartsDurationMs } from './kit/DartBoard';
 import { RevolverStage, revolverDurationMs } from './kit/RevolverStage';
+import { MolesBoard, molesDurationMs } from './kit/MolesBoard';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -443,6 +444,8 @@ export function OriginalsSingleShotGame({
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
+      } else if (kitId === 'moles') {
+        later(molesDurationMs());
       } else if (kitId === 'russian-roulette') {
         later(revolverDurationMs());
       } else if (kitId === 'darts') {
@@ -564,6 +567,26 @@ export function OriginalsSingleShotGame({
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'moles') {
+      const same = shown && Array.isArray(shown.data.picks) && shown.data.picks.length === picks.length && shown.data.picks.every((x: number) => picks.includes(x));
+      return (
+        <div className="space-y-2">
+          <MolesBoard
+            picks={picks}
+            traps={same ? (shown!.data.traps as number[]) : null}
+            animate={animating}
+            roundKey={roundKey}
+            disabled={loading || animating}
+            onToggle={toggleCell}
+          />
+          {result && same && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
           )}
         </div>
@@ -778,7 +801,7 @@ export function OriginalsSingleShotGame({
       </div>
 
       <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
-        {grid && (
+        {grid && kitId !== 'moles' && (
           <div>
             <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">
               {grid.multi ? 'Pick the holes to dig (more picks = bigger multiplier, more risk)' : 'Pick a cell on the wall'}
