@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { computePayouts, defaultPayoutSplits, placeLabel } from '../../../lib/pokerPayouts';
 import { apiRequest } from '../../../lib/api';
 import { soundFX } from '../../../lib/sound';
 import type {
@@ -572,6 +573,20 @@ export function PokerTableView({
                   <>
                     <p>Buy-In: {table.tournamentBuyIn === 0 ? 'Freeroll' : `$${table.tournamentBuyIn.toFixed(2)}`}</p>
                     <p>Prize Pool: ${table.prizePool.toFixed(2)} USDT</p>
+                    {table.prizePool > 0 &&
+                      (() => {
+                        const splits = table.payoutSplits?.length
+                          ? table.payoutSplits
+                          : defaultPayoutSplits(Math.max(table.registeredCount, table.seatedCount));
+                        return (
+                          <p className="text-slate-400">
+                            Paid:{' '}
+                            {computePayouts(table.prizePool, splits, splits.length)
+                              .map((a, i) => `${placeLabel(i + 1)} $${a.toFixed(2)} (${splits[i]}%)`)
+                              .join(' · ')}
+                          </p>
+                        );
+                      })()}
                     <p>Blind Level: {table.blindLevel}</p>
                 {table.status === 'open' && table.startsAt && (
                   <p><PokerStartTime startsAt={table.startsAt} /></p>

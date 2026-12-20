@@ -1,6 +1,13 @@
 import { Coins, Lock, X } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
+import {
+  MAX_PAYOUT_PLACES,
+  PAYOUT_PRESETS,
+  computePayouts,
+  placeLabel,
+  sanitizePayoutSplits,
+} from '../../../lib/pokerPayouts';
 import type {
   ClientUser,
   PokerTableDetail,
@@ -35,6 +42,7 @@ export function PokerCreateModal({
   const [startingStack, setStartingStack] = useState(3000);
   const [tournamentBuyIn, setTournamentBuyIn] = useState(10);
   const [freerollPrizePot, setFreerollPrizePot] = useState(25);
+  const [payoutSplits, setPayoutSplits] = useState<number[]>([50, 30, 20]);
   const [blindIntervalMinutes, setBlindIntervalMinutes] = useState(5);
   const [maxSeats, setMaxSeats] = useState(6);
   const [startsAtLocal, setStartsAtLocal] = useState('');
@@ -46,6 +54,7 @@ export function PokerCreateModal({
     if (!open) return;
     setKind(defaultKind);
     setTournamentMode('buyin');
+    setPayoutSplits([50, 30, 20]);
     setName('');
     setVariant('texas_holdem');
     setSmallBlind(defaultKind === 'cash' ? 0.5 : 25);
@@ -100,6 +109,10 @@ export function PokerCreateModal({
         return;
       }
     }
+    if (kind === 'tournament' && !sanitizePayoutSplits(payoutSplits)) {
+      setError('Prize split must add up to exactly 100%, with each place paying no more than the one above it.');
+      return;
+    }
     if (kind === 'tournament' && passcode.trim().length > 0 && passcode.trim().length < 3) {
       setError('Passcode must be at least 3 characters, or leave blank for open entry.');
       return;
@@ -119,6 +132,7 @@ export function PokerCreateModal({
               startingStack,
               tournamentBuyIn: tournamentMode === 'freeroll' ? 0 : tournamentBuyIn,
               guaranteedPrize: tournamentMode === 'freeroll' ? freerollPrizePot : 0,
+              payoutSplits,
               blindIntervalMinutes,
               maxSeats,
               passcode: passcode.trim() || undefined,
@@ -404,6 +418,12 @@ export function PokerCreateModal({
                 </div>
               )}
 
+              <PrizeSplitEditor
+                splits={payoutSplits}
+                onChange={setPayoutSplits}
+                prizePot={tournamentMode === 'freeroll' ? freerollPrizePot : null}
+              />
+
               <div>
                 <label
                   htmlFor="pkr-create-pass"
@@ -482,6 +502,138 @@ export function PokerCreateModal({
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+function PrizeSplitEditor({
+  splits,
+  onChange,
+  prizePot,
+}: {
+  splits: number[];
+  onChange: (next: number[]) => void;
+  /** Total prize in USDT when known (freeroll); null shows percentages only. */
+  prizePot: number | null;
+}) {
+  const sum = Math.round(splits.reduce((a, b) => a + (Number(b) || 0), 0) * 100) / 100;
+  const valid = sanitizePayoutSplits(splits) !== null;
+  const presetId = PAYOUT_PRESETS.find(
+    (p) => p.splits.length === splits.length && p.splits.every((v, i) => v === splits[i])
+  )?.id;
+  const [custom, setCustom] = useState(false);
+  const showCustom = custom || !presetId;
+  const amounts = prizePot && valid ? computePayouts(prizePot, splits, splits.length) : null;
+
+  const setAt = (i: number, v: number) => onChange(splits.map((x, idx) => (idx === i ? v : x)));
+
+  return (
+    <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-3 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-slate-300">Prize breakdown</span>
+        <span className={`text-[11px] font-mono tabular-nums ${valid ? 'text-emerald-400' : 'text-rose-400'}`}>
+          {sum}% / 100%
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {PAYOUT_PRESETS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => {
+              setCustom(false);
+              onChange(p.splits);
+            }}
+            className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition-colors ${
+              presetId === p.id && !showCustom
+                ? 'border-amber-400 bg-amber-500/15 text-amber-200'
+                : 'border-slate-700 text-slate-300 hover:border-slate-500'
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setCustom(true)}
+          className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition-colors ${
+            showCustom
+              ? 'border-amber-400 bg-amber-500/15 text-amber-200'
+              : 'border-slate-700 text-slate-300 hover:border-slate-500'
+          }`}
+        >
+          Custom
+        </button>
+      </div>
+
+      {showCustom && (
+        <div className="space-y-1.5">
+          {splits.map((v, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-10 text-[11px] text-slate-400">{placeLabel(i + 1)}</span>
+              <input
+                type="number"
+                min={0.01}
+                max={100}
+                step={0.5}
+                value={v}
+                onChange={(e) => setAt(i, Number(e.target.value))}
+                aria-label={`${placeLabel(i + 1)} place percent`}
+                className="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-mono tabular-nums text-white focus:border-amber-500 focus:outline-none"
+              />
+              <span className="text-[11px] text-slate-500">%</span>
+              {i > 0 && i === splits.length - 1 && (
+                <button
+                  type="button"
+                  onClick={() => onChange(splits.slice(0, -1))}
+                  className="ml-auto text-[11px] text-slate-400 hover:text-rose-300 underline cursor-pointer"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+          <div className="flex items-center gap-3 pt-0.5">
+            {splits.length < MAX_PAYOUT_PLACES && (
+              <button
+                type="button"
+                onClick={() => onChange([...splits, Math.max(1, Math.floor((splits[splits.length - 1] || 10) / 2))])}
+                className="text-[11px] text-amber-300 hover:text-amber-200 underline cursor-pointer"
+              >
+                + Add place
+              </button>
+            )}
+            {!valid && (
+              <button
+                type="button"
+                onClick={() => {
+                  const last = splits.length - 1;
+                  const rest = splits.slice(0, last).reduce((a, b) => a + (Number(b) || 0), 0);
+                  onChange(splits.map((x, i) => (i === last ? Math.round((100 - rest) * 100) / 100 : x)));
+                }}
+                className="text-[11px] text-slate-300 hover:text-white underline cursor-pointer"
+              >
+                Give the rest to {placeLabel(splits.length)}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ul className="text-[11px] font-mono tabular-nums text-slate-300 grid grid-cols-2 gap-x-4 gap-y-0.5">
+        {splits.map((v, i) => (
+          <li key={i} className="flex justify-between">
+            <span className="text-slate-400">{placeLabel(i + 1)}</span>
+            <span>
+              {v}%{amounts ? ` · $${amounts[i].toFixed(2)}` : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-slate-500">
+        If fewer players enter than there are paid places, the unused share is split across the paid places.
+      </p>
     </div>
   );
 }
