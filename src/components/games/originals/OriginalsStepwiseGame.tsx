@@ -12,6 +12,7 @@ import { MinesBoard } from './kit/MinesBoard';
 import { TowerBoard } from './kit/TowerBoard';
 import { ChickenRoad } from './kit/ChickenRoad';
 import { HiloTable } from './kit/HiloTable';
+import { SnakesBoard } from './kit/SnakesBoard';
 
 interface Props {
   kitId: string;
@@ -239,26 +240,15 @@ export function OriginalsStepwiseGame({
     // snakes
     const rolls = (state?.rolls ?? []) as { d1: number; d2: number; tile: number; hit: boolean }[];
     return (
-      <div className="space-y-3 text-center">
-        {live && (
-          <button type="button" disabled={busy} onClick={() => void act({})} className={`${chip(false)} px-8`}>
-            Roll the dice
-          </button>
-        )}
-        <div className="flex gap-1.5 justify-center flex-wrap">
-          {rolls.slice(-10).map((r, i) => (
-            <span
-              key={i}
-              className={`px-2 py-1 rounded-md border text-[11px] font-mono ${
-                r.hit ? 'border-rose-400 text-rose-500' : 'border-emerald-400/60 text-emerald-500'
-              }`}
-            >
-              {r.d1}+{r.d2} → tile {r.tile + 1}
-            </span>
-          ))}
-        </div>
-        <div className="text-[11px] text-slate-500">{String(state?.hazards ?? '')} snake tile(s) of 12 · {rolls.length}/20 rolls</div>
-      </div>
+      <SnakesBoard
+        rolls={rolls}
+        hazards={Number(state?.hazards ?? 1)}
+        maxRolls={Number(state?.maxRolls ?? 20)}
+        live={live}
+        busy={busy}
+        lost={Boolean(finished && finished.multiplier === 0)}
+        onRoll={() => void act({})}
+      />
     );
   })();
 
