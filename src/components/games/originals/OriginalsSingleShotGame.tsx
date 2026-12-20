@@ -12,6 +12,7 @@ import { PlinkoBoard, type PlinkoBoardHandle } from './kit/PlinkoBoard';
 import { WheelLogo3D } from './kit/WheelLogo3D';
 import { CrashStage, crashDurationMs } from './kit/CrashStage';
 import { LimboStage, limboDurationMs } from './kit/LimboStage';
+import { KenoBoard, kenoDurationMs } from './kit/KenoBoard';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -431,6 +432,8 @@ export function OriginalsSingleShotGame({
         later(cardsRevealMs(2) + 400);
       } else if (kitId === 'crash') {
         later(crashDurationMs({ won: res.won, cashout: Number(res.data.cashout) || 1.01, crashPoint: Number(res.data.crashPoint) || 1 }));
+      } else if (kitId === 'keno') {
+        later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
       } else if (kitId === 'slide' || kitId === 'trenball') {
@@ -546,6 +549,27 @@ export function OriginalsSingleShotGame({
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'keno') {
+      const same = shown && Array.isArray(shown.data.picks) && shown.data.picks.length === picks.length && shown.data.picks.every((x: number) => picks.includes(x));
+      return (
+        <div className="space-y-2">
+          <KenoBoard
+            picks={picks}
+            limit={KENO_PICK_LIMIT}
+            drawn={same ? (shown!.data.drawn as number[]) : null}
+            animate={animating}
+            roundKey={roundKey}
+            disabled={loading || animating}
+            onToggle={togglePick}
+          />
+          {result && same && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
           )}
         </div>
@@ -686,33 +710,6 @@ export function OriginalsSingleShotGame({
                   }`}
                 >
                   {i + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {isKeno && (
-          <div>
-            <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">
-              <span>Pick 1–{KENO_PICK_LIMIT} numbers</span>
-              <span className="font-mono">{picks.length}/{KENO_PICK_LIMIT}</span>
-            </div>
-            <div className="grid grid-cols-10 gap-1 max-w-md">
-              {Array.from({ length: 40 }, (_, i) => i + 1).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  disabled={loading}
-                  aria-pressed={picks.includes(n)}
-                  onClick={() => togglePick(n)}
-                  className={`rounded-md border py-1.5 text-[11px] font-mono cursor-pointer ${
-                    picks.includes(n)
-                      ? 'bg-amber-500 text-stone-950 border-amber-400 font-bold'
-                      : 'border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-amber-400/60'
-                  }`}
-                >
-                  {n}
                 </button>
               ))}
             </div>
