@@ -54,6 +54,9 @@ export function CashierModal({
   const [closing, setClosing] = useState(false);
   const closeTimerRef = useRef<number | null>(null);
 
+  // Personal HD deposit address (BSC USDT). autoCredit=true means deposits credit with no request.
+  const [hdInfo, setHdInfo] = useState<{ address: string; autoCredit: boolean } | null>(null);
+
   const fallbackCurrencies = useMemo<DepositCurrencyConfig[]>(
     () => [
       {
@@ -88,8 +91,13 @@ export function CashierModal({
 
   const enabledDepositCurrencies = useMemo(() => {
     const raw = depositCurrencies.length > 0 ? depositCurrencies : fallbackCurrencies;
-    return raw.filter((c) => c.enabled);
-  }, [depositCurrencies, fallbackCurrencies]);
+    return raw.filter(
+      (c) =>
+        c.enabled &&
+        // With personal auto-credit addresses only BEP20 USDT is supported; hide ERC20 to avoid wrong-network sends.
+        !(hdInfo?.autoCredit && c.symbol.toUpperCase() === 'USDT' && c.network === 'ERC20')
+    );
+  }, [depositCurrencies, fallbackCurrencies, hdInfo?.autoCredit]);
 
   const [selectedCurrencyId, setSelectedCurrencyId] = useState<string>(
     () => initialCurrencyId || enabledDepositCurrencies[0]?.id || 'depcur_usdt_erc20'
@@ -177,6 +185,9 @@ export function CashierModal({
       activeCurrency.symbol.toUpperCase() === 'USDT' &&
       (activeCurrency.network === 'ERC20' || activeCurrency.network === 'BEP20')
     ) {
+      if (activeCurrency.network === 'BEP20' && hdInfo?.autoCredit && hdInfo.address) {
+        return hdInfo.address;
+      }
       const userAddr = user?.depositAddresses?.[activeCurrency.network as UsdtNetwork];
       if (
         userAddr &&
@@ -188,7 +199,22 @@ export function CashierModal({
       }
     }
     return activeCurrency.address || DEFAULT_FALLBACK_USDT_ADDRESS;
-  }, [activeCurrency, user?.depositAddresses]);
+  }, [activeCurrency, user?.depositAddresses, hdInfo]);
+
+  useEffect(() => {
+    if (!open || tab !== 'deposit') return;
+    let cancelled = false;
+    apiRequest<{ address: string; autoCredit: boolean }>('/api/wallet/deposit-address')
+      .then((r) => {
+        if (!cancelled) setHdInfo({ address: r.address, autoCredit: Boolean(r.autoCredit) });
+      })
+      .catch(() => {
+        // Feature unavailable: fall back to the classic request flow.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, tab]);
 
   useEffect(() => {
     if (!open || tab !== 'deposit' || !activeDepositAddress) {
@@ -214,6 +240,13 @@ export function CashierModal({
   }, [open, tab, activeDepositAddress]);
 
   if (!open) return null;
+
+  const isAutoDeposit = Boolean(
+    hdInfo?.autoCredit &&
+      activeCurrency &&
+      activeCurrency.symbol.toUpperCase() === 'USDT' &&
+      activeCurrency.network === 'BEP20'
+  );
 
   const mainUsdt = user.balances.USDT || 0;
   const rainUsdt = user.rainBalanceUsdt || 0;
@@ -498,7 +531,71 @@ export function CashierModal({
                       </div>
                     </div>
 
-                    {/* Deposit form */}
+                    {isAutoDeposit ? (
+                      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white/70 p-4 dark:border-white/[0.09] dark:bg-white/[0.025] sm:p-5">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Automatic deposits
+                        </div>
+                        <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                          Your personal USDT address
+                        </h3>
+                        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          Send USDT to the address on the left from any wallet or exchange. It
+                          is credited to your Main Wallet automatically — no request or
+                          transaction hash needed.
+                        </p>
+                        <ol className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                          {[
+                            'Copy your address or scan the QR code.',
+                            'Choose USDT on the BNB Smart Chain (BEP20) network.',
+                            'Send any amount of at least the minimum.',
+                          ].map((line, i) => (
+                            <li key={line} className="flex items-start gap-2">
+                              <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--wallet-accent-soft)] font-mono text-[10px] font-bold text-[var(--wallet-accent)]">
+                                {i + 1}
+                              </span>
+                              <span>{line}</span>
+                            </li>
+                          ))}
+                        </ol>
+                        <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/[0.09] dark:bg-[#111113]">
+                            <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Minimum
+                            </div>
+                            <div className="font-bold text-slate-900 dark:text-white">
+                              ${Math.max(0.1, activeCurrency.minDepositUsd || 1).toFixed(2)} USDT
+                            </div>
+                          </div>
+                          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/[0.09] dark:bg-[#111113]">
+                            <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              Credited after
+                            </div>
+                            <div className="font-bold text-slate-900 dark:text-white">
+                              ~15 confirmations
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200">
+                          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            Only send <strong>USDT on BEP20 (BNB Smart Chain)</strong>. Tokens
+                            sent on another network, or other coins, cannot be recovered.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300">
+                          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          <span>
+                            This address belongs only to your account. Deposits carry{' '}
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                              0x wager
+                            </span>
+                            .
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
                     <div className="space-y-4 rounded-2xl border border-slate-200 bg-white/70 p-4 dark:border-white/[0.09] dark:bg-white/[0.025] sm:p-5">
                       <div>
                         <div className="mb-2 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
@@ -610,6 +707,7 @@ export function CashierModal({
                           : `Submit ${activeCurrency.symbol} (${activeCurrency.network}) Deposit`}
                       </button>
                     </div>
+                    )}
                   </div>
                 </>
               )}
