@@ -324,16 +324,46 @@ export function AdminAiChat({ tall = false }: { tall?: boolean }) {
   );
 }
 
-/** Floating admin-only button + panel, available on every page. */
-export function AdminAiFloating() {
+/** Admin-only button for the site header. Opens the assistant in a panel under the header, on any page. */
+export function AdminAiHeaderButton() {
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (wrapRef.current && e.target instanceof Node && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
   return (
-    <>
+    <div ref={wrapRef} className="shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label="Admin AI assistant"
+        title="Admin AI assistant"
+        className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+          open
+            ? 'border-amber-500/60 bg-amber-500/20 text-amber-600 dark:text-amber-300'
+            : 'border-stone-200 bg-stone-100 text-stone-700 hover:bg-stone-200 dark:border-amber-500/[0.15] dark:bg-[#23201C] dark:text-amber-300 dark:hover:bg-[#2C2823]'
+        }`}
+      >
+        <Bot className="h-4.5 w-4.5" />
+      </button>
       {open && (
         <div
           role="dialog"
           aria-label="Admin AI assistant"
-          className="fixed bottom-20 right-3 z-[95] flex h-[min(34rem,calc(100vh-7rem))] w-[calc(100vw-1.5rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-amber-500/30 bg-white shadow-2xl shadow-black/40 sm:bottom-24 sm:right-5 dark:bg-[#1A1815]"
+          className="fixed right-2 top-[60px] z-[95] flex h-[min(36rem,calc(100dvh-4.5rem))] w-[calc(100vw-1rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-amber-500/30 bg-white shadow-2xl shadow-black/40 sm:right-4 dark:bg-[#1A1815]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 dark:border-white/10">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
@@ -351,15 +381,6 @@ export function AdminAiFloating() {
           <AdminAiChat tall />
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Close admin AI' : 'Open admin AI'}
-        title="Admin AI assistant"
-        className="fixed bottom-4 right-3 z-[95] flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-stone-950 shadow-[0_8px_24px_-6px_rgba(245,158,11,0.7)] transition hover:scale-105 active:scale-95 sm:bottom-5 sm:right-5"
-      >
-        {open ? <X className="h-5 w-5" /> : <Bot className="h-6 w-6" />}
-      </button>
-    </>
+    </div>
   );
 }

@@ -53,7 +53,7 @@ import type {
   WagerRaceRecord,
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
-import { HomeGameGrids } from './HomeGameGrids';
+import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { VipTransferBanner } from './VipTransferBanner';
 import { HomeProfileCard } from './HomeProfileCard';
 
@@ -356,6 +356,7 @@ export function HomeView({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [failedZoneImgs, setFailedZoneImgs] = useState<Partial<Record<HomeFolderId, boolean>>>({});
   const [openFolder, setOpenFolder] = useState<HomeFolderId | null>(null);
+  const [category, setCategory] = useState<CategoryId | null>(null);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
   const [promoDir, setPromoDir] = useState<1 | -1>(1);
   const [promoPaused, setPromoPaused] = useState(false);
@@ -479,7 +480,7 @@ export function HomeView({
               )}
             </div>
 
-            <div className="space-y-1.5 min-w-0">
+            <div className="space-y-0.5 min-w-0">
               <div className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-red-600 via-amber-600 to-orange-500 dark:from-red-400 dark:via-amber-300 dark:to-orange-400 bg-clip-text text-transparent">
                 {brandName}
               </div>
@@ -492,7 +493,7 @@ export function HomeView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onLaunchGame('ludo')}
@@ -525,8 +526,12 @@ export function HomeView({
       </section>
       )}
 
+      {openFolder === null && category === null && (
+        <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
+      )}
+
       {/* Promotional Banners Section */}
-      {openFolder === null && activePromo && (
+      {openFolder === null && category === null && activePromo && (
         <section
           aria-label="Promotional announcements"
           onMouseEnter={() => setPromoPaused(true)}
@@ -540,7 +545,7 @@ export function HomeView({
             return (
               <div
                 key={activePromo.id}
-                className={`${promoAnimClass} relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#1A1815] p-5 sm:p-6 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
+                className={`${promoAnimClass} relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#1A1815] p-3 sm:p-4 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
               >
                 <div
                   aria-hidden="true"
@@ -551,23 +556,23 @@ export function HomeView({
                   className="pointer-events-none absolute inset-y-0 w-44 bg-gradient-to-r from-transparent via-white/15 dark:via-amber-300/10 to-transparent animate-shimmer-sweep"
                 />
 
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="flex items-start gap-4 min-w-0">
+                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
                     <div
-                      className={`w-11 h-11 rounded-xl border ${style.iconBox} flex items-center justify-center shrink-0 mt-0.5`}
+                      className={`w-9 h-9 rounded-xl border ${style.iconBox} flex items-center justify-center shrink-0 mt-0.5`}
                     >
                       <PromoIcon className="w-5 h-5" />
                     </div>
                     <div className="space-y-1.5 min-w-0">
                       <div
-                        className={`text-[11px] font-mono font-bold uppercase tracking-[0.14em] ${style.kicker}`}
+                        className={`text-[10px] font-mono font-bold uppercase tracking-[0.14em] ${style.kicker}`}
                       >
                         {activePromo.badge}
                       </div>
-                      <h2 className="font-display text-lg sm:text-xl font-extrabold text-stone-950 dark:text-white tracking-tight leading-snug">
+                      <h2 className="font-display text-base sm:text-lg font-extrabold text-stone-950 dark:text-white tracking-tight leading-snug">
                         {activePromo.title}
                       </h2>
-                      <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 max-w-2xl leading-relaxed">
+                      <p className="text-xs text-stone-600 dark:text-stone-300 max-w-2xl leading-snug line-clamp-2">
                         {activePromo.subtitle}
                       </p>
                     </div>
@@ -609,7 +614,7 @@ export function HomeView({
                     <button
                       type="button"
                       onClick={() => handlePromoCta(activePromo.ctaTarget)}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl ${style.cta} hover:brightness-105 font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer shadow-sm transition-all`}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl ${style.cta} hover:brightness-105 font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer shadow-sm transition-all`}
                     >
                       <span>{activePromo.ctaText}</span>
                       {isPromoExternalTarget(activePromo.ctaTarget) ? (
@@ -622,7 +627,7 @@ export function HomeView({
                 </div>
 
                 {enabledPromos.length > 1 && (
-                  <div className="relative z-10 mt-4 pt-3 border-t border-stone-200/70 dark:border-white/[0.08] flex flex-wrap items-center gap-2">
+                  <div className="relative z-10 mt-2.5 pt-2 border-t border-stone-200/70 dark:border-white/[0.08] flex flex-wrap items-center gap-1.5">
                     {enabledPromos.map((banner, idx) => (
                       <button
                         key={banner.id}
@@ -650,17 +655,18 @@ export function HomeView({
 
       {openFolder === null ? (
         <>
-        <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
         <HomeGameGrids
           user={user}
           siteSettings={siteSettings}
           onLaunchGame={onLaunchGame}
+          category={category}
+          onCategoryChange={setCategory}
           rtpFor={(id) => {
             const edge = rainConfig.gameHouseEdges?.[id] ?? DEFAULT_HOME_HOUSE_EDGES[id];
             return `${(100 - edge).toFixed(1)}% RTP`;
           }}
         />
-        <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />
+        {category === null && <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />}
         </>
       ) : openFolder === 'original' ? (
         /* Animated Open Folder View: Casino / Original */

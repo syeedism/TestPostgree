@@ -1,8 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Activity, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy } from 'lucide-react';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
 import type { ClientUser, GameType, SiteSettings } from '../types';
+
+export type CategoryId = 'original' | 'pvp' | 'sports';
 
 interface Props {
   user: ClientUser | null;
@@ -10,6 +12,9 @@ interface Props {
   /** e.g. "98.0% RTP" for a game id */
   rtpFor: (id: GameType) => string;
   onLaunchGame: (g: GameType) => void;
+  /** Which category page is open (null = the homepage with the three cards). Owned by HomeView so it can hide the rest of the home. */
+  category: CategoryId | null;
+  onCategoryChange: (c: CategoryId | null) => void;
 }
 
 const CATEGORY_HUE: Record<HourginalsCategory, [string, string]> = {
@@ -19,6 +24,17 @@ const CATEGORY_HUE: Record<HourginalsCategory, [string, string]> = {
   cards: ['#8A7CFF', '#1f1a4d'],
   table: ['#D98BE0', '#40163f'],
 };
+
+/** One shared observer: tiles scrolled out of view get data-inview="false" and their animations pause. */
+const inViewObserver =
+  typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) (e.target as HTMLElement).dataset.inview = e.isIntersecting ? 'true' : 'false';
+        },
+        { rootMargin: '160px' }
+      )
+    : null;
 
 function Sparks({ n = 4 }: { n?: number }) {
   const spots = [
@@ -54,12 +70,14 @@ function ArtFrame({
   b,
   delay = 0,
   soon,
+  ratio = 'aspect-[4/5]',
   children,
 }: {
   a: string;
   b: string;
   delay?: number;
   soon?: boolean;
+  ratio?: string;
   children: ReactNode;
 }) {
   const style = {
@@ -67,8 +85,15 @@ function ArtFrame({
     '--hg-a': a,
     '--hg-delay': `${delay}s`,
   } as CSSProperties;
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !inViewObserver) return;
+    inViewObserver.observe(el);
+    return () => inViewObserver.unobserve(el);
+  }, []);
   return (
-    <div className={`hg-tile aspect-[4/5] w-full ${soon ? 'hg-soon' : ''}`} style={style}>
+    <div ref={ref} className={`hg-tile ${ratio} w-full ${soon ? 'hg-soon' : ''}`} style={style}>
       <div className="hg-art">
         <div className="hg-glow" />
         {children}
@@ -98,25 +123,25 @@ function GameTile({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`hg-card group relative block w-full overflow-hidden rounded-2xl border border-stone-200 bg-white text-left dark:border-amber-500/[0.14] dark:bg-[#1A1815] ${
+      className={`hg-card group relative block w-full overflow-hidden rounded-xl border border-stone-200 bg-white text-left sm:rounded-2xl dark:border-amber-500/[0.14] dark:bg-[#1A1815] ${
         disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-500/55'
       }`}
     >
       {art}
       {badge ? (
-        <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 backdrop-blur-sm">
+        <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-1.5 py-0.5 font-mono text-[8px] font-bold text-amber-300 sm:right-2 sm:top-2 sm:px-2 sm:text-[10px]">
           {badge}
         </span>
       ) : null}
-      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
         <div className="min-w-0">
-          <div className="truncate font-display text-sm font-bold text-stone-950 dark:text-white">{name}</div>
-          <div className="truncate text-[11px] text-stone-500 dark:text-stone-400">{meta}</div>
+          <div className="truncate font-display text-[11px] font-bold leading-tight text-stone-950 sm:text-sm dark:text-white">{name}</div>
+          <div className="truncate text-[9px] text-stone-500 sm:text-[11px] dark:text-stone-400">{meta}</div>
         </div>
         {disabled ? (
-          <Lock className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+          <Lock className="hidden h-3.5 w-3.5 shrink-0 text-stone-400 sm:block" />
         ) : (
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-all group-hover:translate-x-0.5 group-hover:text-amber-500" />
+          <ArrowRight className="hidden h-3.5 w-3.5 shrink-0 text-stone-400 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-500" />
         )}
       </div>
     </button>
@@ -191,111 +216,216 @@ const SPORTS: { name: string; meta: string; icon: LucideIcon; hue: [string, stri
   { name: 'Fighting', meta: 'MMA · Boxing', icon: Swords, hue: ['#D98BE0', '#40163f'] },
 ];
 
-export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Props) {
+
+/** Big animated category card shown on the homepage (three in one row). */
+function CategoryCard({
+  title,
+  meta,
+  onClick,
+  children,
+  a,
+  b,
+}: {
+  title: string;
+  meta: string;
+  onClick: () => void;
+  children: ReactNode;
+  a: string;
+  b: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="hg-card group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-stone-200 bg-white text-left hover:border-amber-500/55 sm:rounded-2xl dark:border-amber-500/[0.14] dark:bg-[#1A1815]"
+    >
+      <ArtFrame a={a} b={b} ratio="aspect-[4/5] sm:aspect-[5/4]">
+        {children}
+      </ArtFrame>
+      <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
+        <div className="min-w-0">
+          <div className="truncate font-display text-[12px] font-extrabold leading-tight text-stone-950 sm:text-lg dark:text-white">
+            {title}
+          </div>
+          <div className="truncate text-[9px] text-stone-500 sm:text-xs dark:text-stone-400">{meta}</div>
+        </div>
+        <ArrowRight className="hidden h-4 w-4 shrink-0 text-stone-400 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-500" />
+      </div>
+    </button>
+  );
+}
+
+/** Full page for one category, with a back button. */
+function CategoryPage({
+  title,
+  hint,
+  onBack,
+  children,
+}: {
+  title: string;
+  hint: string;
+  onBack: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="animate-fade-up space-y-4 pt-1">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to home"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition hover:border-amber-500/55 hover:text-amber-600 dark:border-amber-500/[0.18] dark:bg-[#1A1815] dark:text-stone-200"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-xl font-extrabold text-stone-950 sm:text-2xl dark:text-white">{title}</h1>
+          <p className="truncate text-[11px] text-stone-500 sm:text-xs dark:text-stone-400">{hint}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, category: open, onCategoryChange }: Props) {
   const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
-  const grid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
+  const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6';
+
+  // Each category is a real page: the phone's back button / gesture returns to the homepage.
+  const openCategory = (c: CategoryId) => {
+    try {
+      window.history.pushState({ hgCat: c }, '');
+    } catch {
+      /* history unavailable: still switch the view */
+    }
+    window.scrollTo({ top: 0 });
+    onCategoryChange(c);
+  };
+  const closeCategory = () => {
+    if ((window.history.state as { hgCat?: string } | null)?.hgCat) window.history.back();
+    else onCategoryChange(null);
+  };
+  useEffect(() => {
+    const onPop = () => onCategoryChange(((window.history.state as { hgCat?: CategoryId } | null)?.hgCat ?? null) as CategoryId | null);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [onCategoryChange]);
+  const launch = (g: GameType) => onLaunchGame(g);
+
+  const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
+  const coverImage = HOURGINALS_GAMES.find((g) => g.image)?.image;
 
   return (
-    <div className="space-y-8 pt-1 animate-fade-up">
-      <section aria-labelledby="home-hourginals">
-        <span id="home-hourginals" className="sr-only">HOURGINALS</span>
-        <Header
+    <>
+      {open === null && (
+    <div className="pt-1 animate-fade-up">
+      {/* Homepage: only the three categories, in one row */}
+      <div className="mx-auto grid max-w-4xl grid-cols-3 gap-2 sm:gap-4">
+        <CategoryCard
           title="HOURGINALS"
-          hint="Provably fair originals made for HourDrop"
-          badge={
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              {HOURGINALS_GAMES.filter((g) => g.appGame).length} live
-            </span>
-          }
-        />
-        <div className={grid}>
-          {HOURGINALS_GAMES.map((g, i) => {
-            const live = g.appGame !== null;
-            const paused = live && isPaused(g.appGame as GameType);
-            const blocked = !live || (paused && !user?.isAdmin);
-            return (
+          meta={`${liveOriginals} originals`}
+          a="#E5A93C"
+          b="#4d2f08"
+          onClick={() => openCategory('original')}
+        >
+          {coverImage ? <img src={coverImage} alt="" loading="lazy" /> : null}
+          <div className="hg-icon">
+            <Gamepad2 strokeWidth={1.6} />
+          </div>
+          <Sparks />
+        </CategoryCard>
+        <CategoryCard title="PvP" meta="Poker · Ludo" a="#2EC486" b="#0d3a2a" onClick={() => openCategory('pvp')}>
+          <span className="hg-fan f1" style={{ color: '#E55B4D' }}>A♥</span>
+          <span className="hg-fan f2" style={{ color: '#11100E' }}>K♠</span>
+          <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
+          <Sparks n={3} />
+        </CategoryCard>
+        <CategoryCard title="Sports" meta="Coming soon" a="#5aa9ff" b="#10284d" onClick={() => openCategory('sports')}>
+          <span className="hg-shadow" />
+          <span className="hg-ball" />
+          <Sparks n={3} />
+        </CategoryCard>
+      </div>
+    </div>
+      )}
+
+      {open === 'original' && (
+        <CategoryPage title="HOURGINALS" hint="Provably fair originals made for HourDrop" onBack={closeCategory}>
+          <div className={grid}>
+            {HOURGINALS_GAMES.map((g, i) => {
+              const live = g.appGame !== null;
+              const paused = live && isPaused(g.appGame as GameType);
+              const blocked = !live || (paused && !user?.isAdmin);
+              return (
+                <GameTile
+                  key={g.id}
+                  name={g.name}
+                  meta={!live ? 'Coming soon' : paused ? 'Paused' : g.tagline}
+                  badge={live ? rtpFor(g.appGame as GameType) : 'SOON'}
+                  disabled={blocked}
+                  onClick={live ? () => launch(g.appGame as GameType) : undefined}
+                  art={
+                    <IconArt
+                      Icon={g.icon}
+                      hue={CATEGORY_HUE[g.category]}
+                      delay={(i % 7) * 0.35}
+                      image={g.image}
+                      soon={!live}
+                    />
+                  }
+                />
+              );
+            })}
+          </div>
+        </CategoryPage>
+      )}
+
+      {open === 'pvp' && (
+        <CategoryPage title="PvP" hint="Play real people for real USDT" onBack={closeCategory}>
+          <div className={grid}>
+            <GameTile
+              name="PvP Poker"
+              meta="Hold'em · All-in or Fold · Tourneys"
+              badge="PvP"
+              art={<PokerArt />}
+              onClick={() => launch('poker')}
+            />
+            <GameTile
+              name="PvP Ludo"
+              meta="2P · 3P · 4P · vs players or bots"
+              badge="PvP"
+              art={<LudoArt />}
+              onClick={() => launch('ludo')}
+            />
+          </div>
+        </CategoryPage>
+      )}
+
+      {open === 'sports' && (
+        <CategoryPage title="Sports" hint="Sportsbook is on its way" onBack={closeCategory}>
+          <div className={grid}>
+            {SPORTS.map((s, i) => (
               <GameTile
-                key={g.id}
-                name={g.name}
-                meta={!live ? 'Coming soon' : paused ? 'Paused' : g.tagline}
-                badge={live ? rtpFor(g.appGame as GameType) : 'SOON'}
-                disabled={blocked}
-                onClick={live ? () => onLaunchGame(g.appGame as GameType) : undefined}
+                key={s.name}
+                name={s.name}
+                meta={s.meta}
+                badge="SOON"
+                disabled
                 art={
-                  <IconArt
-                    Icon={g.icon}
-                    hue={CATEGORY_HUE[g.category]}
-                    delay={(i % 7) * 0.35}
-                    image={g.image}
-                    soon={!live}
-                  />
+                  <ArtFrame a={s.hue[0]} b={s.hue[1]} delay={i * 0.3} soon>
+                    <div className="hg-icon">
+                      <s.icon strokeWidth={1.6} />
+                    </div>
+                    <Sparks n={3} />
+                  </ArtFrame>
                 }
               />
-            );
-          })}
-        </div>
-      </section>
-
-      <section aria-labelledby="home-pvp">
-        <span id="home-pvp" className="sr-only">PvP</span>
-        <Header
-          title="PvP"
-          hint="Play real people for real USDT"
-          badge={
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Live
-            </span>
-          }
-        />
-        <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
-          <GameTile
-            name="PvP Poker"
-            meta="Hold'em · All-in or Fold · Tourneys"
-            badge="PvP"
-            art={<PokerArt />}
-            onClick={() => onLaunchGame('poker')}
-          />
-          <GameTile
-            name="PvP Ludo"
-            meta="2P · 3P · 4P · vs players or bots"
-            badge="PvP"
-            art={<LudoArt />}
-            onClick={() => onLaunchGame('ludo')}
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="home-sports">
-        <span id="home-sports" className="sr-only">Sports</span>
-        <Header
-          title="Sports"
-          hint="Sportsbook is on its way"
-          badge={
-            <span className="rounded-full bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-              Coming soon
-            </span>
-          }
-        />
-        <div className={grid}>
-          {SPORTS.map((s, i) => (
-            <GameTile
-              key={s.name}
-              name={s.name}
-              meta={s.meta}
-              badge="SOON"
-              disabled
-              art={
-                <ArtFrame a={s.hue[0]} b={s.hue[1]} delay={i * 0.3} soon>
-                  <div className="hg-icon">
-                    <s.icon strokeWidth={1.6} />
-                  </div>
-                  <Sparks n={3} />
-                </ArtFrame>
-              }
-            />
-          ))}
-        </div>
-      </section>
-    </div>
+            ))}
+          </div>
+        </CategoryPage>
+      )}
+    </>
   );
 }

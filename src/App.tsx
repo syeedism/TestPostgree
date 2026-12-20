@@ -46,7 +46,7 @@ import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
 import { TxPopup } from './components/TxPopup';
-import { AdminAiFloating } from './components/AdminAiChat';
+import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
@@ -1028,7 +1028,7 @@ export default function App() {
         </div>
       )}
       <div className="h-[3px] w-full valence-spectrum-bar shrink-0" />
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#141210]/95 backdrop-blur-md border-b border-stone-200 dark:border-amber-500/[0.14]">
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#141210] border-b border-stone-200 dark:border-amber-500/[0.14]">
         <div className="h-12 sm:h-14 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
@@ -1074,6 +1074,8 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton />
+
+            {user?.isAdmin && <AdminAiHeaderButton />}
 
             <button
               type="button"
@@ -1761,8 +1763,6 @@ export default function App() {
         />
         )}
       />
-
-      {user?.isAdmin && section !== 'admin' && <AdminAiFloating />}
 
       <TxPopup
         items={txPopups}
