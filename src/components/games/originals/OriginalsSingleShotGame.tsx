@@ -13,6 +13,7 @@ import { WheelLogo3D } from './kit/WheelLogo3D';
 import { CrashStage, crashDurationMs } from './kit/CrashStage';
 import { LimboStage, limboDurationMs } from './kit/LimboStage';
 import { KenoBoard, kenoDurationMs } from './kit/KenoBoard';
+import { PumpStage, pumpDurationMs } from './kit/PumpStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -432,6 +433,8 @@ export function OriginalsSingleShotGame({
         later(cardsRevealMs(2) + 400);
       } else if (kitId === 'crash') {
         later(crashDurationMs({ won: res.won, cashout: Number(res.data.cashout) || 1.01, crashPoint: Number(res.data.crashPoint) || 1 }));
+      } else if (kitId === 'pump') {
+        later(pumpDurationMs({ won: res.won, target: Number(res.data.target) || 1, popAt: Number(res.data.popAt) || 1 }));
       } else if (kitId === 'keno') {
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
@@ -549,6 +552,21 @@ export function OriginalsSingleShotGame({
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'pump') {
+      return (
+        <div className="space-y-2">
+          <PumpStage
+            round={shown ? { key: roundKey, won: shown.won, target: Number(shown.data.target) || 1, popAt: Number(shown.data.popAt) || 1, max: Number(shown.data.max) || 12 } : null}
+            idleTarget={Number(values.targetPumps) || 4}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
           )}
         </div>

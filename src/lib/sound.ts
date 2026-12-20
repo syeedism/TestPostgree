@@ -137,6 +137,19 @@ class SoundEngine {
     this.playTone(294, 0.22, 'sawtooth', 0.05, 0);
     this.playTone(90, 0.3, 'square', 0.08, 0.2);
   }
+
+  /** Pump: one air pump, pitch rises with pressure. */
+  pumpTick(n = 1, max = 10) {
+    const f = 180 + (n / Math.max(1, max)) * 520;
+    this.playTone(f, 0.09, 'sawtooth', 0.04, 0);
+    this.playTone(f * 1.5, 0.05, 'triangle', 0.03, 0.07);
+  }
+
+  /** Balloon pop. */
+  pop() {
+    this.playTone(900, 0.04, 'square', 0.09, 0);
+    this.playTone(140, 0.25, 'sawtooth', 0.08, 0.02);
+  }
 }
 
 export const soundFX = new SoundEngine();
