@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, X, XCircle } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Megaphone, X, XCircle } from 'lucide-react';
 import type { TxNotification } from '../types';
 
 interface Props {
@@ -21,14 +21,17 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
   if (!current) return null;
   const ok = current.status === 'approved';
   const isDeposit = current.type === 'deposit';
-  const title = isDeposit
+  const isAdminMsg = current.type === 'admin';
+  const title = isAdminMsg
+    ? current.title || 'Message from HourDrop'
+    : isDeposit
     ? ok
       ? 'Deposit credited'
       : 'Deposit rejected'
     : ok
       ? 'Withdrawal approved'
       : 'Withdrawal rejected';
-  const Icon = ok ? CheckCircle2 : XCircle;
+  const Icon = isAdminMsg ? Megaphone : ok ? CheckCircle2 : XCircle;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[120] flex items-end justify-center p-4 sm:items-center">
@@ -58,19 +61,25 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
           <div className="min-w-0">
             <div className="font-display text-base font-extrabold">{title}</div>
             <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#A39A8C]">
-              {isDeposit ? <ArrowDownToLine className="h-3 w-3" /> : <ArrowUpFromLine className="h-3 w-3" />}
-              {current.network || 'USDT'}
+              {isAdminMsg ? null : isDeposit ? (
+                <ArrowDownToLine className="h-3 w-3" />
+              ) : (
+                <ArrowUpFromLine className="h-3 w-3" />
+              )}
+              {isAdminMsg ? 'HourDrop team' : current.network || 'USDT'}
             </div>
           </div>
         </div>
-        <div
-          className={`mt-4 text-center font-mono text-3xl font-extrabold ${
-            ok ? 'text-emerald-400' : 'text-rose-400'
-          }`}
-        >
-          {isDeposit ? '+' : '−'}${Math.abs(current.amount).toFixed(2)}
-          <span className="ml-1.5 text-sm font-bold text-[#A39A8C]">USDT</span>
-        </div>
+        {(!isAdminMsg || current.amount > 0) && (
+          <div
+            className={`mt-4 text-center font-mono text-3xl font-extrabold ${
+              ok ? 'text-emerald-400' : 'text-rose-400'
+            }`}
+          >
+            {isDeposit || isAdminMsg ? '+' : '−'}${Math.abs(current.amount).toFixed(2)}
+            <span className="ml-1.5 text-sm font-bold text-[#A39A8C]">USDT</span>
+          </div>
+        )}
         <p className="mt-2 text-center text-xs leading-relaxed text-[#cfc7ba]">
           {current.message}
           {!ok && current.adminNote ? ` Note: ${current.adminNote}` : ''}
@@ -79,6 +88,7 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
           <p className="mt-2 truncate text-center font-mono text-[10px] text-[#A39A8C]">TX {current.txHash}</p>
         ) : null}
         <div className="mt-4 flex gap-2">
+          {(!isAdminMsg || current.amount > 0) && (
           <button
             type="button"
             onClick={() => {
@@ -89,6 +99,7 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
           >
             View wallet
           </button>
+          )}
           <button
             type="button"
             onClick={() => onDismiss(current.id)}
