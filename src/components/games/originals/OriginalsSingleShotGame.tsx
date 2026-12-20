@@ -26,6 +26,7 @@ import { MarbleStage, marbleDurationMs } from './kit/MarbleStage';
 import { LinesStage, linesDurationMs } from './kit/LinesStage';
 import { BlitzStage, blitzDurationMs } from './kit/BlitzStage';
 import { SliceStage, sliceDurationMs } from './kit/SliceStage';
+import { BlackjackTable, blackjackDurationMs } from './kit/BlackjackTable';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -439,7 +440,9 @@ export function OriginalsSingleShotGame({
         setWheelAngle((a) => a + 1800 + ((targetMod - currentMod + 360) % 360));
         setWheelSpins((n) => n + 1);
         later(WHEEL_SPIN_MS + 250);
-      } else if (kitId === 'baccarat' || kitId === 'blackjack') {
+      } else if (kitId === 'blackjack') {
+        later(blackjackDurationMs((res.data.player as unknown[]).length, (res.data.dealer as unknown[]).length));
+      } else if (kitId === 'baccarat') {
         later(cardsRevealMs((res.data.player?.length ?? 2) + (res.data[kitId === 'baccarat' ? 'banker' : 'dealer']?.length ?? 2)));
       } else if (kitId === 'dragon-tiger') {
         later(cardsRevealMs(2) + 400);
@@ -584,6 +587,20 @@ export function OriginalsSingleShotGame({
             multipliers={calcPlinkoMultipliers(rows, risk, houseEdge)}
             betAmount={numericBet}
             history={plinkoHistory}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'blackjack') {
+      return (
+        <div className="space-y-2">
+          <BlackjackTable
+            round={shown ? { key: roundKey, player: shown.data.player, dealer: shown.data.dealer, playerTotal: Number(shown.data.playerTotal), dealerTotal: Number(shown.data.dealerTotal), outcome: String(shown.data.outcome), won: shown.won } : null}
           />
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
