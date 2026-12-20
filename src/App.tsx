@@ -46,7 +46,7 @@ import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
 import { TxPopup } from './components/TxPopup';
-import { AdminAiFloating } from './components/AdminAiChat';
+import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
@@ -1075,6 +1075,8 @@ export default function App() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton />
 
+            {user?.isAdmin && <AdminAiHeaderButton />}
+
             <button
               type="button"
               onClick={() => setDesktopChatOpen((v) => !v)}
@@ -1761,8 +1763,6 @@ export default function App() {
         />
         )}
       />
-
-      {user?.isAdmin && section !== 'admin' && <AdminAiFloating />}
 
       <TxPopup
         items={txPopups}
