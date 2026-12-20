@@ -1,4 +1,4 @@
-import { SINGLE_SHOT_APP_GAMES, SINGLE_SHOT_EDGES } from '../src/lib/originalsSingleShot.ts';
+import { SINGLE_SHOT_APP_GAMES, STEPWISE_APP_GAMES, ALL_KIT_EDGES } from '../src/lib/originalsSingleShot.ts';
 import crypto from 'node:crypto';
 import { sanitizePromoAnimation } from '../src/lib/promoLinks.ts';
 import type {
@@ -60,6 +60,7 @@ export const ALL_GAME_TYPES: GameType[] = [
   'aurelia_keno',
   'originals_dice',
   ...SINGLE_SHOT_APP_GAMES,
+  ...STEPWISE_APP_GAMES,
 ];
 
 export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
@@ -82,7 +83,7 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   poker: 0,
   aurelia_keno: 1.5,
   originals_dice: 1,
-  ...SINGLE_SHOT_EDGES,
+  ...ALL_KIT_EDGES,
 };
 
 export function sanitizeGameHouseEdges(
@@ -1229,6 +1230,19 @@ export function sanitizeUserForClient(user: UserRecord) {
       nonce: user.fairness.nonce,
       history: user.fairness.history.slice(0, 20),
     },
+    activeOriginals: user.activeOriginals
+      ? {
+          id: user.activeOriginals.id,
+          kitId: user.activeOriginals.kitId,
+          walletType: user.activeOriginals.walletType || 'main',
+          betAmount: user.activeOriginals.betAmount,
+          params: user.activeOriginals.params,
+          state: user.activeOriginals.state,
+          serverSeedHash: user.activeOriginals.serverSeedHash,
+          clientSeed: user.activeOriginals.clientSeed,
+          nonce: user.activeOriginals.nonce,
+        }
+      : null,
     activeMines: user.activeMines
       ? {
           id: user.activeMines.id,

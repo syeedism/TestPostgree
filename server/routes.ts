@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
+import { STEPWISE_BY_KIT_ID, SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import {
   isPromoInternalTarget,
   normalizePromoUrl,
@@ -115,6 +115,9 @@ import {
   playDice,
   playOriginalsDice,
   playOriginalsSingleShot,
+  startOriginalsRound,
+  stepOriginalsRound,
+  cashOutOriginalsRound,
   playKeno,
   playAureliaKeno,
   playLimbo,
@@ -1399,6 +1402,7 @@ export function createApiRouter() {
     }
     if (
       user.activeMines?.walletType === 'rain' ||
+      user.activeOriginals?.walletType === 'rain' ||
       user.activeTower?.walletType === 'rain' ||
       user.activeBlackjack?.walletType === 'rain' ||
       hasActiveSandsOfAmunBonus(user.id, 'rain') ||
@@ -1474,6 +1478,7 @@ export function createApiRouter() {
     }
     if (
       user.activeMines?.walletType === 'bonus' ||
+      user.activeOriginals?.walletType === 'bonus' ||
       user.activeTower?.walletType === 'bonus' ||
       user.activeBlackjack?.walletType === 'bonus' ||
       hasActiveSandsOfAmunBonus(user.id, 'bonus') ||
@@ -1983,6 +1988,7 @@ export function createApiRouter() {
     const user = req.authUser!;
     if (
       user.activeMines ||
+      user.activeOriginals ||
       user.activeTower ||
       user.activeBlackjack ||
       hasActiveSandsOfAmunBonus(user.id) ||
@@ -2152,6 +2158,32 @@ export function createApiRouter() {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Bet failed.' });
     }
   });
+
+  // Originals Kit stepwise games: start -> step... -> cashout. The round lives on the player record.
+  const stepwiseRoute = (
+    path: string,
+    handler: (user: UserRecord, kitId: string, body: Record<string, any>) => Promise<Record<string, any>>
+  ) =>
+    router.post(`/games/originals/:kitId/${path}`, requireAuth, async (req: AuthedRequest, res: Response) => {
+      const kitId = String(req.params.kitId);
+      if (!STEPWISE_BY_KIT_ID[kitId]) {
+        res.status(404).json({ error: 'Unknown originals game.' });
+        return;
+      }
+      try {
+        const user = req.authUser!;
+        const out = await handler(user, kitId, (req.body ?? {}) as Record<string, any>);
+        if (out.bet) broadcastBet(out.bet);
+        res.json({ ...out, user: sanitizeUserForClient(user) });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Request failed.' });
+      }
+    });
+  stepwiseRoute('start', (user, kitId, b) =>
+    startOriginalsRound(user, kitId, Number(b.betAmount), b.params, normalizeWalletType(b.walletType))
+  );
+  stepwiseRoute('step', (user, kitId, b) => stepOriginalsRound(user, kitId, b.action));
+  stepwiseRoute('cashout', (user, kitId) => cashOutOriginalsRound(user, kitId));
 
   router.post('/games/tower/start', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {

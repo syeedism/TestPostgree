@@ -37,6 +37,7 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "two_factor" jsonb NOT NULL,
     "fairness" jsonb NOT NULL,
     "active_mines" jsonb,
+    "active_originals" jsonb,
     "active_tower" jsonb,
     "active_blackjack" jsonb,
     "theme" text NOT NULL DEFAULT 'dark',
@@ -249,6 +250,7 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_futures_positions_user" ON "futures_positions" ("user_id", "updated_at_ms" DESC)`,
   // Columns added after the first release: CREATE TABLE IF NOT EXISTS does not add them to existing tables.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vip_badge_override" text`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "active_originals" jsonb`,
   `CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions" ("user_id")`,
   `CREATE INDEX IF NOT EXISTS "idx_transactions_user_created" ON "transactions" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_bets_created" ON "bets" ("created_at_ms" DESC)`,

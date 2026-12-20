@@ -1,4 +1,4 @@
-import type { SingleShotAppGame } from '../src/lib/originalsSingleShot';
+import type { OriginalsAppGame } from '../src/lib/originalsSingleShot';
 import type { VipTierId } from '../src/lib/vip.ts';
 
 export type Currency = 'USDT';
@@ -27,7 +27,7 @@ export type GameType =
   | 'poker'
   | 'aurelia_keno'
   | 'originals_dice'
-  | SingleShotAppGame;
+  | OriginalsAppGame;
 
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
@@ -143,6 +143,21 @@ export interface TransactionRecord {
   createdAt: number;
 }
 
+export interface OriginalsSession {
+  id: string;
+  kitId: string;
+  currency: Currency;
+  walletType: WalletType;
+  betAmount: number;
+  params: Record<string, unknown>;
+  /** Public progress only; hidden info is re-derived from the seeds on every step. */
+  state: Record<string, unknown> & { step: number; multiplier: number };
+  serverSeedHash: string;
+  clientSeed: string;
+  nonce: number;
+  createdAt: number;
+}
+
 export interface MinesSession {
   id: string;
   betId: string;
@@ -237,6 +252,8 @@ export interface UserRecord {
   twoFactor: TwoFactorRecord;
   fairness: FairnessState;
   activeMines?: MinesSession;
+  /** In-progress Originals Kit stepwise round (Mines, Hilo, Chicken, Dragon Tower, Snakes). */
+  activeOriginals?: OriginalsSession;
   activeTower?: TowerSession;
   activeBlackjack?: BlackjackSession;
   theme?: 'dark' | 'light';
