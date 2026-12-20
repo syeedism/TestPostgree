@@ -99,6 +99,7 @@ import type {
   WalletType,
 } from '../types';
 import type { VipTierId } from '../lib/vip';
+import { AdminUserFinder } from './AdminUserFinder';
 import { AdminVipPanel } from './AdminVipPanel';
 import { SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../lib/originalsSingleShot';
 import { AdminFuturesPanel } from './AdminFuturesPanel';
@@ -272,6 +273,8 @@ export function AdminConsoleView({
   const [wagerRaces, setWagerRaces] = useState<WagerRaceRecord[]>([]);
   const [logs, setLogs] = useState<AdminAuditLog[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [userSort, setUserSort] = useState<'newest' | 'active' | 'balance' | 'wagered' | 'deposited' | 'name'>('newest');
+  const [userFilter, setUserFilter] = useState<'all' | 'suspended' | 'depositors' | 'admins'>('all');
 
   // Wager Race Manager state
   const [wrTitle, setWrTitle] = useState('Hourly USDT Wager Sprint');
@@ -2443,15 +2446,38 @@ export function AdminConsoleView({
       ? pendingWithdrawals
       : walletRequests;
 
-  const filteredUsers = users.filter((u) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      u.username.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
-      u.id.toLowerCase().includes(q)
-    );
-  });
+  const filteredUsers = users
+    .filter((u) => {
+      if (userFilter === 'suspended' && !u.suspended) return false;
+      if (userFilter === 'depositors' && !(u.totalDepositedUsd > 0)) return false;
+      if (userFilter === 'admins' && !u.isAdmin) return false;
+      const q = searchQuery.trim().toLowerCase().replace(/^@/, '');
+      if (!q) return true;
+      return (
+        u.username.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.id.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      switch (userSort) {
+        case 'active':
+          return (b.lastActiveAt || b.createdAt) - (a.lastActiveAt || a.createdAt);
+        case 'balance':
+          return (
+            (b.balances.USDT || 0) + (b.rainBalanceUsdt || 0) + (b.bonusBalanceUsdt || 0) -
+            ((a.balances.USDT || 0) + (a.rainBalanceUsdt || 0) + (a.bonusBalanceUsdt || 0))
+          );
+        case 'wagered':
+          return (b.wagerCompletedUsd || 0) - (a.wagerCompletedUsd || 0);
+        case 'deposited':
+          return (b.totalDepositedUsd || 0) - (a.totalDepositedUsd || 0);
+        case 'name':
+          return a.username.localeCompare(b.username);
+        default:
+          return b.createdAt - a.createdAt;
+      }
+    });
 
   const filteredHistory = allTransactions.filter((t) => {
     if (historyTypeFilter !== 'all' && t.type !== historyTypeFilter) return false;
@@ -2734,7 +2760,31 @@ export function AdminConsoleView({
       )}
 
       {/* Sticky Horizontally Scrollable Navigation (Mobile-Friendly) */}
-      <div className="sticky top-[56px] sm:top-[64px] z-20 flex items-center gap-1.5 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto shadow-lg shadow-black/20">
+      <div className="sticky top-[56px] sm:top-[64px] z-30 space-y-1.5">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-lg shadow-black/20">
+        <AdminUserFinder users={users} onOpen={(id) => void openUserDetails(id)} />
+        <button
+          type="button"
+          onClick={() => setActiveTab('requests')}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+            pendingRequests.length > 0
+              ? 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+              : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+          }`}
+        >
+          <ArrowDownUp className="w-3.5 h-3.5" />
+          Pending {pendingRequests.length}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('users')}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer"
+        >
+          <Users className="w-3.5 h-3.5" />
+          All players {users.length}
+        </button>
+      </div>
+      <div className="flex items-center gap-1.5 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto shadow-lg shadow-black/20">
         {(
           [
             {
@@ -2792,6 +2842,7 @@ export function AdminConsoleView({
             </button>
           );
         })}
+      </div>
       </div>
 
       {/* TAB 1: PENDING DEPOSITS & WITHDRAWALS QUEUE */}
@@ -3492,13 +3543,41 @@ export function AdminConsoleView({
                   className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
+              <select
+                value={userSort}
+                onChange={(e) => setUserSort(e.target.value as typeof userSort)}
+                aria-label="Sort players"
+                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-white"
+              >
+                <option value="newest">Newest</option>
+                <option value="active">Recently active</option>
+                <option value="balance">Highest balance</option>
+                <option value="wagered">Most wagered</option>
+                <option value="deposited">Most deposited</option>
+                <option value="name">Name A-Z</option>
+              </select>
+              <select
+                value={userFilter}
+                onChange={(e) => setUserFilter(e.target.value as typeof userFilter)}
+                aria-label="Filter players"
+                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-white"
+              >
+                <option value="all">All players</option>
+                <option value="depositors">Depositors</option>
+                <option value="suspended">Suspended</option>
+                <option value="admins">Admins</option>
+              </select>
             </div>
           </div>
 
           {/* Mobile Users Cards */}
           <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800/70">
             {filteredUsers.map((u) => (
-              <div key={`mu_${u.id}`} className="p-3.5 space-y-3 text-xs">
+              <div
+                key={`mu_${u.id}`}
+                onClick={() => void openUserDetails(u.id)}
+                className="p-3.5 space-y-3 text-xs cursor-pointer active:bg-slate-50 dark:active:bg-[#23201C]/40"
+              >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <PlayerAvatar
@@ -3569,7 +3648,11 @@ export function AdminConsoleView({
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-xs">
                 {filteredUsers.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-[#23201C]/40">
+                  <tr
+                    key={u.id}
+                    onClick={() => void openUserDetails(u.id)}
+                    className="hover:bg-slate-50 dark:hover:bg-[#23201C]/40 cursor-pointer"
+                  >
                     <td className="py-2.5 px-4">
                       <div className="flex items-center gap-2.5">
                         <PlayerAvatar
@@ -5096,6 +5179,35 @@ export function AdminConsoleView({
                         min="0.01"
                         value={siteDraft[key] ?? fallback}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Number(e.target.value) || 0 }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  ))}
+                  <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(siteDraft.rakebackEnabled)}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, rakebackEnabled: e.target.checked }))}
+                      />
+                      Rakeback enabled (weekly + monthly % of Main &amp; Rain wallet wagers; Bonus wallet play never counts)
+                    </label>
+                  </div>
+                  {([
+                    ['rakebackWeeklyPct', 'Rakeback: weekly % of wager', 0.5, '0.01'],
+                    ['rakebackMonthlyPct', 'Rakeback: monthly % of wager', 0.25, '0.01'],
+                    ['rakebackWagerMultiplier', 'Rakeback wager multiplier (0 = Main Wallet, no wager)', 0, '0.1'],
+                    ['rakebackMaxPayoutUsd', 'Rakeback: max payout per claim (USDT, 0 = no cap)', 500, '1'],
+                    ['rakebackMinClaimUsd', 'Rakeback: minimum claim (USDT)', 0.01, '0.01'],
+                  ] as const).map(([key, label, fallback, step]) => (
+                    <div key={key}>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                      <input
+                        type="number"
+                        step={step}
+                        min="0"
+                        value={siteDraft[key] ?? fallback}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
                         className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>

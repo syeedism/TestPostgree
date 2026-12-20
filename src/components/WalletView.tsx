@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { UserCashCodesCard } from './UserCashCodesCard';
+import { RakebackCard } from './RakebackCard';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -1203,6 +1204,7 @@ export function WalletView({
         )}
       </div>
 
+      <RakebackCard onUserUpdate={onUserUpdate} />
       <UserCashCodesCard onUserUpdate={onUserUpdate} />
 
       {/* Cashier Live Support */}

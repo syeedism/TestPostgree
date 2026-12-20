@@ -260,6 +260,12 @@ export interface SiteSettings {
   playerTipMinUsd?: number;
   playerTipMaxUsd?: number;
   playerTipDailyCapUsd?: number;
+  rakebackEnabled?: boolean;
+  rakebackWeeklyPct?: number;
+  rakebackMonthlyPct?: number;
+  rakebackWagerMultiplier?: number;
+  rakebackMaxPayoutUsd?: number;
+  rakebackMinClaimUsd?: number;
   /** Max total escrow (amount x uses) for a single player code. */
   userCashCodeMaxTotalUsd?: number;
   /** Max claims allowed on a single player code. */

@@ -130,6 +130,7 @@ import {
   userCodeToClient,
 } from './userCashCodes.ts';
 import { getPlayerTipLimits, sendPlayerTip } from './playerTips.ts';
+import { claimRakeback, getRakebackStatus } from './rakeback.ts';
 import {
   adminDeletePokerTable,
   createPokerTableForUser,
@@ -2432,6 +2433,21 @@ export function createApiRouter() {
       res.json({ ok: true, ...result, user: sanitizeUserForClient(user) });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Could not send tip.' });
+    }
+  });
+
+  router.get('/rakeback/status', requireAuth, (req: AuthedRequest, res: Response) => {
+    res.json(getRakebackStatus(req.authUser!));
+  });
+
+  router.post('/rakeback/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const period = (req.body || {}).period === 'monthly' ? 'monthly' : 'weekly';
+      const result = await claimRakeback(user, period);
+      res.json({ ...result, status: getRakebackStatus(user), user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not claim rakeback.' });
     }
   });
 

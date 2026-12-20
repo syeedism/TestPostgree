@@ -1,3 +1,4 @@
+import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
 import {
   fairFloat,
@@ -400,11 +401,14 @@ async function settleLudoMatchWinner(match: LudoMatch, winnerSeat: LudoSeat, rea
       const used = Math.min(player.rainWagerRemainingUsd, betUsd);
       player.rainWagerRemainingUsd = player.rainWagerRemainingUsd - used < 1e-6 ? 0 : player.rainWagerRemainingUsd - used;
     }
-    player.wagerCompletedUsd = (player.wagerCompletedUsd || 0) + betUsd;
-
-    if (!Array.isArray(player.wagerLedger)) player.wagerLedger = [];
-    player.wagerLedger.push({ amountUsd: betUsd, odd: potMultiplier, at: now });
-    applyWagerProgression(player, betUsd, potMultiplier, now);
+    accrueRakeback(player, betUsd, match.walletType, now);
+    // Bonus Wallet stakes never count toward lifetime/VIP wager or Wager Rain.
+    if (match.walletType !== 'bonus') {
+      player.wagerCompletedUsd = (player.wagerCompletedUsd || 0) + betUsd;
+      if (!Array.isArray(player.wagerLedger)) player.wagerLedger = [];
+      player.wagerLedger.push({ amountUsd: betUsd, odd: potMultiplier, at: now });
+      applyWagerProgression(player, betUsd, potMultiplier, now);
+    }
 
     if (isDbLoaded()) {
       await upsertUserDb(player);
