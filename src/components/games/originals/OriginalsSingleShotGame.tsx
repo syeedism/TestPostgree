@@ -10,6 +10,7 @@ import { calcPlinkoMultipliers, type RiskLevel } from '../../../utils/payoutMath
 import { calibratedWheelSegments } from '../../../lib/originalsMath';
 import { PlinkoBoard, type PlinkoBoardHandle } from './kit/PlinkoBoard';
 import { WheelLogo3D } from './kit/WheelLogo3D';
+import { CrashStage, crashDurationMs } from './kit/CrashStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -427,7 +428,9 @@ export function OriginalsSingleShotGame({
         later(cardsRevealMs((res.data.player?.length ?? 2) + (res.data[kitId === 'baccarat' ? 'banker' : 'dealer']?.length ?? 2)));
       } else if (kitId === 'dragon-tiger') {
         later(cardsRevealMs(2) + 400);
-      } else if (kitId === 'limbo' || kitId === 'crash' || kitId === 'slide' || kitId === 'trenball') {
+      } else if (kitId === 'crash') {
+        later(crashDurationMs({ won: res.won, cashout: Number(res.data.cashout) || 1.01, crashPoint: Number(res.data.crashPoint) || 1 }));
+      } else if (kitId === 'limbo' || kitId === 'slide' || kitId === 'trenball') {
         later(tickerMs(tickerTarget(kitId, res.data)) + 250);
       } else {
         finish();
@@ -515,10 +518,10 @@ export function OriginalsSingleShotGame({
       );
     }
     if (kitId === 'dragon-tiger') return <DuelStage dragon={d.dragon} tiger={d.tiger} winner={d.winner} />;
-    if (kitId === 'limbo' || kitId === 'crash' || kitId === 'slide' || kitId === 'trenball') {
+    if (kitId === 'limbo' || kitId === 'slide' || kitId === 'trenball') {
       const target = tickerTarget(kitId, d);
       const wonRound = kitId === 'trenball' ? r.multiplier > 0 : r.multiplier > 0;
-      return <MultiplierTicker key={roundKey} target={target} durationMs={tickerMs(target)} won={wonRound} label={kitId === 'crash' ? 'Crash point' : 'Result'} />;
+      return <MultiplierTicker key={roundKey} target={target} durationMs={tickerMs(target)} won={wonRound} label="Result" />;
     }
     return null;
   };
@@ -536,6 +539,22 @@ export function OriginalsSingleShotGame({
             multipliers={calcPlinkoMultipliers(rows, risk, houseEdge)}
             betAmount={numericBet}
             history={plinkoHistory}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'crash') {
+      const sh = shown;
+      return (
+        <div className="space-y-2">
+          <CrashStage
+            round={sh ? { key: roundKey, won: sh.won, cashout: Number(sh.data.cashout) || 1.01, crashPoint: Number(sh.data.crashPoint) || 1 } : null}
+            cashout={Number(values.autoCashout) || 2}
           />
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
