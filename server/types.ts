@@ -416,6 +416,10 @@ export interface SiteSettings {
   /** Futures trading (admin-controlled; off until enabled). */
   /** Player-created cash codes (funded from the creator's Main Wallet). */
   userCashCodesEnabled?: boolean;
+  playerTipsEnabled?: boolean;
+  playerTipMinUsd?: number;
+  playerTipMaxUsd?: number;
+  playerTipDailyCapUsd?: number;
   /** Max total escrow (amount x uses) for a single player code. */
   userCashCodeMaxTotalUsd?: number;
   /** Max claims allowed on a single player code. */

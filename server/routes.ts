@@ -129,6 +129,7 @@ import {
   sweepExpiredUserCashCodes,
   userCodeToClient,
 } from './userCashCodes.ts';
+import { getPlayerTipLimits, sendPlayerTip } from './playerTips.ts';
 import {
   adminDeletePokerTable,
   createPokerTableForUser,
@@ -2403,6 +2404,35 @@ export function createApiRouter() {
       .slice(0, 30)
       .map(userCodeToClient);
     res.json({ limits: getUserCashCodeLimits(), codes: mine, balance: user.balances.USDT || 0 });
+  });
+
+  router.get('/tips/limits', (_req: AuthedRequest, res: Response) => {
+    res.json(getPlayerTipLimits());
+  });
+
+  router.post('/tips/send', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as { toUserId?: unknown; toUsername?: unknown; amountUsdt?: unknown; note?: unknown };
+      const result = await sendPlayerTip(user, {
+        toUserId: typeof body.toUserId === 'string' ? body.toUserId : undefined,
+        toUsername: typeof body.toUsername === 'string' ? body.toUsername : undefined,
+        amountUsdt: Number(body.amountUsdt),
+        note: typeof body.note === 'string' ? body.note : undefined,
+      });
+      broadcastChatMessage({
+        id: `msg-${crypto.randomUUID()}`,
+        userId: 'system',
+        username: 'SYSTEM',
+        type: 'system',
+        text: `@${user.username} tipped @${result.toUsername} $${result.amount.toFixed(2)} USDT`,
+        meta: { tipAmountUsdt: result.amount, recipientUsername: result.toUsername },
+        createdAt: Date.now(),
+      });
+      res.json({ ok: true, ...result, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not send tip.' });
+    }
   });
 
   router.post('/cash-codes/create', requireAuth, async (req: AuthedRequest, res: Response) => {

@@ -5077,6 +5077,33 @@ export function AdminConsoleView({
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
+                        checked={siteDraft.playerTipsEnabled !== false}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, playerTipsEnabled: e.target.checked }))}
+                      />
+                      Player tipping enabled (players can tip each other from Main Wallet)
+                    </label>
+                  </div>
+                  {([
+                    ['playerTipMinUsd', 'Tip: minimum (USDT)', 0.1],
+                    ['playerTipMaxUsd', 'Tip: maximum per tip (USDT)', 500],
+                    ['playerTipDailyCapUsd', 'Tip: daily cap per player (USDT)', 1000],
+                  ] as const).map(([key, label, fallback]) => (
+                    <div key={key}>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={siteDraft[key] ?? fallback}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Number(e.target.value) || 0 }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  ))}
+                  <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
                         checked={Boolean(siteDraft.userCashCodesEnabled)}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, userCashCodesEnabled: e.target.checked }))}
                       />

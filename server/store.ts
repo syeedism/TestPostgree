@@ -93,6 +93,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
   userCashCodesEnabled: false,
+  playerTipsEnabled: true,
+  playerTipMinUsd: 0.1,
+  playerTipMaxUsd: 500,
+  playerTipDailyCapUsd: 1000,
   userCashCodeMaxTotalUsd: 100,
   userCashCodeMaxUses: 50,
   userCashCodeDailyCapUsd: 200,
@@ -242,6 +246,20 @@ export function sanitizeSiteSettings(
     announcementCtaTarget: validCtaTargets.includes(r.announcementCtaTarget as AnnouncementCtaTarget)
       ? (r.announcementCtaTarget as AnnouncementCtaTarget)
       : prev.announcementCtaTarget,
+    playerTipsEnabled:
+      typeof r.playerTipsEnabled === 'boolean' ? r.playerTipsEnabled : prev.playerTipsEnabled ?? true,
+    playerTipMinUsd:
+      typeof r.playerTipMinUsd === 'number' && Number.isFinite(r.playerTipMinUsd)
+        ? Math.min(1000, Math.max(0.01, r.playerTipMinUsd))
+        : prev.playerTipMinUsd ?? 0.1,
+    playerTipMaxUsd:
+      typeof r.playerTipMaxUsd === 'number' && Number.isFinite(r.playerTipMaxUsd)
+        ? Math.min(100000, Math.max(0.01, r.playerTipMaxUsd))
+        : prev.playerTipMaxUsd ?? 500,
+    playerTipDailyCapUsd:
+      typeof r.playerTipDailyCapUsd === 'number' && Number.isFinite(r.playerTipDailyCapUsd)
+        ? Math.min(1000000, Math.max(0.01, r.playerTipDailyCapUsd))
+        : prev.playerTipDailyCapUsd ?? 1000,
     userCashCodesEnabled:
       typeof r.userCashCodesEnabled === 'boolean' ? r.userCashCodesEnabled : prev.userCashCodesEnabled ?? false,
     userCashCodeMaxTotalUsd:
