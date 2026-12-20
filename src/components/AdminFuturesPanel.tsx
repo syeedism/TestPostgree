@@ -126,7 +126,7 @@ export function AdminFuturesPanel({ onSettingsSaved }: Props) {
     }
   };
 
-  const card = 'bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5';
+  const card = 'bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5';
   const th = 'px-2 py-1.5 text-left text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap';
   const td = 'px-2 py-1.5 text-xs font-mono whitespace-nowrap text-slate-800 dark:text-slate-200';
 
@@ -176,7 +176,7 @@ export function AdminFuturesPanel({ onSettingsSaved }: Props) {
             ['Open notional', formatUsd(data.totals.openNotional), ''],
             ['Unrealized PnL (players)', money(data.totals.unrealizedPnl), pnlClass(data.totals.unrealizedPnl)],
           ].map(([label, value, cls]) => (
-            <div key={label} className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#111113] px-2 py-2">
+            <div key={label} className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11100E] px-2 py-2">
               <div className="text-[10px] text-slate-500 dark:text-slate-400">{label}</div>
               <div className={`text-sm font-mono font-semibold ${cls || 'text-slate-900 dark:text-white'}`}>{value}</div>
             </div>
@@ -192,7 +192,7 @@ export function AdminFuturesPanel({ onSettingsSaved }: Props) {
               max={1000}
               value={leverage}
               onChange={(e) => setLeverage(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111113] px-2.5 py-1.5 text-xs font-mono"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11100E] px-2.5 py-1.5 text-xs font-mono"
             />
           </div>
           <div>
@@ -202,7 +202,7 @@ export function AdminFuturesPanel({ onSettingsSaved }: Props) {
               min={1}
               value={maxMargin}
               onChange={(e) => setMaxMargin(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#111113] px-2.5 py-1.5 text-xs font-mono"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-[#11100E] px-2.5 py-1.5 text-xs font-mono"
             />
           </div>
         </div>
@@ -232,7 +232,7 @@ export function AdminFuturesPanel({ onSettingsSaved }: Props) {
           {data.markets.map((m) => (
             <label
               key={m.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#111113] px-3 py-2 cursor-pointer"
+              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11100E] px-3 py-2 cursor-pointer"
             >
               <span>
                 <span className="block text-xs font-semibold text-slate-900 dark:text-white">{m.pairLabel}</span>

@@ -1,3 +1,4 @@
+import { computePayouts, defaultPayoutSplits, sanitizePayoutSplits } from '../src/lib/pokerPayouts.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -368,6 +369,7 @@ export function getPokerTableSummary(table: InternalPokerTable): PokerTableSumma
     registeredCount: table.registeredUserIds.length,
     isPasscodeProtected: Boolean(table.passcodeHash),
     hostFundedPrize: Boolean(table.hostFundedPrize),
+    payoutSplits: table.payoutSplits,
     startsAt: table.startsAt,
     status: table.status,
     stage: table.stage,
@@ -713,25 +715,18 @@ function finalizeHandAndScheduleNext(table: InternalPokerTable): void {
       table.currentTurnSeat = null;
       table.turnDeadlineMs = null;
 
-      const runnerUp = table.seats
-        .filter((s) => s.finishPlace === 2)
-        .sort((a, b) => (a.finishPlace ?? 99) - (b.finishPlace ?? 99))[0];
-
       const payouts: PokerTournamentPayout[] = [];
       const totalEntrants = table.seats.length;
-
-      if (totalEntrants >= 4 && runnerUp && table.prizePool > 0) {
-        const firstPrize = roundUsdt(table.prizePool * 0.7);
-        const secondPrize = roundUsdt(table.prizePool - firstPrize);
-        payouts.push({ userId: champ.userId, username: champ.username, place: 1, amount: firstPrize });
-        payouts.push({ userId: runnerUp.userId, username: runnerUp.username, place: 2, amount: secondPrize });
-      } else {
-        payouts.push({
-          userId: champ.userId,
-          username: champ.username,
-          place: 1,
-          amount: roundUsdt(table.prizePool),
-        });
+      const splits = table.payoutSplits?.length ? table.payoutSplits : defaultPayoutSplits(totalEntrants);
+      const amounts = table.prizePool > 0 ? computePayouts(table.prizePool, splits, totalEntrants) : [0];
+      amounts.forEach((amount, idx) => {
+        const place = idx + 1;
+        const winner = place === 1 ? champ : table.seats.find((s) => s.finishPlace === place);
+        if (!winner) return;
+        payouts.push({ userId: winner.userId, username: winner.username, place, amount });
+      });
+      if (payouts.length === 0) {
+        payouts.push({ userId: champ.userId, username: champ.username, place: 1, amount: roundUsdt(table.prizePool) });
       }
 
       table.payouts = payouts;
@@ -1324,6 +1319,8 @@ export async function createPokerTableForUser(input: {
   maxSeats: number;
   passcode?: string;
   hostFundedPrize?: boolean;
+  /** Tournament prize split by place in percent, 1st first (e.g. [50, 30, 20]). */
+  payoutSplits?: unknown;
   /** ISO time a tournament should auto-start (optional). */
   startsAt?: string | null;
 }): Promise<{ ok: boolean; table?: InternalPokerTable; error?: string }> {
@@ -1349,6 +1346,19 @@ export async function createPokerTableForUser(input: {
   const rawPass = (input.passcode ?? '').trim();
   if (rawPass.length > 0 && (rawPass.length < 3 || rawPass.length > 32)) {
     return { ok: false, error: 'Passcode must be 3–32 characters (or leave blank).' };
+  }
+
+  let payoutSplits: number[] | undefined;
+  if (input.kind === 'tournament' && input.payoutSplits !== undefined && input.payoutSplits !== null) {
+    const clean = sanitizePayoutSplits(input.payoutSplits);
+    if (!clean) {
+      return {
+        ok: false,
+        error:
+          'Prize split must list 1–6 places, each paying no more than the place above it, adding up to exactly 100%.',
+      };
+    }
+    payoutSplits = clean;
   }
 
   const guaranteed =
@@ -1408,6 +1418,7 @@ export async function createPokerTableForUser(input: {
     registeredCount: 0,
     isPasscodeProtected: Boolean(passcodeHash),
     hostFundedPrize: Boolean(input.hostFundedPrize && guaranteed > 0),
+    payoutSplits,
     startsAt,
     status: 'open',
     stage: 'waiting',

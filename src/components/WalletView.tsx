@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { UserCashCodesCard } from './UserCashCodesCard';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -604,7 +605,7 @@ export function WalletView({
             <button
               type="button"
               onClick={() => jumpToCashier('withdraw')}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#111113] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-slate-200 font-semibold text-xs cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#11100E] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-slate-200 font-semibold text-xs cursor-pointer whitespace-nowrap shrink-0"
             >
               <ArrowUpFromLine className="w-3.5 h-3.5 text-rose-500 shrink-0" />
               <span>Withdraw</span>
@@ -626,7 +627,7 @@ export function WalletView({
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                       isSelected
                         ? 'bg-[var(--wallet-accent-soft)] border-[var(--wallet-border)] text-slate-900 dark:text-white shadow-xs'
-                        : 'bg-slate-50 dark:bg-[#111113] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
+                        : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20'
                     }`}
                   >
                     <CurrencyBadge symbol={cur.symbol} size="sm" />
@@ -639,7 +640,7 @@ export function WalletView({
             </div>
 
             {activeDepositAddress && activeCurrency && (
-              <div className="flex w-full items-center gap-2 bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 py-1.5 min-w-0 lg:w-auto">
+              <div className="flex w-full items-center gap-2 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl px-3 py-1.5 min-w-0 lg:w-auto">
                 <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400 shrink-0">
                   {activeCurrency.network} Addr:
                 </span>
@@ -798,7 +799,7 @@ export function WalletView({
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                       active
                         ? `${tabCard.pillClass}`
-                        : 'bg-slate-50 dark:bg-[#111113] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
+                        : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     <WalletCurrencyMark walletType={tabCard.id} />
@@ -812,7 +813,7 @@ export function WalletView({
           {/* Wallet-Specific Inside Details */}
           {activeDetailWallet === 'main' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 text-amber-500 shrink-0" />
@@ -847,7 +848,7 @@ export function WalletView({
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-2.5">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-2.5">
                 <div className="text-xs font-semibold text-slate-900 dark:text-white">
                   Assigned USDT Receiving Addresses
                 </div>
@@ -857,7 +858,7 @@ export function WalletView({
                   return (
                     <div
                       key={net}
-                      className="flex items-center justify-between gap-2 bg-white dark:bg-[#18171A] border border-slate-200 dark:border-white/[0.08] rounded-lg px-3 py-2"
+                      className="flex items-center justify-between gap-2 bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-white/[0.08] rounded-lg px-3 py-2"
                     >
                       <div className="min-w-0">
                         <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">
@@ -893,7 +894,7 @@ export function WalletView({
 
           {activeDetailWallet === 'rain' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600 dark:text-slate-400 font-medium">
                     Wager Requirement (≥1.20x Odds)
@@ -937,7 +938,7 @@ export function WalletView({
                 </p>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
                 <div className="font-semibold text-slate-900 dark:text-white">
                   Transfer Unlocked Rain Funds to Main Wallet
                 </div>
@@ -961,19 +962,19 @@ export function WalletView({
                         value={rainTransferInput}
                         onChange={(e) => setRainTransferInput(e.target.value)}
                         placeholder={`Amount (Max ${formatCryptoAmount(rainUsdt)})`}
-                        className="flex-1 min-w-0 bg-white dark:bg-[#18171A] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                        className="flex-1 min-w-0 bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                       />
                       <button
                         type="button"
                         onClick={() => setRainTransferInput(formatCryptoAmount(rainUsdt * 0.5))}
-                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#18171A] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer shrink-0"
+                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#1A1815] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer shrink-0"
                       >
                         50%
                       </button>
                       <button
                         type="button"
                         onClick={() => setRainTransferInput(formatCryptoAmount(rainUsdt))}
-                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#18171A] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-sky-700 dark:text-sky-300 cursor-pointer shrink-0"
+                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#1A1815] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-sky-700 dark:text-sky-300 cursor-pointer shrink-0"
                       >
                         Max
                       </button>
@@ -999,7 +1000,7 @@ export function WalletView({
                     <button
                       type="button"
                       disabled
-                      className="w-full py-2.5 px-3 rounded-lg bg-slate-100 dark:bg-[#18171A] border border-slate-200 dark:border-white/[0.1] text-slate-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                      className="w-full py-2.5 px-3 rounded-lg bg-slate-100 dark:bg-[#1A1815] border border-slate-200 dark:border-white/[0.1] text-slate-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
                     >
                       <span>
                         {rainUsdt > 0.0001
@@ -1020,7 +1021,7 @@ export function WalletView({
 
           {activeDetailWallet === 'bonus' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600 dark:text-slate-400 font-medium">
                     Wager Requirement (≥1.20x Odds)
@@ -1063,7 +1064,7 @@ export function WalletView({
                 </p>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.08] rounded-xl p-4 space-y-3 text-xs">
                 <div className="font-semibold text-slate-900 dark:text-white">
                   Transfer Unlocked Bonus Funds to Main Wallet
                 </div>
@@ -1089,19 +1090,19 @@ export function WalletView({
                         value={bonusTransferInput}
                         onChange={(e) => setBonusTransferInput(e.target.value)}
                         placeholder={`Amount (Max ${formatCryptoAmount(bonusUsdt)})`}
-                        className="flex-1 min-w-0 bg-white dark:bg-[#18171A] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
+                        className="flex-1 min-w-0 bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
                       />
                       <button
                         type="button"
                         onClick={() => setBonusTransferInput(formatCryptoAmount(bonusUsdt * 0.5))}
-                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#18171A] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer shrink-0"
+                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#1A1815] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer shrink-0"
                       >
                         50%
                       </button>
                       <button
                         type="button"
                         onClick={() => setBonusTransferInput(formatCryptoAmount(bonusUsdt))}
-                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#18171A] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-rose-700 dark:text-rose-300 cursor-pointer shrink-0"
+                        className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#1A1815] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-rose-700 dark:text-rose-300 cursor-pointer shrink-0"
                       >
                         Max
                       </button>
@@ -1127,7 +1128,7 @@ export function WalletView({
                     <button
                       type="button"
                       disabled
-                      className="w-full py-2.5 px-3 rounded-lg bg-slate-100 dark:bg-[#18171A] border border-slate-200 dark:border-white/[0.1] text-slate-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                      className="w-full py-2.5 px-3 rounded-lg bg-slate-100 dark:bg-[#1A1815] border border-slate-200 dark:border-white/[0.1] text-slate-500 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
                     >
                       <span>
                         {bonusUsdt > 0.0001
@@ -1169,7 +1170,7 @@ export function WalletView({
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Enter an Admin cash code shared in chat or promos. No-wager codes credit your Main
-                Wallet (0x); wager-required codes credit your Bonus Wallet.
+                Wallet (0x); wager-required codes credit your Bonus Wallet. Some codes require a minimum total deposit or recent wagering.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:min-w-[380px]">
@@ -1179,7 +1180,7 @@ export function WalletView({
                 value={cashCodeInput}
                 onChange={(e) => setCashCodeInput(e.target.value.toUpperCase())}
                 placeholder="ENTER CASH CODE (E.G. VAL-DROP)"
-                className="flex-1 bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.12] rounded-lg px-3.5 py-2.5 text-xs font-mono uppercase tracking-wider text-slate-900 dark:text-white focus:outline-none focus:border-yellow-400"
+                className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-white/[0.12] rounded-lg px-3.5 py-2.5 text-xs font-mono uppercase tracking-wider text-slate-900 dark:text-white focus:outline-none focus:border-yellow-400"
               />
               <button
                 type="submit"
@@ -1201,6 +1202,8 @@ export function WalletView({
           </div>
         )}
       </div>
+
+      <UserCashCodesCard onUserUpdate={onUserUpdate} />
 
       {/* Cashier Live Support */}
       <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-red-50/60 dark:from-[#1B1715] dark:via-[#1E1917] dark:to-[#221918] border border-amber-300/60 dark:border-amber-500/25 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -1290,7 +1293,7 @@ export function WalletView({
                         type="button"
                         disabled={checkingTxId === tx.id}
                         onClick={() => void handleCheckDepositOnchain(tx.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#18171A] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.1] dark:bg-[#1A1815] dark:text-slate-200 dark:hover:bg-white/[0.06]"
                       >
                         <RefreshCw className={`h-3 w-3 ${checkingTxId === tx.id ? 'animate-spin' : ''}`} />
                         {checkingTxId === tx.id ? 'Checking…' : 'Check now'}
@@ -1317,7 +1320,7 @@ export function WalletView({
               </p>
             </div>
             <div className="grid w-full grid-cols-3 gap-1.5 text-xs font-mono sm:w-auto sm:gap-2">
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">Deposited</div>
                 <div className="text-blue-600 dark:text-blue-400 font-semibold">
                   {formatUsd(
@@ -1327,7 +1330,7 @@ export function WalletView({
                   )}
                 </div>
               </div>
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">Withdrawn</div>
                 <div className="text-slate-900 dark:text-slate-100 font-semibold">
                   {formatUsd(
@@ -1339,7 +1342,7 @@ export function WalletView({
                   )}
                 </div>
               </div>
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.09] rounded-lg px-3 py-1.5">
                 <div className="text-[10px] text-slate-500 dark:text-slate-400">Pending</div>
                 <div className="text-yellow-600 dark:text-yellow-400 font-semibold">
                   {transactions.filter((t) => t.status === 'pending').length}
@@ -1349,7 +1352,7 @@ export function WalletView({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex w-full items-center gap-1 overflow-x-auto bg-slate-100 dark:bg-[#111113] p-1 rounded-lg border border-slate-200 dark:border-white/[0.09] text-[11px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto sm:flex-wrap">
+            <div className="flex w-full items-center gap-1 overflow-x-auto bg-slate-100 dark:bg-[#11100E] p-1 rounded-lg border border-slate-200 dark:border-white/[0.09] text-[11px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-auto sm:flex-wrap">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -1378,7 +1381,7 @@ export function WalletView({
               <select
                 value={txStatusFilter}
                 onChange={(e) => setTxStatusFilter(e.target.value as typeof txStatusFilter)}
-                className="bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
+                className="bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500"
               >
                 <option value="all">All Statuses</option>
                 <option value="pending">Pending</option>
@@ -1393,7 +1396,7 @@ export function WalletView({
                   value={txSearch}
                   onChange={(e) => setTxSearch(e.target.value)}
                   placeholder="Search TX, address, details..."
-                  className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.1] rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-white/[0.1] rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -1510,7 +1513,7 @@ export function WalletView({
                                 setCopiedTxField(`${tx.id}:addr`);
                                 setTimeout(() => setCopiedTxField(null), 1200);
                               }}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 hover:text-blue-600 dark:border-white/[0.08] dark:bg-[#111113] dark:hover:text-blue-400"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 hover:text-blue-600 dark:border-white/[0.08] dark:bg-[#11100E] dark:hover:text-blue-400"
                             >
                               <span>
                                 Addr: {tx.address.slice(0, 8)}...{tx.address.slice(-5)}
@@ -1530,7 +1533,7 @@ export function WalletView({
                                 setCopiedTxField(`${tx.id}:hash`);
                                 setTimeout(() => setCopiedTxField(null), 1200);
                               }}
-                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 hover:text-blue-600 dark:border-white/[0.08] dark:bg-[#111113] dark:hover:text-blue-400"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 hover:text-blue-600 dark:border-white/[0.08] dark:bg-[#11100E] dark:hover:text-blue-400"
                             >
                               <span>TX: {tx.txHash.slice(0, 10)}...</span>
                               {isCopiedHash ? (
@@ -1553,7 +1556,7 @@ export function WalletView({
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-white/[0.09] text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#111113]">
+                    <tr className="border-b border-slate-200 dark:border-white/[0.09] text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E]">
                       <th className="py-2.5 px-4">Type</th>
                       <th className="py-2.5 px-4">Chain / Wallet</th>
                       <th className="py-2.5 px-4 text-right">Amount</th>

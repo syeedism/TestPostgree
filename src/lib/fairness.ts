@@ -1,13 +1,4 @@
-import { pickWeightedSandsSymbol, SYMBOLS as SANDS_SYMBOLS } from '../components/games/sandsOfAmun/constants';
-import type { SymbolId } from '../components/games/sandsOfAmun/types';
-import { AURELIA_BOARD_SPECS, type AureliaBoardSize } from './aureliaKeno';
-import {
-  clampGuessMultiplier,
-  evaluateTargetDropRound,
-  rollMultiplierFromFloat,
-} from '../components/games/targetDrop/targetDropMath';
-import { getChronoMultipliers } from '../components/games/chronoDrop/chronoMultipliers';
-import type { ChronoDropRisk, ChronoDropRows, GameType } from '../types';
+import type { GameType, LegacyGameType } from '../types';
 
 function bufToHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer))
@@ -64,20 +55,13 @@ async function fairShuffleClient<T>(
 }
 
 export async function verifyBetInBrowser(params: {
-  game: GameType;
+  game: GameType | LegacyGameType;
   serverSeed: string;
   serverSeedHash: string;
   clientSeed: string;
   nonce: number;
   minesCount?: number;
-  towerDifficulty?: 'easy' | 'medium' | 'hard';
-  aureliaTowerRisk?: 'low' | 'medium' | 'high' | 'extreme';
-  chronoRisk?: ChronoDropRisk;
-  chronoRows?: ChronoDropRows;
-  coinCount?: number;
-  targetGuess?: number;
   houseEdge?: number;
-  boardSize?: number;
 }) {
   const computedHash = await sha256HexClient(params.serverSeed);
   const hashMatches = computedHash.toLowerCase() === params.serverSeedHash.toLowerCase();
@@ -112,178 +96,6 @@ export async function verifyBetInBrowser(params: {
     );
     const mines = shuffled.slice(0, count).sort((a, b) => a - b);
     computedOutcome = `Mine tiles (0-indexed): [${mines.join(', ')}]`;
-  } else if (params.game === 'tower') {
-    const diff = params.towerDifficulty ?? 'medium';
-    const bombs = diff === 'easy' ? 1 : diff === 'medium' ? 2 : 3;
-    const floorRows: string[] = [];
-    for (let f = 0; f < 8; f++) {
-      const cols = await fairShuffleClient(
-        [0, 1, 2, 3],
-        params.serverSeed,
-        params.clientSeed,
-        params.nonce,
-        `tower:${f}`
-      );
-      floorRows.push(`F${f + 1}:[${cols.slice(0, bombs).sort((a, b) => a - b).join(',')}]`);
-    }
-    computedOutcome = `Bomb columns: ${floorRows.join(' ')}`;
-  } else if (params.game === 'aurelia_keno') {
-    const spec = AURELIA_BOARD_SPECS[params.boardSize as AureliaBoardSize];
-    if (!spec) {
-      computedOutcome = 'Unsupported board size (use 20, 30, 40, 50, 60, 70 or 90).';
-    } else {
-      const pool = Array.from({ length: spec.size }, (_, i) => i + 1);
-      const shuffled = await fairShuffleClient(
-        pool,
-        params.serverSeed,
-        params.clientSeed,
-        params.nonce,
-        'aurelia_keno'
-      );
-      const drawn = shuffled.slice(0, spec.drawCount).sort((a, b) => a - b);
-      computedOutcome = `Drawn ${spec.drawCount} of ${spec.size}: [${drawn.join(', ')}]`;
-    }
-  } else if (params.game === 'aurelia_tower') {
-    const risk = params.aureliaTowerRisk ?? 'medium';
-    const cfg =
-      risk === 'low'
-        ? { cols: 4, bombs: 1 }
-        : risk === 'medium'
-          ? { cols: 3, bombs: 1 }
-          : risk === 'high'
-            ? { cols: 2, bombs: 1 }
-            : { cols: 3, bombs: 2 };
-    const colsPool = Array.from({ length: cfg.cols }, (_, i) => i);
-    const floorRows: string[] = [];
-    for (let f = 0; f < 9; f++) {
-      const cols = await fairShuffleClient(
-        colsPool,
-        params.serverSeed,
-        params.clientSeed,
-        params.nonce,
-        `aurelia_tower:${risk}:${f}`
-      );
-      floorRows.push(`F${f + 1}:[${cols.slice(0, cfg.bombs).sort((a, b) => a - b).join(',')}]`);
-    }
-    computedOutcome = `Aurelia Tower traps (${risk}): ${floorRows.join(' ')}`;
-  } else if (params.game === 'blackjack' || params.game === 'baccarat') {
-    const suits = ['S', 'H', 'D', 'C'];
-    const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-    const deck: string[] = [];
-    for (const s of suits) {
-      for (const r of ranks) deck.push(`${r}${s}`);
-    }
-    const shuffled = await fairShuffleClient(
-      deck,
-      params.serverSeed,
-      params.clientSeed,
-      params.nonce,
-      params.game
-    );
-    computedOutcome = `Top 8 cards: ${shuffled.slice(0, 8).join(', ')}`;
-  } else if (params.game === 'limbo' || params.game === 'crash' || params.game === 'slide') {
-    const bytes = await hmacSha256Bytes(
-      params.serverSeed,
-      `${params.clientSeed}:${params.nonce}:0`
-    );
-    const floatVal = readUInt32BE(bytes, 0) / 0x100000000;
-    const edge = Math.min(25, Math.max(0.1, Number(params.houseEdge ?? 1) || 1));
-    const rtp = (100 - edge) / 100;
-    const rawCrash = rtp / Math.max(1e-9, 1 - floatVal);
-    const crashMultiplier = Math.min(1_000_000, Math.max(1, Math.floor(rawCrash * 100) / 100));
-    const label =
-      params.game === 'crash'
-        ? 'Crash Point'
-        : params.game === 'slide'
-          ? 'Slide Multiplier'
-          : 'Limbo Multiplier';
-    computedOutcome = `${label}: ${crashMultiplier.toFixed(2)}x (${edge.toFixed(2)}% edge)`;
-  } else if (params.game === 'color_game') {
-    const bytes = await hmacSha256Bytes(
-      params.serverSeed,
-      `${params.clientSeed}:${params.nonce}:0`
-    );
-    const floatVal = readUInt32BE(bytes, 0) / 0x100000000;
-    const roll = Math.floor(floatVal * 100);
-    const outcome = roll < 45 ? 'RED' : roll < 90 ? 'GREEN' : 'VIOLET';
-    computedOutcome = `Color Roll: #${roll.toString().padStart(2, '0')} (${outcome})`;
-  } else if (params.game === 'keno') {
-    const pool = Array.from({ length: 40 }, (_, i) => i + 1);
-    const shuffled = await fairShuffleClient(
-      pool,
-      params.serverSeed,
-      params.clientSeed,
-      params.nonce,
-      'keno'
-    );
-    const drawn = shuffled.slice(0, 10).sort((a, b) => a - b);
-    computedOutcome = `Drawn 10 numbers: [${drawn.join(', ')}]`;
-  } else if (params.game === 'sands_of_amun') {
-    const gridRows: string[] = ['', '', ''];
-    const cols: SymbolId[][] = [];
-    for (let col = 0; col < 3; col++) {
-      const column: SymbolId[] = [];
-      let hasScatterInCol = false;
-      for (let row = 0; row < 3; row++) {
-        const step = col * 3 + row;
-        const bytes = await hmacSha256Bytes(
-          params.serverSeed,
-          `${params.clientSeed}:${params.nonce}:${step}`
-        );
-        const floatVal = readUInt32BE(bytes, 0) / 0x100000000;
-        let sym = pickWeightedSandsSymbol(floatVal, false);
-        if (sym === 'SCATTER' && hasScatterInCol) sym = 'EYE';
-        if (sym === 'SCATTER') hasScatterInCol = true;
-        column.push(sym);
-      }
-      cols.push(column);
-    }
-    for (let row = 0; row < 3; row++) {
-      gridRows[row] = [0, 1, 2].map((c) => SANDS_SYMBOLS[cols[c][row]].name).join(' | ');
-    }
-    computedOutcome = `3×3 Grid (Normal spin): R1 [${gridRows[0]}] · R2 [${gridRows[1]}] · R3 [${gridRows[2]}]`;
-  } else if (params.game === 'chrono_drop') {
-    const risk: ChronoDropRisk =
-      params.chronoRisk === 'steady' || params.chronoRisk === 'surge' ? params.chronoRisk : 'balanced';
-    const rows: ChronoDropRows =
-      params.chronoRows === 8 || params.chronoRows === 16 ? params.chronoRows : 12;
-    const edge = Math.min(25, Math.max(0.1, Number(params.houseEdge ?? 1) || 1));
-    const bytes = await hmacSha256Bytes(params.serverSeed, `${params.clientSeed}:${params.nonce}`);
-    const dirs: ('L' | 'R')[] = [];
-    let rightCount = 0;
-    const goldenRow = Math.floor(rows / 2);
-    let pinAtGolden = 0;
-    for (let i = 0; i < rows; i++) {
-      if (i === goldenRow) pinAtGolden = rightCount;
-      const d = bytes[i] % 2 === 0 ? 'L' : 'R';
-      dirs.push(d);
-      if (d === 'R') rightCount += 1;
-    }
-    const goldenPin = ((bytes[16] << 8) | bytes[17]) % (goldenRow + 1);
-    const goldenHit = pinAtGolden === goldenPin;
-    const table = getChronoMultipliers(risk, rows, edge);
-    const baseMult = table[rightCount];
-    const finalMult = goldenHit ? Math.round(baseMult * 2 * 100) / 100 : baseMult;
-    computedOutcome = `ChronoDrop (${risk}, ${rows}R, ${edge.toFixed(2)}% edge): Path [${dirs.join('')}] -> Slot #${rightCount}${goldenHit ? ` · 2× Golden Prism (Row ${goldenRow} Pin ${goldenPin})` : ''} @ ${finalMult.toFixed(2)}x`;
-  } else if (params.game === 'target_drop') {
-    const edge = Math.min(25, Math.max(0.1, Number(params.houseEdge ?? 2) || 2));
-    const guess = clampGuessMultiplier(Number(params.targetGuess ?? 2));
-    const bytes = await hmacSha256Bytes(params.serverSeed, `${params.clientSeed}:${params.nonce}:0`);
-    const rolled = rollMultiplierFromFloat(readUInt32BE(bytes, 0) / 0x100000000);
-    const ev = evaluateTargetDropRound(guess, rolled, (100 - edge) / 100);
-    computedOutcome = `Target Drop (${edge.toFixed(2)}% edge): guess ${guess.toFixed(2)}x, rolled ${rolled.toFixed(2)}x · ${
-      ev.isHit ? `${ev.closenessPct.toFixed(1)}% close, pays ${ev.payoutMultiplier.toFixed(2)}x` : `outside ${ev.zoneMin.toFixed(2)}x–${ev.zoneMax.toFixed(2)}x zone, pays 0x`
-    }`;
-  } else if (params.game === 'coin_flip') {
-    const coins = Math.min(5, Math.max(1, Math.floor(params.coinCount ?? 1) || 1));
-    const edge = Math.min(25, Math.max(0.1, Number(params.houseEdge ?? 1) || 1));
-    const flips: string[] = [];
-    for (let i = 0; i < coins; i++) {
-      const bytes = await hmacSha256Bytes(params.serverSeed, `${params.clientSeed}:${params.nonce}:${i}`);
-      flips.push(readUInt32BE(bytes, 0) / 0x100000000 < 0.5 ? 'heads' : 'tails');
-    }
-    const mult = Math.round((1 - edge / 100) * Math.pow(2, coins) * 100) / 100;
-    computedOutcome = `Coin Flip (${coins} ${coins === 1 ? 'coin' : 'coins'}, ${edge.toFixed(2)}% edge): ${flips.join(' / ')} · pays ${mult.toFixed(2)}x only if every coin matches your call`;
   } else if (params.game === 'ludo') {
     const rollCount = Math.min(20, Math.max(1, Math.floor(params.nonce) || 6));
     const rolls: number[] = [];
@@ -296,7 +108,7 @@ export async function verifyBetInBrowser(params: {
       rolls.push(Math.min(6, Math.max(1, Math.floor(floatVal * 6) + 1)));
     }
     computedOutcome = `Ludo Dice Sequence (first ${rolls.length} rolls): [${rolls.join(', ')}]`;
-  } else if (typeof params.game === 'string' && params.game.startsWith('originals_')) {
+  } else {
     const bytes = await hmacSha256Bytes(params.serverSeed, `${params.clientSeed}:${params.nonce}:0`);
     const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     computedOutcome = `Round digest HMAC-SHA256(serverSeed, "${params.clientSeed}:${params.nonce}:0") = ${hex} — the game turns these bytes into its outcome (see the bet summary).`;

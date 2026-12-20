@@ -4,10 +4,15 @@ import type { VipTierId } from './lib/vip';
 export type Currency = 'USDT';
 export type UsdtNetwork = 'ERC20' | 'BEP20';
 export type WalletType = 'main' | 'rain' | 'bonus';
-export type GameType =
+/** Games retired from the platform. Kept only so historical bet records still render. */
+export type LegacyGameType =
   | 'mines'
   | 'dice'
   | 'tower'
+  | 'aurelia_tower'
+  | 'chrono_drop'
+  | 'coin_flip'
+  | 'target_drop'
   | 'blackjack'
   | 'baccarat'
   | 'limbo'
@@ -16,15 +21,8 @@ export type GameType =
   | 'slide'
   | 'color_game'
   | 'sands_of_amun'
-  | 'ludo'
-  | 'aurelia_tower'
-  | 'chrono_drop'
-  | 'coin_flip'
-  | 'target_drop'
-  | 'poker'
-  | 'aurelia_keno'
-  | 'originals_dice'
-  | OriginalsAppGame;
+  | 'aurelia_keno';
+export type GameType = 'ludo' | 'poker' | 'originals_dice' | OriginalsAppGame;
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';
@@ -256,6 +254,18 @@ export interface SiteSettings {
   announcementCtaLabel: string;
   announcementCtaTarget: AnnouncementCtaTarget;
   /** Futures trading (admin-controlled; off until enabled). */
+  /** Player-created cash codes (funded from the creator's Main Wallet). */
+  userCashCodesEnabled?: boolean;
+  /** Max total escrow (amount x uses) for a single player code. */
+  userCashCodeMaxTotalUsd?: number;
+  /** Max claims allowed on a single player code. */
+  userCashCodeMaxUses?: number;
+  /** Max total a player may lock into new codes per rolling 24h. */
+  userCashCodeDailyCapUsd?: number;
+  /** Wager multiplier applied to claimers (0 = credited to Main Wallet, >0 = Bonus Wallet). */
+  userCashCodeWagerMultiplier?: number;
+  /** Hours until an unclaimed player code expires and refunds. */
+  userCashCodeExpiryHours?: number;
   futuresEnabled?: boolean;
   futuresMaxLeverage?: number;
   futuresMaxMarginUsd?: number;
@@ -447,6 +457,12 @@ export interface CashCodeRecord {
   note?: string;
   enabled: boolean;
   expiresAt?: number | null;
+  minDepositUsd?: number;
+  minWagerUsd?: number;
+  minWagerWindowHours?: number;
+  createdByUserId?: string;
+  createdByUsername?: string;
+  refundedAt?: number | null;
   claims: CashCodeClaim[];
   createdAt: number;
   updatedAt: number;
@@ -532,7 +548,7 @@ export interface BetRecord {
   userId: string;
   username: string;
   avatarUrl?: string;
-  game: GameType;
+  game: GameType | LegacyGameType;
   currency: Currency;
   walletType?: WalletType;
   betAmount: number;
@@ -913,6 +929,8 @@ export interface PokerTableSummary {
   registeredCount: number;
   isPasscodeProtected: boolean;
   hostFundedPrize: boolean;
+  /** Prize split by finishing place in percent (1st first). Absent on older tables = legacy default (70/30 from 4 entrants). */
+  payoutSplits?: number[];
   /** ISO time a scheduled tournament auto-starts. */
   startsAt?: string;
   status: PokerTableStatus;

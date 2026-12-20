@@ -91,45 +91,15 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
 import {
   normalizeWalletType,
-  actionBlackjack,
-  cashoutAureliaTower,
-  cashoutMines,
-  cashoutTower,
-  collectSandsOfAmunCanopic,
-  collectSandsOfAmunWheel,
-  getAureliaTowerState,
-  getSandsOfAmunState,
-  hasActiveAureliaTower,
-  hasActiveSandsOfAmunBonus,
-  pickAureliaTowerTile,
-  pickSandsOfAmunCanopicJar,
-  pickTowerColumn,
-  playBaccarat,
-  playChronoDrop,
-  playCoinFlip,
-  playTargetDrop,
-  playColorGame,
-  playCrash,
-  playDice,
   playOriginalsDice,
   playOriginalsSingleShot,
   startOriginalsRound,
   stepOriginalsRound,
   cashOutOriginalsRound,
-  playKeno,
-  playAureliaKeno,
-  playLimbo,
-  playSlide,
-  revealMinesTile,
   rotateServerSeed,
-  spinSandsOfAmun,
-  spinSandsOfAmunWheel,
-  startAureliaTower,
-  startBlackjack,
-  startMines,
-  startTower,
 } from './gamesEngine.ts';
 import {
   createLudoMatch,
@@ -152,6 +122,13 @@ import {
   sanitizePositionForClient,
   updateFuturesTpSl,
 } from './futuresEngine.ts';
+import {
+  createUserCashCode,
+  getUserCashCodeLimits,
+  refundUserCashCode,
+  sweepExpiredUserCashCodes,
+  userCodeToClient,
+} from './userCashCodes.ts';
 import {
   adminDeletePokerTable,
   createPokerTableForUser,
@@ -432,18 +409,34 @@ async function applyWelcomeBonusIfEnabled(user: UserRecord): Promise<void> {
  * 2,500 across ALL players, so read the player's own history from Postgres and
  * overlay in-memory rows (fresher status for pending items).
  */
+/** Money movements are never pushed out of history by bets/payouts: they are fetched on their own. */
+const PRIORITY_TX_TYPES: TransactionRecord['type'][] = [
+  'deposit',
+  'withdrawal',
+  'swap',
+  'admin_adjustment',
+  'airdrop',
+  'tip',
+  'rain_unlock',
+  'bonus_unlock',
+];
+
 async function getUserTransactionsForClient(userId: string, limit = 250): Promise<TransactionRecord[]> {
   const mem = store.transactions.filter((t) => t.userId === userId);
-  if (!isDbLoaded()) return mem.slice(0, limit);
+  if (!isDbLoaded()) return mem;
   try {
-    const rows = await getUserTransactionsDb(userId, limit);
-    if (!rows) return mem.slice(0, limit);
-    const merged = new Map<string, TransactionRecord>(rows.map((t) => [t.id, t]));
+    const [priority, activity] = await Promise.all([
+      getUserTransactionsDb(userId, 1500, PRIORITY_TX_TYPES),
+      getUserTransactionsDb(userId, limit),
+    ]);
+    if (!priority || !activity) return mem;
+    const merged = new Map<string, TransactionRecord>();
+    for (const t of [...priority, ...activity]) merged.set(t.id, t);
     for (const t of mem) merged.set(t.id, t);
-    return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+    return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt);
   } catch (err) {
     console.error('[DB] user transaction history failed, using memory:', err);
-    return mem.slice(0, limit);
+    return mem;
   }
 }
 
@@ -616,6 +609,7 @@ export function createApiRouter() {
       resolved.user.lastActiveAt = Date.now();
       req.authUser = resolved.user;
       req.sessionToken = resolved.token;
+      await ensureUserHdAddress(resolved.user).catch(() => null);
       next();
     } catch {
       res.status(500).json({ error: 'Authentication verification failed.' });
@@ -1401,12 +1395,7 @@ export function createApiRouter() {
       return;
     }
     if (
-      user.activeMines?.walletType === 'rain' ||
       user.activeOriginals?.walletType === 'rain' ||
-      user.activeTower?.walletType === 'rain' ||
-      user.activeBlackjack?.walletType === 'rain' ||
-      hasActiveSandsOfAmunBonus(user.id, 'rain') ||
-      hasActiveAureliaTower(user.id, 'rain') ||
       getActiveLudoMatchForUser(user.id)?.walletType === 'rain'
     ) {
       res.status(400).json({ error: 'Finish your active Rain Wallet game round first.' });
@@ -1477,12 +1466,7 @@ export function createApiRouter() {
       return;
     }
     if (
-      user.activeMines?.walletType === 'bonus' ||
       user.activeOriginals?.walletType === 'bonus' ||
-      user.activeTower?.walletType === 'bonus' ||
-      user.activeBlackjack?.walletType === 'bonus' ||
-      hasActiveSandsOfAmunBonus(user.id, 'bonus') ||
-      hasActiveAureliaTower(user.id, 'bonus') ||
       getActiveLudoMatchForUser(user.id)?.walletType === 'bonus'
     ) {
       res.status(400).json({ error: 'Finish your active Bonus Wallet game round first.' });
@@ -1987,12 +1971,7 @@ export function createApiRouter() {
   router.post('/fairness/client-seed', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     if (
-      user.activeMines ||
-      user.activeOriginals ||
-      user.activeTower ||
-      user.activeBlackjack ||
-      hasActiveSandsOfAmunBonus(user.id) ||
-      hasActiveAureliaTower(user.id)
+      user.activeOriginals
     ) {
       res.status(400).json({ error: 'Finish your active game round before changing client seed.' });
       return;
@@ -2026,87 +2005,6 @@ export function createApiRouter() {
   // =======================
   // FIVE PROVABLY FAIR GAMES
   // =======================
-  router.post('/games/mines/start', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, minesCount, walletType } = req.body as {
-        betAmount: number;
-        minesCount: number;
-        walletType?: WalletType;
-      };
-      const session = await startMines(
-        user,
-        'USDT',
-        Number(betAmount),
-        Number(minesCount),
-        normalizeWalletType(walletType)
-      );
-      res.json({
-        session: {
-          id: session.id,
-          currency: session.currency,
-          walletType: session.walletType,
-          betAmount: session.betAmount,
-          minesCount: session.minesCount,
-          revealedTiles: session.revealedTiles,
-          multiplier: session.multiplier,
-        },
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to start Mines.' });
-    }
-  });
-
-  router.post('/games/mines/reveal', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { tileIndex } = req.body as { tileIndex: number };
-      const result = await revealMinesTile(user, Number(tileIndex));
-      if ('bet' in result && result.bet) {
-        broadcastBet(result.bet);
-      }
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to reveal tile.' });
-    }
-  });
-
-  router.post('/games/mines/cashout', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const result = await cashoutMines(user);
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to cash out Mines.' });
-    }
-  });
-
-  router.post('/games/dice/roll', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, mode, target, walletType } = req.body as {
-        betAmount: number;
-        mode: 'over' | 'under';
-        target: number;
-        walletType?: WalletType;
-      };
-      const result = await playDice(
-        user,
-        'USDT',
-        Number(betAmount),
-        mode,
-        Number(target),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to roll Dice.' });
-    }
-  });
-
   router.post('/games/originals/dice/roll', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {
       const user = req.authUser!;
@@ -2185,507 +2083,6 @@ export function createApiRouter() {
   stepwiseRoute('step', (user, kitId, b) => stepOriginalsRound(user, kitId, b.action));
   stepwiseRoute('cashout', (user, kitId) => cashOutOriginalsRound(user, kitId));
 
-  router.post('/games/tower/start', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, difficulty, walletType } = req.body as {
-        betAmount: number;
-        difficulty: TowerDifficulty;
-        walletType?: WalletType;
-      };
-      const session = await startTower(
-        user,
-        'USDT',
-        Number(betAmount),
-        difficulty,
-        normalizeWalletType(walletType)
-      );
-      res.json({
-        session: {
-          id: session.id,
-          currency: session.currency,
-          walletType: session.walletType,
-          betAmount: session.betAmount,
-          difficulty: session.difficulty,
-          clearedFloors: session.clearedFloors,
-          currentFloor: session.currentFloor,
-          multiplier: session.multiplier,
-        },
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to start Tower.' });
-    }
-  });
-
-  router.post('/games/tower/pick', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { colIndex } = req.body as { colIndex: number };
-      const result = await pickTowerColumn(user, Number(colIndex));
-      if ('bet' in result && result.bet) {
-        broadcastBet(result.bet);
-      }
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to pick Tower column.' });
-    }
-  });
-
-  router.post('/games/tower/cashout', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const result = await cashoutTower(user);
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to cash out Tower.' });
-    }
-  });
-
-  router.get('/games/aurelia-tower/state', requireAuth, async (req: AuthedRequest, res: Response) => {
-    const user = req.authUser!;
-    res.json({
-      session: getAureliaTowerState(user),
-      user: sanitizeUserForClient(user),
-    });
-  });
-
-  router.post('/games/aurelia-tower/start', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, risk, walletType } = req.body as {
-        betAmount: number;
-        risk: 'low' | 'medium' | 'high' | 'extreme';
-        walletType?: WalletType;
-      };
-      const session = await startAureliaTower(
-        user,
-        'USDT',
-        Number(betAmount),
-        risk,
-        normalizeWalletType(walletType)
-      );
-      res.json({
-        session,
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to start Aurelia Tower.' });
-    }
-  });
-
-  router.post('/games/aurelia-tower/pick', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { colIndex } = req.body as { colIndex: number };
-      const result = await pickAureliaTowerTile(user, Number(colIndex));
-      if ('bet' in result && result.bet) {
-        broadcastBet(result.bet);
-      }
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to pick Aurelia Tower tile.' });
-    }
-  });
-
-  router.post('/games/chrono-drop/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, risk, rows, walletType } = req.body as {
-        betAmount: number;
-        risk?: 'steady' | 'balanced' | 'surge';
-        rows?: 8 | 12 | 16;
-        walletType?: WalletType;
-      };
-      const cleanRisk = risk === 'steady' || risk === 'surge' ? risk : 'balanced';
-      const cleanRows = rows === 8 || rows === 16 ? rows : 12;
-      const result = await playChronoDrop(
-        user,
-        'USDT',
-        Number(betAmount),
-        cleanRisk,
-        cleanRows,
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play ChronoDrop.' });
-    }
-  });
-
-  router.post('/games/aurelia-tower/cashout', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const result = await cashoutAureliaTower(user);
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to cash out Aurelia Tower.' });
-    }
-  });
-
-  router.post('/games/blackjack/start', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, walletType } = req.body as {
-        betAmount: number;
-        walletType?: WalletType;
-      };
-      const result = await startBlackjack(
-        user,
-        'USDT',
-        Number(betAmount),
-        normalizeWalletType(walletType)
-      );
-      if ('bet' in result && result.bet) {
-        broadcastBet(result.bet);
-      }
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to start Blackjack.' });
-    }
-  });
-
-  router.post('/games/blackjack/action', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { action } = req.body as { action: 'hit' | 'stand' | 'double' };
-      const result = await actionBlackjack(user, action);
-      if ('bet' in result && result.bet) {
-        broadcastBet(result.bet);
-      }
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Blackjack action failed.' });
-    }
-  });
-
-  router.post('/games/baccarat/deal', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, side, walletType } = req.body as {
-        betAmount: number;
-        side: 'player' | 'banker' | 'tie';
-        walletType?: WalletType;
-      };
-      const result = await playBaccarat(
-        user,
-        'USDT',
-        Number(betAmount),
-        side,
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to deal Baccarat.' });
-    }
-  });
-
-  router.post('/games/limbo/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, targetMultiplier, walletType } = req.body as {
-        betAmount: number;
-        targetMultiplier: number;
-        walletType?: WalletType;
-      };
-      const result = await playLimbo(
-        user,
-        'USDT',
-        Number(betAmount),
-        Number(targetMultiplier),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Limbo.' });
-    }
-  });
-
-  router.post('/games/coin-flip/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, pick, coinCount, walletType } = req.body as {
-        betAmount: number;
-        pick: 'heads' | 'tails';
-        coinCount?: number;
-        walletType?: WalletType;
-      };
-      const result = await playCoinFlip(
-        user,
-        'USDT',
-        Number(betAmount),
-        pick,
-        Number(coinCount ?? 1),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Coin Flip.' });
-    }
-  });
-
-  router.post('/games/target-drop/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, guessMultiplier, walletType } = req.body as {
-        betAmount: number;
-        guessMultiplier: number;
-        walletType?: WalletType;
-      };
-      const result = await playTargetDrop(
-        user,
-        'USDT',
-        Number(betAmount),
-        Number(guessMultiplier),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Target Drop.' });
-    }
-  });
-
-  router.post('/games/keno/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, picks, risk, walletType } = req.body as {
-        betAmount: number;
-        picks: number[];
-        risk?: KenoRisk;
-        walletType?: WalletType;
-      };
-      const result = await playKeno(
-        user,
-        'USDT',
-        Number(betAmount),
-        picks,
-        risk || 'medium',
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Keno.' });
-    }
-  });
-
-  router.post('/games/aurelia-keno/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, boardSize, picks, risk, walletType } = req.body as {
-        betAmount: number;
-        boardSize: number;
-        picks: number[];
-        risk?: AureliaRisk;
-        walletType?: WalletType;
-      };
-      const result = await playAureliaKeno(
-        user,
-        'USDT',
-        Number(betAmount),
-        Number(boardSize),
-        picks,
-        risk || 'medium',
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res
-        .status(400)
-        .json({ error: err instanceof Error ? err.message : 'Failed to play Aurelia Keno.' });
-    }
-  });
-
-  router.post('/games/crash/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, targetMultiplier, walletType } = req.body as {
-        betAmount: number;
-        targetMultiplier: number;
-        walletType?: WalletType;
-      };
-      const result = await playCrash(
-        user,
-        'USDT',
-        Number(betAmount),
-        Number(targetMultiplier),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Crash.' });
-    }
-  });
-
-  router.post('/games/slide/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, targetMultiplier, walletType } = req.body as {
-        betAmount: number;
-        targetMultiplier: number;
-        walletType?: WalletType;
-      };
-      const result = await playSlide(
-        user,
-        'USDT',
-        Number(betAmount),
-        Number(targetMultiplier),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({ error: err instanceof Error ? err.message : 'Failed to play Slide.' });
-    }
-  });
-
-  router.post('/games/color-game/play', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, choice, walletType } = req.body as {
-        betAmount: number;
-        choice: ColorGameChoice;
-        walletType?: WalletType;
-      };
-      const result = await playColorGame(
-        user,
-        'USDT',
-        Number(betAmount),
-        choice,
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(result.bet);
-      res.json({ ...result, user: sanitizeUserForClient(user) });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to play Color Game.',
-      });
-    }
-  });
-
-  // =======================
-  // SANDS OF AMUN 3x3 SLOT
-  // =======================
-  router.get('/games/sands-of-amun/state', async (req: AuthedRequest, res: Response) => {
-    try {
-      const token = extractSessionToken(req);
-      const resolved = await resolveUserFromToken(token);
-      const walletType = normalizeWalletType(
-        typeof req.query.walletType === 'string' ? req.query.walletType : undefined
-      );
-      const betParam = typeof req.query.bet === 'string' ? Number(req.query.bet) : undefined;
-      const state = getSandsOfAmunState(resolved?.user, walletType, betParam);
-      res.json({
-        state,
-        user: resolved?.user ? sanitizeUserForClient(resolved.user) : null,
-      });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to load Sands of Amun state.',
-      });
-    }
-  });
-
-  router.post('/games/sands-of-amun/spin', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { betAmount, walletType } = req.body as {
-        betAmount?: number;
-        walletType?: WalletType;
-      };
-      const outcome = await spinSandsOfAmun(
-        user,
-        'USDT',
-        Number(betAmount),
-        normalizeWalletType(walletType)
-      );
-      broadcastBet(outcome.bet);
-      res.json({
-        ...outcome,
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to spin Sands of Amun.',
-      });
-    }
-  });
-
-  router.post('/games/sands-of-amun/canopic-pick', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const { jarIndex } = req.body as { jarIndex?: number };
-      const outcome = await pickSandsOfAmunCanopicJar(user, Number(jarIndex));
-      if (outcome.bet) {
-        broadcastBet(outcome.bet);
-      }
-      res.json({
-        ...outcome,
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to open Canopic jar.',
-      });
-    }
-  });
-
-  router.post('/games/sands-of-amun/canopic-collect', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const outcome = await collectSandsOfAmunCanopic(user);
-      res.json({
-        ...outcome,
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to collect Canopic treasure.',
-      });
-    }
-  });
-
-  router.post('/games/sands-of-amun/wheel-spin', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const outcome = await spinSandsOfAmunWheel(user);
-      res.json({
-        ...outcome,
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to spin Wheel of Ra.',
-      });
-    }
-  });
-
-  router.post('/games/sands-of-amun/wheel-collect', requireAuth, async (req: AuthedRequest, res: Response) => {
-    try {
-      const user = req.authUser!;
-      const outcome = await collectSandsOfAmunWheel(user);
-      if (outcome.bet) {
-        broadcastBet(outcome.bet);
-      }
-      res.json({
-        ...outcome,
-        user: sanitizeUserForClient(user),
-      });
-    } catch (err) {
-      res.status(400).json({
-        error: err instanceof Error ? err.message : 'Failed to collect Wheel of Ra prize.',
-      });
-    }
-  });
 
   // =======================
   // PVP LUDO (SKILL GAME ZONE)
@@ -2997,6 +2394,51 @@ export function createApiRouter() {
     });
   });
 
+  router.get('/cash-codes/mine', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    await sweepExpiredUserCashCodes();
+    const mine = (store.cashCodes || [])
+      .filter((c) => c.createdByUserId === user.id)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 30)
+      .map(userCodeToClient);
+    res.json({ limits: getUserCashCodeLimits(), codes: mine, balance: user.balances.USDT || 0 });
+  });
+
+  router.post('/cash-codes/create', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as { amountUsdt?: unknown; uses?: unknown; note?: unknown };
+      const rec = await createUserCashCode(user, {
+        amountUsdt: Number(body.amountUsdt),
+        uses: Number(body.uses),
+        note: typeof body.note === 'string' ? body.note : undefined,
+      });
+      res.json({ code: userCodeToClient(rec), user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not create cash code.' });
+    }
+  });
+
+  router.post('/cash-codes/mine/:id/cancel', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const rec = (store.cashCodes || []).find((c) => c.id === req.params.id && c.createdByUserId === user.id);
+      if (!rec) {
+        res.status(404).json({ error: 'Cash code not found.' });
+        return;
+      }
+      if (rec.refundedAt) {
+        res.status(400).json({ error: 'This code was already refunded.' });
+        return;
+      }
+      const refunded = await refundUserCashCode(rec, 'cancelled');
+      res.json({ refunded, code: userCodeToClient(rec), user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not cancel cash code.' });
+    }
+  });
+
   router.post('/cash-codes/redeem', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     if (user.suspended) {
@@ -3034,6 +2476,36 @@ export function createApiRouter() {
     if (target.expiresAt && now > target.expiresAt) {
       res.status(400).json({ error: 'This cash code has expired.' });
       return;
+    }
+    if (target.createdByUserId && target.createdByUserId === user.id) {
+      res.status(400).json({ error: 'You cannot redeem a cash code you created.' });
+      return;
+    }
+    if (target.refundedAt) {
+      res.status(400).json({ error: 'This cash code is no longer available.' });
+      return;
+    }
+    const requiredDeposit = Math.max(0, Number(target.minDepositUsd) || 0);
+    if (requiredDeposit > 0 && (user.totalDepositedUsd || 0) + 1e-9 < requiredDeposit) {
+      res.status(403).json({
+        error: `This code requires at least $${requiredDeposit.toFixed(2)} in total deposits (you have $${(user.totalDepositedUsd || 0).toFixed(2)}).`,
+      });
+      return;
+    }
+    const requiredWager = Math.max(0, Number(target.minWagerUsd) || 0);
+    if (requiredWager > 0) {
+      const windowHours = Math.min(168, Math.max(1, Number(target.minWagerWindowHours) || 24));
+      const cutoff = now - windowHours * 3_600_000;
+      const minOdd = store.rainConfig.wagerRainMinOdd ?? 1.2;
+      const wagered = (Array.isArray(user.wagerLedger) ? user.wagerLedger : [])
+        .filter((e) => e && e.at >= cutoff && e.odd + 1e-9 >= minOdd)
+        .reduce((sum, e) => sum + Number(e.amountUsd || 0), 0);
+      if (wagered + 1e-9 < requiredWager) {
+        res.status(403).json({
+          error: `This code requires $${requiredWager.toFixed(2)} wagered in the last ${windowHours}h (bets at ${minOdd}x or higher). You have $${wagered.toFixed(2)}.`,
+        });
+        return;
+      }
     }
     if (target.claims.some((cl) => cl.userId === user.id)) {
       res.status(409).json({ error: 'You have already claimed this cash code.' });
@@ -3200,16 +2672,19 @@ export function createApiRouter() {
 
   router.get('/bets/mine', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    const mem = store.bets.filter((b) => b.userId === user.id);
+    const limit = Math.min(500, Math.max(1, Number(req.query['limit']) || 100));
+    const before = Number(req.query['before']) || undefined;
+    const mem = store.bets.filter((b) => b.userId === user.id && (!before || b.createdAt < before));
     let fromDb: BetRecord[] | null = null;
     if (isDbLoaded()) {
       try {
-        fromDb = await getUserBetsDb(user.id, 50);
+        fromDb = await getUserBetsDb(user.id, limit, before);
       } catch (err) {
         console.error('[DB] my bets failed, using memory:', err);
       }
     }
-    res.json({ bets: mergeBetsById(fromDb, mem, 50) });
+    const bets = mergeBetsById(fromDb, mem, limit);
+    res.json({ bets, nextBefore: bets.length >= limit ? bets[bets.length - 1].createdAt : null });
   });
 
   router.get('/bets/feed', async (req: Request, res: Response) => {
@@ -4244,6 +3719,32 @@ export function createApiRouter() {
     }
   });
 
+  router.get('/wallet/deposit-address', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const hd = isHdWalletActive() ? await ensureUserHdAddress(user).catch(() => null) : null;
+    res.json({
+      network: 'BEP20',
+      symbol: 'USDT',
+      address: hd || user.depositAddresses.BEP20,
+      autoCredit: Boolean(hd),
+    });
+  });
+
+  router.get('/admin/hd-wallet/status', requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json(getHdStatus());
+  });
+
+  router.post('/admin/hd-wallet/scan', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const raw = Number((req.body as { fromBlock?: number })?.fromBlock);
+    const result = await runHdScan(Number.isFinite(raw) && raw > 0 ? raw : undefined);
+    res.json({ ok: Boolean(result), result, status: getHdStatus() });
+  });
+
+  router.post('/admin/hd-wallet/sweep', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    const swept = await runHdSweep();
+    res.json({ ok: true, swept, status: getHdStatus() });
+  });
+
   router.post(
     '/admin/deposits/scan-onchain',
     requireAdmin,
@@ -5162,11 +4663,17 @@ export function createApiRouter() {
       amountUsdt,
       maxUses,
       wagerMultiplier,
+      minDepositUsd,
+      minWagerUsd,
+      minWagerWindowHours,
       note,
       expiresInHours,
       enabled,
       notifyUsersByEmail,
     } = req.body as {
+      minWagerUsd?: number;
+      minWagerWindowHours?: number;
+      minDepositUsd?: number;
       code?: string;
       amountUsdt?: number;
       maxUses?: number;
@@ -5204,8 +4711,25 @@ export function createApiRouter() {
       return;
     }
 
+    const parsedMinDeposit = minDepositUsd == null || minDepositUsd === ('' as unknown) ? 0 : Number(minDepositUsd);
+    if (!Number.isFinite(parsedMinDeposit) || parsedMinDeposit < 0 || parsedMinDeposit > 1_000_000) {
+      res.status(400).json({ error: 'Deposit requirement must be between $0 and $1,000,000.' });
+      return;
+    }
+
+    const parsedMinWager = minWagerUsd == null || minWagerUsd === ('' as unknown) ? 0 : Number(minWagerUsd);
+    if (!Number.isFinite(parsedMinWager) || parsedMinWager < 0 || parsedMinWager > 10_000_000) {
+      res.status(400).json({ error: 'Wager requirement must be between $0 and $10,000,000.' });
+      return;
+    }
+    const parsedWindow = minWagerWindowHours == null || minWagerWindowHours === ('' as unknown) ? 24 : Math.round(Number(minWagerWindowHours));
+    if (!Number.isFinite(parsedWindow) || parsedWindow < 1 || parsedWindow > 168) {
+      res.status(400).json({ error: 'Wager window must be between 1 and 168 hours.' });
+      return;
+    }
+
     if (!Array.isArray(store.cashCodes)) store.cashCodes = [];
-    if (store.cashCodes.length >= 100) {
+    if (store.cashCodes.filter((c) => !c.createdByUserId).length >= 100) {
       res.status(400).json({ error: 'Maximum of 100 cash codes allowed. Delete old codes first.' });
       return;
     }
@@ -5227,6 +4751,9 @@ export function createApiRouter() {
       amountUsdt: Number(parsedAmt.toFixed(2)),
       maxUses: parsedMaxUses,
       wagerMultiplier: Number(parsedWagerMult.toFixed(2)),
+      minDepositUsd: Number(parsedMinDeposit.toFixed(2)),
+      minWagerUsd: Number(parsedMinWager.toFixed(2)),
+      minWagerWindowHours: parsedWindow,
       note: (note || '').trim().slice(0, 140) || undefined,
       enabled: enabled !== false,
       expiresAt,
@@ -5275,7 +4802,10 @@ export function createApiRouter() {
       return;
     }
 
-    const { enabled, maxUses, amountUsdt, wagerMultiplier, note } = req.body as {
+    const { enabled, maxUses, amountUsdt, wagerMultiplier, note, minDepositUsd, minWagerUsd, minWagerWindowHours } = req.body as {
+      minWagerUsd?: number;
+      minWagerWindowHours?: number;
+      minDepositUsd?: number;
       enabled?: boolean;
       maxUses?: number;
       amountUsdt?: number;
@@ -5292,6 +4822,15 @@ export function createApiRouter() {
     }
     if (typeof wagerMultiplier === 'number' && Number.isFinite(wagerMultiplier) && wagerMultiplier >= 0 && wagerMultiplier <= 100) {
       target.wagerMultiplier = Number(wagerMultiplier.toFixed(2));
+    }
+    if (typeof minDepositUsd === 'number' && Number.isFinite(minDepositUsd) && minDepositUsd >= 0 && minDepositUsd <= 1_000_000) {
+      target.minDepositUsd = Number(minDepositUsd.toFixed(2));
+    }
+    if (typeof minWagerUsd === 'number' && Number.isFinite(minWagerUsd) && minWagerUsd >= 0 && minWagerUsd <= 10_000_000) {
+      target.minWagerUsd = Number(minWagerUsd.toFixed(2));
+    }
+    if (typeof minWagerWindowHours === 'number' && Number.isFinite(minWagerWindowHours) && minWagerWindowHours >= 1 && minWagerWindowHours <= 168) {
+      target.minWagerWindowHours = Math.round(minWagerWindowHours);
     }
     if (typeof note === 'string') {
       target.note = note.trim().slice(0, 140) || undefined;
@@ -5363,6 +4902,9 @@ export function createApiRouter() {
     if (idx === -1) {
       res.status(404).json({ error: 'Cash code not found.' });
       return;
+    }
+    if (store.cashCodes[idx].createdByUserId && !store.cashCodes[idx].refundedAt) {
+      await refundUserCashCode(store.cashCodes[idx], 'removed by Admin');
     }
     const [removed] = store.cashCodes.splice(idx, 1);
     await appendAdminLog({
@@ -7160,6 +6702,7 @@ export function createApiRouter() {
       startingStack?: number;
       tournamentBuyIn?: number;
       guaranteedPrize?: number;
+      payoutSplits?: number[];
       blindIntervalMinutes?: number;
       maxSeats?: number;
       passcode?: string;
@@ -7182,6 +6725,7 @@ export function createApiRouter() {
       maxSeats: Number(body.maxSeats ?? 6),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
       hostFundedPrize: guaranteedPrize > 0,
+      payoutSplits: body.payoutSplits,
       startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
     });
     if (!result.ok || !result.table) {
@@ -7337,6 +6881,7 @@ export function createApiRouter() {
       blindIntervalMinutes?: number;
       maxSeats?: number;
       passcode?: string;
+      payoutSplits?: number[];
       startsAt?: string;
     };
     const kind: PokerTableKind = body.kind === 'tournament' ? 'tournament' : 'cash';
@@ -7360,6 +6905,7 @@ export function createApiRouter() {
       maxSeats: Number(body.maxSeats ?? 6),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
       hostFundedPrize: false,
+      payoutSplits: body.payoutSplits,
       startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
     });
     if (!result.ok || !result.table) {

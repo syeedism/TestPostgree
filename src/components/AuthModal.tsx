@@ -186,7 +186,7 @@ export function AuthModal({
 
   return (
     <div className="fixed inset-0 z-[70] bg-stone-950/75 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl overflow-hidden">
         <div className="h-[2.5px] valence-tricolor-bar" />
         <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 dark:border-amber-500/[0.12]">
           <div className="flex items-center gap-2.5">
@@ -224,7 +224,7 @@ export function AuthModal({
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
                 placeholder="123456 or XXXX-XXXX"
-                className="w-full bg-stone-50 dark:bg-[#111113] border border-stone-300 dark:border-amber-500/[0.16] rounded-lg px-3.5 py-2.5 text-sm font-mono text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.16] rounded-lg px-3.5 py-2.5 text-sm font-mono text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
               {error && (
                 <div className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-lg px-3 py-2">
@@ -241,7 +241,7 @@ export function AuthModal({
             </form>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-1 bg-stone-100 dark:bg-[#111113] p-1 rounded-lg border border-stone-200 dark:border-amber-500/[0.14]">
+              <div className="grid grid-cols-2 gap-1 bg-stone-100 dark:bg-[#11100E] p-1 rounded-lg border border-stone-200 dark:border-amber-500/[0.14]">
                 <button
                   type="button"
                   onClick={() => {
@@ -316,7 +316,7 @@ export function AuthModal({
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="satoshi_v"
-                        className="w-full bg-slate-50 dark:bg-[#111113] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                       />
                     </div>
                     <div>
@@ -327,7 +327,7 @@ export function AuthModal({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@domain.com"
-                        className="w-full bg-slate-50 dark:bg-[#111113] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                       />
                     </div>
                   </>
@@ -340,7 +340,7 @@ export function AuthModal({
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full bg-slate-50 dark:bg-[#111113] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                     />
                   </div>
                 )}
@@ -353,7 +353,7 @@ export function AuthModal({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 8 characters"
-                    className="w-full bg-slate-50 dark:bg-[#111113] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
 

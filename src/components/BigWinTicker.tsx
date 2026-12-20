@@ -68,7 +68,7 @@ export function BigWinTicker({ bets }: { bets: BetRecord[] }) {
       role="marquee"
       aria-label="Big wins"
     >
-      <span className="absolute left-0 top-0 bottom-0 z-10 inline-flex items-center gap-1 pl-3 pr-3 bg-white dark:bg-[#161518] text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-300 shadow-[8px_0_8px_-4px_rgba(0,0,0,0.12)]">
+      <span className="absolute left-0 top-0 bottom-0 z-10 inline-flex items-center gap-1 pl-3 pr-3 bg-white dark:bg-[#141210] text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-300 shadow-[8px_0_8px_-4px_rgba(0,0,0,0.12)]">
         Big Wins
       </span>
       <div className="bigwin-marquee-track pl-24" style={{ ['--bigwin-duration' as string]: `${durationSec}s` }}>

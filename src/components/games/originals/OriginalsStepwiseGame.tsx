@@ -41,7 +41,7 @@ const chip = (active: boolean) =>
   `${btn} ${
     active
       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
+      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
   }`;
 const bigBtn =
   'w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2';
@@ -162,7 +162,7 @@ export function OriginalsStepwiseGame({
                     ? 'bg-rose-500/30 border-rose-400 text-rose-500'
                     : isSafe
                       ? 'bg-emerald-500/25 border-emerald-400 text-emerald-500'
-                      : 'bg-slate-100 dark:bg-[#111113] border-slate-300 dark:border-white/10 hover:border-amber-400/60'
+                      : 'bg-slate-100 dark:bg-[#11100E] border-slate-300 dark:border-white/10 hover:border-amber-400/60'
                 }`}
               >
                 {isMine ? <CasinoBombSvg className="w-6 h-6" /> : isSafe ? <FacetedGemSvg className="w-6 h-6" /> : null}
@@ -298,7 +298,7 @@ export function OriginalsStepwiseGame({
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">{spec.name}</h2>
@@ -307,7 +307,7 @@ export function OriginalsStepwiseGame({
           <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">RTP {(100 - houseEdge).toFixed(2)}%</span>
         </div>
 
-        <div className="rounded-xl bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-white/[0.06] p-4 space-y-3">
+        <div className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] p-4 space-y-3">
           <div className="text-center" aria-live="polite">
             {live || finished ? (
               <>
@@ -334,7 +334,7 @@ export function OriginalsStepwiseGame({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
         {live ? (
           <button
             type="button"

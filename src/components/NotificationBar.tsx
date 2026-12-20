@@ -139,7 +139,7 @@ export function NotificationBar({
                   onDismissUserNotification(latestUser.id);
                   onGoToWallet();
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-stone-100 dark:bg-[#111113] dark:hover:bg-[#221F25] border border-stone-300 dark:border-amber-500/[0.16] text-[11px] font-medium text-amber-700 dark:text-amber-400 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-stone-100 dark:bg-[#11100E] dark:hover:bg-[#23201C] border border-stone-300 dark:border-amber-500/[0.16] text-[11px] font-medium text-amber-700 dark:text-amber-400 cursor-pointer"
               >
                 <span>Open Wallet</span>
                 <ArrowRight className="w-3 h-3" />
@@ -201,7 +201,7 @@ export function NotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl z-50 overflow-hidden">
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl z-50 overflow-hidden">
           <div className="px-4 py-3 border-b border-stone-200 dark:border-amber-500/[0.12] flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-900 dark:text-white">Notifications Center</span>
             <button

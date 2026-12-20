@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -87,7 +88,9 @@ export const sessions = pgTable('sessions', {
   expiresAtMs: bigint('expires_at_ms', { mode: 'number' }).notNull(),
   lastSeenAtMs: bigint('last_seen_at_ms', { mode: 'number' }).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-});
+}, (t) => [
+  index('idx_sessions_user_id').on(t.userId),
+]);
 
 export const transactions = pgTable('transactions', {
   id: text('id').primaryKey(),
@@ -108,7 +111,11 @@ export const transactions = pgTable('transactions', {
   reviewedBy: text('reviewed_by'),
   adminNote: text('admin_note'),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
-});
+}, (t) => [
+  index('idx_transactions_user_created').on(t.userId, t.createdAtMs.desc()),
+  // Priority history: deposits / withdrawals per user, newest first.
+  index('idx_transactions_user_type_created').on(t.userId, t.type, t.createdAtMs.desc()),
+]);
 
 export const bets = pgTable('bets', {
   id: text('id').primaryKey(),
@@ -136,7 +143,11 @@ export const bets = pgTable('bets', {
   nonce: integer('nonce').notNull(),
   gameData: jsonb('game_data').$type<Record<string, unknown>>().notNull().default({}),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
-});
+}, (t) => [
+  index('idx_bets_created').on(t.createdAtMs.desc()),
+  // A player's wager (bet) history, newest first.
+  index('idx_bets_user_created').on(t.userId, t.createdAtMs.desc()),
+]);
 
 export const chatMessages = pgTable('chat_messages', {
   id: text('id').primaryKey(),
@@ -212,6 +223,12 @@ export const cashCodes = pgTable('cash_codes', {
   note: text('note'),
   enabled: boolean('enabled').notNull().default(true),
   expiresAtMs: bigint('expires_at_ms', { mode: 'number' }),
+  minDepositUsd: doublePrecision('min_deposit_usd').notNull().default(0),
+  minWagerUsd: doublePrecision('min_wager_usd').notNull().default(0),
+  minWagerWindowHours: integer('min_wager_window_hours').notNull().default(24),
+  createdByUserId: text('created_by_user_id'),
+  createdByUsername: text('created_by_username'),
+  refundedAtMs: bigint('refunded_at_ms', { mode: 'number' }),
   claims: jsonb('claims').$type<CashCodeClaim[]>().notNull().default([]),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
   updatedAtMs: bigint('updated_at_ms', { mode: 'number' }).notNull(),
@@ -288,7 +305,9 @@ export const futuresPositions = pgTable('futures_positions', {
   data: jsonb('data').$type<FuturesPositionRecord>().notNull(),
   updatedAtMs: bigint('updated_at_ms', { mode: 'number' }).notNull(),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
-});
+}, (t) => [
+  index('idx_futures_positions_user').on(t.userId, t.updatedAtMs.desc()),
+]);
 
 export const ludoMatches = pgTable('ludo_matches', {
   id: text('id').primaryKey(),
@@ -297,4 +316,6 @@ export const ludoMatches = pgTable('ludo_matches', {
   data: jsonb('data').$type<LudoMatch>().notNull(),
   updatedAtMs: bigint('updated_at_ms', { mode: 'number' }).notNull(),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
-});
+}, (t) => [
+  index('idx_ludo_matches_status_updated').on(t.status, t.updatedAtMs.desc()),
+]);

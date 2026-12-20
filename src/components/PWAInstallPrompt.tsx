@@ -62,7 +62,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
 
       {showGuide && (
         <div className="fixed inset-0 z-50 bg-stone-950/75 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.16] rounded-2xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-sm bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.16] rounded-2xl shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-stone-200 dark:border-amber-500/[0.12] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Smartphone className="w-4 h-4 text-amber-500 dark:text-amber-400" />
@@ -88,7 +88,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
                   </li>
                   <li className="flex items-center gap-1 flex-wrap">
                     <span>Tap the</span>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-stone-100 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] font-semibold text-stone-900 dark:text-white">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-stone-100 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] font-semibold text-stone-900 dark:text-white">
                       <Share2 className="w-3 h-3" /> Share
                     </span>
                     <span>button at the bottom bar.</span>
@@ -113,7 +113,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
                 </ol>
               )}
 
-              <div className="bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-3 flex items-center justify-between gap-2">
+              <div className="bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-3 flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] text-stone-700 dark:text-stone-300 truncate">
                   {typeof window !== 'undefined' ? window.location.origin : ''}
                 </span>
@@ -130,7 +130,7 @@ export function PWAInstallButton({ compact = false }: { compact?: boolean }) {
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="w-full py-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2B2730] text-stone-900 dark:text-white font-semibold text-xs cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2B2730] text-stone-900 dark:text-white font-semibold text-xs cursor-pointer"
               >
                 Got It
               </button>
@@ -148,7 +148,7 @@ export function PWAInstallCard() {
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+    <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -186,7 +186,7 @@ export function PWAInstallCard() {
               <button
                 type="button"
                 onClick={() => setGuideOpen((o) => !o)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2B2730] border border-stone-300 dark:border-amber-500/[0.16] text-stone-800 dark:text-stone-200 font-semibold text-xs cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2B2730] border border-stone-300 dark:border-amber-500/[0.16] text-stone-800 dark:text-stone-200 font-semibold text-xs cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{isIOS ? 'iOS Install Guide' : 'How to Install on Android'}</span>
@@ -197,7 +197,7 @@ export function PWAInstallCard() {
       </div>
 
       {guideOpen && !isInstalled && !isInstallable && (
-        <div className="w-full bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg p-3.5 text-xs text-stone-600 dark:text-stone-300 flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg p-3.5 text-xs text-stone-600 dark:text-stone-300 flex flex-wrap items-center justify-between gap-3">
           <div>
             In Android Chrome, tap <span className="font-mono font-semibold text-stone-900 dark:text-white">⋮</span> →{' '}
             <span className="font-semibold text-amber-700 dark:text-amber-400">Install app</span> or{' '}

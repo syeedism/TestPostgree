@@ -14,7 +14,7 @@ export const WALLET_THEME_SPECS: Record<WalletType, WalletThemeSpec> = {
     id: 'main',
     label: 'Main',
     tag: 'Gold Vault',
-    metaDark: '#111113',
+    metaDark: '#11100E',
     metaLight: '#FAF6F0',
   },
   rain: {

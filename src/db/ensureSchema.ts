@@ -248,12 +248,20 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "created_at_ms" bigint NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS "idx_futures_positions_user" ON "futures_positions" ("user_id", "updated_at_ms" DESC)`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "min_deposit_usd" double precision NOT NULL DEFAULT 0`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "min_wager_usd" double precision NOT NULL DEFAULT 0`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "min_wager_window_hours" integer NOT NULL DEFAULT 24`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "created_by_user_id" text`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "created_by_username" text`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "refunded_at_ms" bigint`,
   // Columns added after the first release: CREATE TABLE IF NOT EXISTS does not add them to existing tables.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vip_badge_override" text`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "active_originals" jsonb`,
   `CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions" ("user_id")`,
   `CREATE INDEX IF NOT EXISTS "idx_transactions_user_created" ON "transactions" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_bets_created" ON "bets" ("created_at_ms" DESC)`,
+  `CREATE INDEX IF NOT EXISTS "idx_transactions_user_type_created" ON "transactions" ("user_id", "type", "created_at_ms" DESC)`,
+  `CREATE INDEX IF NOT EXISTS "idx_bets_user_created" ON "bets" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_ludo_matches_status_updated" ON "ludo_matches" ("status", "updated_at_ms" DESC)`,
 ];
 

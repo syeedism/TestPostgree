@@ -1,6 +1,7 @@
 import { PokerStartTime } from './PokerStartTime';
 import {
   ArrowLeft,
+  ChevronUp,
   Coins,
   Copy,
   Lock,
@@ -15,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { computePayouts, defaultPayoutSplits, placeLabel } from '../../../lib/pokerPayouts';
+import { createPortal } from 'react-dom';
 import { apiRequest } from '../../../lib/api';
 import { soundFX } from '../../../lib/sound';
 import type {
@@ -125,6 +128,7 @@ export function PokerTableView({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [raiseAmount, setRaiseAmount] = useState(table.minRaiseTo);
   const [submittingAction, setSubmittingAction] = useState(false);
+  const [raiseOpen, setRaiseOpen] = useState(false);
 
   const [seatBuyInIndex, setSeatBuyInIndex] = useState<number | null>(null);
   const [buyInAmount, setBuyInAmount] = useState<number>(table.minBuyIn);
@@ -134,6 +138,14 @@ export function PokerTableView({
 
   const prevStageRef = useRef(table.stage);
   const prevTurnRef = useRef(table.currentTurnSeat);
+  // Full-screen table: stop the page behind it from scrolling so the action dock can never be pushed off-screen.
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [hostBox, setHostBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   useEffect(() => {
@@ -240,6 +252,10 @@ export function PokerTableView({
   }, [table.seats]);
 
   const rotationOffset = heroSeat ? heroSeat.seatIndex : 0;
+
+  useEffect(() => {
+    if (!isMyTurn) setRaiseOpen(false);
+  }, [isMyTurn, table.handNumber, table.stage]);
 
   const handleAction = async (action: PokerActionType, customRaiseTo?: number) => {
     if (!user) {
@@ -373,6 +389,10 @@ export function PokerTableView({
   const toCall = heroSeat ? Math.max(0, table.highestBet - heroSeat.currentBet) : 0;
   const maxBetTotal = heroSeat ? heroSeat.currentBet + heroSeat.stack : 0;
   const minRaiseTarget = Math.min(maxBetTotal, Math.max(table.minRaiseTo, table.bigBlind));
+  const clampRaise = (v: number) => {
+    const c = Math.min(maxBetTotal, Math.max(minRaiseTarget, v));
+    return isCash ? Number(c.toFixed(2)) : Math.round(c);
+  };
 
   const canStartTournament =
     table.kind === 'tournament' &&
@@ -387,10 +407,11 @@ export function PokerTableView({
     user &&
     table.registeredUserIds.includes(user.id);
 
-  return (
+  const tableUi = (
     <div
-      className="fixed inset-0 z-[48] flex flex-col bg-slate-950 text-slate-100 overflow-hidden"
+      className="fixed left-0 top-0 z-[48] flex w-screen flex-col bg-slate-950 text-slate-100 overflow-hidden"
       style={{
+        height: '100dvh',
         background:
           'radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.1) 0%, #020617 74%)',
       }}
@@ -563,6 +584,20 @@ export function PokerTableView({
                   <>
                     <p>Buy-In: {table.tournamentBuyIn === 0 ? 'Freeroll' : `$${table.tournamentBuyIn.toFixed(2)}`}</p>
                     <p>Prize Pool: ${table.prizePool.toFixed(2)} USDT</p>
+                    {table.prizePool > 0 &&
+                      (() => {
+                        const splits = table.payoutSplits?.length
+                          ? table.payoutSplits
+                          : defaultPayoutSplits(Math.max(table.registeredCount, table.seatedCount));
+                        return (
+                          <p className="text-slate-400">
+                            Paid:{' '}
+                            {computePayouts(table.prizePool, splits, splits.length)
+                              .map((a, i) => `${placeLabel(i + 1)} $${a.toFixed(2)} (${splits[i]}%)`)
+                              .join(' · ')}
+                          </p>
+                        );
+                      })()}
                     <p>Blind Level: {table.blindLevel}</p>
                 {table.status === 'open' && table.startsAt && (
                   <p><PokerStartTime startsAt={table.startsAt} /></p>
@@ -664,7 +699,7 @@ export function PokerTableView({
       {/* Fullscreen Oval Felt Centerpiece */}
       <div
         ref={hostRef}
-        className="flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden px-1 sm:px-4 py-1"
+        className="relative flex-1 min-h-0 min-w-0 flex items-center justify-center overflow-hidden px-1 sm:px-4 py-1"
       >
         <div
           className="relative shrink-0"
@@ -890,68 +925,92 @@ export function PokerTableView({
           })}
         </div>
         </div>
-      </div>
-
-      {/* Pinned Fullscreen Bottom Action Dock */}
-      <div className="relative z-30 border-t border-slate-800/90 bg-slate-900/92 backdrop-blur-sm px-3 sm:px-6 py-2 sm:py-3 shrink-0 max-h-[38vh] overflow-y-auto">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          {isMyTurn && heroSeat ? (
-            table.variant === 'all_in_fold' ? (
-              <div className="w-full flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-                    Your Turn · All-In or Fold ({turnSecondsLeft}s)
-                  </span>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Push your entire {fmtAmt(heroSeat.stack)} stack or fold.
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={submittingAction}
-                    onClick={() => handleAction('fold')}
-                    className="px-6 py-2.5 text-sm font-semibold rounded-lg border border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800 cursor-pointer"
-                  >
-                    Fold
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submittingAction}
-                    onClick={() => handleAction('all_in')}
-                    className="px-6 py-2.5 text-sm font-semibold rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer tabular-nums"
-                  >
-                    All-In ({fmtAmt(heroSeat.stack)})
-                  </button>
-                </div>
+        {/* Action overlay: sits on the table (PokerNow style) so Fold / Call / Raise never need scrolling */}
+        {isMyTurn && heroSeat && (
+          <div className="absolute z-40 bottom-2 right-2 left-2 sm:left-auto sm:w-[22rem] flex flex-col gap-2 pointer-events-none">
+            {table.variant === 'all_in_fold' ? (
+              <div className="pointer-events-auto grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={() => handleAction('fold')}
+                  className="py-3 text-sm font-bold rounded-xl border border-slate-600 bg-slate-950/95 text-slate-100 hover:bg-slate-800 shadow-lg cursor-pointer disabled:opacity-60"
+                >
+                  Fold
+                </button>
+                <button
+                  type="button"
+                  disabled={submittingAction}
+                  onClick={() => handleAction('all_in')}
+                  className="py-3 text-sm font-bold rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-lg cursor-pointer tabular-nums disabled:opacity-60"
+                >
+                  All-In {fmtAmt(heroSeat.stack)}
+                </button>
               </div>
             ) : (
-              <div className="w-full flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                <div>
-                  <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-                    Your Turn ({turnSecondsLeft}s)
-                  </span>
-                  <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5">
-                    To call: {fmtAmt(toCall)} · Stack: {fmtAmt(heroSeat.stack)}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
+              <>
+                {raiseOpen && maxBetTotal > table.highestBet && (
+                  <div className="pointer-events-auto rounded-xl border border-slate-700 bg-slate-950/95 p-3 shadow-xl space-y-2">
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[
+                        { label: 'Min', v: minRaiseTarget },
+                        { label: '1/2', v: table.highestBet + (table.pot + toCall) * 0.5 },
+                        { label: '3/4', v: table.highestBet + (table.pot + toCall) * 0.75 },
+                        { label: 'Pot', v: table.highestBet + table.pot + toCall },
+                      ].map((p) => (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => setRaiseAmount(clampRaise(p.v))}
+                          className="py-1.5 text-[11px] font-mono rounded-lg border border-slate-700 text-slate-200 hover:border-amber-400 cursor-pointer"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={minRaiseTarget}
+                        max={maxBetTotal}
+                        step={isCash ? Math.max(0.25, table.smallBlind) : Math.max(5, table.smallBlind)}
+                        value={raiseAmount}
+                        onChange={(e) => setRaiseAmount(Number(e.target.value))}
+                        className="flex-1 min-w-0 accent-amber-500"
+                      />
+                      <input
+                        type="number"
+                        min={minRaiseTarget}
+                        max={maxBetTotal}
+                        value={raiseAmount}
+                        onChange={(e) => setRaiseAmount(Number(e.target.value))}
+                        className="w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-mono tabular-nums text-white focus:border-amber-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRaiseAmount(maxBetTotal)}
+                      className="w-full py-1.5 text-[11px] font-semibold rounded-lg border border-rose-500/50 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                    >
+                      All-In {fmtAmt(maxBetTotal)}
+                    </button>
+                  </div>
+                )}
+                <div className="pointer-events-auto grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     disabled={submittingAction}
                     onClick={() => handleAction('fold')}
-                    className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800 cursor-pointer"
+                    className="py-3 text-sm font-bold rounded-xl border border-slate-600 bg-slate-950/95 text-slate-100 hover:bg-slate-800 shadow-lg cursor-pointer disabled:opacity-60"
                   >
                     Fold
                   </button>
-
                   {toCall <= 0 ? (
                     <button
                       type="button"
                       disabled={submittingAction}
                       onClick={() => handleAction('check')}
-                      className="px-5 py-2 text-xs font-semibold rounded-lg bg-slate-100 text-slate-950 hover:bg-white cursor-pointer"
+                      className="py-3 text-sm font-bold rounded-xl bg-slate-100 text-slate-950 hover:bg-white shadow-lg cursor-pointer disabled:opacity-60"
                     >
                       Check
                     </button>
@@ -960,57 +1019,13 @@ export function PokerTableView({
                       type="button"
                       disabled={submittingAction}
                       onClick={() => handleAction('call')}
-                      className="px-5 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer tabular-nums"
+                      className="py-3 text-sm font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg cursor-pointer tabular-nums disabled:opacity-60"
                     >
                       Call {fmtAmt(Math.min(heroSeat.stack, toCall))}
                     </button>
                   )}
-
-                  {maxBetTotal > table.highestBet && (
-                    <div className="flex flex-wrap items-center gap-2 pl-2 border-l border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => setRaiseAmount(minRaiseTarget)}
-                        className="px-2 py-1 text-[11px] font-mono rounded border border-slate-700 text-slate-300 hover:border-amber-400 cursor-pointer"
-                      >
-                        Min
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRaiseAmount(
-                            Math.min(
-                              maxBetTotal,
-                              Math.max(minRaiseTarget, table.highestBet + table.pot * 0.5)
-                            )
-                          )
-                        }
-                        className="px-2 py-1 text-[11px] font-mono rounded border border-slate-700 text-slate-300 hover:border-amber-400 cursor-pointer"
-                      >
-                        1/2 Pot
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRaiseAmount(
-                            Math.min(maxBetTotal, Math.max(minRaiseTarget, table.highestBet + table.pot))
-                          )
-                        }
-                        className="px-2 py-1 text-[11px] font-mono rounded border border-slate-700 text-slate-300 hover:border-amber-400 cursor-pointer"
-                      >
-                        Pot
-                      </button>
-
-                      <input
-                        type="range"
-                        min={minRaiseTarget}
-                        max={maxBetTotal}
-                        step={isCash ? Math.max(0.25, table.smallBlind) : Math.max(5, table.smallBlind)}
-                        value={raiseAmount}
-                        onChange={(e) => setRaiseAmount(Number(e.target.value))}
-                        className="w-24 sm:w-32 accent-amber-500"
-                      />
-
+                  {maxBetTotal > table.highestBet ? (
+                    raiseOpen ? (
                       <button
                         type="button"
                         disabled={submittingAction}
@@ -1020,42 +1035,212 @@ export function PokerTableView({
                             raiseAmount
                           )
                         }
-                        className="px-4 py-2 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer tabular-nums whitespace-nowrap"
+                        className="py-3 text-sm font-bold rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-lg cursor-pointer tabular-nums disabled:opacity-60"
                       >
-                        {raiseAmount >= maxBetTotal
-                          ? `All-In ${fmtAmt(maxBetTotal)}`
-                          : `${table.highestBet === 0 ? 'Bet' : 'Raise to'} ${fmtAmt(raiseAmount)}`}
+                        {raiseAmount >= maxBetTotal ? 'All-In' : `${table.highestBet === 0 ? 'Bet' : 'Raise'} ${fmtAmt(raiseAmount)}`}
                       </button>
-                    </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setRaiseOpen(true)}
+                        className="py-3 text-sm font-bold rounded-xl bg-amber-500/90 text-slate-950 hover:bg-amber-400 shadow-lg cursor-pointer"
+                      >
+                        {table.highestBet === 0 ? 'Bet' : 'Raise'}
+                      </button>
+                    )
+                  ) : (
+                    <div />
                   )}
                 </div>
-              </div>
-            )
-          ) : (
-            <div className="w-full flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-              <span>
-                {!user
-                  ? 'Sign in to buy into this table with your Main Wallet USDT.'
-                  : heroSeat
-                    ? table.stage === 'waiting'
-                      ? 'Seated and ready. Action begins automatically with 2+ players.'
-                      : `Hand #${table.handNumber} in progress · Waiting for ${
-                          table.seats.find((s) => s.seatIndex === table.currentTurnSeat)?.username ?? 'next action'
-                        }`
-                    : isCash
-                      ? 'Click any open seat on the table to buy in and join the next hand.'
-                      : table.status === 'open'
-                        ? 'Click Join above to enter this tournament.'
-                        : 'Spectating live tournament play.'}
-              </span>
-              {table.actionLog[0] && (
-                <span className="font-mono text-[11px] text-slate-500 truncate max-w-md">
-                  Latest: {table.actionLog[0]}
-                </span>
-              )}
+                {raiseOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setRaiseOpen(false)}
+                    className="pointer-events-auto self-end text-[11px] text-slate-300 underline cursor-pointer"
+                  >
+                    Cancel raise
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Fixed bottom action dock: Fold / Check-Call / Raise are always on screen and reachable with a thumb */}
+      <div
+        className="relative z-30 shrink-0 border-t border-slate-800/90 bg-slate-950/95 px-3 sm:px-6 pt-2"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      >
+        {/* Raise sheet opens upward over the table so the layout never shifts */}
+        {isMyTurn && heroSeat && raiseOpen && table.variant !== 'all_in_fold' && maxBetTotal > table.highestBet && (
+          <div className="absolute bottom-full left-3 right-3 mb-2 sm:left-auto sm:right-6 sm:w-[22rem] rounded-2xl border border-slate-700 bg-slate-950/97 p-3 shadow-2xl space-y-2">
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { label: 'Min', v: minRaiseTarget },
+                { label: '1/2', v: table.highestBet + (table.pot + toCall) * 0.5 },
+                { label: '3/4', v: table.highestBet + (table.pot + toCall) * 0.75 },
+                { label: 'Pot', v: table.highestBet + table.pot + toCall },
+              ].map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => setRaiseAmount(clampRaise(p.v))}
+                  className="py-1.5 text-[11px] font-mono rounded-lg border border-slate-700 text-slate-200 hover:border-amber-400 cursor-pointer"
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={minRaiseTarget}
+                max={maxBetTotal}
+                step={isCash ? Math.max(0.25, table.smallBlind) : Math.max(5, table.smallBlind)}
+                value={raiseAmount}
+                onChange={(e) => setRaiseAmount(Number(e.target.value))}
+                className="flex-1 min-w-0 accent-amber-500"
+              />
+              <input
+                type="number"
+                min={minRaiseTarget}
+                max={maxBetTotal}
+                value={raiseAmount}
+                onChange={(e) => setRaiseAmount(Number(e.target.value))}
+                className="w-20 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs font-mono tabular-nums text-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setRaiseAmount(maxBetTotal)}
+              className="w-full py-1.5 text-[11px] font-semibold rounded-lg border border-rose-500/50 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+            >
+              All-In {fmtAmt(maxBetTotal)}
+            </button>
+          </div>
+        )}
+
+        {/* One-line status (fixed height) */}
+        <div className="h-5 mb-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-400 min-w-0">
+          <span className="truncate">
+            {isMyTurn && heroSeat
+              ? `Your turn · ${turnSecondsLeft}s · Stack ${fmtAmt(heroSeat.stack)}${toCall > 0 ? ` · To call ${fmtAmt(Math.min(heroSeat.stack, toCall))}` : ''}`
+              : !user
+                ? 'Sign in to buy into this table with your Main Wallet USDT.'
+                : heroSeat
+                  ? table.stage === 'waiting'
+                    ? 'Seated and ready. Action begins automatically with 2+ players.'
+                    : `Hand #${table.handNumber} · Waiting for ${
+                        table.seats.find((s) => s.seatIndex === table.currentTurnSeat)?.username ?? 'next action'
+                      }`
+                  : isCash
+                    ? 'Tap any open seat to buy in and join the next hand.'
+                    : table.status === 'open'
+                      ? 'Tap Join above to enter this tournament.'
+                      : 'Spectating live tournament play.'}
+          </span>
+          {table.actionLog[0] && (
+            <span className="hidden sm:block font-mono text-[10px] text-slate-500 truncate max-w-md">
+              Latest: {table.actionLog[0]}
+            </span>
           )}
         </div>
+
+        {/* Always-visible pill buttons (dimmed when it is not your turn) */}
+        {(() => {
+          const live = Boolean(isMyTurn && heroSeat) && !submittingAction;
+          const pill =
+            'h-12 rounded-full text-sm font-bold uppercase tracking-wider shadow-lg transition-all tabular-nums flex items-center justify-center gap-1.5 border';
+          const off = 'opacity-40 pointer-events-none';
+          if (table.variant === 'all_in_fold') {
+            return (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={!live}
+                  onClick={() => handleAction('fold')}
+                  className={`${pill} border-rose-400/40 bg-gradient-to-b from-rose-600 to-rose-800 text-white cursor-pointer ${live ? '' : off}`}
+                >
+                  Fold
+                </button>
+                <button
+                  type="button"
+                  disabled={!live}
+                  onClick={() => handleAction('all_in')}
+                  className={`${pill} border-amber-300/50 bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 cursor-pointer ${live ? '' : off}`}
+                >
+                  All-In{heroSeat ? ` ${fmtAmt(heroSeat.stack)}` : ''}
+                </button>
+              </div>
+            );
+          }
+          const canRaise = Boolean(heroSeat) && maxBetTotal > table.highestBet;
+          return (
+            <div className="grid grid-cols-3 gap-3">
+              <button
+                type="button"
+                disabled={!live}
+                onClick={() => handleAction('fold')}
+                className={`${pill} border-rose-400/40 bg-gradient-to-b from-rose-600 to-rose-800 text-white cursor-pointer ${live ? '' : off}`}
+              >
+                Fold
+              </button>
+              {toCall <= 0 ? (
+                <button
+                  type="button"
+                  disabled={!live}
+                  onClick={() => handleAction('check')}
+                  className={`${pill} border-emerald-300/40 bg-gradient-to-b from-emerald-500 to-emerald-700 text-white cursor-pointer ${live ? '' : off}`}
+                >
+                  Check
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!live}
+                  onClick={() => handleAction('call')}
+                  className={`${pill} border-emerald-300/40 bg-gradient-to-b from-emerald-500 to-emerald-700 text-white cursor-pointer ${live ? '' : off}`}
+                >
+                  Call {heroSeat ? fmtAmt(Math.min(heroSeat.stack, toCall)) : ''}
+                </button>
+              )}
+              {raiseOpen && live && canRaise ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleAction(
+                      raiseAmount >= maxBetTotal ? 'all_in' : table.highestBet === 0 ? 'bet' : 'raise',
+                      raiseAmount
+                    )
+                  }
+                  className={`${pill} border-sky-300/50 bg-gradient-to-b from-sky-500 to-sky-700 text-white cursor-pointer`}
+                >
+                  {raiseAmount >= maxBetTotal ? 'All-In' : `${table.highestBet === 0 ? 'Bet' : 'Raise'} ${fmtAmt(raiseAmount)}`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!live || !canRaise}
+                  onClick={() => setRaiseOpen(true)}
+                  className={`${pill} border-sky-300/50 bg-gradient-to-b from-sky-500 to-sky-700 text-white cursor-pointer ${live && canRaise ? '' : off}`}
+                >
+                  {table.highestBet === 0 ? 'Bet' : 'Raise'}
+                  <ChevronUp className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          );
+        })()}
+        {isMyTurn && raiseOpen && table.variant !== 'all_in_fold' && (
+          <button
+            type="button"
+            onClick={() => setRaiseOpen(false)}
+            className="mt-1.5 block mx-auto text-[11px] text-slate-400 underline cursor-pointer"
+          >
+            Cancel raise
+          </button>
+        )}
       </div>
 
       {/* Inline Seat Buy-In Modal */}
@@ -1172,4 +1357,6 @@ export function PokerTableView({
       )}
     </div>
   );
+
+  return typeof document === 'undefined' ? tableUi : createPortal(tableUi, document.body);
 }

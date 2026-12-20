@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
@@ -394,15 +394,38 @@ export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> 
  * A single player's newest transactions straight from Postgres.
  * Returns null when Postgres is not configured (caller falls back to memory).
  */
-export async function getUserTransactionsDb(userId: string, limit = 250): Promise<TransactionRecord[] | null> {
+/** True/false when the DB can answer; null in local-file mode (caller falls back to memory). */
+export async function isDepositTxHashUsedDb(txHash: string): Promise<boolean | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(and(eq(transactions.type, 'deposit'), eq(transactions.txHash, txHash)))
+      .limit(1);
+    return rows.length > 0;
+  } catch (error) {
+    throw wrapDbError('isDepositTxHashUsedDb', error);
+  }
+}
+
+export async function getUserTransactionsDb(
+  userId: string,
+  limit = 250,
+  types?: TransactionRecord['type'][]
+): Promise<TransactionRecord[] | null> {
   if (!isPostgresConfigured()) return null;
   try {
     const rows = await db
       .select()
       .from(transactions)
-      .where(eq(transactions.userId, userId))
+      .where(
+        types && types.length
+          ? and(eq(transactions.userId, userId), inArray(transactions.type, types))
+          : eq(transactions.userId, userId)
+      )
       .orderBy(desc(transactions.createdAtMs))
-      .limit(Math.min(1000, Math.max(1, limit)));
+      .limit(Math.min(2000, Math.max(1, limit)));
     return rows.map((t) => ({
       id: t.id,
       userId: t.userId,
@@ -501,15 +524,23 @@ function rowToBetRecord(b: typeof bets.$inferSelect): BetRecord {
 }
 
 /** Newest bets of one player straight from Postgres (null when Postgres is not configured). */
-export async function getUserBetsDb(userId: string, limit = 50): Promise<BetRecord[] | null> {
+export async function getUserBetsDb(
+  userId: string,
+  limit = 50,
+  beforeMs?: number
+): Promise<BetRecord[] | null> {
   if (!isPostgresConfigured()) return null;
   try {
     const rows = await db
       .select()
       .from(bets)
-      .where(eq(bets.userId, userId))
+      .where(
+        beforeMs && Number.isFinite(beforeMs)
+          ? and(eq(bets.userId, userId), lt(bets.createdAtMs, beforeMs))
+          : eq(bets.userId, userId)
+      )
       .orderBy(desc(bets.createdAtMs))
-      .limit(Math.min(200, Math.max(1, limit)));
+      .limit(Math.min(500, Math.max(1, limit)));
     return rows.map(rowToBetRecord);
   } catch (error) {
     throw wrapDbError('getUserBetsDb', error);
@@ -870,6 +901,12 @@ export async function upsertCashCodeDb(code: CashCodeRecord): Promise<void> {
         note: code.note ?? null,
         enabled: Boolean(code.enabled),
         expiresAtMs: code.expiresAt ?? null,
+        minDepositUsd: Number(code.minDepositUsd || 0),
+        minWagerUsd: Number(code.minWagerUsd || 0),
+        minWagerWindowHours: Math.trunc(code.minWagerWindowHours || 24),
+        createdByUserId: code.createdByUserId ?? null,
+        createdByUsername: code.createdByUsername ?? null,
+        refundedAtMs: code.refundedAt ?? null,
         claims: Array.isArray(code.claims) ? code.claims : [],
         createdAtMs: Number(code.createdAt),
         updatedAtMs: Number(code.updatedAt),
@@ -883,6 +920,10 @@ export async function upsertCashCodeDb(code: CashCodeRecord): Promise<void> {
           note: code.note ?? null,
           enabled: Boolean(code.enabled),
           expiresAtMs: code.expiresAt ?? null,
+          minDepositUsd: Number(code.minDepositUsd || 0),
+          minWagerUsd: Number(code.minWagerUsd || 0),
+          minWagerWindowHours: Math.trunc(code.minWagerWindowHours || 24),
+          refundedAtMs: code.refundedAt ?? null,
           claims: Array.isArray(code.claims) ? code.claims : [],
           updatedAtMs: Number(code.updatedAt),
         },
@@ -1352,6 +1393,12 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
         note: cc.note ?? undefined,
         enabled: Boolean(cc.enabled),
         expiresAt: cc.expiresAtMs ?? null,
+        minDepositUsd: Number(cc.minDepositUsd || 0),
+        minWagerUsd: Number(cc.minWagerUsd || 0),
+        minWagerWindowHours: Math.trunc(cc.minWagerWindowHours || 24),
+        createdByUserId: cc.createdByUserId ?? undefined,
+        createdByUsername: cc.createdByUsername ?? undefined,
+        refundedAt: cc.refundedAtMs ?? null,
         claims: Array.isArray(cc.claims) ? cc.claims : [],
         createdAt: Number(cc.createdAtMs),
         updatedAt: Number(cc.updatedAtMs),
