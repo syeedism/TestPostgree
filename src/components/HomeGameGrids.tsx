@@ -116,25 +116,25 @@ function GameTile({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`hg-card group relative block w-full overflow-hidden rounded-2xl border border-stone-200 bg-white text-left dark:border-amber-500/[0.14] dark:bg-[#1A1815] ${
+      className={`hg-card group relative block w-full overflow-hidden rounded-xl border border-stone-200 bg-white text-left sm:rounded-2xl dark:border-amber-500/[0.14] dark:bg-[#1A1815] ${
         disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-500/55'
       }`}
     >
       {art}
       {badge ? (
-        <span className="absolute right-2 top-2 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+        <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-1.5 py-0.5 font-mono text-[8px] font-bold text-amber-300 sm:right-2 sm:top-2 sm:px-2 sm:text-[10px]">
           {badge}
         </span>
       ) : null}
-      <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
         <div className="min-w-0">
-          <div className="truncate font-display text-sm font-bold text-stone-950 dark:text-white">{name}</div>
-          <div className="truncate text-[11px] text-stone-500 dark:text-stone-400">{meta}</div>
+          <div className="truncate font-display text-[11px] font-bold leading-tight text-stone-950 sm:text-sm dark:text-white">{name}</div>
+          <div className="truncate text-[9px] text-stone-500 sm:text-[11px] dark:text-stone-400">{meta}</div>
         </div>
         {disabled ? (
-          <Lock className="h-3.5 w-3.5 shrink-0 text-stone-400" />
+          <Lock className="hidden h-3.5 w-3.5 shrink-0 text-stone-400 sm:block" />
         ) : (
-          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-stone-400 transition-all group-hover:translate-x-0.5 group-hover:text-amber-500" />
+          <ArrowRight className="hidden h-3.5 w-3.5 shrink-0 text-stone-400 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-500" />
         )}
       </div>
     </button>
@@ -211,7 +211,7 @@ const SPORTS: { name: string; meta: string; icon: LucideIcon; hue: [string, stri
 
 export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Props) {
   const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
-  const grid = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
+  const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6';
 
   return (
     <div className="space-y-8 pt-1 animate-fade-up">
@@ -265,7 +265,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
             </span>
           }
         />
-        <div className="grid grid-cols-2 gap-3 sm:max-w-xl">
+        <div className="grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
           <GameTile
             name="PvP Poker"
             meta="Hold'em · All-in or Fold · Tourneys"
