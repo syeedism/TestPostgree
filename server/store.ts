@@ -54,29 +54,30 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   ...ALL_KIT_EDGES,
 };
 
+/** Retired games: their saved house-edge values are carried through untouched so no stored setting is lost. */
+const LEGACY_GAME_TYPES = [
+  'mines', 'dice', 'tower', 'aurelia_tower', 'chrono_drop', 'coin_flip', 'target_drop', 'blackjack',
+  'baccarat', 'limbo', 'keno', 'crash', 'slide', 'color_game', 'sands_of_amun', 'aurelia_keno',
+] as const;
+
 export function sanitizeGameHouseEdges(
   input: unknown,
   base?: GameHouseEdges
 ): Record<GameType, number> {
-  const result: Record<GameType, number> = { ...DEFAULT_GAME_HOUSE_EDGES };
-  if (base && typeof base === 'object') {
-    for (const g of ALL_GAME_TYPES) {
-      const val = Number(base[g]);
-      if (Number.isFinite(val) && val >= 0.1 && val <= 25) {
-        result[g] = Math.round(val * 100) / 100;
-      }
-    }
-  }
-  if (input && typeof input === 'object') {
-    const rec = input as Record<string, unknown>;
-    for (const g of ALL_GAME_TYPES) {
+  const result: Record<string, number> = { ...DEFAULT_GAME_HOUSE_EDGES };
+  const keys: string[] = [...ALL_GAME_TYPES, ...LEGACY_GAME_TYPES];
+  const apply = (rec: Record<string, unknown> | undefined) => {
+    if (!rec) return;
+    for (const g of keys) {
       const val = Number(rec[g]);
       if (Number.isFinite(val) && val >= 0.1 && val <= 25) {
         result[g] = Math.round(val * 100) / 100;
       }
     }
-  }
-  return result;
+  };
+  if (base && typeof base === 'object') apply(base as Record<string, unknown>);
+  if (input && typeof input === 'object') apply(input as Record<string, unknown>);
+  return result as Record<GameType, number>;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
