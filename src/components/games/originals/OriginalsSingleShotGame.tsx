@@ -19,6 +19,7 @@ import { CoinStage, coinDurationMs } from './kit/CoinStage';
 import { DartBoard, dartsDurationMs } from './kit/DartBoard';
 import { RevolverStage, revolverDurationMs } from './kit/RevolverStage';
 import { MolesBoard, molesDurationMs } from './kit/MolesBoard';
+import { HuntWall, huntDurationMs } from './kit/HuntWall';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -444,6 +445,8 @@ export function OriginalsSingleShotGame({
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
+      } else if (kitId === 'cash-hunt') {
+        later(huntDurationMs((res.data.wall as number[]).length));
       } else if (kitId === 'moles') {
         later(molesDurationMs());
       } else if (kitId === 'russian-roulette') {
@@ -565,6 +568,27 @@ export function OriginalsSingleShotGame({
             history={plinkoHistory}
           />
           {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'cash-hunt' && grid) {
+      const sameHunt = shown && Number(shown.data.pick) === picks[0] && (shown.data.wall as number[]).length === grid.dim * grid.dim;
+      return (
+        <div className="space-y-2">
+          <HuntWall
+            dim={grid.dim}
+            pick={picks[0] ?? 0}
+            wall={sameHunt ? (shown!.data.wall as number[]) : null}
+            animate={animating}
+            roundKey={roundKey}
+            disabled={loading || animating}
+            onPick={(i) => toggleCell(i)}
+          />
+          {result && sameHunt && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
@@ -801,7 +825,7 @@ export function OriginalsSingleShotGame({
       </div>
 
       <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
-        {grid && kitId !== 'moles' && (
+        {grid && kitId !== 'moles' && kitId !== 'cash-hunt' && (
           <div>
             <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">
               {grid.multi ? 'Pick the holes to dig (more picks = bigger multiplier, more risk)' : 'Pick a cell on the wall'}
