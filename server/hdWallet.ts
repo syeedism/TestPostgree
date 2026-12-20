@@ -168,7 +168,7 @@ export async function runHdScan(fromBlock?: number) {
     }
     return result;
   } catch (err) {
-    scanState.lastError = err instanceof Error ? err.message.slice(0, 200) : 'scan failed';
+    scanState.lastError = err instanceof Error ? err.message.slice(0, 700) : 'scan failed';
     const now = Date.now();
     if (now - lastErrorLog > 60_000) {
       lastErrorLog = now;
