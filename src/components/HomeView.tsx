@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+import { HOURGINALS_GAMES } from '../data/hourginals';
 import { useEffect, useState } from 'react';
 import { ALL_KIT_EDGES } from '../lib/originalsSingleShot';
 import { isPromoExternalTarget, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -80,142 +82,25 @@ const ORIGINAL_CASINO_GAMES: {
   id: GameType;
   name: string;
   tagline: string;
-  icon: typeof Gem;
+  icon: LucideIcon;
   iconBg: string;
-}[] = [
-  {
-    id: 'mines',
-    name: 'Mines',
-    tagline: 'Uncover gems & cash out before hitting mines',
-    icon: Gem,
-    iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'dice',
-    name: 'Dice',
-    tagline: '0.00–99.99 over/under probability roll',
-    icon: Dices,
-    iconBg: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'tower',
-    name: 'Tower',
-    tagline: 'Ascend 8 floors across escalating risk tiers',
-    icon: Building2,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'chrono_drop',
-    name: 'ChronoDrop',
-    tagline: 'Hexagonal hourglass cascade with 2× Golden Prism & floatable panels',
-    icon: Hourglass,
-    iconBg: 'bg-gradient-to-br from-red-600 via-amber-400 to-orange-500 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'coin_flip',
-    name: 'Coin Flip',
-    tagline: 'Call Heads or Tails across 1–5 coins — every coin must match',
-    icon: Coins,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'target_drop',
-    name: 'Target Drop',
-    tagline: 'Guess where the multiplier lands — paid by how close you get',
-    icon: Crosshair,
-    iconBg: 'bg-gradient-to-br from-yellow-400 to-rose-500 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'aurelia_tower',
-    name: 'Aurelia Tower',
-    tagline: '9-floor Aurelia tower with Auto Bet, Live Stats & floatable panels',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'aurelia_keno',
-    name: 'Aurelia Keno',
-    tagline: 'Seven board sizes (20-90) and four risk tiers',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-yellow-600 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'blackjack',
-    name: 'Blackjack',
-    tagline: 'Classic 21 with 3:2 natural payouts',
-    icon: Spade,
-    iconBg: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-xs',
-  },
-  {
-    id: 'baccarat',
-    name: 'Baccarat',
-    tagline: 'Fast Punto Banco for Player, Banker, or Tie',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-xs',
-  },
-  {
-    id: 'limbo',
-    name: 'Limbo',
-    tagline: 'Target multipliers up to 1,000,000x',
-    icon: Rocket,
-    iconBg: 'bg-gradient-to-br from-orange-400 to-amber-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'keno',
-    name: 'Keno',
-    tagline: 'Pick up to 10 numbers with custom risk',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'crash',
-    name: 'Crash',
-    tagline: 'Ride the rising multiplier before crash',
-    icon: TrendingUp,
-    iconBg: 'bg-gradient-to-br from-orange-500 to-red-600 text-white shadow-xs',
-  },
-  {
-    id: 'slide',
-    name: 'Slide',
-    tagline: 'Spin the multiplier reel past your target',
-    icon: SlidersHorizontal,
-    iconBg: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-xs',
-  },
-  {
-    id: 'color_game',
-    name: 'Color Game',
-    tagline: 'Predict Red, Green, or Violet prism drops',
-    icon: Palette,
-    iconBg: 'bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-xs',
-  },
-  {
-    id: 'sands_of_amun',
-    name: 'Sands of Amun',
-    tagline: '3×3 Egyptian slot with expanding Anubis jackpots & Free Spins',
-    icon: Sun,
-    iconBg: 'bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-600 text-stone-950 shadow-xs',
-  },
-];
+}[] = HOURGINALS_GAMES.flatMap((g) =>
+  g.appGame
+    ? [
+        {
+          id: g.appGame,
+          name: g.name,
+          tagline: g.tagline,
+          icon: g.icon,
+          iconBg: 'bg-[#E5A93C]/15 text-[#F4C364] border border-[#E5A93C]/25',
+        },
+      ]
+    : []
+);
 
 const DEFAULT_HOME_HOUSE_EDGES: Record<GameType, number> = {
-  mines: 1,
-  dice: 1,
-  tower: 1,
-  blackjack: 0.5,
-  baccarat: 1,
-  limbo: 1,
-  keno: 1,
-  crash: 1,
-  slide: 1,
-  color_game: 1,
-  sands_of_amun: 1,
   ludo: 2,
   poker: 0,
-  aurelia_keno: 1.5,
-  aurelia_tower: 1,
-  chrono_drop: 1,
-  coin_flip: 1,
-  target_drop: 2,
   originals_dice: 1,
   ...ALL_KIT_EDGES,
 };
@@ -854,10 +739,10 @@ export function HomeView({
                   <div className="relative z-10 flex-1 p-4 sm:p-6 pt-3 flex flex-col justify-between gap-3 sm:gap-5">
                     <div className="space-y-1.5">
                       <h3 className="font-display text-xl font-extrabold text-stone-950 dark:text-white">
-                        Original Zone
+                        HOURGINALS
                       </h3>
                       <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-                        All {ORIGINAL_CASINO_GAMES.length} provably fair originals inside one clean zone.
+                        {ORIGINAL_CASINO_GAMES.length} provably fair HOURGINALS, ready to play.
                       </p>
                     </div>
 

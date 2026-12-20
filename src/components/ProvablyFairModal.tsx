@@ -3,7 +3,8 @@ import { gameDisplayName } from '../lib/betDisplay';
 import { CheckCircle2, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { verifyBetInBrowser } from '../lib/fairness';
-import type { BetRecord, ChronoDropRisk, ChronoDropRows, ClientUser, GameType } from '../types';
+import type { BetRecord, ClientUser, GameType, LegacyGameType } from '../types';
+import { ALL_KIT_LABELS } from '../lib/originalsSingleShot';
 
 interface ProvablyFairModalProps {
   open: boolean;
@@ -28,20 +29,12 @@ export function ProvablyFairModal({
   const [rotating, setRotating] = useState(false);
 
   // Verifier fields
-  const [vGame, setVGame] = useState<GameType>('dice');
+  const [vGame, setVGame] = useState<GameType | LegacyGameType>('originals_dice');
   const [vServerSeed, setVServerSeed] = useState('');
   const [vServerHash, setVServerHash] = useState('');
   const [vClientSeed, setVClientSeed] = useState('');
   const [vNonce, setVNonce] = useState('0');
-  const [vMinesCount, setVMinesCount] = useState('3');
-  const [vTowerDiff, setVTowerDiff] = useState<'easy' | 'medium' | 'hard'>('medium');
-  const [vAureliaRisk, setVAureliaRisk] = useState<'low' | 'medium' | 'high' | 'extreme'>('medium');
-  const [vChronoRisk, setVChronoRisk] = useState<ChronoDropRisk>('balanced');
-  const [vChronoRows, setVChronoRows] = useState<ChronoDropRows>(12);
-  const [vCoinCount, setVCoinCount] = useState(1);
-  const [vTargetGuess, setVTargetGuess] = useState('2.00');
   const [vHouseEdge, setVHouseEdge] = useState('1');
-  const [vBoardSize, setVBoardSize] = useState('40');
   const [verifyOutput, setVerifyOutput] = useState<{
     hashMatches: boolean;
     computedHash: string;
@@ -61,32 +54,6 @@ export function ProvablyFairModal({
       setVServerSeed(inspectBet.serverSeedRevealed || '');
       setVClientSeed(inspectBet.clientSeed);
       setVNonce(String(inspectBet.nonce));
-      if (inspectBet.game === 'mines' && typeof inspectBet.gameData.minesCount === 'number') {
-        setVMinesCount(String(inspectBet.gameData.minesCount));
-      }
-      if (inspectBet.game === 'tower' && typeof inspectBet.gameData.difficulty === 'string') {
-        setVTowerDiff(inspectBet.gameData.difficulty as 'easy' | 'medium' | 'hard');
-      }
-      if (inspectBet.game === 'aurelia_keno' && typeof inspectBet.gameData.boardSize === 'number') {
-        setVBoardSize(String(inspectBet.gameData.boardSize));
-      }
-      if (inspectBet.game === 'aurelia_tower' && typeof inspectBet.gameData.risk === 'string') {
-        setVAureliaRisk(inspectBet.gameData.risk as 'low' | 'medium' | 'high' | 'extreme');
-      }
-      if (inspectBet.game === 'chrono_drop') {
-        if (typeof inspectBet.gameData.risk === 'string') {
-          setVChronoRisk(inspectBet.gameData.risk as ChronoDropRisk);
-        }
-        if (inspectBet.gameData.rows === 8 || inspectBet.gameData.rows === 12 || inspectBet.gameData.rows === 16) {
-          setVChronoRows(inspectBet.gameData.rows);
-        }
-      }
-      if (inspectBet.game === 'coin_flip' && typeof inspectBet.gameData.coinCount === 'number') {
-        setVCoinCount(Math.min(5, Math.max(1, Math.floor(inspectBet.gameData.coinCount))));
-      }
-      if (inspectBet.game === 'target_drop' && typeof inspectBet.gameData.guessMultiplier === 'number') {
-        setVTargetGuess(inspectBet.gameData.guessMultiplier.toFixed(2));
-      }
       if (typeof inspectBet.gameData.houseEdge === 'number') {
         setVHouseEdge(String(inspectBet.gameData.houseEdge));
       } else {
@@ -147,15 +114,7 @@ export function ProvablyFairModal({
       serverSeedHash: vServerHash.trim(),
       clientSeed: vClientSeed.trim(),
       nonce: Number(vNonce) || 0,
-      minesCount: Number(vMinesCount) || 3,
-      towerDifficulty: vTowerDiff,
-      aureliaTowerRisk: vAureliaRisk,
-      chronoRisk: vChronoRisk,
-      chronoRows: vChronoRows,
-      coinCount: vCoinCount,
-      targetGuess: Number(vTargetGuess) || 2,
       houseEdge: Number(vHouseEdge) || 1,
-      boardSize: Number(vBoardSize) || 40,
     });
     setVerifyOutput(result);
   };
@@ -287,24 +246,16 @@ export function ProvablyFairModal({
                   onChange={(e) => setVGame(e.target.value as GameType)}
                   className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
-                  <option value="mines">Mines</option>
-                  <option value="dice">Dice</option>
-                  <option value="tower">Tower</option>
-                  <option value="chrono_drop">ChronoDrop</option>
-                  <option value="coin_flip">Coin Flip</option>
-                  <option value="target_drop">Target Drop</option>
-                  <option value="aurelia_tower">Aurelia Tower</option>
-                  <option value="limbo">Limbo</option>
-                  <option value="keno">Keno</option>
-                  <option value="crash">Crash</option>
-                  <option value="slide">Slide</option>
-                  <option value="color_game">Color Game</option>
-                  <option value="blackjack">Blackjack</option>
-                  <option value="baccarat">Baccarat</option>
-                  <option value="sands_of_amun">Sands of Amun</option>
+                  <option value="originals_dice">Dice</option>
+                  {Object.entries(ALL_KIT_LABELS)
+                    .filter(([id]) => id !== 'originals_dice')
+                    .map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
                   <option value="ludo">PvP Ludo</option>
                   <option value="poker">PvP Poker</option>
-                  <option value="aurelia_keno">Aurelia Keno</option>
                 </select>
               </div>
               <div>
@@ -318,138 +269,10 @@ export function ProvablyFairModal({
               </div>
             </div>
 
-            {vGame === 'mines' && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Mines Count</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={24}
-                  value={vMinesCount}
-                  onChange={(e) => setVMinesCount(e.target.value)}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
-                />
-              </div>
-            )}
 
-            {vGame === 'tower' && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Tower Difficulty</label>
-                <select
-                  value={vTowerDiff}
-                  onChange={(e) => setVTowerDiff(e.target.value as 'easy' | 'medium' | 'hard')}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value="easy">Easy (1 trap)</option>
-                  <option value="medium">Medium (2 traps)</option>
-                  <option value="hard">Hard (3 traps)</option>
-                </select>
-              </div>
-            )}
 
-            {vGame === 'aurelia_keno' && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Board Size</label>
-                <select
-                  value={vBoardSize}
-                  onChange={(e) => setVBoardSize(e.target.value)}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  {[20, 30, 40, 50, 60, 70, 90].map((n) => (
-                    <option key={n} value={n}>{n} numbers</option>
-                  ))}
-                </select>
-              </div>
-            )}
 
-            {vGame === 'aurelia_tower' && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Aurelia Tower Risk</label>
-                <select
-                  value={vAureliaRisk}
-                  onChange={(e) => setVAureliaRisk(e.target.value as 'low' | 'medium' | 'high' | 'extreme')}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
-                >
-                  <option value="low">Low (4 cols · 1 trap)</option>
-                  <option value="medium">Medium (3 cols · 1 trap)</option>
-                  <option value="high">High (2 cols · 1 trap)</option>
-                  <option value="extreme">Extreme (3 cols · 2 traps)</option>
-                </select>
-              </div>
-            )}
 
-            {vGame === 'chrono_drop' && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">ChronoDrop Risk</label>
-                  <select
-                    value={vChronoRisk}
-                    onChange={(e) => setVChronoRisk(e.target.value as ChronoDropRisk)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
-                  >
-                    <option value="steady">Steady</option>
-                    <option value="balanced">Balanced</option>
-                    <option value="surge">Surge</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Chamber Rows</label>
-                  <select
-                    value={vChronoRows}
-                    onChange={(e) => setVChronoRows(Number(e.target.value) as ChronoDropRows)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
-                  >
-                    <option value={8}>8 Rows</option>
-                    <option value={12}>12 Rows</option>
-                    <option value={16}>16 Rows</option>
-                  </select>
-                </div>
-              </div>
-            )}
-            {vGame === 'target_drop' && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Guess Multiplier (x)</label>
-                <input
-                  type="number"
-                  min={1.1}
-                  max={100}
-                  step={0.01}
-                  value={vTargetGuess}
-                  onChange={(e) => setVTargetGuess(e.target.value)}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
-                />
-              </div>
-            )}
-            {vGame === 'coin_flip' && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Coins Flipped</label>
-                <select
-                  value={vCoinCount}
-                  onChange={(e) => setVCoinCount(Number(e.target.value))}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
-                >
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {n} {n === 1 ? 'coin' : 'coins'}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            {(vGame === 'limbo' || vGame === 'crash' || vGame === 'slide' || vGame === 'chrono_drop' || vGame === 'coin_flip' || vGame === 'target_drop') && (
-              <div>
-                <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">House Edge (%)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min={0.1}
-                  max={25}
-                  value={vHouseEdge}
-                  onChange={(e) => setVHouseEdge(e.target.value)}
-                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
-                />
-              </div>
-            )}
 
             <div>
               <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Revealed Server Seed</label>

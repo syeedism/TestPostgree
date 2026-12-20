@@ -3,7 +3,7 @@ import { ALL_KIT_LABELS } from './originalsSingleShot';
  * Shared helpers for showing bets in chat, the live bets bar and the big-win ticker.
  * Pure (type-only imports) so the server and the client can both use it.
  */
-import type { GameType } from '../types';
+import type { GameType, LegacyGameType } from '../types';
 
 /** A win is "big" when it pays at least this much... */
 export const BIG_WIN_MIN_PAYOUT_USD = 100;
@@ -33,7 +33,8 @@ export interface SharedBetMeta {
   placedAt: number;
 }
 
-const GAME_NAMES: Record<GameType, string> = {
+/** Includes retired games so historical bet records keep their names. */
+const GAME_NAMES: Record<GameType | LegacyGameType, string> = {
   mines: 'Mines',
   dice: 'Dice',
   tower: 'Tower',

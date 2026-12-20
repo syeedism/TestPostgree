@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { gameDisplayName } from '../../lib/betDisplay';
-import { ALL_KIT_EDGES, SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../../lib/originalsSingleShot';
+import { ALL_KIT_EDGES } from '../../lib/originalsSingleShot';
 import {
   ArrowRight,
   Dices,
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { soundFX } from '../../lib/sound';
 import aurumHeroImg from '../../assets/images/aurum_hero_banner_1797763246171.jpg';
-import { ORIGINALS_CATALOG, type GameCategory } from '../../data/originalsCatalog';
+import { HOURGINALS_CATEGORIES, HOURGINALS_GAMES, type HourginalsCategory } from '../../data/hourginals';
 import type {
   BetRecord,
   ClientUser,
@@ -31,24 +31,8 @@ import { CurrencyBadge, formatCryptoAmount } from '../CryptoIcon';
 import { PlayerAvatar } from '../PlayerAvatar';
 
 const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
-  mines: 1,
-  dice: 1,
-  tower: 1,
-  blackjack: 0.5,
-  baccarat: 1,
-  limbo: 1,
-  keno: 1,
-  crash: 1,
-  slide: 1,
-  color_game: 1,
-  sands_of_amun: 1,
   ludo: 2,
   poker: 0,
-  aurelia_keno: 1.5,
-  aurelia_tower: 1,
-  chrono_drop: 1,
-  coin_flip: 1,
-  target_drop: 2,
   originals_dice: 1,
   ...ALL_KIT_EDGES,
 };
@@ -72,43 +56,6 @@ interface GamesHubProps {
   onOpenFairness: (bet: BetRecord | null) => void;
 }
 
-const KIT_CATEGORY_STYLES: Record<
-  GameCategory,
-  { icon: typeof Gem; iconWrap: string }
-> = {
-  Instant: {
-    icon: Rocket,
-    iconWrap: 'bg-gradient-to-br from-orange-400 to-amber-500 text-slate-950',
-  },
-  'Grid & Board': {
-    icon: Grid3X3,
-    iconWrap: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950',
-  },
-  'Table & Cards': {
-    icon: Spade,
-    iconWrap: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white',
-  },
-  'Crash & Curve': {
-    icon: TrendingUp,
-    iconWrap: 'bg-gradient-to-br from-orange-500 to-red-600 text-white',
-  },
-  Arcade: {
-    icon: Dices,
-    iconWrap: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950',
-  },
-};
-
-const KIT_DICE_STYLE = {
-  icon: Dices,
-  iconWrap: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
-};
-
-/** Originals Kit games wired to the server bet flow, keyed by kit game id. */
-const KIT_GAME_ROUTES: Record<string, GameType> = {
-  dice: 'originals_dice',
-  ...Object.fromEntries([...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [g.kitId, g.appGame])),
-};
-
 export function GamesHub({
   user,
   siteSettings,
@@ -119,6 +66,13 @@ export function GamesHub({
   onOpenFairness,
 }: GamesHubProps) {
   const [muted, setMuted] = useState(soundFX.muted);
+  const [category, setCategory] = useState<'all' | HourginalsCategory>('all');
+  const [query, setQuery] = useState('');
+  const visibleGames = HOURGINALS_GAMES.filter(
+    (g) =>
+      (category === 'all' || g.category === category) &&
+      g.name.toLowerCase().includes(query.trim().toLowerCase())
+  );
 
   const getEdge = (game: GameType) =>
     gameHouseEdges?.[game] ?? DEFAULT_GAME_HOUSE_EDGES[game];
@@ -141,7 +95,7 @@ export function GamesHub({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-xs font-mono text-amber-600 dark:text-amber-400 font-semibold">
-            Provably Fair Originals
+            HOURGINALS
           </div>
           <h1 className="font-display text-xl sm:text-2xl font-bold text-stone-950 dark:text-white tracking-tight">
             Casino
@@ -187,7 +141,7 @@ export function GamesHub({
         />
         <div className="relative z-10 p-6 sm:p-9 max-w-xl space-y-4">
           <h2 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.05] tracking-tight text-[#F4F0E8]">
-            {ORIGINALS_CATALOG.length} Originals.
+            {HOURGINALS_GAMES.length} HOURGINALS.
             <br />
             Provably Fair.
           </h2>
@@ -197,8 +151,8 @@ export function GamesHub({
           </p>
           <div className="flex flex-wrap gap-2.5">
             {(['crash', 'plinko'] as const).map((id) => {
-              const target = KIT_GAME_ROUTES[id];
-              const label = ORIGINALS_CATALOG.find((g) => g.id === id)?.name ?? id;
+              const target = HOURGINALS_GAMES.find((g) => g.id === id)?.appGame;
+              const label = HOURGINALS_GAMES.find((g) => g.id === id)?.name ?? id;
               if (!target) return null;
               return (
                 <button
@@ -219,72 +173,96 @@ export function GamesHub({
         </div>
       </div>
 
-      {/* Originals catalog */}
-      <div className="space-y-2">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-sm font-bold text-stone-950 dark:text-white">
-            Originals
-          </h2>
-          <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
-            {ORIGINALS_CATALOG.length} games
-          </span>
+      {/* HOURGINALS lobby */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-[#302C26] bg-[#1A1815] p-1">
+            {HOURGINALS_CATEGORIES.map((c) => {
+              const count =
+                c.id === 'all'
+                  ? HOURGINALS_GAMES.length
+                  : HOURGINALS_GAMES.filter((g) => g.category === (c.id as HourginalsCategory)).length;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setCategory(c.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                    category === c.id
+                      ? 'bg-[#2C2823] text-white'
+                      : 'text-[#A39A8C] hover:text-white'
+                  }`}
+                >
+                  {c.label} {c.id === 'all' ? count : ''}
+                </button>
+              );
+            })}
+          </div>
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-[#787064] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search ${HOURGINALS_GAMES.length} HOURGINALS...`}
+              className="w-full rounded-xl bg-[#1A1815] border border-[#302C26] focus:border-[#E5A93C] pl-9 pr-3 py-2 text-xs text-white placeholder:text-[#787064] outline-none"
+            />
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-          {ORIGINALS_CATALOG.map((game, index) => {
-            const appGame = KIT_GAME_ROUTES[game.id];
-            const style =
-              appGame === 'originals_dice'
-                ? KIT_DICE_STYLE
-                : KIT_CATEGORY_STYLES[game.category];
-            const Icon = style.icon;
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          {visibleGames.map((game, index) => {
+            const Icon = game.icon;
+            const appGame = game.appGame;
             const isPaused = appGame ? Boolean(siteSettings?.disabledGames?.includes(appGame)) : false;
-            const rtp = appGame ? (100 - getEdge(appGame)).toFixed(1) : game.rtp.toFixed(1);
             const locked = !appGame || (isPaused && !user?.isAdmin);
+            const rtp = appGame ? `${(100 - getEdge(appGame)).toFixed(1)}%` : game.rtp;
             return (
               <button
                 key={game.id}
                 type="button"
                 disabled={locked}
                 onClick={() => appGame && openGame(appGame)}
-                style={{ animationDelay: `${index * 30}ms` }}
-                className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#1A1815] p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
-                  appGame ? 'hover:border-amber-500/50 dark:hover:border-amber-400/50' : 'opacity-60'
-                } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+                style={{ animationDelay: `${index * 25}ms` }}
+                className={`group relative overflow-hidden text-left rounded-xl border border-[#302C26] bg-[#1A1815] animate-card-enter transition-colors ${
+                  locked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-[#E5A93C]/50'
+                }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-3 group-focus-visible:scale-110 shadow-xs ${style.iconWrap}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <span
-                    className={`font-mono tabular-nums text-[11px] font-medium ${
-                      isPaused
-                        ? 'text-red-600 dark:text-red-400'
-                        : appGame
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-stone-500 dark:text-stone-400'
-                    }`}
-                  >
-                    {isPaused ? 'Paused' : appGame ? `${rtp}% RTP` : 'Soon'}
-                  </span>
+                <div className="relative h-28 sm:h-32 bg-[radial-gradient(circle_at_50%_40%,#2A241B_0%,#1A1815_70%)] flex items-center justify-center overflow-hidden">
+                  {game.image ? (
+                    <img src={game.image} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                  ) : (
+                    <Icon className="w-10 h-10 text-[#E5A93C]/80 transition-transform duration-200 group-hover:scale-110" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#1A1815] via-transparent to-transparent" />
+                  {!appGame && (
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-[#11100E]/85 border border-[#302C26] text-[10px] font-mono text-[#A39A8C]">
+                      Coming soon
+                    </span>
+                  )}
+                  {isPaused && (
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-[#11100E]/85 border border-[#E55B4D]/40 text-[10px] font-mono text-[#E55B4D]">
+                      Paused
+                    </span>
+                  )}
                 </div>
-
-                <div>
-                  <div className="font-display text-sm font-bold text-stone-950 dark:text-white flex items-center justify-between gap-2">
-                    <span className="truncate">{game.name}</span>
-                    {appGame ? (
-                      <ArrowRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
-                    ) : null}
+                <div className="p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-sm font-semibold text-white truncate">{game.name}</span>
+                    <span className="font-mono text-[11px] text-[#E5A93C] tabular-nums shrink-0">{rtp}</span>
                   </div>
-                  <div className="text-xs font-mono text-stone-500 dark:text-stone-400 mt-0.5 truncate">
-                    {game.category} · {game.volatility}
+                  <div className="text-[11px] font-mono text-[#A39A8C] mt-0.5 truncate">
+                    Max {game.maxMultiplier}
                   </div>
                 </div>
               </button>
             );
           })}
+          {visibleGames.length === 0 && (
+            <div className="col-span-full py-10 text-center text-sm text-[#A39A8C]">
+              No games match your search.
+            </div>
+          )}
         </div>
       </div>
 

@@ -66,6 +66,7 @@ import { AdminConsoleView } from './components/AdminConsoleView';
 import { PlayerAvatar } from './components/PlayerAvatar';
 import { NotificationBar, NotificationBell } from './components/NotificationBar';
 import { PersonalChatBox } from './components/PersonalChatBox';
+import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
 
@@ -88,24 +89,10 @@ const DEFAULT_RAIN_CONFIG: RainConfig = {
   wagerRainJoinWindowMinutes: 5,
   rates: { USDT: 1 },
   gameHouseEdges: {
-    mines: 1,
-    dice: 1,
-    tower: 1,
-    blackjack: 0.5,
-    baccarat: 1,
-    limbo: 1,
-    keno: 1,
-    crash: 1,
-    slide: 1,
-    color_game: 1,
-    sands_of_amun: 1,
     ludo: 2,
     poker: 0,
-    aurelia_keno: 1.5,
-    aurelia_tower: 1,
-    chrono_drop: 1,
-    coin_flip: 1,
-    target_drop: 2,
+    originals_dice: 1,
+    ...ALL_KIT_EDGES,
   },
 };
 
@@ -145,7 +132,7 @@ export default function App() {
     tab: 'deposit' | 'withdraw';
     currencyId?: string;
   }>({ open: false, tab: 'deposit' });
-  const [activeGame, setActiveGame] = useState<GameType>('mines');
+  const [activeGame, setActiveGame] = useState<GameType>('originals_crash');
   // Open floating game windows, oldest first (last = focused / on top). Max 2.
   const [openedGames, setOpenedGames] = useState<GameType[]>(() => {
     if (typeof window === 'undefined') return [];

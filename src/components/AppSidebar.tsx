@@ -35,6 +35,7 @@ import {
 import type { ClientUser, GameType, SiteSettings } from '../types';
 import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
+import { HOURGINALS_GAMES } from '../data/hourginals';
 
 export type AppSectionId =
   | 'home'
@@ -66,159 +67,7 @@ interface AppSidebarProps {
   onRequireAuth: () => void;
 }
 
-const GAME_SHORTCUTS: {
-  id: GameType;
-  label: string;
-  tag: string;
-  icon: typeof Gem;
-  iconBg: string;
-  activeTone: string;
-}[] = [
-  {
-    id: 'mines',
-    label: 'Mines',
-    tag: 'Grid',
-    icon: Gem,
-    iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 border-emerald-500/50 text-emerald-800 dark:text-emerald-300',
-  },
-  {
-    id: 'dice',
-    label: 'Dice',
-    tag: 'Roll',
-    icon: Dices,
-    iconBg: 'bg-gradient-to-br from-cyan-500 to-sky-500 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-cyan-500/20 to-sky-500/10 border-cyan-500/50 text-cyan-800 dark:text-cyan-300',
-  },
-  {
-    id: 'tower',
-    label: 'Tower',
-    tag: 'Climb',
-    icon: Building2,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-amber-500/20 to-orange-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
-  },
-  {
-    id: 'blackjack',
-    label: 'Blackjack',
-    tag: '3:2',
-    icon: Spade,
-    iconBg: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-violet-500/20 to-fuchsia-500/10 border-violet-500/50 text-violet-800 dark:text-violet-300',
-  },
-  {
-    id: 'baccarat',
-    label: 'Baccarat',
-    tag: 'Banco',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-rose-500/20 to-amber-500/10 border-rose-500/50 text-rose-800 dark:text-rose-300',
-  },
-  {
-    id: 'limbo',
-    label: 'Limbo',
-    tag: 'Target',
-    icon: Rocket,
-    iconBg: 'bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-indigo-500/20 to-cyan-500/10 border-indigo-500/50 text-indigo-800 dark:text-indigo-300',
-  },
-  {
-    id: 'keno',
-    label: 'Keno',
-    tag: 'Pick 10',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-teal-500/20 to-emerald-500/10 border-teal-500/50 text-teal-800 dark:text-teal-300',
-  },
-  {
-    id: 'crash',
-    label: 'Crash',
-    tag: 'Curve',
-    icon: TrendingUp,
-    iconBg: 'bg-gradient-to-br from-orange-500 to-rose-600 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-orange-500/20 to-rose-500/10 border-orange-500/50 text-orange-800 dark:text-orange-300',
-  },
-  {
-    id: 'slide',
-    label: 'Slide',
-    tag: 'Reel',
-    icon: SlidersHorizontal,
-    iconBg: 'bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-sky-500/20 to-indigo-500/10 border-sky-500/50 text-sky-800 dark:text-sky-300',
-  },
-  {
-    id: 'color_game',
-    label: 'Color Game',
-    tag: '3 Colors',
-    icon: Palette,
-    iconBg: 'bg-gradient-to-br from-fuchsia-500 to-rose-500 text-white shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-fuchsia-500/20 to-emerald-500/10 border-fuchsia-500/50 text-fuchsia-800 dark:text-fuchsia-300',
-  },
-  {
-    id: 'sands_of_amun',
-    label: 'Sands of Amun',
-    tag: '3×3 Slot',
-    icon: Sun,
-    iconBg: 'bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-600 text-stone-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
-  },
-  {
-    id: 'chrono_drop',
-    label: 'ChronoDrop',
-    tag: '2× Prism',
-    icon: Hourglass,
-    iconBg: 'bg-gradient-to-br from-red-600 via-amber-400 to-orange-500 text-stone-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-amber-500/20 to-red-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
-  },
-  {
-    id: 'coin_flip',
-    label: 'Coin Flip',
-    tag: '1–5 Coins',
-    icon: Coins,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-amber-500/20 to-orange-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
-  },
-  {
-    id: 'target_drop',
-    label: 'Target Drop',
-    tag: 'Guess & Land',
-    icon: Crosshair,
-    iconBg: 'bg-gradient-to-br from-yellow-400 to-rose-500 text-stone-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-yellow-500/20 to-rose-500/10 border-yellow-500/50 text-yellow-800 dark:text-yellow-300',
-  },
-  {
-    id: 'aurelia_tower',
-    label: 'Aurelia Tower',
-    tag: '9-Floor',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 text-stone-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-amber-500/20 to-red-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
-  },
-  {
-    id: 'aurelia_keno',
-    label: 'Aurelia Keno',
-    tag: '7 Boards',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-yellow-600 text-stone-950 shadow-xs',
-    activeTone:
-      'bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border-amber-500/50 text-amber-800 dark:text-amber-300',
-  },
-];
+const GAME_SHORTCUTS = HOURGINALS_GAMES;
 
 export function AppSidebar({
   section,
@@ -450,48 +299,42 @@ export function AppSidebar({
           <div className="space-y-1">
             {!isMini && (
               <div className="px-2 pb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <span>Game Shortcuts</span>
-                <span className="text-cyan-600 dark:text-cyan-400 font-bold">{GAME_SHORTCUTS.length}</span>
+                <span>HOURGINALS</span>
+                <span className="text-[#E5A93C] font-bold">{GAME_SHORTCUTS.length}</span>
               </div>
             )}
             {GAME_SHORTCUTS.map((game) => {
               const Icon = game.icon;
-              const active = section === 'games' && activeGame === game.id;
-              const isPaused = Boolean(siteSettings?.disabledGames?.includes(game.id));
+              const target = game.appGame;
+              const soon = !target;
+              const active = Boolean(target) && section === 'games' && activeGame === target;
+              const isPaused = Boolean(target && siteSettings?.disabledGames?.includes(target));
               return (
                 <button
                   key={game.id}
                   type="button"
-                  title={isMini ? `${game.label} (${isPaused ? 'Paused' : game.tag})` : undefined}
+                  disabled={soon}
+                  title={isMini ? `${game.name} (${soon ? 'Coming soon' : isPaused ? 'Paused' : game.rtp + ' RTP'})` : undefined}
                   onClick={() => {
-                    onSelectGame(game.id);
+                    if (!target) return;
+                    onSelectGame(target);
                     if (isMobileDrawer) onCloseMobile();
                   }}
                   className={`w-full flex items-center ${
-                    isMini ? 'justify-center px-2' : 'justify-between px-2.5'
-                  } py-1.5 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
+                    isMini ? 'justify-center px-2' : 'justify-between px-3'
+                  } py-2 rounded-xl border text-[13px] font-medium transition-colors duration-150 whitespace-nowrap ${
                     active
-                      ? `${game.activeTone} shadow-xs`
-                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
-                  } ${isPaused ? 'opacity-55' : ''}`}
+                      ? 'bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#F4C364]'
+                      : 'border-transparent text-slate-300 hover:bg-[#23201C] hover:text-white'
+                  } ${soon ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${isPaused ? 'opacity-55' : ''}`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-150 ${game.iconBg}`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </span>
-                    {!isMini && <span className="truncate">{game.label}</span>}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? '' : 'text-[#A39A8C]'}`} />
+                    {!isMini && <span className="truncate">{game.name}</span>}
                   </span>
-                  {!isMini && (
-                    <span
-                      className={`text-[10px] font-mono shrink-0 ${
-                        isPaused
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {isPaused ? 'Paused' : game.tag}
+                  {!isMini && (soon || isPaused) && (
+                    <span className="text-[10px] font-mono shrink-0 text-[#A39A8C]">
+                      {soon ? 'Soon' : 'Paused'}
                     </span>
                   )}
                 </button>
