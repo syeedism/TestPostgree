@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { UserCashCodesCard } from './UserCashCodesCard';
+import { AffiliateCard } from './AffiliateCard';
 import { RakebackCard } from './RakebackCard';
 import {
   ArrowDownToLine,
@@ -1205,7 +1205,7 @@ export function WalletView({
       </div>
 
       <RakebackCard onUserUpdate={onUserUpdate} />
-      <UserCashCodesCard onUserUpdate={onUserUpdate} />
+      <AffiliateCard onUserUpdate={onUserUpdate} />
 
       {/* Cashier Live Support */}
       <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-red-50/60 dark:from-[#1B1715] dark:via-[#1E1917] dark:to-[#221918] border border-amber-300/60 dark:border-amber-500/25 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">

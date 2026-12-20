@@ -9,6 +9,7 @@ import {
   upsertTransactionDb,
   upsertUserDb,
 } from '../src/db/repository.ts';
+import { accrueAffiliateDeposit } from './affiliate.ts';
 import { sendDepositApprovedEmail } from './emailService.ts';
 import { isDbLoaded, roundCrypto, saveNow, store } from './store.ts';
 import type { TransactionRecord } from './types.ts';
@@ -588,6 +589,7 @@ export function approveDepositTransaction(
   target.balances.USDT = roundCrypto('USDT', (target.balances.USDT || 0) + creditUsdt);
   target.totalDepositedUsd += creditUsdt;
   target.hasDeposited = true;
+  accrueAffiliateDeposit(target, creditUsdt);
 
   tx.usdValue = creditUsdt;
   tx.status = 'approved';
