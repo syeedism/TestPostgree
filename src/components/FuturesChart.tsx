@@ -220,7 +220,7 @@ export function FuturesChart({
         const openY = priceToY(c.open);
         const closeY = priceToY(c.close);
 
-        const color = bull ? '#34D399' : '#E53935';
+        const color = bull ? '#2EC486' : '#E55B4D';
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -230,7 +230,7 @@ export function FuturesChart({
 
         const top = Math.min(openY, closeY);
         const bh = Math.max(1.8, Math.abs(closeY - openY));
-        ctx.fillStyle = bull ? '#34D399' : '#E53935';
+        ctx.fillStyle = bull ? '#2EC486' : '#E55B4D';
         ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
       }
     } else {
@@ -245,7 +245,7 @@ export function FuturesChart({
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = '#F4B41A';
+      ctx.strokeStyle = '#E5A93C';
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -364,7 +364,7 @@ export function FuturesChart({
 
     // Live Mark Price dashed line + pulsing beacon + right axis pill
     const tickUp = markPrice >= prevPrice;
-    const liveColor = tickUp ? '#34D399' : '#E53935';
+    const liveColor = tickUp ? '#2EC486' : '#E55B4D';
     const liveY = priceToY(markPrice);
     if (liveY >= padTop - 4 && liveY <= padTop + pricePlotH + 4) {
       ctx.save();
@@ -393,7 +393,7 @@ export function FuturesChart({
       ctx.beginPath();
       ctx.roundRect(rx, liveY - 10, rw, 20, 4);
       ctx.fill();
-      ctx.fillStyle = '#0E0D0B';
+      ctx.fillStyle = '#0D0C0A';
       ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -471,16 +471,16 @@ export function FuturesChart({
         {activeCandle && (
           <div className="hidden md:flex items-center gap-3 font-mono text-[11px]" style={{ color: 'var(--hd-text-muted)' }}>
             <span>
-              O <strong style={{ color: isBullCandle ? '#34D399' : '#E53935' }}>{formatPrice(activeCandle.open, priceDecimals)}</strong>
+              O <strong style={{ color: isBullCandle ? '#2EC486' : '#E55B4D' }}>{formatPrice(activeCandle.open, priceDecimals)}</strong>
             </span>
             <span>
-              H <strong style={{ color: isBullCandle ? '#34D399' : '#E53935' }}>{formatPrice(activeCandle.high, priceDecimals)}</strong>
+              H <strong style={{ color: isBullCandle ? '#2EC486' : '#E55B4D' }}>{formatPrice(activeCandle.high, priceDecimals)}</strong>
             </span>
             <span>
-              L <strong style={{ color: isBullCandle ? '#34D399' : '#E53935' }}>{formatPrice(activeCandle.low, priceDecimals)}</strong>
+              L <strong style={{ color: isBullCandle ? '#2EC486' : '#E55B4D' }}>{formatPrice(activeCandle.low, priceDecimals)}</strong>
             </span>
             <span>
-              C <strong style={{ color: isBullCandle ? '#34D399' : '#E53935' }}>{formatPrice(activeCandle.close, priceDecimals)}</strong>
+              C <strong style={{ color: isBullCandle ? '#2EC486' : '#E55B4D' }}>{formatPrice(activeCandle.close, priceDecimals)}</strong>
             </span>
           </div>
         )}
@@ -541,7 +541,7 @@ export function FuturesChart({
             <span>O {formatPrice(activeCandle.open, priceDecimals)}</span>
             <span>H {formatPrice(activeCandle.high, priceDecimals)}</span>
             <span>L {formatPrice(activeCandle.low, priceDecimals)}</span>
-            <span style={{ color: isBullCandle ? '#34D399' : '#E53935' }}>
+            <span style={{ color: isBullCandle ? '#2EC486' : '#E55B4D' }}>
               C {formatPrice(activeCandle.close, priceDecimals)}
             </span>
           </div>

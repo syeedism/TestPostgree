@@ -328,7 +328,7 @@ export function AutoBetPanel({
                 const n = Math.floor(Number(e.target.value));
                 setSettings((s) => ({ ...s, numberOfBets: Number.isFinite(n) && n > 0 ? n : 0 }));
               }}
-              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-mono tabular-nums text-stone-900 focus:border-amber-500 focus:outline-none disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#111113] dark:text-white dark:focus:border-amber-400"
+              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-mono tabular-nums text-stone-900 focus:border-amber-500 focus:outline-none disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#11100E] dark:text-white dark:focus:border-amber-400"
             />
           </div>
 

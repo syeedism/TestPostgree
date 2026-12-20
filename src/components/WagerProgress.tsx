@@ -22,7 +22,7 @@ export function WagerMilestonesCard({ user }: { user: ClientUser }) {
   const active = list.filter((m) => m.status === 'ACTIVE').length;
 
   return (
-    <div className="bg-white dark:bg-[#18171A] border border-blue-500/40 rounded-xl p-5 space-y-3">
+    <div className="bg-white dark:bg-[#1A1815] border border-blue-500/40 rounded-xl p-5 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-yellow-500 dark:text-yellow-400" />
@@ -44,7 +44,7 @@ export function WagerMilestonesCard({ user }: { user: ClientUser }) {
             return (
               <div
                 key={m.id}
-                className="rounded-xl bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-amber-500/[0.14] p-3 space-y-2 text-xs"
+                className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] p-3 space-y-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900 dark:text-white">{m.title}</span>
@@ -107,7 +107,7 @@ export function WagerMiniStrip({ user }: { user: ClientUser | null }) {
   if (!showRain && !showBonus && !ms) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-stone-200 dark:border-amber-500/[0.14] bg-white/70 dark:bg-[#161518]/80 px-3 py-1.5">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-stone-200 dark:border-amber-500/[0.14] bg-white/70 dark:bg-[#141210]/80 px-3 py-1.5">
       {showRain && <MiniBar label="Rain" left={rainLeft} target={rainTarget} barClass="bg-cyan-500" />}
       {showBonus && <MiniBar label="Bonus" left={bonusLeft} target={bonusTarget} barClass="bg-violet-500" />}
       {ms && (

@@ -4,10 +4,15 @@ import type { VipTierId } from './lib/vip';
 export type Currency = 'USDT';
 export type UsdtNetwork = 'ERC20' | 'BEP20';
 export type WalletType = 'main' | 'rain' | 'bonus';
-export type GameType =
+/** Games retired from the platform. Kept only so historical bet records still render. */
+export type LegacyGameType =
   | 'mines'
   | 'dice'
   | 'tower'
+  | 'aurelia_tower'
+  | 'chrono_drop'
+  | 'coin_flip'
+  | 'target_drop'
   | 'blackjack'
   | 'baccarat'
   | 'limbo'
@@ -16,15 +21,8 @@ export type GameType =
   | 'slide'
   | 'color_game'
   | 'sands_of_amun'
-  | 'ludo'
-  | 'aurelia_tower'
-  | 'chrono_drop'
-  | 'coin_flip'
-  | 'target_drop'
-  | 'poker'
-  | 'aurelia_keno'
-  | 'originals_dice'
-  | OriginalsAppGame;
+  | 'aurelia_keno';
+export type GameType = 'ludo' | 'poker' | 'originals_dice' | OriginalsAppGame;
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';
@@ -550,7 +548,7 @@ export interface BetRecord {
   userId: string;
   username: string;
   avatarUrl?: string;
-  game: GameType;
+  game: GameType | LegacyGameType;
   currency: Currency;
   walletType?: WalletType;
   betAmount: number;

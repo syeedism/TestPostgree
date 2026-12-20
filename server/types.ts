@@ -7,7 +7,8 @@ export type UsdtNetwork = 'ERC20' | 'BEP20';
 
 export type WalletType = 'main' | 'rain' | 'bonus';
 
-export type GameType =
+/** Games retired from the platform. Kept only so historical bet records still render. */
+export type LegacyGameType =
   | 'mines'
   | 'dice'
   | 'tower'
@@ -23,11 +24,8 @@ export type GameType =
   | 'slide'
   | 'color_game'
   | 'sands_of_amun'
-  | 'ludo'
-  | 'poker'
-  | 'aurelia_keno'
-  | 'originals_dice'
-  | OriginalsAppGame;
+  | 'aurelia_keno';
+export type GameType = 'ludo' | 'poker' | 'originals_dice' | OriginalsAppGame;
 
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
@@ -326,7 +324,7 @@ export interface BetRecord {
   userId: string;
   username: string;
   avatarUrl?: string;
-  game: GameType;
+  game: GameType | LegacyGameType;
   currency: Currency;
   walletType?: WalletType;
   betAmount: number;

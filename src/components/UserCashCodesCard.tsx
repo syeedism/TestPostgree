@@ -114,7 +114,7 @@ export function UserCashCodesCard({ onUserUpdate, refreshTick = 0 }: Props) {
   if (!limits || !limits.enabled) return null;
 
   const input =
-    'w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-white/[0.12] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-yellow-400';
+    'w-full bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-white/[0.12] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-yellow-400';
 
   return (
     <div className="wallet-themed-surface border rounded-xl p-4 sm:p-5 space-y-4">

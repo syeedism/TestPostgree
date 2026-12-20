@@ -24,9 +24,9 @@ const THEMED: Palette = {
   label: 'text-stone-600 dark:text-stone-300',
   muted: 'text-stone-500 dark:text-stone-400',
   field:
-    'bg-stone-50 border-stone-300 focus-within:border-amber-500 dark:bg-[#111113] dark:border-white/[0.1] dark:focus-within:border-amber-400',
+    'bg-stone-50 border-stone-300 focus-within:border-amber-500 dark:bg-[#11100E] dark:border-white/[0.1] dark:focus-within:border-amber-400',
   fieldText: 'text-stone-900 dark:text-white',
-  segWrap: 'bg-stone-100 border-stone-200 dark:bg-[#111113] dark:border-white/[0.08]',
+  segWrap: 'bg-stone-100 border-stone-200 dark:bg-[#11100E] dark:border-white/[0.08]',
   segOn: 'bg-white text-stone-900 shadow-xs dark:bg-[#2B2F36] dark:text-white',
   segOff: 'text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200',
 };

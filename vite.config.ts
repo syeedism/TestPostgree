@@ -55,8 +55,8 @@ export default defineConfig(() => {
           short_name: 'HourDrop',
           description:
             'Provably fair crypto gaming, hourly raindrops, multi-currency wallet, 2FA, and live player chat.',
-          theme_color: '#111113',
-          background_color: '#111113',
+          theme_color: '#11100E',
+          background_color: '#11100E',
           display: 'standalone',
           start_url: '/',
           scope: '/',

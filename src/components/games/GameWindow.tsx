@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+import { HOURGINALS_BY_APP_GAME } from '../../data/hourginals';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_KIT_EDGES, SINGLE_SHOT_APP_GAMES, STEPWISE_GAMES, SINGLE_SHOT_GAMES, type OriginalsAppGame, type SingleShotAppGame } from '../../lib/originalsSingleShot';
 import {
@@ -38,27 +40,11 @@ import type {
   WalletType,
 } from '../../types';
 import { formatCryptoAmount } from '../CryptoIcon';
-import { MinesGame } from './MinesGame';
-import { DiceGame } from './DiceGame';
 import { OriginalsDiceGame } from './originals/OriginalsDiceGame';
 import { OriginalsSingleShotGame } from './originals/OriginalsSingleShotGame';
 import { OriginalsStepwiseGame } from './originals/OriginalsStepwiseGame';
-import { TowerGame } from './TowerGame';
-import { BlackjackGame } from './BlackjackGame';
-import { BaccaratGame } from './BaccaratGame';
-import { LimboGame } from './LimboGame';
-import { KenoGame } from './KenoGame';
-import { AureliaKenoGame } from './AureliaKenoGame';
-import { CrashGame } from './CrashGame';
-import { SlideGame } from './SlideGame';
-import { ColorGame } from './ColorGame';
-import { SandsOfAmunGame } from './SandsOfAmunGame';
 import { LudoGame } from './LudoGame';
 import { PokerGame } from './poker/PokerGame';
-import { AureliaTowerGame } from './aureliaTower/AureliaTowerGame';
-import { ChronoDropGame } from './chronoDrop/ChronoDropGame';
-import { CoinFlipGame } from './coinFlip/CoinFlipGame';
-import { TargetDropGame } from './targetDrop/TargetDropGame';
 import { AutoBetPanel } from './AutoBetPanel';
 import { WagerMiniStrip } from '../WagerProgress';
 import {
@@ -67,133 +53,32 @@ import {
 } from './gameSession';
 
 const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
-  mines: 1,
-  dice: 1,
-  tower: 1,
-  blackjack: 0.5,
-  baccarat: 1,
-  limbo: 1,
-  keno: 1,
-  crash: 1,
-  slide: 1,
-  color_game: 1,
-  sands_of_amun: 1,
   ludo: 2,
   poker: 0,
-  aurelia_keno: 1.5,
-  aurelia_tower: 1,
-  chrono_drop: 1,
-  coin_flip: 1,
-  target_drop: 2,
   originals_dice: 1,
   ...ALL_KIT_EDGES,
 };
 
-export const GAME_META: Record<
-  GameType,
-  { label: string; icon: typeof Gem; iconBg: string }
-> = {
-  mines: {
-    label: 'Mines',
-    icon: Gem,
-    iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950',
-  },
-  dice: {
-    label: 'Dice',
-    icon: Dices,
-    iconBg: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950',
-  },
-  tower: {
-    label: 'Tower',
-    icon: Building2,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950',
-  },
-  blackjack: {
-    label: 'Blackjack',
-    icon: Spade,
-    iconBg: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white',
-  },
-  baccarat: {
-    label: 'Baccarat',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-rose-500 to-red-600 text-white',
-  },
-  limbo: {
-    label: 'Limbo',
-    icon: Rocket,
-    iconBg: 'bg-gradient-to-br from-orange-400 to-amber-500 text-slate-950',
-  },
-  keno: {
-    label: 'Keno',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950',
-  },
-  crash: {
-    label: 'Crash',
-    icon: TrendingUp,
-    iconBg: 'bg-gradient-to-br from-orange-500 to-red-600 text-white',
-  },
-  slide: {
-    label: 'Slide',
-    icon: SlidersHorizontal,
-    iconBg: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white',
-  },
-  color_game: {
-    label: 'Color Game',
-    icon: Palette,
-    iconBg: 'bg-gradient-to-br from-red-500 to-orange-500 text-white',
-  },
-  sands_of_amun: {
-    label: 'Sands of Amun',
-    icon: Sun,
-    iconBg: 'bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-600 text-stone-950',
-  },
-  ludo: {
-    label: 'PvP Ludo',
-    icon: Swords,
-    iconBg: 'bg-gradient-to-br from-cyan-500 to-emerald-500 text-stone-950',
-  },
+const GOLD_ICON_BG = 'bg-[#E5A93C]/15 text-[#F4C364] border border-[#E5A93C]/25';
+
+export const GAME_META: Record<GameType, { label: string; icon: LucideIcon; iconBg: string }> = {
+  ludo: { label: 'PvP Ludo', icon: Swords, iconBg: 'bg-gradient-to-br from-cyan-500 to-emerald-500 text-stone-950' },
   poker: {
     label: 'PvP Poker',
     icon: Spade,
     iconBg: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-amber-400 text-stone-950',
   },
-  aurelia_tower: {
-    label: 'Aurelia Tower',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 text-stone-950',
-  },
-  aurelia_keno: {
-    label: 'Aurelia Keno',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-yellow-600 text-stone-950',
-  },
-  target_drop: {
-    label: 'Target Drop',
-    icon: Crosshair,
-    iconBg: 'bg-gradient-to-br from-yellow-400 to-rose-500 text-stone-950',
-  },
-  coin_flip: {
-    label: 'Coin Flip',
-    icon: Coins,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950',
-  },
-  chrono_drop: {
-    label: 'ChronoDrop',
-    icon: Hourglass,
-    iconBg: 'bg-gradient-to-br from-red-600 via-amber-400 to-orange-500 text-stone-950',
-  },
-  originals_dice: {
-    label: 'Dice',
-    icon: Dices,
-    iconBg: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950',
-  },
+  originals_dice: { label: 'Dice', icon: Dices, iconBg: GOLD_ICON_BG },
   ...(Object.fromEntries(
     [...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [
       g.appGame,
-      { label: g.label, icon: Dices, iconBg: 'bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 text-stone-950' },
+      {
+        label: g.label,
+        icon: HOURGINALS_BY_APP_GAME[g.appGame]?.icon ?? Dices,
+        iconBg: GOLD_ICON_BG,
+      },
     ])
-  ) as Record<OriginalsAppGame, { label: string; icon: typeof Dices; iconBg: string }>),
+  ) as Record<OriginalsAppGame, { label: string; icon: LucideIcon; iconBg: string }>),
 };
 
 interface GameWindowProps {
@@ -289,19 +174,13 @@ export function GameWindow({
   const edge = gameHouseEdges?.[game] ?? DEFAULT_GAME_HOUSE_EDGES[game];
   const isDisabled = Boolean(siteSettings?.disabledGames?.includes(game));
   const isAutoBetUnsupported =
-    game === 'mines' || game === 'tower' || game === 'blackjack' || game === 'ludo' || game === 'poker';
+    game === 'ludo' || game === 'poker';
   const autoBetUnsupportedReason =
-    game === 'mines'
-      ? 'Mines needs manual tile picks after each bet. Live session stats still track every round.'
-      : game === 'tower'
-        ? 'Tower needs manual floor picks after each bet. Live session stats still track every round.'
-        : game === 'blackjack'
-          ? 'Blackjack needs manual hit/stand decisions. Live session stats still track every hand.'
-          : game === 'ludo'
-            ? 'PvP Ludo needs manual rolls and moves. Live session stats track completed matches.'
-            : game === 'poker'
-              ? 'PvP Poker is live multiplayer at real tables and tournaments.'
-            : undefined;
+    game === 'ludo'
+      ? 'PvP Ludo needs manual rolls and moves. Live session stats track completed matches.'
+      : game === 'poker'
+        ? 'PvP Poker is live multiplayer at real tables and tournaments.'
+        : undefined;
 
   const selectedBalance = user
     ? walletType === 'bonus'
@@ -342,7 +221,7 @@ export function GameWindow({
     <div
       className={`game-engine-shell ${
         embedded ? 'absolute inset-0 overflow-auto' : 'fixed inset-0 z-[45] overflow-y-auto animate-fade-up'
-      } bg-[var(--valence-bg)] dark:bg-[#111113] flex flex-col`}
+      } bg-[var(--valence-bg)] dark:bg-[#11100E] flex flex-col`}
       role="dialog"
       aria-modal={embedded ? undefined : true}
       aria-label={`${meta.label} game window`}
@@ -355,13 +234,13 @@ export function GameWindow({
       <div className="game-engine-scanline" aria-hidden="true" />
 
       {/* Minimal Dedicated Window Header */}
-      <header className="sticky top-0 z-20 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/90 dark:bg-[#161518]/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
+      <header className="sticky top-0 z-20 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/90 dark:bg-[#141210]/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {!embedded && (
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
@@ -406,7 +285,7 @@ export function GameWindow({
             <button
               type="button"
               onClick={() => onOpenProvablyFair(null)}
-              className="hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors sm:inline-flex items-center gap-1.5"
+              className="hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors sm:inline-flex items-center gap-1.5"
               title="Provably Fair & Seed Verification"
               aria-label="Open provably fair verification"
             >
@@ -418,7 +297,7 @@ export function GameWindow({
           <button
             type="button"
             onClick={toggleMute}
-            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
+            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
             title={muted ? 'Unmute sounds' : 'Mute sounds'}
             aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
           >
@@ -433,7 +312,7 @@ export function GameWindow({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white cursor-pointer transition-colors"
+            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white cursor-pointer transition-colors"
             title="Close game window"
             aria-label="Close game window"
           >
@@ -446,7 +325,7 @@ export function GameWindow({
       {/* Focused Game Panel Container */}
       <main
         className={`relative z-10 flex-1 flex flex-col justify-center ${
-          game === 'aurelia_tower' || game === 'chrono_drop' || game === 'poker' ? 'p-2.5 sm:p-4' : 'p-3 sm:p-6'
+          game === 'poker' ? 'p-2.5 sm:p-4' : 'p-3 sm:p-6'
         }`}
       >
         <div className="w-full max-w-6xl mx-auto space-y-3">
@@ -460,7 +339,7 @@ export function GameWindow({
 
           <WagerMiniStrip user={user} />
 
-          {game !== 'aurelia_tower' && game !== 'chrono_drop' && game !== 'poker' && (
+          {game !== 'poker' && (
             <AutoBetPanel
               gameLabel={meta.label}
               balance={selectedBalance}
@@ -474,30 +353,6 @@ export function GameWindow({
           )}
 
           <div key={game} className="animate-game-pop game-engine-content">
-            {game === 'mines' && (
-              <MinesGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'dice' && (
-              <DiceGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
             {game === 'originals_dice' && (
               <OriginalsDiceGame
                 user={user}
@@ -536,150 +391,6 @@ export function GameWindow({
                 onRequireAuth={onRequireAuth}
               />
             )}
-            {game === 'tower' && (
-              <TowerGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'blackjack' && (
-              <BlackjackGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'baccarat' && (
-              <BaccaratGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'target_drop' && (
-              <TargetDropGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'coin_flip' && (
-              <CoinFlipGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'limbo' && (
-              <LimboGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'keno' && (
-              <KenoGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'aurelia_keno' && (
-              <AureliaKenoGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'crash' && (
-              <CrashGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'slide' && (
-              <SlideGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'color_game' && (
-              <ColorGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'sands_of_amun' && (
-              <SandsOfAmunGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-              />
-            )}
             {game === 'poker' && (
               <PokerGame
                 user={user}
@@ -701,33 +412,6 @@ export function GameWindow({
                 onUserUpdate={onUserUpdate}
                 onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
-              />
-            )}
-            {game === 'chrono_drop' && (
-              <ChronoDropGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                siteSettings={siteSettings}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-                onOpenProvablyFair={onOpenProvablyFair}
-              />
-            )}
-            {game === 'aurelia_tower' && (
-              <AureliaTowerGame
-                user={user}
-                rates={rates}
-                houseEdge={edge}
-                walletType={walletType}
-                onWalletTypeChange={onWalletTypeChange}
-                onUserUpdate={onUserUpdate}
-                onBetCompleted={handleBetCompleted}
-                onRequireAuth={onRequireAuth}
-                onOpenProvablyFair={onOpenProvablyFair}
               />
             )}
           </div>

@@ -93,7 +93,7 @@ const COLOR_STYLES: Record<
     text: 'text-amber-600 dark:text-amber-400',
     pawnFill: 'bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500',
     pawnRing: 'ring-amber-100',
-    triangleHex: '#f59e0b',
+    triangleHex: '#E5A93C',
   },
   blue: {
     name: 'Cobalt',
@@ -711,7 +711,7 @@ export function LudoGame({
     return (
       <div className="space-y-5">
         {/* Compact Header */}
-        <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-cyan-600 dark:text-cyan-400 font-semibold">
               <Swords className="w-3.5 h-3.5" />
@@ -728,7 +728,7 @@ export function LudoGame({
             <button
               type="button"
               onClick={() => void fetchLobbies()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh Rooms</span>
@@ -744,7 +744,7 @@ export function LudoGame({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Match Builder Card */}
-          <div className="lg:col-span-5 rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-5 space-y-5">
+          <div className="lg:col-span-5 rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-5 space-y-5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-base font-bold text-stone-950 dark:text-white">
                 Create Match
@@ -862,7 +862,7 @@ export function LudoGame({
                   step="0.5"
                   value={stakeInput}
                   onChange={(e) => setStakeInput(e.target.value)}
-                  className="w-full bg-stone-50 dark:bg-[#111113] border border-stone-300 dark:border-amber-500/20 rounded-xl px-3.5 py-2.5 text-sm font-mono tabular-nums font-bold text-stone-950 dark:text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/20 rounded-xl px-3.5 py-2.5 text-sm font-mono tabular-nums font-bold text-stone-950 dark:text-white focus:outline-none focus:border-cyan-500"
                 />
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-stone-500">
                   USDT
@@ -874,7 +874,7 @@ export function LudoGame({
                     key={preset}
                     type="button"
                     onClick={() => setStakeInput(String(preset))}
-                    className="py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] text-[11px] font-mono tabular-nums font-semibold text-stone-800 dark:text-stone-200 cursor-pointer transition-colors"
+                    className="py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] text-[11px] font-mono tabular-nums font-semibold text-stone-800 dark:text-stone-200 cursor-pointer transition-colors"
                   >
                     ${preset}
                   </button>
@@ -883,7 +883,7 @@ export function LudoGame({
             </div>
 
             {/* Pot Preview */}
-            <div className="rounded-xl bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-white/[0.08] p-3.5 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-white/[0.08] p-3.5 grid grid-cols-2 gap-3">
               <div>
                 <div className="text-[11px] text-stone-500 dark:text-stone-400">Total Pot</div>
                 <div className="font-mono tabular-nums text-sm font-bold text-stone-950 dark:text-white">
@@ -916,7 +916,7 @@ export function LudoGame({
           </div>
 
           {/* Open & Active Lobbies */}
-          <div className="lg:col-span-7 rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] overflow-hidden flex flex-col">
+          <div className="lg:col-span-7 rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] overflow-hidden flex flex-col">
             <div className="px-5 py-4 border-b border-stone-200 dark:border-amber-500/[0.12] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-500" />
@@ -1002,7 +1002,7 @@ export function LudoGame({
                           <button
                             type="button"
                             onClick={() => void handleOpenExistingMatch(lobby.id)}
-                            className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] text-stone-700 dark:text-stone-300 font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                            className="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] text-stone-700 dark:text-stone-300 font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                           >
                             Spectate
                           </button>
@@ -1035,7 +1035,7 @@ export function LudoGame({
   return (
     <div className="space-y-4">
       {/* Match Top Bar */}
-      <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 text-stone-950 flex items-center justify-center shrink-0">
             <Swords className="w-4 h-4" />
@@ -1078,7 +1078,7 @@ export function LudoGame({
             <button
               type="button"
               onClick={() => setConfirmForfeit(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-rose-500/15 dark:bg-[#221F25] dark:hover:bg-rose-500/15 border border-stone-200 dark:border-white/[0.1] text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-rose-600 dark:hover:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-rose-500/15 dark:bg-[#23201C] dark:hover:bg-rose-500/15 border border-stone-200 dark:border-white/[0.1] text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-rose-600 dark:hover:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Flag className="w-3.5 h-3.5" />
               <span>Forfeit</span>
@@ -1098,7 +1098,7 @@ export function LudoGame({
               <button
                 type="button"
                 onClick={() => setConfirmForfeit(false)}
-                className="px-2.5 py-1.5 rounded-lg bg-stone-200 dark:bg-[#221F25] text-xs font-semibold text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg bg-stone-200 dark:bg-[#23201C] text-xs font-semibold text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Keep Playing
               </button>
@@ -1111,7 +1111,7 @@ export function LudoGame({
             <button
               type="button"
               onClick={() => setActiveMatch(null)}
-              className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Back to Arena
             </button>
@@ -1148,7 +1148,7 @@ export function LudoGame({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* 15x15 Interactive Animated Ludo Board */}
         <div className="lg:col-span-7 flex justify-center">
-          <div className="relative w-full max-w-[540px] aspect-square rounded-2xl border-2 border-stone-300 dark:border-amber-500/30 bg-white dark:bg-[#141317] shadow-2xl overflow-hidden select-none">
+          <div className="relative w-full max-w-[540px] aspect-square rounded-2xl border-2 border-stone-300 dark:border-amber-500/30 bg-white dark:bg-[#141210] shadow-2xl overflow-hidden select-none">
             {/* Base 15x15 Track Grid */}
             <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] w-full h-full">
               {Array.from({ length: 225 }, (_, i) => {
@@ -1262,7 +1262,7 @@ export function LudoGame({
                 <polygon points="0,0 100,0 50,50" fill={COLOR_STYLES.green.triangleHex} opacity="0.92" />
                 <polygon points="100,0 100,100 50,50" fill={COLOR_STYLES.yellow.triangleHex} opacity="0.92" />
                 <polygon points="0,100 50,50 100,100" fill={COLOR_STYLES.blue.triangleHex} opacity="0.92" />
-                <circle cx="50" cy="50" r="16" fill="#18171A" stroke="#FBBF24" strokeWidth="3" />
+                <circle cx="50" cy="50" r="16" fill="#1A1815" stroke="#F4C364" strokeWidth="3" />
               </svg>
               <Crown className="w-3.5 h-3.5 text-amber-300 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
             </div>
@@ -1325,7 +1325,7 @@ export function LudoGame({
             {/* Victory / Cancelled Overlay */}
             {(activeMatch.status === 'FINISHED' || activeMatch.status === 'CANCELLED') && (
               <div className="absolute inset-0 z-40 bg-stone-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-up">
-                <div className="w-full max-w-sm rounded-2xl border border-amber-400/45 bg-white dark:bg-[#18171A] p-5 text-center space-y-4 shadow-2xl">
+                <div className="w-full max-w-sm rounded-2xl border border-amber-400/45 bg-white dark:bg-[#1A1815] p-5 text-center space-y-4 shadow-2xl">
                   <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 flex items-center justify-center shadow-lg">
                     <Trophy className="w-6 h-6" />
                   </div>
@@ -1343,7 +1343,7 @@ export function LudoGame({
                         </p>
                       </div>
                       {activeMatch.serverSeed && (
-                        <div className="text-left rounded-xl bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-white/[0.08] p-3 space-y-1 text-[10px] font-mono text-stone-600 dark:text-stone-400">
+                        <div className="text-left rounded-xl bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-white/[0.08] p-3 space-y-1 text-[10px] font-mono text-stone-600 dark:text-stone-400">
                           <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>Provably Fair Seed Revealed</span>
@@ -1370,7 +1370,7 @@ export function LudoGame({
                       onClick={() => {
                         setActiveMatch(null);
                       }}
-                      className="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] text-xs font-bold text-stone-800 dark:text-stone-200 whitespace-nowrap cursor-pointer"
+                      className="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] text-xs font-bold text-stone-800 dark:text-stone-200 whitespace-nowrap cursor-pointer"
                     >
                       Lobby
                     </button>
@@ -1394,7 +1394,7 @@ export function LudoGame({
         {/* Right Column: Turn Controller, Seats & Feed */}
         <div className="lg:col-span-5 space-y-4">
           {/* Interactive Dice & Turn Card */}
-          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-4 space-y-4">
+          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -1434,7 +1434,7 @@ export function LudoGame({
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-4 bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-white/[0.08] rounded-xl p-4">
+            <div className="flex items-center justify-between gap-4 bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-white/[0.08] rounded-xl p-4">
               <DiceFace value={activeMatch.diceValue} rolling={rollingDiceAnim} />
 
               <div className="flex-1 min-w-0 space-y-2">
@@ -1493,7 +1493,7 @@ export function LudoGame({
           </div>
 
           {/* Seat Roster */}
-          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-4 space-y-2.5">
+          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-2.5">
             <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
               <span>Players ({activeMatch.seats.length}/{activeMatch.playerCount})</span>
               <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
@@ -1515,7 +1515,7 @@ export function LudoGame({
                     className={`rounded-xl border p-2.5 flex items-center justify-between gap-3 transition-colors ${
                       isTurn
                         ? `${style.softBg} ${style.border}`
-                        : 'bg-stone-50 dark:bg-[#111113] border-stone-200 dark:border-white/[0.08]'
+                        : 'bg-stone-50 dark:bg-[#11100E] border-stone-200 dark:border-white/[0.08]'
                     } ${seat.forfeited ? 'opacity-50' : ''}`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1564,7 +1564,7 @@ export function LudoGame({
           </div>
 
           {/* Concise Move Feed */}
-          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-4 space-y-2.5">
+          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-2.5">
             <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -1585,7 +1585,7 @@ export function LudoGame({
                 {activeMatch.recentMoves.slice(0, 6).map((evt) => (
                   <div
                     key={evt.seq}
-                    className="flex items-center justify-between gap-2 text-[11px] bg-stone-50 dark:bg-[#111113] border border-stone-200/70 dark:border-white/[0.06] rounded-lg px-2.5 py-1.5"
+                    className="flex items-center justify-between gap-2 text-[11px] bg-stone-50 dark:bg-[#11100E] border border-stone-200/70 dark:border-white/[0.06] rounded-lg px-2.5 py-1.5"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
