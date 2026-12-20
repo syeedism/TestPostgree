@@ -5,14 +5,20 @@
 .hg-glow { position: absolute; inset: -30%; background: radial-gradient(closest-side, var(--hg-a, #E5A93C) 0%, transparent 70%); opacity: .35; animation: hg-pulse 5s ease-in-out infinite; }
 .hg-sweep { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); transform: translateX(-120%); animation: hg-sweep 6s ease-in-out infinite; animation-delay: var(--hg-delay, 0s); }
 .hg-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.hg-icon > svg { width: 38%; height: 38%; color: rgba(255,255,255,.92); filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); animation: hg-float 4s ease-in-out infinite; animation-delay: var(--hg-delay, 0s); }
+.hg-icon > svg { width: 38%; height: 38%; color: rgba(255,255,255,.92); animation: hg-float 4s ease-in-out infinite; animation-delay: var(--hg-delay, 0s); }
 .hg-spark { position: absolute; width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.85); box-shadow: 0 0 10px 2px rgba(255,255,255,.6); animation: hg-twinkle 3.2s ease-in-out infinite; }
 .hg-tile:hover .hg-art img { animation-duration: 6s; }
 .hg-tile:hover .hg-icon > svg { transform: scale(1.12); transition: transform .25s ease; }
 .hg-tile:hover .hg-sweep { animation-duration: 1.6s; }
 .hg-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .hg-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 18px 36px -18px rgba(229,169,60,.55); }
-.hg-soon { filter: saturate(.55) brightness(.85); }
+.hg-soon::after { content: ''; position: absolute; inset: 0; background: rgba(17,16,14,.42); pointer-events: none; }
+/* Locked tiles stay still: nothing to animate and no GPU cost. */
+.hg-soon, .hg-soon * { animation: none !important; }
+/* Tiles scrolled off-screen stop animating (toggled by an IntersectionObserver in HomeGameGrids). */
+.hg-tile[data-inview="false"], .hg-tile[data-inview="false"] * { animation-play-state: paused !important; }
+/* Long sections are skipped by the browser until they are near the viewport. */
+.hg-section { content-visibility: auto; contain-intrinsic-size: auto 560px; }
 
 /* Poker: fanned cards */
 .hg-fan { position: absolute; left: 50%; top: 52%; width: 22%; aspect-ratio: 5/7; margin-left: -11%; border-radius: 8%; background: #F4F0E8; box-shadow: 0 8px 18px rgba(0,0,0,.45); transform-origin: 50% 120%; display: flex; align-items: center; justify-content: center; font: 800 clamp(14px, 3.2vw, 26px)/1 'Outfit', system-ui, sans-serif; }
@@ -25,8 +31,8 @@
 .hg-dice i.on { opacity: 1; }
 .hg-token { position: absolute; width: 11%; aspect-ratio: 1; border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.4), inset 0 -3px 0 rgba(0,0,0,.25); animation: hg-hop 2.4s ease-in-out infinite; }
 /* Sports: bouncing ball */
-.hg-ball { position: absolute; left: 50%; bottom: 22%; width: 18%; aspect-ratio: 1; margin-left: -9%; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #fff, #d9d2c4 60%, #a89f90); box-shadow: 0 10px 18px rgba(0,0,0,.35); animation: hg-bounce 1.8s cubic-bezier(.28,.84,.42,1) infinite; }
-.hg-shadow { position: absolute; left: 50%; bottom: 17%; width: 18%; height: 4%; margin-left: -9%; border-radius: 999px; background: rgba(0,0,0,.4); filter: blur(3px); animation: hg-shadow 1.8s cubic-bezier(.28,.84,.42,1) infinite; }
+.hg-ball { position: absolute; left: 50%; bottom: 22%; width: 18%; aspect-ratio: 1; margin-left: -9%; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #fff, #d9d2c4 60%, #a89f90); animation: hg-bounce 1.8s cubic-bezier(.28,.84,.42,1) infinite; }
+.hg-shadow { position: absolute; left: 50%; bottom: 17%; width: 18%; height: 4%; margin-left: -9%; border-radius: 999px; background: radial-gradient(closest-side, rgba(0,0,0,.45), transparent); animation: hg-shadow 1.8s cubic-bezier(.28,.84,.42,1) infinite; }
 
 @keyframes hg-kenburns { from { transform: scale(1.04) translate3d(-1%, -1%, 0); } to { transform: scale(1.16) translate3d(2%, 2%, 0); } }
 @keyframes hg-pulse { 0%,100% { opacity: .22; transform: scale(.95); } 50% { opacity: .45; transform: scale(1.08); } }
@@ -41,31 +47,37 @@
 @keyframes hg-bounce { 0% { transform: translateY(0); } 50% { transform: translateY(-190%); } 100% { transform: translateY(0); } }
 @keyframes hg-shadow { 0%,100% { transform: scaleX(1); opacity: .5; } 50% { transform: scaleX(.5); opacity: .2; } }
 
+@media (hover: none), (max-width: 767px) {
+  .hg-art img, .hg-glow, .hg-sweep, .hg-spark { animation: none !important; }
+  .hg-glow { opacity: .3; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hg-art img, .hg-glow, .hg-sweep, .hg-icon > svg, .hg-spark, .hg-fan, .hg-dice, .hg-token, .hg-ball, .hg-shadow { animation: none !important; }
 }
 
-/* Holographic ambient layer for the sidebar and chat (low opacity, sits behind content). */
-.holo-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: .55; }
+/* Holographic ambient layer for the sidebar and chat (low opacity, behind content).
+   Only transform animations are used, so it runs on the GPU and never repaints the panel. */
+.holo-layer {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: .55; contain: strict;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 1px, transparent 1px 4px);
+}
 .holo-layer::before {
-  content: ''; position: absolute; inset: -20%;
-  background: linear-gradient(120deg, rgba(90,169,255,.16), rgba(138,124,255,.14) 30%, rgba(229,169,60,.16) 55%, rgba(46,196,134,.12) 80%, rgba(90,169,255,.16));
-  background-size: 300% 300%; animation: holo-drift 22s ease-in-out infinite, holo-hue 30s linear infinite;
+  content: ''; position: absolute; inset: -30%; will-change: transform;
+  background: linear-gradient(120deg, rgba(90,169,255,.18), rgba(138,124,255,.15) 30%, rgba(229,169,60,.18) 55%, rgba(46,196,134,.13) 80%, rgba(90,169,255,.18));
+  animation: holo-drift 26s ease-in-out infinite alternate;
 }
 .holo-layer::after {
-  content: ''; position: absolute; inset: 0;
-  background:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, transparent 0%, rgba(120,220,255,.14) 50%, transparent 100%);
-  background-size: 100% 100%, 100% 22%; background-repeat: repeat, no-repeat;
-  animation: holo-scan 11s linear infinite;
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; will-change: transform;
+  background: linear-gradient(180deg, transparent 0%, rgba(120,220,255,.14) 50%, transparent 100%);
+  animation: holo-scan 12s linear infinite;
 }
-.holo-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(229,169,60,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(90,169,255,.05) 1px, transparent 1px); background-size: 26px 26px; animation: holo-grid 40s linear infinite; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); }
-@keyframes holo-drift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-@keyframes holo-hue { to { filter: hue-rotate(360deg); } }
-@keyframes holo-scan { from { background-position: 0 0, 0 -30%; } to { background-position: 0 0, 0 130%; } }
-@keyframes holo-grid { to { background-position: 26px 52px, 52px 26px; } }
-@media (prefers-reduced-motion: reduce) { .holo-layer::before, .holo-layer::after, .holo-grid { animation: none !important; } }
+.holo-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(229,169,60,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(90,169,255,.05) 1px, transparent 1px); background-size: 26px 26px; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); }
+@keyframes holo-drift { from { transform: translate3d(-8%, -4%, 0) rotate(0deg); } to { transform: translate3d(8%, 4%, 0) rotate(6deg); } }
+@keyframes holo-scan { from { transform: translate3d(0, -100%, 0); } to { transform: translate3d(0, 460%, 0); } }
+/* Small screens: keep only the soft colour drift. */
+@media (max-width: 1023px), (hover: none) { .holo-layer::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .holo-layer::before, .holo-layer::after { animation: none !important; } }
 
 /* Deposit / withdrawal popup */
 .txp-in { animation: txp-in .35s cubic-bezier(.16,1,.3,1) both; }

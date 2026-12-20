@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Activity, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy } from 'lucide-react';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
@@ -19,6 +19,17 @@ const CATEGORY_HUE: Record<HourginalsCategory, [string, string]> = {
   cards: ['#8A7CFF', '#1f1a4d'],
   table: ['#D98BE0', '#40163f'],
 };
+
+/** One shared observer: tiles scrolled out of view get data-inview="false" and their animations pause. */
+const inViewObserver =
+  typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) (e.target as HTMLElement).dataset.inview = e.isIntersecting ? 'true' : 'false';
+        },
+        { rootMargin: '160px' }
+      )
+    : null;
 
 function Sparks({ n = 4 }: { n?: number }) {
   const spots = [
@@ -67,8 +78,15 @@ function ArtFrame({
     '--hg-a': a,
     '--hg-delay': `${delay}s`,
   } as CSSProperties;
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !inViewObserver) return;
+    inViewObserver.observe(el);
+    return () => inViewObserver.unobserve(el);
+  }, []);
   return (
-    <div className={`hg-tile aspect-[4/5] w-full ${soon ? 'hg-soon' : ''}`} style={style}>
+    <div ref={ref} className={`hg-tile aspect-[4/5] w-full ${soon ? 'hg-soon' : ''}`} style={style}>
       <div className="hg-art">
         <div className="hg-glow" />
         {children}
@@ -104,7 +122,7 @@ function GameTile({
     >
       {art}
       {badge ? (
-        <span className="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300 backdrop-blur-sm">
+        <span className="absolute right-2 top-2 rounded-full bg-black/70 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-300">
           {badge}
         </span>
       ) : null}
@@ -197,7 +215,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
 
   return (
     <div className="space-y-8 pt-1 animate-fade-up">
-      <section aria-labelledby="home-hourginals">
+      <section aria-labelledby="home-hourginals" className="hg-section">
         <span id="home-hourginals" className="sr-only">HOURGINALS</span>
         <Header
           title="HOURGINALS"
@@ -236,7 +254,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
         </div>
       </section>
 
-      <section aria-labelledby="home-pvp">
+      <section aria-labelledby="home-pvp" className="hg-section">
         <span id="home-pvp" className="sr-only">PvP</span>
         <Header
           title="PvP"
@@ -265,7 +283,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Prop
         </div>
       </section>
 
-      <section aria-labelledby="home-sports">
+      <section aria-labelledby="home-sports" className="hg-section">
         <span id="home-sports" className="sr-only">Sports</span>
         <Header
           title="Sports"

@@ -1028,7 +1028,7 @@ export default function App() {
         </div>
       )}
       <div className="h-[3px] w-full valence-spectrum-bar shrink-0" />
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#141210]/95 backdrop-blur-md border-b border-stone-200 dark:border-amber-500/[0.14]">
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#141210] border-b border-stone-200 dark:border-amber-500/[0.14]">
         <div className="h-12 sm:h-14 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
