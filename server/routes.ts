@@ -5720,6 +5720,27 @@ export function createApiRouter() {
     }
   );
 
+  router.post('/admin/chat/rainbot-say', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const admin = req.authUser!;
+    const text = String((req.body as { text?: unknown })?.text ?? '').replace(/[<>]/g, '').trim().slice(0, 280);
+    if (!text) {
+      res.status(400).json({ error: 'Enter a message for Rainbot to post.' });
+      return;
+    }
+    const msg = {
+      id: `msg-${crypto.randomUUID()}`,
+      userId: 'rainbot',
+      username: getSiteSettings().rainbotName?.trim() || 'Rainbot',
+      type: 'rainbot_live' as const,
+      text,
+      createdAt: Date.now(),
+    };
+    broadcastChatMessage(msg);
+    await appendAdminLog({ adminEmail: admin.email, action: 'RAINBOT_SAY', reason: text.slice(0, 120) });
+    saveNow();
+    res.json({ message: msg });
+  });
+
   router.post('/admin/chat/notice', requireAdmin, async (req: AuthedRequest, res: Response) => {
     const admin = req.authUser!;
     const { title, body, category, pinToTop, ctaLabel, ctaTarget } = req.body as {
