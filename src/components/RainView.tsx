@@ -531,7 +531,7 @@ export function RainView({
                   <span className="font-mono text-slate-900 dark:text-white font-semibold">
                     {wagerLookbackDays} days
                   </span>
-                  . Pot splits equally across all joiners (humans + bots) into Rain Wallet!
+                  . Pot splits equally across all joiners into Rain Wallet!
                 </p>
               </div>
 
@@ -593,7 +593,6 @@ export function RainView({
                 <div className="text-base font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-0.5">
                   {currentWagerRainRound?.participants?.length ?? 0}
                 </div>
-                <div className="text-[10px] text-slate-500">Players + Bots</div>
               </div>
             </div>
           </div>
@@ -968,7 +967,7 @@ export function RainView({
         </div>
         <span className="text-xs font-mono text-slate-600 dark:text-slate-400">
           {ledgerTab === 'wager'
-            ? `$${wagerPotUsd.toFixed(2)} equal split across all joiners (humans + bots)`
+            ? `$${wagerPotUsd.toFixed(2)} equal split across all joiners`
             : `${rainConfig.rewardPercent}% of balance capped at ${formatUsd(rainConfig.maxClaimUsd ?? 1)}`}
         </span>
       </div>
