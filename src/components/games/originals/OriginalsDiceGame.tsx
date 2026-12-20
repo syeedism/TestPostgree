@@ -7,7 +7,44 @@ import { calcDiceMultiplier, calcDiceWinChance, type DiceMode } from '../../../u
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
 
-const ROLL_MS = 520;
+const ROLL_MS = 1150;
+
+const DICE_CSS = `
+.dc-cube{width:56px;height:56px;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1.1)}
+.dc-cube.dc-spin{animation:dc-tumble .9s linear infinite}
+.dc-face{position:absolute;inset:0;border-radius:12px;background:linear-gradient(145deg,#fff5da,#e2b95e 55%,#a9741c);border:1px solid rgba(255,240,190,.8);box-shadow:inset 0 0 10px rgba(120,70,0,.45);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;gap:2px}
+.dc-pip{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 35%,#5a3a10,#1a0f03);transform:scale(.7)}
+.dc-track{position:relative;height:14px;border-radius:999px;background:#1a1410;box-shadow:inset 0 2px 5px rgba(0,0,0,.8),0 0 0 1px rgba(229,169,60,.25);overflow:visible}
+.dc-zone{position:absolute;top:0;bottom:0;transition:left .15s,width .15s,background .2s}
+.dc-win{background:linear-gradient(180deg,#5ff0a8,#12a35f);box-shadow:0 0 14px rgba(52,211,153,.45)}
+.dc-lose{background:linear-gradient(180deg,#a8362c,#5a1510)}
+.dc-handle{position:absolute;top:50%;width:6px;height:28px;margin:-14px 0 0 -3px;border-radius:3px;background:linear-gradient(#fff,#d8c9a4);box-shadow:0 0 8px rgba(255,255,255,.6)}
+.dc-puck{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe8,#f4c24d 45%,#a86a10);border:2px solid #fff3c2;box-shadow:0 4px 10px rgba(0,0,0,.6),0 0 16px rgba(244,194,77,.7);z-index:2}
+.dc-puck.dc-win-p{background:radial-gradient(circle at 35% 30%,#eafff4,#4be39a 45%,#0b6b3d);border-color:#c6ffe3;box-shadow:0 4px 10px rgba(0,0,0,.6),0 0 22px rgba(52,211,153,.9)}
+.dc-puck.dc-lose-p{background:radial-gradient(circle at 35% 30%,#ffe9e5,#ff7a68 45%,#7a1a10);border-color:#ffc2b8;box-shadow:0 4px 10px rgba(0,0,0,.6),0 0 22px rgba(255,90,70,.9)}
+.dc-burst{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ffe08a;box-shadow:0 0 8px #f4c24d;pointer-events:none;animation:dc-burst .9s ease-out both}
+.dc-readout{text-shadow:0 0 18px currentColor}
+@keyframes dc-tumble{0%{transform:rotateX(0) rotateY(0) rotateZ(0)}100%{transform:rotateX(540deg) rotateY(720deg) rotateZ(360deg)}}
+@keyframes dc-burst{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.dc-cube.dc-spin,.dc-burst{animation:none!important}}
+`;
+
+const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const BURST = Array.from({ length: 14 }, (_, i) => {
+  const a = (i / 14) * Math.PI * 2;
+  const r = 50 + (i % 3) * 18;
+  return { dx: Math.round(Math.cos(a) * r), dy: Math.round(Math.sin(a) * r * 0.6) };
+});
+
+function DiceFace({ n }: { n: number }) {
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, i) => (
+        <span key={i} className={PIPS[n].includes(i) ? 'dc-pip' : ''} />
+      ))}
+    </>
+  );
+}
 
 interface OriginalsDiceGameProps {
   user: ClientUser | null;
@@ -128,16 +165,27 @@ export function OriginalsDiceGame({
         else soundFX.bust();
       } else {
         const startedAt = performance.now();
+        let lastBucket = -1;
         const animate = (now: number) => {
           const t = Math.min(1, (now - startedAt) / ROLL_MS);
-          const jitter = t < 1 ? Math.random() * (100 - t * 60) : 0;
-          setDisplayRoll(Math.min(100, Math.round((jitter + res.roll * t) * 100) / 100));
+          const e = 1 - Math.pow(1 - t, 3);
+          // The puck sweeps wildly at first, then damps onto the real result.
+          const swing = 46 * Math.pow(1 - e, 2) * Math.sin(t * 34);
+          const wob = 14 * (1 - e) * Math.sin(t * 71 + 1.3);
+          const pos = t < 1 ? Math.min(100, Math.max(0, res.roll + swing + wob)) : res.roll;
+          const bucket = Math.floor(pos / 4);
+          if (bucket !== lastBucket && t < 0.95) {
+            lastBucket = bucket;
+            soundFX.pegTick(bucket);
+          }
+          setDisplayRoll(Math.round(pos * 100) / 100);
           if (t < 1) {
             rafRef.current = window.requestAnimationFrame(animate);
           } else {
             setDisplayRoll(res.roll);
           }
         };
+        soundFX.diceRattle();
         rafRef.current = window.requestAnimationFrame(animate);
         if (timerRef.current !== null) window.clearTimeout(timerRef.current);
         timerRef.current = window.setTimeout(() => {
@@ -146,7 +194,7 @@ export function OriginalsDiceGame({
           setHistory((prev) => [round, ...prev].slice(0, 12));
           if (res.won) soundFX.win();
           else soundFX.bust();
-        }, ROLL_MS);
+        }, ROLL_MS + 80);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Roll failed.');
@@ -206,42 +254,70 @@ export function OriginalsDiceGame({
         </div>
 
         <div className="relative z-10 flex flex-col items-center justify-center py-2 gap-4">
-          <div
-            className={`px-6 py-4 rounded-2xl border font-mono tabular-nums text-4xl sm:text-5xl font-bold transition-colors ${
-              busy
-                ? 'border-[#E5A93C]/60 bg-[#1C1A17] text-[#E5A93C]'
-                : settled && lastRound
-                  ? lastRound.won
-                    ? 'border-emerald-400/60 bg-emerald-500/10 text-emerald-300 animate-game-pop'
-                    : 'border-[#D32F2F]/60 bg-[#D32F2F]/10 text-[#F4F0E8]'
-                  : 'border-[#302C26] bg-[#151412] text-[#F4F0E8]/70'
-            }`}
-          >
-            {rollValue === null ? '—.——' : rollValue.toFixed(2)}
+          <style>{DICE_CSS}</style>
+          <div className="flex items-center gap-5">
+            <div style={{ perspective: 400 }} aria-hidden="true">
+              <div
+                className={`dc-cube ${busy ? 'dc-spin' : ''}`}
+                style={busy ? undefined : { transform: `rotateX(${-18 + (lastRound ? (lastRound.id % 2) * 20 : 0)}deg) rotateY(${lastRound ? 28 : -20}deg)` }}
+              >
+                <div className="dc-face" style={{ transform: 'translateZ(28px)' }}>
+                  <DiceFace n={(Math.floor(rollValue ?? 0) % 6) + 1} />
+                </div>
+                <div className="dc-face" style={{ transform: 'rotateY(90deg) translateZ(28px)' }}>
+                  <DiceFace n={((Math.floor(rollValue ?? 0) + 1) % 6) + 1} />
+                </div>
+                <div className="dc-face" style={{ transform: 'rotateX(90deg) translateZ(28px)' }}>
+                  <DiceFace n={((Math.floor(rollValue ?? 0) + 2) % 6) + 1} />
+                </div>
+                <div className="dc-face" style={{ transform: 'rotateY(180deg) translateZ(28px)' }}>
+                  <DiceFace n={((Math.floor(rollValue ?? 0) + 3) % 6) + 1} />
+                </div>
+                <div className="dc-face" style={{ transform: 'rotateY(-90deg) translateZ(28px)' }}>
+                  <DiceFace n={((Math.floor(rollValue ?? 0) + 4) % 6) + 1} />
+                </div>
+                <div className="dc-face" style={{ transform: 'rotateX(-90deg) translateZ(28px)' }}>
+                  <DiceFace n={((Math.floor(rollValue ?? 0) + 5) % 6) + 1} />
+                </div>
+              </div>
+            </div>
+            <div
+              className={`dc-readout font-mono tabular-nums text-5xl sm:text-6xl font-black transition-colors ${
+                busy
+                  ? 'text-[#E5A93C]'
+                  : settled && lastRound
+                    ? lastRound.won
+                      ? 'text-emerald-300 animate-game-pop'
+                      : 'text-[#ff7c6c]'
+                    : 'text-[#F4F0E8]/70'
+              }`}
+            >
+              {rollValue === null ? '—.——' : rollValue.toFixed(2)}
+            </div>
           </div>
 
-          <div className="w-full max-w-md">
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#F4F0E8]/60 mb-1">
-              <span>Roll Under {clampedTarget.toFixed(2)}</span>
-              <span>
-                Roll Over {clampedTarget.toFixed(2)}
-              </span>
+          <div className="w-full max-w-md px-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#F4F0E8]/60 mb-2">
+              <span>{mode === 'under' ? 'WIN' : 'LOSE'} · under {clampedTarget.toFixed(2)}</span>
+              <span>{mode === 'over' ? 'WIN' : 'LOSE'} · over {clampedTarget.toFixed(2)}</span>
             </div>
-            <div className="relative h-2.5 rounded-full bg-gradient-to-r from-[#E5A93C] via-[#C84300] to-[#D32F2F]">
-              <div
-                className="absolute -top-1 w-0.5 h-[18px] bg-[#F4F0E8] rounded"
-                style={{ left: `${clampedTarget}%` }}
-                aria-hidden="true"
-              />
+            <div className="dc-track">
+              <div className={`dc-zone ${mode === 'under' ? 'dc-win' : 'dc-lose'}`} style={{ left: 0, width: `${clampedTarget}%`, borderRadius: '999px 0 0 999px' }} />
+              <div className={`dc-zone ${mode === 'over' ? 'dc-win' : 'dc-lose'}`} style={{ left: `${clampedTarget}%`, width: `${100 - clampedTarget}%`, borderRadius: '0 999px 999px 0' }} />
+              <div className="dc-handle" style={{ left: `${clampedTarget}%` }} aria-hidden="true" />
               {rollValue !== null && (
                 <div
-                  className="absolute -top-1.5 w-1.5 h-[18px] rounded-full bg-white shadow"
-                  style={{ left: `calc(${Math.min(100, Math.max(0, rollValue))}% - 3px)` }}
+                  className={`dc-puck ${settled && lastRound ? (lastRound.won ? 'dc-win-p' : 'dc-lose-p') : ''}`}
+                  style={{ left: `${Math.min(100, Math.max(0, rollValue))}%` }}
                   aria-hidden="true"
-                />
+                >
+                  {settled && lastRound?.won && BURST.map((b, i) => (
+                    <span key={`${lastRound.id}-${i}`} className="dc-burst" style={{ ['--dx' as never]: `${b.dx}px`, ['--dy' as never]: `${b.dy}px` }} />
+                  ))}
+                </div>
               )}
             </div>
-            <div className="flex justify-between text-[10px] font-mono text-[#F4F0E8]/40 mt-1">
+            <div className="flex justify-between text-[10px] font-mono text-[#F4F0E8]/40 mt-2">
               <span>0.00</span>
               <span>50.00</span>
               <span>100.00</span>
