@@ -7,7 +7,8 @@ import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../typ
 import { calcChickenMultiplier, calcHiloMultiplier } from '../../../utils/extendedGameEngines';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
-import { CasinoBombSvg, ChickenSpriteSvg, FacetedGemSvg, PlayingCardView } from './kit/PlayingCardView';
+import { ChickenSpriteSvg, PlayingCardView } from './kit/PlayingCardView';
+import { MinesBoard } from './kit/MinesBoard';
 
 interface Props {
   kitId: string;
@@ -70,6 +71,7 @@ export function OriginalsStepwiseGame({
   const [finished, setFinished] = useState<Finished | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [lastTile, setLastTile] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   // Resume a round that is already in progress (page reload, other device, server restart).
@@ -145,31 +147,22 @@ export function OriginalsStepwiseGame({
     if (kitId === 'mines') {
       const revealed: number[] = state?.revealed ?? [];
       const reveal = finished?.reveal?.mines as number[] | undefined;
+      const lost = Boolean(finished && finished.multiplier === 0);
       return (
-        <div className={`grid grid-cols-5 gap-1.5 max-w-xs mx-auto ${finished && !finished.won && finished.multiplier === 0 ? 'hd-shake' : ''}`}>
-          {Array.from({ length: 25 }, (_, i) => {
-            const isMine = reveal?.includes(i);
-            const isSafe = revealed.includes(i) && !isMine;
-            return (
-              <button
-                key={i}
-                type="button"
-                disabled={!live || busy || revealed.includes(i)}
-                aria-label={`Tile ${i + 1}`}
-                onClick={() => void act({ tile: i })}
-                className={`aspect-square rounded-lg border text-sm font-bold cursor-pointer disabled:cursor-default flex items-center justify-center ${isMine || isSafe ? 'hd-tile-flip' : ''} ${
-                  isMine
-                    ? 'bg-rose-500/30 border-rose-400 text-rose-500'
-                    : isSafe
-                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-500'
-                      : 'bg-slate-100 dark:bg-[#11100E] border-slate-300 dark:border-white/10 hover:border-amber-400/60'
-                }`}
-              >
-                {isMine ? <CasinoBombSvg className="w-6 h-6" /> : isSafe ? <FacetedGemSvg className="w-6 h-6" /> : null}
-              </button>
-            );
-          })}
-        </div>
+        <MinesBoard
+          revealed={revealed}
+          mines={reveal}
+          live={live}
+          busy={busy}
+          lastClick={lastTile}
+          lost={lost}
+          cashed={Boolean(finished && !lost)}
+          minesCount={Number(state?.minesCount ?? mines)}
+          onPick={(i) => {
+            setLastTile(i);
+            void act({ tile: i });
+          }}
+        />
       );
     }
     if (kitId === 'hilo') {
