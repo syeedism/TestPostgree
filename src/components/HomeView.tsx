@@ -54,6 +54,7 @@ import type {
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { HomeGameGrids } from './HomeGameGrids';
+import { VipTransferBanner } from './VipTransferBanner';
 import { HomeProfileCard } from './HomeProfileCard';
 
 interface HomeViewProps {
@@ -649,6 +650,7 @@ export function HomeView({
 
       {openFolder === null ? (
         <>
+        <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
         <HomeGameGrids
           user={user}
           siteSettings={siteSettings}

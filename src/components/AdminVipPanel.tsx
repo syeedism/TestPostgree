@@ -4,6 +4,7 @@ import { apiRequest } from '../lib/api';
 import { VIP_TIERS, formatVipThreshold, resolveVipStatus, type VipTierId } from '../lib/vip';
 import type { AdminUserRow } from '../types';
 import { formatUsd } from './CryptoIcon';
+import { AdminVipTransfers } from './AdminVipTransfers';
 import { PlayerAvatar } from './PlayerAvatar';
 import { VIP_TIER_STYLES, VipBadge } from './VipBadge';
 
@@ -88,6 +89,7 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
 
   return (
     <div className="space-y-4">
+      <AdminVipTransfers />
       <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Crown className="w-4 h-4 text-amber-500 dark:text-amber-400" />

@@ -91,6 +91,7 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
 import {
   normalizeWalletType,
@@ -633,6 +634,8 @@ export function createApiRouter() {
       next();
     });
   }
+
+  registerVipTransferRoutes(router, requireAuth, requireAdmin);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();
