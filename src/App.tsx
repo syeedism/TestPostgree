@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, ShieldCheck, Snowflake, Sun, Swords, Trophy, User, Wallet, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Trophy, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { applyWalletTheme } from './lib/walletTheme';
 import {
@@ -1434,6 +1434,19 @@ export default function App() {
                   setFairnessModalOpen(true);
                 }}
               />
+            )}
+
+            {user?.isAdmin && section !== 'admin' && (
+              <button
+                type="button"
+                onClick={() => setSection('admin')}
+                data-testid="admin-quick-access"
+                title="Open Admin Console"
+                className="fixed bottom-20 left-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-fuchsia-500/50 bg-white/95 px-3 py-2 text-xs font-bold text-fuchsia-700 shadow-lg backdrop-blur-md transition-colors hover:bg-fuchsia-50 dark:bg-[#1A1815]/95 dark:text-fuchsia-300 dark:hover:bg-[#23201C] lg:bottom-4"
+              >
+                <Shield className="h-4 w-4" />
+                Admin
+              </button>
             )}
 
             {section === 'admin' && user?.isAdmin && (
