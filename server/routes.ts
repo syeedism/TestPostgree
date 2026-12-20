@@ -3102,6 +3102,21 @@ export function createApiRouter() {
       });
       return;
     }
+    const requiredWager = Math.max(0, Number(target.minWagerUsd) || 0);
+    if (requiredWager > 0) {
+      const windowHours = Math.min(168, Math.max(1, Number(target.minWagerWindowHours) || 24));
+      const cutoff = now - windowHours * 3_600_000;
+      const minOdd = store.rainConfig.wagerRainMinOdd ?? 1.2;
+      const wagered = (Array.isArray(user.wagerLedger) ? user.wagerLedger : [])
+        .filter((e) => e && e.at >= cutoff && e.odd + 1e-9 >= minOdd)
+        .reduce((sum, e) => sum + Number(e.amountUsd || 0), 0);
+      if (wagered + 1e-9 < requiredWager) {
+        res.status(403).json({
+          error: `This code requires $${requiredWager.toFixed(2)} wagered in the last ${windowHours}h (bets at ${minOdd}x or higher). You have $${wagered.toFixed(2)}.`,
+        });
+        return;
+      }
+    }
     if (target.claims.some((cl) => cl.userId === user.id)) {
       res.status(409).json({ error: 'You have already claimed this cash code.' });
       return;
@@ -5230,11 +5245,15 @@ export function createApiRouter() {
       maxUses,
       wagerMultiplier,
       minDepositUsd,
+      minWagerUsd,
+      minWagerWindowHours,
       note,
       expiresInHours,
       enabled,
       notifyUsersByEmail,
     } = req.body as {
+      minWagerUsd?: number;
+      minWagerWindowHours?: number;
       minDepositUsd?: number;
       code?: string;
       amountUsdt?: number;
@@ -5279,6 +5298,17 @@ export function createApiRouter() {
       return;
     }
 
+    const parsedMinWager = minWagerUsd == null || minWagerUsd === ('' as unknown) ? 0 : Number(minWagerUsd);
+    if (!Number.isFinite(parsedMinWager) || parsedMinWager < 0 || parsedMinWager > 10_000_000) {
+      res.status(400).json({ error: 'Wager requirement must be between $0 and $10,000,000.' });
+      return;
+    }
+    const parsedWindow = minWagerWindowHours == null || minWagerWindowHours === ('' as unknown) ? 24 : Math.round(Number(minWagerWindowHours));
+    if (!Number.isFinite(parsedWindow) || parsedWindow < 1 || parsedWindow > 168) {
+      res.status(400).json({ error: 'Wager window must be between 1 and 168 hours.' });
+      return;
+    }
+
     if (!Array.isArray(store.cashCodes)) store.cashCodes = [];
     if (store.cashCodes.filter((c) => !c.createdByUserId).length >= 100) {
       res.status(400).json({ error: 'Maximum of 100 cash codes allowed. Delete old codes first.' });
@@ -5303,6 +5333,8 @@ export function createApiRouter() {
       maxUses: parsedMaxUses,
       wagerMultiplier: Number(parsedWagerMult.toFixed(2)),
       minDepositUsd: Number(parsedMinDeposit.toFixed(2)),
+      minWagerUsd: Number(parsedMinWager.toFixed(2)),
+      minWagerWindowHours: parsedWindow,
       note: (note || '').trim().slice(0, 140) || undefined,
       enabled: enabled !== false,
       expiresAt,
@@ -5351,7 +5383,9 @@ export function createApiRouter() {
       return;
     }
 
-    const { enabled, maxUses, amountUsdt, wagerMultiplier, note, minDepositUsd } = req.body as {
+    const { enabled, maxUses, amountUsdt, wagerMultiplier, note, minDepositUsd, minWagerUsd, minWagerWindowHours } = req.body as {
+      minWagerUsd?: number;
+      minWagerWindowHours?: number;
       minDepositUsd?: number;
       enabled?: boolean;
       maxUses?: number;
@@ -5372,6 +5406,12 @@ export function createApiRouter() {
     }
     if (typeof minDepositUsd === 'number' && Number.isFinite(minDepositUsd) && minDepositUsd >= 0 && minDepositUsd <= 1_000_000) {
       target.minDepositUsd = Number(minDepositUsd.toFixed(2));
+    }
+    if (typeof minWagerUsd === 'number' && Number.isFinite(minWagerUsd) && minWagerUsd >= 0 && minWagerUsd <= 10_000_000) {
+      target.minWagerUsd = Number(minWagerUsd.toFixed(2));
+    }
+    if (typeof minWagerWindowHours === 'number' && Number.isFinite(minWagerWindowHours) && minWagerWindowHours >= 1 && minWagerWindowHours <= 168) {
+      target.minWagerWindowHours = Math.round(minWagerWindowHours);
     }
     if (typeof note === 'string') {
       target.note = note.trim().slice(0, 140) || undefined;

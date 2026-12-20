@@ -1170,7 +1170,7 @@ export function WalletView({
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Enter an Admin cash code shared in chat or promos. No-wager codes credit your Main
-                Wallet (0x); wager-required codes credit your Bonus Wallet. Some codes require a minimum total deposit.
+                Wallet (0x); wager-required codes credit your Bonus Wallet. Some codes require a minimum total deposit or recent wagering.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:min-w-[380px]">

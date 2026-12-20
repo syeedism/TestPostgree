@@ -213,6 +213,8 @@ export const cashCodes = pgTable('cash_codes', {
   enabled: boolean('enabled').notNull().default(true),
   expiresAtMs: bigint('expires_at_ms', { mode: 'number' }),
   minDepositUsd: doublePrecision('min_deposit_usd').notNull().default(0),
+  minWagerUsd: doublePrecision('min_wager_usd').notNull().default(0),
+  minWagerWindowHours: integer('min_wager_window_hours').notNull().default(24),
   createdByUserId: text('created_by_user_id'),
   createdByUsername: text('created_by_username'),
   refundedAtMs: bigint('refunded_at_ms', { mode: 'number' }),

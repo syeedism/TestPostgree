@@ -602,6 +602,10 @@ export interface CashCodeRecord {
   expiresAt?: number | null;
   /** Claimers must have deposited at least this much in total (0 = no requirement). */
   minDepositUsd?: number;
+  /** Claimers must have wagered at least this much (qualifying bets) within the window (0 = none). */
+  minWagerUsd?: number;
+  /** Rolling window in hours for minWagerUsd (1-168). */
+  minWagerWindowHours?: number;
   /** Set for player-created codes: funds are escrowed from the creator's Main Wallet. */
   createdByUserId?: string;
   createdByUsername?: string;

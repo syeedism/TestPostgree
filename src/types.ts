@@ -460,6 +460,8 @@ export interface CashCodeRecord {
   enabled: boolean;
   expiresAt?: number | null;
   minDepositUsd?: number;
+  minWagerUsd?: number;
+  minWagerWindowHours?: number;
   createdByUserId?: string;
   createdByUsername?: string;
   refundedAt?: number | null;
