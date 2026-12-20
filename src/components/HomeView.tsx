@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+import { HOURGINALS_GAMES } from '../data/hourginals';
 import { useEffect, useState } from 'react';
 import { ALL_KIT_EDGES } from '../lib/originalsSingleShot';
 import { isPromoExternalTarget, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -80,142 +82,25 @@ const ORIGINAL_CASINO_GAMES: {
   id: GameType;
   name: string;
   tagline: string;
-  icon: typeof Gem;
+  icon: LucideIcon;
   iconBg: string;
-}[] = [
-  {
-    id: 'mines',
-    name: 'Mines',
-    tagline: 'Uncover gems & cash out before hitting mines',
-    icon: Gem,
-    iconBg: 'bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'dice',
-    name: 'Dice',
-    tagline: '0.00–99.99 over/under probability roll',
-    icon: Dices,
-    iconBg: 'bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'tower',
-    name: 'Tower',
-    tagline: 'Ascend 8 floors across escalating risk tiers',
-    icon: Building2,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'chrono_drop',
-    name: 'ChronoDrop',
-    tagline: 'Hexagonal hourglass cascade with 2× Golden Prism & floatable panels',
-    icon: Hourglass,
-    iconBg: 'bg-gradient-to-br from-red-600 via-amber-400 to-orange-500 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'coin_flip',
-    name: 'Coin Flip',
-    tagline: 'Call Heads or Tails across 1–5 coins — every coin must match',
-    icon: Coins,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'target_drop',
-    name: 'Target Drop',
-    tagline: 'Guess where the multiplier lands — paid by how close you get',
-    icon: Crosshair,
-    iconBg: 'bg-gradient-to-br from-yellow-400 to-rose-500 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'aurelia_tower',
-    name: 'Aurelia Tower',
-    tagline: '9-floor Aurelia tower with Auto Bet, Live Stats & floatable panels',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'aurelia_keno',
-    name: 'Aurelia Keno',
-    tagline: 'Seven board sizes (20-90) and four risk tiers',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-amber-400 to-yellow-600 text-stone-950 shadow-xs',
-  },
-  {
-    id: 'blackjack',
-    name: 'Blackjack',
-    tagline: 'Classic 21 with 3:2 natural payouts',
-    icon: Spade,
-    iconBg: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-xs',
-  },
-  {
-    id: 'baccarat',
-    name: 'Baccarat',
-    tagline: 'Fast Punto Banco for Player, Banker, or Tie',
-    icon: Crown,
-    iconBg: 'bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-xs',
-  },
-  {
-    id: 'limbo',
-    name: 'Limbo',
-    tagline: 'Target multipliers up to 1,000,000x',
-    icon: Rocket,
-    iconBg: 'bg-gradient-to-br from-orange-400 to-amber-500 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'keno',
-    name: 'Keno',
-    tagline: 'Pick up to 10 numbers with custom risk',
-    icon: Grid3X3,
-    iconBg: 'bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 shadow-xs',
-  },
-  {
-    id: 'crash',
-    name: 'Crash',
-    tagline: 'Ride the rising multiplier before crash',
-    icon: TrendingUp,
-    iconBg: 'bg-gradient-to-br from-orange-500 to-red-600 text-white shadow-xs',
-  },
-  {
-    id: 'slide',
-    name: 'Slide',
-    tagline: 'Spin the multiplier reel past your target',
-    icon: SlidersHorizontal,
-    iconBg: 'bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-xs',
-  },
-  {
-    id: 'color_game',
-    name: 'Color Game',
-    tagline: 'Predict Red, Green, or Violet prism drops',
-    icon: Palette,
-    iconBg: 'bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-xs',
-  },
-  {
-    id: 'sands_of_amun',
-    name: 'Sands of Amun',
-    tagline: '3×3 Egyptian slot with expanding Anubis jackpots & Free Spins',
-    icon: Sun,
-    iconBg: 'bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-600 text-stone-950 shadow-xs',
-  },
-];
+}[] = HOURGINALS_GAMES.flatMap((g) =>
+  g.appGame
+    ? [
+        {
+          id: g.appGame,
+          name: g.name,
+          tagline: g.tagline,
+          icon: g.icon,
+          iconBg: 'bg-[#E5A93C]/15 text-[#F4C364] border border-[#E5A93C]/25',
+        },
+      ]
+    : []
+);
 
 const DEFAULT_HOME_HOUSE_EDGES: Record<GameType, number> = {
-  mines: 1,
-  dice: 1,
-  tower: 1,
-  blackjack: 0.5,
-  baccarat: 1,
-  limbo: 1,
-  keno: 1,
-  crash: 1,
-  slide: 1,
-  color_game: 1,
-  sands_of_amun: 1,
   ludo: 2,
   poker: 0,
-  aurelia_keno: 1.5,
-  aurelia_tower: 1,
-  chrono_drop: 1,
-  coin_flip: 1,
-  target_drop: 2,
   originals_dice: 1,
   ...ALL_KIT_EDGES,
 };
@@ -305,14 +190,14 @@ function CasinoHologramSvg({ className = '' }: { className?: string }) {
       />
       <circle cx="80" cy="52" r="3.5" fill="#FACC15" />
       {/* Orbiting Dice pips */}
-      <circle cx="42" cy="48" r="2.2" fill="#F97316" opacity="0.85" />
-      <circle cx="118" cy="44" r="2.2" fill="#DC2626" opacity="0.85" />
+      <circle cx="42" cy="48" r="2.2" fill="#F08A3C" opacity="0.85" />
+      <circle cx="118" cy="44" r="2.2" fill="#E55B4D" opacity="0.85" />
       <circle cx="112" cy="82" r="1.8" fill="#FACC15" opacity="0.75" />
       <defs>
         <linearGradient id="casHoloGrad" x1="26" y1="20" x2="134" y2="104" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FACC15" />
-          <stop offset="55%" stopColor="#F97316" />
-          <stop offset="100%" stopColor="#DC2626" />
+          <stop offset="55%" stopColor="#F08A3C" />
+          <stop offset="100%" stopColor="#E55B4D" />
         </linearGradient>
       </defs>
     </svg>
@@ -366,21 +251,21 @@ function SkillHologramSvg({ className = '' }: { className?: string }) {
       {/* Crossed Duel Vectors */}
       <path
         d="M62 72 L98 36 M98 72 L62 36"
-        stroke="#F59E0B"
+        stroke="#E5A93C"
         strokeWidth="2"
         strokeLinecap="round"
       />
       <circle cx="80" cy="54" r="4.5" fill="#22D3EE" />
       <path
         d="M42 54 H50 M110 54 H118 M80 16 V24 M80 84 V92"
-        stroke="#F59E0B"
+        stroke="#E5A93C"
         strokeWidth="1.4"
         strokeLinecap="round"
         opacity="0.8"
       />
       <defs>
         <linearGradient id="skillHoloGrad" x1="34" y1="22" x2="126" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F59E0B" />
+          <stop offset="0%" stopColor="#E5A93C" />
           <stop offset="55%" stopColor="#22D3EE" />
           <stop offset="100%" stopColor="#FACC15" />
         </linearGradient>
@@ -418,7 +303,7 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
       />
       <path
         d="M44 82 C54 52, 106 52, 116 82"
-        stroke="#F97316"
+        stroke="#F08A3C"
         strokeWidth="1.2"
         opacity="0.55"
       />
@@ -431,7 +316,7 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
       />
       <path
         d="M64 35 H55 C55 46, 59 51, 65 51 M96 35 H105 C105 46, 101 51, 95 51"
-        stroke="#F97316"
+        stroke="#F08A3C"
         strokeWidth="1.6"
         strokeLinecap="round"
       />
@@ -443,12 +328,12 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
       />
       {/* Motion Stars / Odds Spark */}
       <circle cx="48" cy="40" r="2.2" fill="#FACC15" opacity="0.85" />
-      <circle cx="114" cy="38" r="2.2" fill="#DC2626" opacity="0.85" />
+      <circle cx="114" cy="38" r="2.2" fill="#E55B4D" opacity="0.85" />
       <circle cx="80" cy="46" r="3" fill="#FACC15" opacity="0.9" />
       <defs>
         <linearGradient id="sportHoloGrad" x1="32" y1="26" x2="128" y2="92" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#DC2626" />
-          <stop offset="50%" stopColor="#F97316" />
+          <stop offset="0%" stopColor="#E55B4D" />
+          <stop offset="50%" stopColor="#F08A3C" />
           <stop offset="100%" stopColor="#FACC15" />
         </linearGradient>
       </defs>
@@ -555,7 +440,7 @@ export function HomeView({
       {user ? (
         <HomeProfileCard user={user} onNavigateSection={onNavigateSection} />
       ) : (
-      <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#18171A] p-6 sm:p-8 animate-fade-up">
+      <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-6 sm:p-8 animate-fade-up">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 left-0 right-0 h-[2px] valence-spectrum-bar"
@@ -609,7 +494,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onLaunchGame('ludo')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/25 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/25 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Swords className="w-4 h-4 text-cyan-500" />
               <span>Play PvP Ludo</span>
@@ -617,7 +502,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onLaunchGame('poker')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2B2730] border border-emerald-500/40 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2B2730] border border-emerald-500/40 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Spade className="w-4 h-4 text-emerald-500" />
               <span>Play Poker</span>
@@ -653,7 +538,7 @@ export function HomeView({
             return (
               <div
                 key={activePromo.id}
-                className={`${promoAnimClass} relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#18171A] p-5 sm:p-6 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
+                className={`${promoAnimClass} relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#1A1815] p-5 sm:p-6 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
               >
                 <div
                   aria-hidden="true"
@@ -697,7 +582,7 @@ export function HomeView({
                               (idx) => (idx - 1 + enabledPromos.length) % enabledPromos.length
                             );
                           }}
-                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
+                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
                           aria-label="Previous promotion"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
@@ -711,7 +596,7 @@ export function HomeView({
                             setPromoDir(1);
                             setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length);
                           }}
-                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
+                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
                           aria-label="Next promotion"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -792,7 +677,7 @@ export function HomeView({
 
               {/* Folder Backplate & Tab */}
               <div className="relative flex-1 flex flex-col">
-                <div className="inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-t-xl border border-b-0 border-amber-500/35 bg-stone-100 dark:bg-[#221F25] text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-300 transition-colors group-hover:border-amber-400/70 relative z-10">
+                <div className="inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-t-xl border border-b-0 border-amber-500/35 bg-stone-100 dark:bg-[#23201C] text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-300 transition-colors group-hover:border-amber-400/70 relative z-10">
                   <Folder className="w-3.5 h-3.5 text-amber-500" />
                   <span>Original Zone</span>
                 </div>
@@ -808,7 +693,7 @@ export function HomeView({
                 />
 
                 {/* Front Animated Folder Cover + Themed Artwork + Hologram */}
-                <div className="folder-cover-3d relative z-10 flex-1 overflow-hidden rounded-2xl rounded-tl-none border border-stone-200 dark:border-amber-500/35 bg-white dark:bg-[#18171A] flex flex-col justify-between shadow-[0_18px_38px_-18px_rgba(245,158,11,0.38)] group-hover:border-amber-500/75 dark:group-hover:border-amber-400/75 group-hover:shadow-[0_24px_48px_-14px_rgba(245,158,11,0.55)]">
+                <div className="folder-cover-3d relative z-10 flex-1 overflow-hidden rounded-2xl rounded-tl-none border border-stone-200 dark:border-amber-500/35 bg-white dark:bg-[#1A1815] flex flex-col justify-between shadow-[0_18px_38px_-18px_rgba(245,158,11,0.38)] group-hover:border-amber-500/75 dark:group-hover:border-amber-400/75 group-hover:shadow-[0_24px_48px_-14px_rgba(245,158,11,0.55)]">
                   {/* Themed Folder Topic Artwork */}
                   <div className="relative aspect-[16/8] md:aspect-[16/9] w-full overflow-hidden bg-[#141316]">
                     {!failedZoneImgs.original ? (
@@ -820,7 +705,7 @@ export function HomeView({
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#231915] via-[#18171A] to-[#111113]">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#231915] via-[#1A1815] to-[#11100E]">
                         <CasinoHologramSvg className="w-36 h-28" />
                       </div>
                     )}
@@ -835,7 +720,7 @@ export function HomeView({
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/25 to-black/20 dark:from-[#18171A] dark:via-[#18171A]/30 dark:to-black/25"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/25 to-black/20 dark:from-[#1A1815] dark:via-[#1A1815]/30 dark:to-black/25"
                     />
 
                     {/* Subtle Projected Hologram Accent */}
@@ -854,10 +739,10 @@ export function HomeView({
                   <div className="relative z-10 flex-1 p-4 sm:p-6 pt-3 flex flex-col justify-between gap-3 sm:gap-5">
                     <div className="space-y-1.5">
                       <h3 className="font-display text-xl font-extrabold text-stone-950 dark:text-white">
-                        Original Zone
+                        HOURGINALS
                       </h3>
                       <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
-                        All {ORIGINAL_CASINO_GAMES.length} provably fair originals inside one clean zone.
+                        {ORIGINAL_CASINO_GAMES.length} provably fair HOURGINALS, ready to play.
                       </p>
                     </div>
 
@@ -920,7 +805,7 @@ export function HomeView({
                 />
 
                 {/* Front Animated Folder Cover + Themed Artwork + Hologram */}
-                <div className="folder-cover-3d relative z-10 flex-1 overflow-hidden rounded-2xl rounded-tl-none border border-stone-200 dark:border-cyan-500/30 bg-white dark:bg-[#18171A] flex flex-col justify-between shadow-[0_18px_36px_-18px_rgba(34,211,238,0.35)] group-hover:border-cyan-500/70 dark:group-hover:border-cyan-400/70 group-hover:shadow-[0_24px_46px_-14px_rgba(34,211,238,0.52)]">
+                <div className="folder-cover-3d relative z-10 flex-1 overflow-hidden rounded-2xl rounded-tl-none border border-stone-200 dark:border-cyan-500/30 bg-white dark:bg-[#1A1815] flex flex-col justify-between shadow-[0_18px_36px_-18px_rgba(34,211,238,0.35)] group-hover:border-cyan-500/70 dark:group-hover:border-cyan-400/70 group-hover:shadow-[0_24px_46px_-14px_rgba(34,211,238,0.52)]">
                   {/* Themed Folder Topic Artwork */}
                   <div className="relative aspect-[16/8] md:aspect-[16/9] w-full overflow-hidden bg-[#141316]">
                     {!failedZoneImgs.skill ? (
@@ -932,7 +817,7 @@ export function HomeView({
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#162025] via-[#18171A] to-[#111113]">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#162025] via-[#1A1815] to-[#11100E]">
                         <SkillHologramSvg className="w-36 h-28" />
                       </div>
                     )}
@@ -947,7 +832,7 @@ export function HomeView({
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/25 to-black/20 dark:from-[#18171A] dark:via-[#18171A]/30 dark:to-black/25"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/25 to-black/20 dark:from-[#1A1815] dark:via-[#1A1815]/30 dark:to-black/25"
                     />
 
                     <div
@@ -1031,7 +916,7 @@ export function HomeView({
                 />
 
                 {/* Front Animated Folder Cover + Themed Artwork + Hologram */}
-                <div className="folder-cover-3d relative z-10 flex-1 overflow-hidden rounded-2xl rounded-tl-none border border-stone-200 dark:border-orange-500/[0.22] bg-white dark:bg-[#18171A] flex flex-col justify-between shadow-[0_18px_36px_-18px_rgba(234,88,12,0.32)] group-hover:border-orange-500/60 dark:group-hover:border-orange-400/60 group-hover:shadow-[0_24px_46px_-14px_rgba(234,88,12,0.48)]">
+                <div className="folder-cover-3d relative z-10 flex-1 overflow-hidden rounded-2xl rounded-tl-none border border-stone-200 dark:border-orange-500/[0.22] bg-white dark:bg-[#1A1815] flex flex-col justify-between shadow-[0_18px_36px_-18px_rgba(234,88,12,0.32)] group-hover:border-orange-500/60 dark:group-hover:border-orange-400/60 group-hover:shadow-[0_24px_46px_-14px_rgba(234,88,12,0.48)]">
                   {/* Themed Folder Topic Artwork */}
                   <div className="relative aspect-[16/8] md:aspect-[16/9] w-full overflow-hidden bg-[#141316]">
                     {!failedZoneImgs.sports ? (
@@ -1043,7 +928,7 @@ export function HomeView({
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#271614] via-[#18171A] to-[#111113]">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#271614] via-[#1A1815] to-[#11100E]">
                         <SportsHologramSvg className="w-36 h-28" />
                       </div>
                     )}
@@ -1058,7 +943,7 @@ export function HomeView({
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/25 to-black/20 dark:from-[#18171A] dark:via-[#18171A]/30 dark:to-black/25"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/25 to-black/20 dark:from-[#1A1815] dark:via-[#1A1815]/30 dark:to-black/25"
                     />
 
                     <div
@@ -1100,7 +985,7 @@ export function HomeView({
         </>
       ) : openFolder === 'original' ? (
         /* Animated Open Folder View: Casino / Original */
-        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/30 bg-white dark:bg-[#18171A] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(245,158,11,0.32)]">
+        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/30 bg-white dark:bg-[#1A1815] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(245,158,11,0.32)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-6 w-72 h-56 opacity-20 dark:opacity-30 folder-hologram-proj"
@@ -1113,7 +998,7 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => setOpenFolder(null)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Zones</span>
@@ -1148,7 +1033,7 @@ export function HomeView({
                   style={{ animationDelay: `${idx * 35}ms` }}
                   disabled={isPaused && !user?.isAdmin}
                   onClick={() => onLaunchGame(g.id)}
-                  className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-stone-50/75 dark:bg-[#111113] hover:border-amber-500/55 dark:hover:border-amber-400/55 p-4 flex flex-col justify-between gap-4 valence-card-hover animate-folder-item transition-colors ${
+                  className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-stone-50/75 dark:bg-[#11100E] hover:border-amber-500/55 dark:hover:border-amber-400/55 p-4 flex flex-col justify-between gap-4 valence-card-hover animate-folder-item transition-colors ${
                     isPaused && !user?.isAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
@@ -1185,7 +1070,7 @@ export function HomeView({
         </section>
       ) : openFolder === 'skill' ? (
         /* Animated Open Folder View: Skill Game Zone (Live PvP Ludo) */
-        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-white dark:bg-[#18171A] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(34,211,238,0.28)]">
+        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-white dark:bg-[#1A1815] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(34,211,238,0.28)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-6 w-72 h-56 opacity-20 dark:opacity-30 folder-hologram-proj"
@@ -1198,7 +1083,7 @@ export function HomeView({
               <button
                 type="button"
                 onClick={() => setOpenFolder(null)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Zones</span>
@@ -1232,7 +1117,7 @@ export function HomeView({
                   style={{ animationDelay: `${idx * 40}ms` }}
                   disabled={isPaused && !user?.isAdmin}
                   onClick={() => onLaunchGame(g.id)}
-                  className={`group text-left rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-stone-50/75 dark:bg-[#111113] hover:border-cyan-400/70 p-5 flex flex-col justify-between gap-5 valence-card-hover animate-folder-item transition-colors ${
+                  className={`group text-left rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-stone-50/75 dark:bg-[#11100E] hover:border-cyan-400/70 p-5 flex flex-col justify-between gap-5 valence-card-hover animate-folder-item transition-colors ${
                     isPaused && !user?.isAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
@@ -1303,13 +1188,13 @@ export function HomeView({
         </section>
       ) : (
         /* Animated Open Folder View: Sports Book (Coming Soon) */
-        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/25 bg-white dark:bg-[#18171A] p-6 sm:p-8 space-y-6 animate-folder-open">
+        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/25 bg-white dark:bg-[#1A1815] p-6 sm:p-8 space-y-6 animate-folder-open">
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-amber-500/[0.12]">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setOpenFolder(null)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Zones</span>

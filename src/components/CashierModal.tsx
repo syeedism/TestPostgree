@@ -406,7 +406,7 @@ export function CashierModal({
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-white/[0.08] dark:bg-[#111113]/80">
+          <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-white/[0.08] dark:bg-[#11100E]/80">
             <button
               type="button"
               onClick={() => setTab('deposit')}
@@ -439,7 +439,7 @@ export function CashierModal({
           {tab === 'deposit' && (
             <form onSubmit={handleDeposit} className="space-y-4">
               {siteSettings?.depositsEnabled === false || enabledDepositCurrencies.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-400">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-400">
                   Deposits are temporarily paused by Admin. Please check back shortly.
                 </div>
               ) : (
@@ -459,7 +459,7 @@ export function CashierModal({
                             className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition-all ${
                               isSelected
                                 ? 'border-[var(--wallet-accent)] bg-[var(--wallet-accent-soft)] text-slate-950 shadow-xs dark:text-white'
-                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300 dark:hover:border-white/20'
+                                : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300 dark:hover:border-white/20'
                             }`}
                           >
                             <CurrencyBadge symbol={cur.symbol} size="sm" />
@@ -474,7 +474,7 @@ export function CashierModal({
 
                   <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
                     {/* QR display */}
-                    <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 text-center dark:border-white/[0.09] dark:from-[#15151A] dark:to-[#111113] sm:p-5">
+                    <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-4 text-center dark:border-white/[0.09] dark:from-[#15151A] dark:to-[#11100E] sm:p-5">
                       <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--wallet-accent-soft)] px-2.5 py-1 font-mono text-[10.5px] font-bold text-[var(--wallet-accent)]">
                         <CurrencyBadge symbol={activeCurrency.symbol} size="sm" />
                         {activeCurrency.symbol} · {activeCurrency.network}
@@ -500,7 +500,7 @@ export function CashierModal({
                         </span>
                         .
                       </p>
-                      <div className="mt-3 w-full rounded-xl border border-slate-200 bg-white/90 p-2 dark:border-white/[0.09] dark:bg-[#18171A]">
+                      <div className="mt-3 w-full rounded-xl border border-slate-200 bg-white/90 p-2 dark:border-white/[0.09] dark:bg-[#1A1815]">
                         <div className="mb-1 flex items-center justify-between gap-2 px-0.5 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           <span>Deposit address</span>
                           <span className="inline-flex items-center gap-1">
@@ -508,7 +508,7 @@ export function CashierModal({
                             Verified network
                           </span>
                         </div>
-                        <div className="break-all rounded-lg bg-slate-50 px-2.5 py-2 text-left font-mono text-[10.5px] leading-relaxed text-slate-800 dark:bg-[#111113] dark:text-slate-200 sm:text-[11px]">
+                        <div className="break-all rounded-lg bg-slate-50 px-2.5 py-2 text-left font-mono text-[10.5px] leading-relaxed text-slate-800 dark:bg-[#11100E] dark:text-slate-200 sm:text-[11px]">
                           {activeDepositAddress || 'Generating address…'}
                         </div>
                         <button
@@ -623,7 +623,7 @@ export function CashierModal({
                                 className={`rounded-lg border py-2 font-mono text-[11px] font-semibold transition-colors ${
                                   isPresetMatch
                                     ? 'border-[var(--wallet-accent)] bg-[var(--wallet-accent-soft)] text-slate-950 dark:text-white'
-                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300'
+                                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300'
                                 }`}
                               >
                                 ${usdPreset}
@@ -639,7 +639,7 @@ export function CashierModal({
                           inputMode="decimal"
                           value={depAmount}
                           onChange={(e) => setDepAmount(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-base font-bold text-slate-900 focus:border-[var(--wallet-accent)] focus:outline-none dark:border-white/[0.1] dark:bg-[#111113] dark:text-white"
+                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-base font-bold text-slate-900 focus:border-[var(--wallet-accent)] focus:outline-none dark:border-white/[0.1] dark:bg-[#11100E] dark:text-white"
                         />
                         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
                           <span>
@@ -658,12 +658,12 @@ export function CashierModal({
                           value={depTxHash}
                           onChange={(e) => setDepTxHash(e.target.value)}
                           placeholder={`Paste ${activeCurrency.network} TX hash after sending`}
-                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-xs text-slate-900 focus:border-[var(--wallet-accent)] focus:outline-none dark:border-white/[0.1] dark:bg-[#111113] dark:text-white"
+                          className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono text-xs text-slate-900 focus:border-[var(--wallet-accent)] focus:outline-none dark:border-white/[0.1] dark:bg-[#11100E] dark:text-white"
                         />
                       </div>
 
                       {activeCurrency.usdRate !== 1 && (
-                        <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300">
+                        <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300">
                           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--wallet-accent)]" />
                           <span>
                             1 {activeCurrency.symbol} = $
@@ -672,7 +672,7 @@ export function CashierModal({
                         </div>
                       )}
 
-                      <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300">
+                      <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300">
                         <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                         <span>
                           Deposits auto-scan the public blockchain and approve once the matching
@@ -717,12 +717,12 @@ export function CashierModal({
           {tab === 'withdraw' && (
             <div className="mx-auto max-w-xl">
               {siteSettings?.withdrawalsEnabled === false ? (
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-400">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-400">
                   Withdrawals are temporarily paused by Admin. Please check back shortly.
                 </div>
               ) : (
                 <form onSubmit={handleWithdraw} className="space-y-4">
-                  <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 dark:border-white/[0.09] dark:from-[#15151A] dark:to-[#111113]">
+                  <div className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 dark:border-white/[0.09] dark:from-[#15151A] dark:to-[#11100E]">
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -733,7 +733,7 @@ export function CashierModal({
                           <span className="text-xs font-semibold opacity-70">USDT</span>
                         </div>
                       </div>
-                      <div className="rounded-xl border border-slate-200 bg-white p-2 text-[var(--wallet-accent)] dark:border-white/[0.08] dark:bg-[#18171A]">
+                      <div className="rounded-xl border border-slate-200 bg-white p-2 text-[var(--wallet-accent)] dark:border-white/[0.08] dark:bg-[#1A1815]">
                         <ArrowUpFromLine className="h-5 w-5" />
                       </div>
                     </div>
@@ -771,7 +771,7 @@ export function CashierModal({
                           className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
                             wdNetwork === net
                               ? 'border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-300'
-                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300'
+                              : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300'
                           }`}
                         >
                           <CurrencyBadge currency="USDT" size="sm" />
@@ -793,7 +793,7 @@ export function CashierModal({
                       placeholder="0x..."
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-white/[0.1] dark:bg-[#111113] dark:text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-xs text-slate-900 focus:border-rose-500 focus:outline-none dark:border-white/[0.1] dark:bg-[#11100E] dark:text-white"
                     />
                   </div>
 
@@ -818,7 +818,7 @@ export function CashierModal({
                           onClick={() =>
                             setWdAmount(formatCryptoAmount(mainUsdt * ratio))
                           }
-                          className="rounded-lg border border-slate-200 bg-slate-50 py-2 font-mono text-[11px] font-semibold text-slate-700 transition-colors hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300"
+                          className="rounded-lg border border-slate-200 bg-slate-50 py-2 font-mono text-[11px] font-semibold text-slate-700 transition-colors hover:border-slate-300 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300"
                         >
                           {ratio === 1 ? 'Max' : `${ratio * 100}%`}
                         </button>
@@ -833,11 +833,11 @@ export function CashierModal({
                       value={wdAmount}
                       onChange={(e) => setWdAmount(e.target.value)}
                       placeholder="0.00"
-                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-base font-bold text-slate-900 focus:border-rose-500 focus:outline-none dark:border-white/[0.1] dark:bg-[#111113] dark:text-white"
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 font-mono text-base font-bold text-slate-900 focus:border-rose-500 focus:outline-none dark:border-white/[0.1] dark:bg-[#11100E] dark:text-white"
                     />
                   </div>
 
-                  <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#111113] dark:text-slate-300">
+                  <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[11px] leading-relaxed text-slate-600 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-300">
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                     <span>
                       Main Wallet USDT carries 0x deposit wager. Withdrawals are reviewed by Admin

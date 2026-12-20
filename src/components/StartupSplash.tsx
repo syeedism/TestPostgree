@@ -43,7 +43,7 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
     <div
       role="status"
       aria-label={`Loading ${siteName}`}
-      className={`fixed inset-0 z-[100] bg-[#111113] flex flex-col items-center justify-center select-none overflow-hidden transition-all duration-400 ${
+      className={`fixed inset-0 z-[100] bg-[#11100E] flex flex-col items-center justify-center select-none overflow-hidden transition-all duration-400 ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >

@@ -40,75 +40,44 @@ export const DEFAULT_USDT_ERC20_ID = 'depcur_usdt_erc20';
 export const DEFAULT_USDT_BEP20_ID = 'depcur_usdt_bep20';
 
 export const ALL_GAME_TYPES: GameType[] = [
-  'mines',
-  'dice',
-  'tower',
-  'aurelia_tower',
-  'chrono_drop',
-  'coin_flip',
-  'target_drop',
-  'blackjack',
-  'baccarat',
-  'limbo',
-  'keno',
-  'crash',
-  'slide',
-  'color_game',
-  'sands_of_amun',
   'ludo',
   'poker',
-  'aurelia_keno',
   'originals_dice',
   ...SINGLE_SHOT_APP_GAMES,
   ...STEPWISE_APP_GAMES,
 ];
 
 export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
-  mines: 1,
-  dice: 1,
-  tower: 1,
-  aurelia_tower: 1,
-  chrono_drop: 1,
-  coin_flip: 1,
-  target_drop: 2,
-  blackjack: 0.5,
-  baccarat: 1,
-  limbo: 1,
-  keno: 1,
-  crash: 1,
-  slide: 1,
-  color_game: 1,
-  sands_of_amun: 1,
   ludo: 2,
   poker: 0,
-  aurelia_keno: 1.5,
   originals_dice: 1,
   ...ALL_KIT_EDGES,
 };
+
+/** Retired games: their saved house-edge values are carried through untouched so no stored setting is lost. */
+const LEGACY_GAME_TYPES = [
+  'mines', 'dice', 'tower', 'aurelia_tower', 'chrono_drop', 'coin_flip', 'target_drop', 'blackjack',
+  'baccarat', 'limbo', 'keno', 'crash', 'slide', 'color_game', 'sands_of_amun', 'aurelia_keno',
+] as const;
 
 export function sanitizeGameHouseEdges(
   input: unknown,
   base?: GameHouseEdges
 ): Record<GameType, number> {
-  const result: Record<GameType, number> = { ...DEFAULT_GAME_HOUSE_EDGES };
-  if (base && typeof base === 'object') {
-    for (const g of ALL_GAME_TYPES) {
-      const val = Number(base[g]);
-      if (Number.isFinite(val) && val >= 0.1 && val <= 25) {
-        result[g] = Math.round(val * 100) / 100;
-      }
-    }
-  }
-  if (input && typeof input === 'object') {
-    const rec = input as Record<string, unknown>;
-    for (const g of ALL_GAME_TYPES) {
+  const result: Record<string, number> = { ...DEFAULT_GAME_HOUSE_EDGES };
+  const keys: string[] = [...ALL_GAME_TYPES, ...LEGACY_GAME_TYPES];
+  const apply = (rec: Record<string, unknown> | undefined) => {
+    if (!rec) return;
+    for (const g of keys) {
       const val = Number(rec[g]);
       if (Number.isFinite(val) && val >= 0.1 && val <= 25) {
         result[g] = Math.round(val * 100) / 100;
       }
     }
-  }
-  return result;
+  };
+  if (base && typeof base === 'object') apply(base as Record<string, unknown>);
+  if (input && typeof input === 'object') apply(input as Record<string, unknown>);
+  return result as Record<GameType, number>;
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {

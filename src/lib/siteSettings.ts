@@ -61,24 +61,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 };
 
 export const ALL_GAME_LABELS: Record<GameType, string> = {
-  mines: 'Mines',
-  dice: 'Dice',
-  tower: 'Tower',
-  blackjack: 'Blackjack',
-  baccarat: 'Baccarat',
-  limbo: 'Limbo',
-  keno: 'Keno',
-  crash: 'Crash',
-  slide: 'Slide',
-  color_game: 'Color Game',
-  sands_of_amun: 'Sands of Amun',
   ludo: 'PvP Ludo',
   poker: 'PvP Poker',
-  aurelia_keno: 'Aurelia Keno',
-  aurelia_tower: 'Aurelia Tower',
-  chrono_drop: 'ChronoDrop',
-  coin_flip: 'Coin Flip',
-  target_drop: 'Target Drop',
   originals_dice: 'Dice',
   ...ALL_KIT_LABELS,
 };
