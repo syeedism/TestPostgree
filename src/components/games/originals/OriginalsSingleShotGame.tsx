@@ -22,6 +22,7 @@ import { MolesBoard, molesDurationMs } from './kit/MolesBoard';
 import { HuntWall, huntDurationMs } from './kit/HuntWall';
 import { PackStage, packDurationMs } from './kit/PackStage';
 import { FlappyStage, flappyDurationMs } from './kit/FlappyStage';
+import { MarbleStage, marbleDurationMs } from './kit/MarbleStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -447,6 +448,8 @@ export function OriginalsSingleShotGame({
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
+      } else if (kitId === 'marble-race') {
+        later(marbleDurationMs());
       } else if (kitId === 'flappy') {
         later(flappyDurationMs({ gates: Number(res.data.gates), cleared: Number(res.data.cleared), mode: String(res.data.mode) }));
       } else if (kitId === 'packs') {
@@ -572,6 +575,21 @@ export function OriginalsSingleShotGame({
             multipliers={calcPlinkoMultipliers(rows, risk, houseEdge)}
             betAmount={numericBet}
             history={plinkoHistory}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'marble-race') {
+      return (
+        <div className="space-y-2">
+          <MarbleStage
+            round={shown ? { key: roundKey, marble: String(shown.data.marble), order: shown.data.order as string[], winner: String(shown.data.winner), won: shown.won } : null}
+            pick={String(values.marble ?? 'amber')}
           />
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
