@@ -1,0 +1,46 @@
+/* Animated thumbnails for the homepage game grids. Everything respects reduced motion. */
+.hg-tile { position: relative; overflow: hidden; border-radius: 1rem; isolation: isolate; }
+.hg-art { position: absolute; inset: 0; overflow: hidden; }
+.hg-art img { width: 100%; height: 100%; object-fit: cover; animation: hg-kenburns 14s ease-in-out infinite alternate; }
+.hg-glow { position: absolute; inset: -30%; background: radial-gradient(closest-side, var(--hg-a, #E5A93C) 0%, transparent 70%); opacity: .35; animation: hg-pulse 5s ease-in-out infinite; }
+.hg-sweep { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); transform: translateX(-120%); animation: hg-sweep 6s ease-in-out infinite; animation-delay: var(--hg-delay, 0s); }
+.hg-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.hg-icon > svg { width: 38%; height: 38%; color: rgba(255,255,255,.92); filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); animation: hg-float 4s ease-in-out infinite; animation-delay: var(--hg-delay, 0s); }
+.hg-spark { position: absolute; width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.85); box-shadow: 0 0 10px 2px rgba(255,255,255,.6); animation: hg-twinkle 3.2s ease-in-out infinite; }
+.hg-tile:hover .hg-art img { animation-duration: 6s; }
+.hg-tile:hover .hg-icon > svg { transform: scale(1.12); transition: transform .25s ease; }
+.hg-tile:hover .hg-sweep { animation-duration: 1.6s; }
+.hg-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.hg-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 18px 36px -18px rgba(229,169,60,.55); }
+.hg-soon { filter: saturate(.55) brightness(.85); }
+
+/* Poker: fanned cards */
+.hg-fan { position: absolute; left: 50%; top: 52%; width: 22%; aspect-ratio: 5/7; margin-left: -11%; border-radius: 8%; background: #F4F0E8; box-shadow: 0 8px 18px rgba(0,0,0,.45); transform-origin: 50% 120%; display: flex; align-items: center; justify-content: center; font: 800 clamp(14px, 3.2vw, 26px)/1 'Outfit', system-ui, sans-serif; }
+.hg-fan.f1 { animation: hg-fan1 5s ease-in-out infinite; }
+.hg-fan.f2 { animation: hg-fan2 5s ease-in-out infinite; }
+.hg-fan.f3 { animation: hg-fan3 5s ease-in-out infinite; }
+/* Ludo: rolling dice */
+.hg-dice { position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; border-radius: 18%; background: #F4F0E8; box-shadow: 0 10px 22px rgba(0,0,0,.45); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14%; gap: 6%; animation: hg-roll 4.5s ease-in-out infinite; }
+.hg-dice i { border-radius: 999px; background: #11100E; opacity: 0; }
+.hg-dice i.on { opacity: 1; }
+.hg-token { position: absolute; width: 11%; aspect-ratio: 1; border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.4), inset 0 -3px 0 rgba(0,0,0,.25); animation: hg-hop 2.4s ease-in-out infinite; }
+/* Sports: bouncing ball */
+.hg-ball { position: absolute; left: 50%; bottom: 22%; width: 18%; aspect-ratio: 1; margin-left: -9%; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #fff, #d9d2c4 60%, #a89f90); box-shadow: 0 10px 18px rgba(0,0,0,.35); animation: hg-bounce 1.8s cubic-bezier(.28,.84,.42,1) infinite; }
+.hg-shadow { position: absolute; left: 50%; bottom: 17%; width: 18%; height: 4%; margin-left: -9%; border-radius: 999px; background: rgba(0,0,0,.4); filter: blur(3px); animation: hg-shadow 1.8s cubic-bezier(.28,.84,.42,1) infinite; }
+
+@keyframes hg-kenburns { from { transform: scale(1.04) translate3d(-1%, -1%, 0); } to { transform: scale(1.16) translate3d(2%, 2%, 0); } }
+@keyframes hg-pulse { 0%,100% { opacity: .22; transform: scale(.95); } 50% { opacity: .45; transform: scale(1.08); } }
+@keyframes hg-sweep { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes hg-float { 0%,100% { transform: translateY(4%) rotate(-3deg); } 50% { transform: translateY(-6%) rotate(3deg); } }
+@keyframes hg-twinkle { 0%,100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes hg-fan1 { 0%,100% { transform: rotate(-22deg) translateY(0); } 50% { transform: rotate(-30deg) translateY(-4%); } }
+@keyframes hg-fan2 { 0%,100% { transform: rotate(0deg) translateY(-4%); } 50% { transform: rotate(0deg) translateY(-10%); } }
+@keyframes hg-fan3 { 0%,100% { transform: rotate(22deg) translateY(0); } 50% { transform: rotate(30deg) translateY(-4%); } }
+@keyframes hg-roll { 0% { transform: rotate(0deg) translateY(0); } 20% { transform: rotate(200deg) translateY(-30%); } 40% { transform: rotate(360deg) translateY(0); } 100% { transform: rotate(360deg) translateY(0); } }
+@keyframes hg-hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-40%); } }
+@keyframes hg-bounce { 0% { transform: translateY(0); } 50% { transform: translateY(-190%); } 100% { transform: translateY(0); } }
+@keyframes hg-shadow { 0%,100% { transform: scaleX(1); opacity: .5; } 50% { transform: scaleX(.5); opacity: .2; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-art img, .hg-glow, .hg-sweep, .hg-icon > svg, .hg-spark, .hg-fan, .hg-dice, .hg-token, .hg-ball, .hg-shadow { animation: none !important; }
+}
