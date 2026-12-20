@@ -166,6 +166,9 @@ function applyWagerCredit(user: UserRecord, betUsd: number, walletType: WalletTy
       user.rainWagerRemainingUsd = rainRem - used < 1e-6 ? 0 : rainRem - used;
     }
   }
+  // Bonus Wallet play only clears the bonus's own wagering requirement; it never counts
+  // toward lifetime/VIP wager, Wager Rain, milestones or races.
+  if (walletType === 'bonus') return;
   // Deposited funds in Main Wallet carry 0x wagering requirement
   user.wagerCompletedUsd = (user.wagerCompletedUsd || 0) + betUsd;
 }
@@ -202,7 +205,7 @@ function finalizeBetRecord(params: {
   if (params.qualifiesForWager) {
     applyWagerCredit(params.user, betUsd, params.walletType);
   }
-  if (betUsd > 0 && betOdd > 0) {
+  if (betUsd > 0 && betOdd > 0 && params.walletType !== 'bonus') {
     if (!Array.isArray(params.user.wagerLedger)) {
       params.user.wagerLedger = [];
     }
