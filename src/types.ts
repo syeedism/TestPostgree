@@ -929,6 +929,8 @@ export interface PokerTableSummary {
   registeredCount: number;
   isPasscodeProtected: boolean;
   hostFundedPrize: boolean;
+  /** Prize split by finishing place in percent (1st first). Absent on older tables = legacy default (70/30 from 4 entrants). */
+  payoutSplits?: number[];
   /** ISO time a scheduled tournament auto-starts. */
   startsAt?: string;
   status: PokerTableStatus;

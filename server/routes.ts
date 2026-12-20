@@ -6683,6 +6683,7 @@ export function createApiRouter() {
       startingStack?: number;
       tournamentBuyIn?: number;
       guaranteedPrize?: number;
+      payoutSplits?: number[];
       blindIntervalMinutes?: number;
       maxSeats?: number;
       passcode?: string;
@@ -6705,6 +6706,7 @@ export function createApiRouter() {
       maxSeats: Number(body.maxSeats ?? 6),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
       hostFundedPrize: guaranteedPrize > 0,
+      payoutSplits: body.payoutSplits,
       startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
     });
     if (!result.ok || !result.table) {
@@ -6860,6 +6862,7 @@ export function createApiRouter() {
       blindIntervalMinutes?: number;
       maxSeats?: number;
       passcode?: string;
+      payoutSplits?: number[];
       startsAt?: string;
     };
     const kind: PokerTableKind = body.kind === 'tournament' ? 'tournament' : 'cash';
@@ -6883,6 +6886,7 @@ export function createApiRouter() {
       maxSeats: Number(body.maxSeats ?? 6),
       passcode: typeof body.passcode === 'string' ? body.passcode : undefined,
       hostFundedPrize: false,
+      payoutSplits: body.payoutSplits,
       startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
     });
     if (!result.ok || !result.table) {

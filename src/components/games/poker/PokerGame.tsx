@@ -1,3 +1,4 @@
+import { placeLabel } from '../../../lib/pokerPayouts';
 import { PokerStartTime } from './PokerStartTime';
 import { Copy, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
@@ -367,6 +368,11 @@ export function PokerGame({
                           ? `${table.tournamentBuyIn === 0 ? 'Free' : `$${table.tournamentBuyIn.toFixed(2)}`} · Pool $${table.prizePool.toFixed(2)}`
                           : `$${table.smallBlind.toFixed(2)} / $${table.bigBlind.toFixed(2)}`}
                       </span>
+                      {table.kind === 'tournament' && table.payoutSplits && table.payoutSplits.length > 0 && (
+                        <span className="mt-0.5 block text-[11px] font-mono text-stone-500 dark:text-slate-400">
+                          Pays {table.payoutSplits.map((v, i) => `${placeLabel(i + 1)} ${v}%`).join(' · ')}
+                        </span>
+                      )}
                     </div>
                     <div className="text-right">
                       <span className="text-stone-500 dark:text-slate-500 block">
