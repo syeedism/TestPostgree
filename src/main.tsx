@@ -1,4 +1,5 @@
 import './styles/originals-animations.css';
+import './styles/home-grid.css';
 import {createRoot} from 'react-dom/client';
 import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
