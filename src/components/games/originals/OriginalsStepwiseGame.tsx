@@ -9,6 +9,7 @@ import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
 import { ChickenSpriteSvg, PlayingCardView } from './kit/PlayingCardView';
 import { MinesBoard } from './kit/MinesBoard';
+import { TowerBoard } from './kit/TowerBoard';
 
 interface Props {
   kitId: string;
@@ -227,40 +228,23 @@ export function OriginalsStepwiseGame({
       const cols = TOWER_COLS[diff] ?? 3;
       const picks: number[] = state?.picks ?? [];
       const traps = finished?.reveal?.traps as number[][] | undefined;
+      const lost = Boolean(finished && finished.multiplier === 0);
       return (
-        <div className="space-y-1 max-w-sm mx-auto">
-          {Array.from({ length: TOWER_ROWS }, (_, k) => TOWER_ROWS - 1 - k).map((row) => (
-            <div key={row} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-              {Array.from({ length: cols }, (_, c) => {
-                const isPick = picks[row] === c;
-                const isTrap = traps?.[row]?.includes(c);
-                const active = live && row === picks.length;
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    disabled={!active || busy}
-                    aria-label={`Row ${row + 1} column ${c + 1}`}
-                    onClick={() => void act({ column: c })}
-                    className={`py-1.5 rounded-md border text-xs font-bold cursor-pointer disabled:cursor-default ${
-                      isPick && isTrap
-                        ? 'bg-rose-500/40 border-rose-400 text-rose-500'
-                        : isPick
-                          ? 'bg-emerald-500/30 border-emerald-400 text-emerald-500'
-                          : isTrap
-                            ? 'border-rose-400/40 text-rose-400/70'
-                            : active
-                              ? 'border-amber-400/60 bg-amber-500/10'
-                              : 'border-slate-200 dark:border-white/10 text-slate-400'
-                    }`}
-                  >
-                    {isPick && isTrap ? '✕' : isPick ? '◆' : isTrap ? '✕' : ''}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+        <TowerBoard
+          rows={TOWER_ROWS}
+          cols={cols}
+          picks={picks}
+          traps={traps}
+          live={live}
+          busy={busy}
+          lastCol={lastTile}
+          lost={lost}
+          cashed={Boolean(finished && !lost)}
+          onPick={(c) => {
+            setLastTile(c);
+            void act({ column: c });
+          }}
+        />
       );
     }
     // snakes
