@@ -394,6 +394,21 @@ export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> 
  * A single player's newest transactions straight from Postgres.
  * Returns null when Postgres is not configured (caller falls back to memory).
  */
+/** True/false when the DB can answer; null in local-file mode (caller falls back to memory). */
+export async function isDepositTxHashUsedDb(txHash: string): Promise<boolean | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(and(eq(transactions.type, 'deposit'), eq(transactions.txHash, txHash)))
+      .limit(1);
+    return rows.length > 0;
+  } catch (error) {
+    throw wrapDbError('isDepositTxHashUsedDb', error);
+  }
+}
+
 export async function getUserTransactionsDb(userId: string, limit = 250): Promise<TransactionRecord[] | null> {
   if (!isPostgresConfigured()) return null;
   try {

@@ -16,6 +16,7 @@ import {
   updateWsClientUser,
 } from './server/rainEngine.ts';
 import { startOnchainDepositWatcher } from './server/onchainVerifier.ts';
+import { startHdWalletWorker } from './server/hdWallet.ts';
 import { listLudoLobbySummaries } from './server/ludoEngine.ts';
 import { startPokerTurnWatchdog } from './server/pokerEngine.ts';
 import { startFuturesWatchdog } from './server/futuresEngine.ts';
@@ -220,6 +221,7 @@ async function bootstrap() {
   startFuturesWatchdog();
   startUserCashCodeSweep();
   startOnchainDepositWatcher();
+  startHdWalletWorker();
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Valence server listening on http://0.0.0.0:${PORT}`);
