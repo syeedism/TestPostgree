@@ -9,7 +9,7 @@ import { BetControls } from '../BetControls';
 import { calcPlinkoMultipliers, type RiskLevel } from '../../../utils/payoutMath';
 import { calibratedWheelSegments } from '../../../lib/originalsMath';
 import { PlinkoBoard, type PlinkoBoardHandle } from './kit/PlinkoBoard';
-import { WheelLogo3D } from './kit/WheelLogo3D';
+import { WheelStage, WHEEL_SPIN_MS } from './kit/WheelStage';
 import { CrashStage, crashDurationMs } from './kit/CrashStage';
 import { LimboStage, limboDurationMs } from './kit/LimboStage';
 import { KenoBoard, kenoDurationMs } from './kit/KenoBoard';
@@ -428,7 +428,7 @@ export function OriginalsSingleShotGame({
         setWheelBusy(true);
         setWheelAngle((a) => a + 1800 + ((targetMod - currentMod + 360) % 360));
         setWheelSpins((n) => n + 1);
-        later(2300);
+        later(WHEEL_SPIN_MS + 250);
       } else if (kitId === 'baccarat' || kitId === 'blackjack') {
         later(cardsRevealMs((res.data.player?.length ?? 2) + (res.data[kitId === 'baccarat' ? 'banker' : 'dealer']?.length ?? 2)));
       } else if (kitId === 'dragon-tiger') {
@@ -664,9 +664,8 @@ export function OriginalsSingleShotGame({
       const segments = calibratedWheelSegments(Number(values.segments) as 10 | 20 | 30, String(values.risk) as RiskLevel, houseEdge);
       return (
         <div className="space-y-2">
-          <WheelLogo3D
+<WheelStage
             angle={wheelAngle}
-            logoSpinCount={wheelSpins}
             spinning={wheelBusy}
             lastMult={result ? result.multiplier : null}
             segments={segments}
