@@ -138,6 +138,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusUsdt: 5,
   welcomeBonusWallet: 'bonus',
   welcomeBonusWagerMult: 3,
+  adminAiMaxBonusUsd: 100,
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
   discordUrl: '',
@@ -203,6 +204,11 @@ export function sanitizeSiteSettings(
     typeof r.welcomeBonusWagerMult === 'number' && Number.isFinite(r.welcomeBonusWagerMult)
       ? Math.max(0, Math.min(100, Number(r.welcomeBonusWagerMult.toFixed(2))))
       : prev.welcomeBonusWagerMult;
+
+  const aiBonusCap =
+    typeof r.adminAiMaxBonusUsd === 'number' && Number.isFinite(r.adminAiMaxBonusUsd)
+      ? Math.max(0, Math.min(100_000, Number(r.adminAiMaxBonusUsd.toFixed(2))))
+      : prev.adminAiMaxBonusUsd ?? 100;
 
   const validGamesSet = new Set<GameType>(ALL_GAME_TYPES);
   const disabledGames = Array.isArray(r.disabledGames)
@@ -382,6 +388,7 @@ export function sanitizeSiteSettings(
     welcomeBonusUsdt: welcomeAmt,
     welcomeBonusWallet: r.welcomeBonusWallet === 'main' ? 'main' : prev.welcomeBonusWallet,
     welcomeBonusWagerMult: welcomeMult,
+    adminAiMaxBonusUsd: aiBonusCap,
     supportEmail:
       typeof r.supportEmail === 'string'
         ? r.supportEmail.trim().slice(0, 120)

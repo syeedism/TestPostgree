@@ -1,0 +1,500 @@
+/**
+ * Admin AI assistant — runtime binding (store, DB, Claude API, notifications).
+ * The safety rules live in adminAiCore.ts; this file only connects them to real data.
+ *
+ * Setup: set ANTHROPIC_API_KEY in the server environment (Render → Environment).
+ * Optional: ADMIN_AI_MODEL (default claude-sonnet-5-5).
+ */
+import crypto from 'node:crypto';
+import { getUserBetsDb, getUserTransactionsDb, insertAdminLogDb, upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
+import {
+  ADMIN_AI_SYSTEM_PROMPT,
+  ADMIN_AI_TOOLS,
+  createPendingStore,
+  describePending,
+  runAdminAiTurn,
+  sanitizeHistory,
+  validateBonus,
+  validateNotification,
+  type ChatMsg,
+  type ModelMessage,
+  type ModelResponse,
+  type PendingAction,
+} from './adminAiCore.ts';
+import { getOnlineUserCount, notifyUserWalletUpdated, sendOrQueueUserNotification } from './rainEngine.ts';
+import {
+  DEFAULT_SITE_SETTINGS,
+  addWalletWagerRequirement,
+  isDbLoaded,
+  recordTransaction,
+  roundCrypto,
+  saveNow,
+  store,
+} from './store.ts';
+import type { AdminAuditLog, TransactionRecord, UserRecord } from './types.ts';
+
+const MODEL = () => (process.env.ADMIN_AI_MODEL || 'claude-sonnet-5-5').trim();
+const API_KEY = () => (process.env.ANTHROPIC_API_KEY || '').trim();
+
+const pending = createPendingStore();
+
+export function isAdminAiConfigured(): boolean {
+  return API_KEY().length > 0;
+}
+
+function settings() {
+  return store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+}
+
+export function getAdminAiBonusCap(): number {
+  const v = Number(settings().adminAiMaxBonusUsd);
+  return Number.isFinite(v) ? Math.max(0, v) : 100;
+}
+
+// ---------------------------------------------------------------------------
+// Rate limit (per admin): a runaway client can't burn API credit
+// ---------------------------------------------------------------------------
+const recentCalls = new Map<string, number[]>();
+const inFlight = new Set<string>();
+
+export function checkAdminAiRate(adminEmail: string): string | null {
+  const key = adminEmail.toLowerCase();
+  if (inFlight.has(key)) return 'The assistant is still answering your last message.';
+  const now = Date.now();
+  const list = (recentCalls.get(key) || []).filter((t) => now - t < 60_000);
+  if (list.length >= 20) return 'Too many messages in a minute. Please wait a moment.';
+  list.push(now);
+  recentCalls.set(key, list);
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Data helpers
+// ---------------------------------------------------------------------------
+
+function round2(n: number): number {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function iso(ms?: number): string | null {
+  return ms && Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+function resolveUser(ref: unknown): UserRecord | null {
+  const q = String(ref ?? '').trim().replace(/^@/, '');
+  if (!q) return null;
+  const all = Object.values(store.users);
+  const lower = q.toLowerCase();
+  return (
+    store.users[q] ||
+    all.find((u) => u.username.toLowerCase() === lower) ||
+    all.find((u) => u.email.toLowerCase() === lower) ||
+    null
+  );
+}
+
+const MONEY_TYPES: TransactionRecord['type'][] = [
+  'deposit',
+  'withdrawal',
+  'swap',
+  'admin_adjustment',
+  'airdrop',
+  'tip',
+  'rain_unlock',
+  'bonus_unlock',
+];
+
+async function fetchUserTransactions(
+  userId: string,
+  types: TransactionRecord['type'][] | undefined,
+  limit: number
+): Promise<TransactionRecord[]> {
+  const mem = store.transactions.filter(
+    (t) => t.userId === userId && (!types || types.includes(t.type))
+  );
+  if (!isDbLoaded()) return mem.slice(0, limit);
+  try {
+    const rows = await getUserTransactionsDb(userId, limit, types);
+    if (!rows) return mem.slice(0, limit);
+    const byId = new Map<string, TransactionRecord>();
+    for (const r of rows) byId.set(r.id, r);
+    for (const m of mem) byId.set(m.id, m); // fresher in-memory status wins
+    return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  } catch {
+    return mem.slice(0, limit);
+  }
+}
+
+function txView(t: TransactionRecord) {
+  return {
+    at: iso(t.createdAt),
+    type: t.type,
+    status: t.status ?? null,
+    amountUsdt: round2(t.amount),
+    wallet: t.walletType ?? null,
+    network: t.network ?? null,
+    details: String(t.details || '').slice(0, 160),
+    adminNote: t.adminNote ? String(t.adminNote).slice(0, 120) : null,
+  };
+}
+
+function userCard(u: UserRecord) {
+  return {
+    id: u.id,
+    username: u.username,
+    email: u.email,
+    mainUsdt: round2(u.balances?.USDT || 0),
+    rainUsdt: round2(u.rainBalanceUsdt || 0),
+    bonusUsdt: round2(u.bonusBalanceUsdt || 0),
+    suspended: !!u.suspended,
+    lastActive: iso(u.lastActiveAt),
+  };
+}
+
+async function userProfile(u: UserRecord) {
+  const txs = await fetchUserTransactions(u.id, ['deposit', 'withdrawal'], 1500);
+  const sum = (type: string, status: string) =>
+    round2(txs.filter((t) => t.type === type && t.status === status).reduce((a, t) => a + Math.abs(t.amount), 0));
+  return {
+    // Deliberately a whitelist: passwords, 2FA secrets, KYC documents, session/seed data are never included.
+    ...userCard(u),
+    joined: iso(u.createdAt),
+    isAdmin: !!u.isAdmin,
+    suspensionReason: u.suspensionReason || null,
+    vipBadgeOverride: u.vipBadgeOverride || null,
+    kycStatus: u.kyc?.status || 'none',
+    twoFactorEnabled: !!u.twoFactor?.enabled,
+    depositAddressBep20: u.depositAddresses?.BEP20 || null,
+    totalDepositedUsd: round2(u.totalDepositedUsd || 0),
+    hasDeposited: !!u.hasDeposited,
+    wagerCompletedUsd: round2(u.wagerCompletedUsd || 0),
+    wagerRequirements: {
+      depositWagerRemainingUsd: round2(u.depositWagerRemainingUsd || 0),
+      rainWagerRemainingUsd: round2(u.rainWagerRemainingUsd || 0),
+      bonusWagerRemainingUsd: round2(u.bonusWagerRemainingUsd || 0),
+    },
+    approvedDepositsUsdt: sum('deposit', 'approved'),
+    approvedWithdrawalsUsdt: sum('withdrawal', 'approved'),
+    pendingDeposits: txs.filter((t) => t.type === 'deposit' && t.status === 'pending').length,
+    pendingWithdrawals: txs.filter((t) => t.type === 'withdrawal' && t.status === 'pending').length,
+    note: `Deposit/withdrawal sums use the latest ${txs.length} such transactions.`,
+  };
+}
+
+function missingUser(ref: unknown) {
+  return { error: `No user found for "${String(ref ?? '')}". Try find_users with part of the name.` };
+}
+
+// ---------------------------------------------------------------------------
+// Tools
+// ---------------------------------------------------------------------------
+
+async function runTool(adminEmail: string, name: string, input: Record<string, unknown>): Promise<unknown> {
+  switch (name) {
+    case 'find_users': {
+      const q = String(input.query ?? '').trim().toLowerCase().replace(/^@/, '');
+      if (!q) return { error: 'Empty query.' };
+      const limit = Math.min(25, Math.max(1, Math.floor(Number(input.limit) || 10)));
+      const hits = Object.values(store.users)
+        .filter(
+          (u) =>
+            u.id.toLowerCase() === q ||
+            u.username.toLowerCase().includes(q) ||
+            u.email.toLowerCase().includes(q)
+        )
+        .sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0))
+        .slice(0, limit);
+      return { count: hits.length, users: hits.map(userCard) };
+    }
+    case 'get_user': {
+      const u = resolveUser(input.user);
+      return u ? userProfile(u) : missingUser(input.user);
+    }
+    case 'get_user_transactions': {
+      const u = resolveUser(input.user);
+      if (!u) return missingUser(input.user);
+      const limit = Math.min(100, Math.max(1, Math.floor(Number(input.limit) || 30)));
+      const asked = Array.isArray(input.types)
+        ? (input.types.filter((t): t is TransactionRecord['type'] => typeof t === 'string') as TransactionRecord['type'][])
+        : [];
+      const rows = await fetchUserTransactions(u.id, asked.length ? asked : MONEY_TYPES, limit);
+      return { user: u.username, count: rows.length, transactions: rows.map(txView) };
+    }
+    case 'get_user_bets': {
+      const u = resolveUser(input.user);
+      if (!u) return missingUser(input.user);
+      const limit = Math.min(60, Math.max(1, Math.floor(Number(input.limit) || 20)));
+      let bets = store.bets.filter((b) => b.userId === u.id).slice(0, limit);
+      if (isDbLoaded()) {
+        try {
+          const rows = await getUserBetsDb(u.id, limit);
+          if (rows) bets = rows;
+        } catch {
+          /* fall back to memory */
+        }
+      }
+      return {
+        user: u.username,
+        count: bets.length,
+        bets: bets.map((b) => ({
+          at: iso(b.createdAt),
+          game: b.game,
+          wallet: b.walletType ?? 'main',
+          betUsd: round2(b.betUsd),
+          multiplier: Number((b.multiplier || 0).toFixed(2)),
+          profitUsdt: round2(b.profitAmount),
+          won: b.won,
+        })),
+      };
+    }
+    case 'platform_summary': {
+      const users = Object.values(store.users);
+      const pendingTx = store.transactions.filter((t) => t.status === 'pending');
+      return {
+        users: users.length,
+        suspended: users.filter((u) => u.suspended).length,
+        onlineNow: getOnlineUserCount(),
+        totalMainUsdt: round2(users.reduce((a, u) => a + (u.balances?.USDT || 0), 0)),
+        totalRainUsdt: round2(users.reduce((a, u) => a + (u.rainBalanceUsdt || 0), 0)),
+        totalBonusUsdt: round2(users.reduce((a, u) => a + (u.bonusBalanceUsdt || 0), 0)),
+        pendingDeposits: pendingTx.filter((t) => t.type === 'deposit').length,
+        pendingWithdrawals: pendingTx.filter((t) => t.type === 'withdrawal').length,
+        aiBonusLimitUsd: getAdminAiBonusCap(),
+        defaultBonusWagerMultiplier: settings().welcomeBonusWagerMult,
+      };
+    }
+    case 'propose_bonus': {
+      const u = resolveUser(input.user);
+      if (!u) return missingUser(input.user);
+      const v = validateBonus(
+        {
+          amountUsd: input.amount_usd,
+          wallet: input.wallet,
+          wagerMultiplier: input.wager_multiplier,
+          reason: input.reason,
+        },
+        getAdminAiBonusCap(),
+        Number(settings().welcomeBonusWagerMult) || 0
+      );
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({
+        kind: 'bonus' as const,
+        id,
+        adminEmail,
+        userId: u.id,
+        username: u.username,
+        ...v.value,
+        createdAt,
+      }));
+      return {
+        status: 'WAITING_FOR_ADMIN_CONFIRMATION',
+        note: 'Nothing has been paid. The admin must press Confirm on the card.',
+        proposal: describePending(action),
+      };
+    }
+    case 'propose_notification': {
+      const refs = Array.isArray(input.users) ? input.users : [];
+      const found: UserRecord[] = [];
+      const missing: string[] = [];
+      for (const r of refs) {
+        const u = resolveUser(r);
+        if (!u) missing.push(String(r));
+        else if (!found.some((f) => f.id === u.id)) found.push(u);
+      }
+      if (missing.length) return { error: `Could not find: ${missing.slice(0, 5).join(', ')}. Nothing was proposed.` };
+      const v = validateNotification({ title: input.title, message: input.message, recipientCount: found.length });
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({
+        kind: 'notify' as const,
+        id,
+        adminEmail,
+        userIds: found.map((u) => u.id),
+        usernames: found.map((u) => u.username),
+        ...v.value,
+        createdAt,
+      }));
+      return {
+        status: 'WAITING_FOR_ADMIN_CONFIRMATION',
+        note: 'Nothing has been sent. The admin must press Confirm on the card.',
+        proposal: describePending(action),
+      };
+    }
+    default:
+      return { error: `Unknown tool ${name}.` };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Claude API
+// ---------------------------------------------------------------------------
+
+async function callClaude(messages: ModelMessage[]): Promise<ModelResponse> {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': API_KEY(),
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: MODEL(),
+      max_tokens: 1500,
+      system: ADMIN_AI_SYSTEM_PROMPT,
+      tools: ADMIN_AI_TOOLS,
+      messages,
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    let detail = '';
+    try {
+      detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message || '';
+    } catch {
+      /* ignore */
+    }
+    if (res.status === 401) throw new Error('The AI key was rejected (401). Check ANTHROPIC_API_KEY in Render.');
+    if (res.status === 429) throw new Error('The AI service is busy or out of credit (429). Try again shortly.');
+    throw new Error(`AI service error ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`);
+  }
+  return (await res.json()) as ModelResponse;
+}
+
+export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
+  const history: ChatMsg[] = sanitizeHistory(rawHistory);
+  if (history.length === 0 || history[history.length - 1].role !== 'user') {
+    throw new Error('Send a message first.');
+  }
+  const key = adminEmail.toLowerCase();
+  inFlight.add(key);
+  try {
+    const proposals: ReturnType<typeof describePending>[] = [];
+    const out = await runAdminAiTurn({
+      history,
+      callModel: callClaude,
+      runTool: async (name, input) => {
+        const result = await runTool(adminEmail, name, input);
+        const p = (result as { proposal?: ReturnType<typeof describePending> }).proposal;
+        if (p) proposals.push(p);
+        return result;
+      },
+    });
+    return { reply: out.reply, actions: proposals };
+  } finally {
+    inFlight.delete(key);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Confirm / cancel
+// ---------------------------------------------------------------------------
+
+async function appendLog(entry: Omit<AdminAuditLog, 'id' | 'createdAt'>) {
+  const row: AdminAuditLog = { ...entry, id: `adm_${crypto.randomUUID().slice(0, 12)}`, createdAt: Date.now() };
+  store.adminLogs.unshift(row);
+  if (store.adminLogs.length > 200) store.adminLogs.length = 200;
+  await insertAdminLogDb(row);
+}
+
+async function executeBonus(a: Extract<PendingAction, { kind: 'bonus' }>, adminEmail: string): Promise<string> {
+  const target = store.users[a.userId];
+  if (!target) throw new Error('That user no longer exists.');
+  // Re-check against the CURRENT limit (it may have been lowered since the proposal).
+  const v = validateBonus(
+    { amountUsd: a.amountUsd, wallet: a.wallet, wagerMultiplier: a.wagerMultiplier, reason: a.reason },
+    getAdminAiBonusCap(),
+    Number(settings().welcomeBonusWagerMult) || 0
+  );
+  if (!v.ok) throw new Error(v.error);
+  const { amountUsd, wallet, wagerMultiplier, reason } = v.value;
+  const amt = roundCrypto('USDT', amountUsd);
+  const wagerUsd = wallet === 'bonus' ? Number((amt * wagerMultiplier).toFixed(4)) : 0;
+
+  if (wallet === 'bonus') {
+    target.bonusBalanceUsdt = roundCrypto('USDT', (target.bonusBalanceUsdt || 0) + amt);
+    if (wagerUsd > 0) addWalletWagerRequirement(target, 'bonus', wagerUsd);
+  } else {
+    target.balances.USDT = roundCrypto('USDT', (target.balances.USDT || 0) + amt);
+  }
+  const label = wallet === 'bonus' ? 'Bonus Wallet' : 'Main Wallet';
+  const tx = recordTransaction(
+    target.id,
+    'admin_adjustment',
+    'USDT',
+    amt,
+    `Admin ${label} credit: ${reason} (via Admin AI)${wagerUsd > 0 ? ` (${label} wager: $${wagerUsd.toFixed(2)})` : ''}`,
+    { walletType: wallet }
+  );
+  await appendLog({
+    adminEmail,
+    action: `CREDIT ${amt} USDT (${wallet.toUpperCase()}) via AI${wagerUsd > 0 ? ` (+$${wagerUsd.toFixed(2)} WAGER)` : ''}`,
+    targetUserId: target.id,
+    targetUsername: target.username,
+    reason,
+  });
+  saveNow();
+  await upsertUserDb(target);
+  await upsertTransactionDb(tx);
+  notifyUserWalletUpdated(target.id);
+  sendOrQueueUserNotification(target.id, {
+    id: `notif_${crypto.randomUUID().slice(0, 12)}`,
+    txId: tx.id,
+    type: 'admin',
+    status: 'approved',
+    amount: amt,
+    network: 'USDT',
+    title: 'Bonus received',
+    message:
+      wallet === 'bonus'
+        ? `You received a $${amt.toFixed(2)} bonus in your Bonus Wallet${wagerUsd > 0 ? ` (${wagerMultiplier}x wager)` : ''}. ${reason}`
+        : `You received a $${amt.toFixed(2)} bonus in your Main Wallet. ${reason}`,
+    createdAt: Date.now(),
+  });
+  return `Done. Credited $${amt.toFixed(2)} to @${target.username}'s ${label}${
+    wagerUsd > 0 ? ` with a ${wagerMultiplier}x wager requirement` : ''
+  }. They were notified.`;
+}
+
+async function executeNotify(a: Extract<PendingAction, { kind: 'notify' }>, adminEmail: string): Promise<string> {
+  let delivered = 0;
+  let queued = 0;
+  const names: string[] = [];
+  for (const id of a.userIds) {
+    const u = store.users[id];
+    if (!u) continue;
+    names.push(u.username);
+    const r = sendOrQueueUserNotification(u.id, {
+      id: `notif_${crypto.randomUUID().slice(0, 12)}`,
+      txId: `admin_msg_${Date.now().toString(36)}`,
+      type: 'admin',
+      status: 'approved',
+      amount: 0,
+      title: a.title,
+      message: a.message,
+      createdAt: Date.now(),
+    });
+    if (r === 'delivered') delivered++;
+    else queued++;
+  }
+  await appendLog({
+    adminEmail,
+    action: `NOTIFY ${names.length} USER(S) via AI`,
+    targetUsername: names.slice(0, 5).join(', '),
+    reason: `${a.title}: ${a.message}`.slice(0, 200),
+  });
+  return `Sent to ${delivered} online user${delivered === 1 ? '' : 's'}${
+    queued ? `; ${queued} offline user${queued === 1 ? '' : 's'} will see it next time they open the site` : ''
+  }.`;
+}
+
+export async function confirmAdminAiAction(adminEmail: string, id: string): Promise<string> {
+  const taken = pending.take(String(id || ''), adminEmail);
+  if (!taken.ok) throw new Error(taken.error);
+  return taken.value.kind === 'bonus'
+    ? executeBonus(taken.value, adminEmail)
+    : executeNotify(taken.value, adminEmail);
+}
+
+export function cancelAdminAiAction(adminEmail: string, id: string): boolean {
+  return pending.take(String(id || ''), adminEmail).ok;
+}

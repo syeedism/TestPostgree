@@ -1,3 +1,4 @@
+import { AdminAiChat } from './AdminAiChat';
 import { useCallback, useEffect, useState } from 'react';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
@@ -118,7 +119,7 @@ interface AdminConsoleViewProps {
   onDepositCurrenciesUpdated?: (currencies: DepositCurrencyConfig[]) => void;
 }
 
-type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'futures' | 'chat' | 'platform';
+type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'futures' | 'chat' | 'ai' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
@@ -2818,6 +2819,11 @@ export function AdminConsoleView({
               icon: MessageCircle,
             },
             {
+              id: 'ai',
+              label: 'AI Assistant',
+              icon: Bot,
+            },
+            {
               id: 'platform',
               label: 'Platform Controls',
               icon: Sliders,
@@ -4661,6 +4667,21 @@ export function AdminConsoleView({
       )}
 
       {/* TAB 5: PLATFORM CONTROLS (SUB-TABBED FOR MOBILE CONVENIENCE) */}
+      {activeTab === 'ai' && (
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800/80 dark:bg-[#1A1815]">
+          <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800/80">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <Bot className="h-4 w-4 text-amber-500" /> AI Assistant
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Ask about any user, give bonuses and send notifications. Money and messages only go out after you press
+              Confirm. Max bonus per action is set in Platform Controls &rarr; Welcome Bonus.
+            </p>
+          </div>
+          <AdminAiChat />
+        </div>
+      )}
+
       {activeTab === 'platform' && (
         <div className="space-y-4">
           <div className="flex items-center gap-1.5 bg-white dark:bg-[#1A1815] p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
@@ -5469,6 +5490,25 @@ export function AdminConsoleView({
                       className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
+                </div>
+
+                <div className="max-w-xs">
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    AI Assistant: max bonus per action (USD, 0 = AI can&apos;t give bonuses)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={siteDraft.adminAiMaxBonusUsd ?? 100}
+                    onChange={(e) =>
+                      setSiteDraft((p) => ({
+                        ...p,
+                        adminAiMaxBonusUsd: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
