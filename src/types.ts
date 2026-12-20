@@ -256,6 +256,18 @@ export interface SiteSettings {
   announcementCtaLabel: string;
   announcementCtaTarget: AnnouncementCtaTarget;
   /** Futures trading (admin-controlled; off until enabled). */
+  /** Player-created cash codes (funded from the creator's Main Wallet). */
+  userCashCodesEnabled?: boolean;
+  /** Max total escrow (amount x uses) for a single player code. */
+  userCashCodeMaxTotalUsd?: number;
+  /** Max claims allowed on a single player code. */
+  userCashCodeMaxUses?: number;
+  /** Max total a player may lock into new codes per rolling 24h. */
+  userCashCodeDailyCapUsd?: number;
+  /** Wager multiplier applied to claimers (0 = credited to Main Wallet, >0 = Bonus Wallet). */
+  userCashCodeWagerMultiplier?: number;
+  /** Hours until an unclaimed player code expires and refunds. */
+  userCashCodeExpiryHours?: number;
   futuresEnabled?: boolean;
   futuresMaxLeverage?: number;
   futuresMaxMarginUsd?: number;
@@ -447,6 +459,12 @@ export interface CashCodeRecord {
   note?: string;
   enabled: boolean;
   expiresAt?: number | null;
+  minDepositUsd?: number;
+  minWagerUsd?: number;
+  minWagerWindowHours?: number;
+  createdByUserId?: string;
+  createdByUsername?: string;
+  refundedAt?: number | null;
   claims: CashCodeClaim[];
   createdAt: number;
   updatedAt: number;

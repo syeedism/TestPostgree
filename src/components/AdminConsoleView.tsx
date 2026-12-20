@@ -373,6 +373,9 @@ export function AdminConsoleView({
   const [ccAmount, setCcAmount] = useState('5.00');
   const [ccMaxUses, setCcMaxUses] = useState('25');
   const [ccWagerMultiplier, setCcWagerMultiplier] = useState('0');
+  const [ccMinDeposit, setCcMinDeposit] = useState('');
+  const [ccMinWager, setCcMinWager] = useState('');
+  const [ccWagerWindow, setCcWagerWindow] = useState('24');
   const [ccExpiresInHours, setCcExpiresInHours] = useState('');
   const [ccNote, setCcNote] = useState('');
   const [ccNotifyEmail, setCcNotifyEmail] = useState(false);
@@ -2013,6 +2016,9 @@ export function AdminConsoleView({
             amountUsdt: Number(ccAmount),
             maxUses: Math.max(1, Math.round(Number(ccMaxUses) || 1)),
             wagerMultiplier: Math.max(0, Number(ccWagerMultiplier) || 0),
+            minDepositUsd: Math.max(0, Number(ccMinDeposit) || 0),
+            minWagerUsd: Math.max(0, Number(ccMinWager) || 0),
+            minWagerWindowHours: Math.min(168, Math.max(1, Math.round(Number(ccWagerWindow) || 24))),
             expiresInHours: ccExpiresInHours.trim() ? Number(ccExpiresInHours) : undefined,
             note: ccNote.trim() || undefined,
             notifyUsersByEmail: ccNotifyEmail,
@@ -2023,6 +2029,9 @@ export function AdminConsoleView({
       setCcCode('');
       setCcNote('');
       setCcExpiresInHours('');
+      setCcMinDeposit('');
+      setCcMinWager('');
+      setCcWagerWindow('24');
       setCcMsg({
         ok: true,
         text: `Created cash code ${res.cashCode.code} ($${res.cashCode.amountUsdt.toFixed(2)} USDT · ${
@@ -4279,6 +4288,21 @@ export function AdminConsoleView({
                             <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300">
                               {cc.wagerMultiplier === 0 ? '0x Main' : `${cc.wagerMultiplier}x Bonus`}
                             </span>
+                            {(cc.minDepositUsd ?? 0) > 0 && (
+                              <span className="text-[10px] font-mono text-sky-600 dark:text-sky-300">
+                                dep ≥ ${cc.minDepositUsd}
+                              </span>
+                            )}
+                            {(cc.minWagerUsd ?? 0) > 0 && (
+                              <span className="text-[10px] font-mono text-orange-600 dark:text-orange-300">
+                                wager ≥ ${cc.minWagerUsd}/{cc.minWagerWindowHours ?? 24}h
+                              </span>
+                            )}
+                            {cc.createdByUserId && (
+                              <span className="text-[10px] font-mono text-fuchsia-600 dark:text-fuchsia-300">
+                                by {cc.createdByUsername || 'player'}
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
                             {cc.claims.length}/{cc.maxUses} claimed
@@ -5076,6 +5100,99 @@ export function AdminConsoleView({
                         setSiteDraft((p) => ({
                           ...p,
                           maxPayoutUsdt: Math.max(10, Number(e.target.value) || 10),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(siteDraft.userCashCodesEnabled)}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, userCashCodesEnabled: e.target.checked }))}
+                      />
+                      Player cash codes enabled (players lock Main Wallet funds into shareable codes)
+                    </label>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Player code: max total per code (USDT)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={siteDraft.userCashCodeMaxTotalUsd ?? 100}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          userCashCodeMaxTotalUsd: Math.max(1, Number(e.target.value) || 1),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Player code: max claims per code</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="1000"
+                      value={siteDraft.userCashCodeMaxUses ?? 50}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          userCashCodeMaxUses: Math.min(1000, Math.max(1, Number(e.target.value) || 1)),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Player code: daily cap per player (USDT)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={siteDraft.userCashCodeDailyCapUsd ?? 200}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          userCashCodeDailyCapUsd: Math.max(1, Number(e.target.value) || 1),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Player code: claimer wager (x, 0 = Main Wallet)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="100"
+                      value={siteDraft.userCashCodeWagerMultiplier ?? 0}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          userCashCodeWagerMultiplier: Math.min(100, Math.max(0, Number(e.target.value) || 0)),
+                        }))
+                      }
+                      className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Player code: expiry (hours)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="720"
+                      value={siteDraft.userCashCodeExpiryHours ?? 72}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          userCashCodeExpiryHours: Math.min(720, Math.max(1, Number(e.target.value) || 1)),
                         }))
                       }
                       className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
@@ -6571,6 +6688,48 @@ export function AdminConsoleView({
                     required
                     value={ccWagerMultiplier}
                     onChange={(e) => setCcWagerMultiplier(e.target.value)}
+                    className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Min total deposit (USD, opt)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={ccMinDeposit}
+                    onChange={(e) => setCcMinDeposit(e.target.value)}
+                    placeholder="None"
+                    className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Required wager (USD, opt)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={ccMinWager}
+                    onChange={(e) => setCcMinWager(e.target.value)}
+                    placeholder="None"
+                    className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Within last (hours)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="1"
+                    max="168"
+                    value={ccWagerWindow}
+                    onChange={(e) => setCcWagerWindow(e.target.value)}
                     className="w-full bg-white dark:bg-[#18171A] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>

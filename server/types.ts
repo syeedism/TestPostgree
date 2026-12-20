@@ -416,6 +416,18 @@ export interface SiteSettings {
   announcementCtaLabel: string;
   announcementCtaTarget: AnnouncementCtaTarget;
   /** Futures trading (admin-controlled; off until enabled). */
+  /** Player-created cash codes (funded from the creator's Main Wallet). */
+  userCashCodesEnabled?: boolean;
+  /** Max total escrow (amount x uses) for a single player code. */
+  userCashCodeMaxTotalUsd?: number;
+  /** Max claims allowed on a single player code. */
+  userCashCodeMaxUses?: number;
+  /** Max total a player may lock into new codes per rolling 24h. */
+  userCashCodeDailyCapUsd?: number;
+  /** Wager multiplier applied to claimers (0 = credited to Main Wallet, >0 = Bonus Wallet). */
+  userCashCodeWagerMultiplier?: number;
+  /** Hours until an unclaimed player code expires and refunds. */
+  userCashCodeExpiryHours?: number;
   futuresEnabled?: boolean;
   futuresMaxLeverage?: number;
   futuresMaxMarginUsd?: number;
@@ -588,6 +600,17 @@ export interface CashCodeRecord {
   note?: string;
   enabled: boolean;
   expiresAt?: number | null;
+  /** Claimers must have deposited at least this much in total (0 = no requirement). */
+  minDepositUsd?: number;
+  /** Claimers must have wagered at least this much (qualifying bets) within the window (0 = none). */
+  minWagerUsd?: number;
+  /** Rolling window in hours for minWagerUsd (1-168). */
+  minWagerWindowHours?: number;
+  /** Set for player-created codes: funds are escrowed from the creator's Main Wallet. */
+  createdByUserId?: string;
+  createdByUsername?: string;
+  /** Set once unclaimed escrow has been returned to the creator. */
+  refundedAt?: number | null;
   claims: CashCodeClaim[];
   createdAt: number;
   updatedAt: number;

@@ -248,6 +248,12 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "created_at_ms" bigint NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS "idx_futures_positions_user" ON "futures_positions" ("user_id", "updated_at_ms" DESC)`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "min_deposit_usd" double precision NOT NULL DEFAULT 0`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "min_wager_usd" double precision NOT NULL DEFAULT 0`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "min_wager_window_hours" integer NOT NULL DEFAULT 24`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "created_by_user_id" text`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "created_by_username" text`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "refunded_at_ms" bigint`,
   // Columns added after the first release: CREATE TABLE IF NOT EXISTS does not add them to existing tables.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vip_badge_override" text`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "active_originals" jsonb`,
