@@ -91,6 +91,7 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
 import {
   normalizeWalletType,
   actionBlackjack,
@@ -623,6 +624,7 @@ export function createApiRouter() {
       resolved.user.lastActiveAt = Date.now();
       req.authUser = resolved.user;
       req.sessionToken = resolved.token;
+      await ensureUserHdAddress(resolved.user).catch(() => null);
       next();
     } catch {
       res.status(500).json({ error: 'Authentication verification failed.' });
@@ -4324,6 +4326,32 @@ export function createApiRouter() {
       const message = error instanceof Error ? error.message : 'Failed to close position.';
       res.status(message === 'Position not found.' ? 404 : 400).json({ error: message });
     }
+  });
+
+  router.get('/wallet/deposit-address', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const hd = isHdWalletActive() ? await ensureUserHdAddress(user).catch(() => null) : null;
+    res.json({
+      network: 'BEP20',
+      symbol: 'USDT',
+      address: hd || user.depositAddresses.BEP20,
+      autoCredit: Boolean(hd),
+    });
+  });
+
+  router.get('/admin/hd-wallet/status', requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json(getHdStatus());
+  });
+
+  router.post('/admin/hd-wallet/scan', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const raw = Number((req.body as { fromBlock?: number })?.fromBlock);
+    const result = await runHdScan(Number.isFinite(raw) && raw > 0 ? raw : undefined);
+    res.json({ ok: Boolean(result), result, status: getHdStatus() });
+  });
+
+  router.post('/admin/hd-wallet/sweep', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    const swept = await runHdSweep();
+    res.json({ ok: true, swept, status: getHdStatus() });
   });
 
   router.post(
