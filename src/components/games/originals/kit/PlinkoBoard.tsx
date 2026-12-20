@@ -1,4 +1,5 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { soundFX } from '../../../../lib/sound';
 import type { RiskLevel } from '../../../../utils/payoutMath';
 
 export interface PlinkoDropEvent {
@@ -134,6 +135,8 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
     const tagsRef = useRef<FloatingTag[]>([]);
     const bucketHitRef = useRef<Record<number, number>>({});
     const gatePulseRef = useRef<number>(0);
+    const shakeRef = useRef<{ at: number; power: number }>({ at: -9999, power: 0 });
+    const ringsRef = useRef<Array<{ x: number; y: number; born: number; color: string }>>([]);
     const nextBallIdRef = useRef(1);
     const rafRef = useRef<number | null>(null);
     const rowsRef = useRef(rows);
@@ -410,6 +413,7 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
                 let rightBefore = 0;
                 for (let k = 0; k < stepIdx; k++) rightBefore += ball.path[k];
                 const pegCol = 1 + rightBefore;
+                soundFX.pegTick(stepIdx);
                 flashesRef.current.push({
                   r: stepIdx,
                   c: pegCol,
@@ -469,7 +473,7 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
               }
 
               // Floating multiplier tag
-              if (ball.multiplier >= 1.5) {
+              if (ball.multiplier >= 1) {
                 tagsRef.current.push({
                   x: bucketX,
                   y: h - 18,
@@ -480,6 +484,9 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
                 });
               }
 
+              soundFX.plinkoLand(ball.multiplier);
+              if (ball.multiplier >= 5) shakeRef.current = { at: now, power: ball.multiplier >= 20 ? 7 : 4 };
+              if (ball.multiplier >= 1) ringsRef.current.push({ x: bucketX, y: h - 4, born: now, color: sparkColor });
               ball.onLand();
               continue;
             }
@@ -487,7 +494,7 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
 
           // Update tapered comet trail
           ball.trail.push({ x: bx, y: by });
-          if (ball.trail.length > 9) ball.trail.shift();
+          if (ball.trail.length > 14) ball.trail.shift();
 
           for (let ti = 0; ti < ball.trail.length - 1; ti++) {
             const pt = ball.trail[ti];
@@ -526,6 +533,39 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
           ctx.arc(bx, by, ballRadius, 0, Math.PI * 2);
           ctx.fillStyle = sGrad;
           ctx.fill();
+          // specular highlight + rim for a glossy metal look
+          ctx.beginPath();
+          ctx.ellipse(bx - ballRadius * 0.32, by - ballRadius * 0.4, ballRadius * 0.28, ballRadius * 0.16, -0.6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(255,230,160,0.55)';
+          ctx.beginPath();
+          ctx.arc(bx, by, ballRadius - 0.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Landing shockwave rings
+        ringsRef.current = ringsRef.current.filter((rg) => now - rg.born < 520);
+        for (const rg of ringsRef.current) {
+          const q = (now - rg.born) / 520;
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, 6 + q * dxPx * 1.8, 0, Math.PI * 2);
+          ctx.strokeStyle = rg.color;
+          ctx.globalAlpha = (1 - q) * 0.8;
+          ctx.lineWidth = 2.5 * (1 - q) + 0.5;
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Board shake on big pockets (applied to the wrapper so the whole stage jolts)
+        const sk = shakeRef.current;
+        const skAge = (now - sk.at) / 420;
+        if (skAge >= 0 && skAge < 1 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          const amp = sk.power * (1 - skAge);
+          wrap.style.transform = `translate(${(Math.sin(now * 0.09) * amp).toFixed(1)}px, ${(Math.cos(now * 0.11) * amp * 0.6).toFixed(1)}px)`;
+        } else if (wrap.style.transform) {
+          wrap.style.transform = '';
         }
 
         // Clean finished balls
