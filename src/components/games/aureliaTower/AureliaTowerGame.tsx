@@ -825,7 +825,7 @@ export function AureliaTowerGame({
       ? { label: 'Rain USDT', color: 'text-sky-300', border: 'border-sky-500/40 bg-sky-500/10' }
       : walletType === 'bonus'
         ? { label: 'Bonus USDT', color: 'text-rose-300', border: 'border-rose-500/40 bg-rose-500/10' }
-        : { label: 'Main USDT', color: 'text-[#F5C438]', border: 'border-[#F5C438]/40 bg-[#F5C438]/10' };
+        : { label: 'Main USDT', color: 'text-[#E5A93C]', border: 'border-[#E5A93C]/40 bg-[#E5A93C]/10' };
 
   const adjustBet = (mult: number) => {
     aureliaAudio.unlockAndStart();
@@ -887,20 +887,20 @@ export function AureliaTowerGame({
       {/* Subtle Aurelia obsidian radial ambient lighting */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/3 w-96 h-64 rounded-full bg-[#F5C438]/[0.06] blur-3xl"
+        className="pointer-events-none absolute -top-24 left-1/3 w-96 h-64 rounded-full bg-[#E5A93C]/[0.06] blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-64 rounded-full bg-[#E56B1F]/[0.07] blur-3xl"
+        className="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-64 rounded-full bg-[#F08A3C]/[0.07] blur-3xl"
       />
 
       {/* Aurelia Header Bar */}
       <header className="relative z-[60] flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-[#252834] bg-[#13151B]/95">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Geometric Aurelia Crest */}
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#F5C438] via-[#E56B1F] to-[#D92D3A] p-[1.5px] shrink-0 shadow-[0_0_16px_rgba(245,196,56,0.28)]">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#E5A93C] via-[#F08A3C] to-[#E55B4D] p-[1.5px] shrink-0 shadow-[0_0_16px_rgba(245,196,56,0.28)]">
             <div className="w-full h-full rounded-[6px] bg-[#12141A] flex items-center justify-center">
-              <Crown className="w-4 h-4 text-[#F5C438]" />
+              <Crown className="w-4 h-4 text-[#E5A93C]" />
             </div>
           </div>
           <div className="min-w-0">
@@ -908,7 +908,7 @@ export function AureliaTowerGame({
               <span className="font-display font-extrabold text-sm tracking-wider text-white truncate">
                 AURELIA TOWER
               </span>
-              <span className="hidden sm:inline-flex text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#F5C438]/10 border border-[#F5C438]/30 text-[#F5C438]">
+              <span className="hidden sm:inline-flex text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#E5A93C]/10 border border-[#E5A93C]/30 text-[#E5A93C]">
                 {rtpDisplay}% RTP
               </span>
             </div>
@@ -930,7 +930,7 @@ export function AureliaTowerGame({
             }}
             className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
               visiblePanels.board
-                ? 'bg-[#E56B1F]/15 border-[#E56B1F]/50 text-[#F5C438]'
+                ? 'bg-[#F08A3C]/15 border-[#F08A3C]/50 text-[#E5A93C]'
                 : 'bg-[#1A1D26] border-[#2B2F3D] text-stone-400 hover:text-white'
             }`}
             title="Toggle Tower Board"
@@ -947,7 +947,7 @@ export function AureliaTowerGame({
             }}
             className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
               visiblePanels.bet
-                ? 'bg-[#E56B1F]/15 border-[#E56B1F]/50 text-[#F5C438]'
+                ? 'bg-[#F08A3C]/15 border-[#F08A3C]/50 text-[#E5A93C]'
                 : 'bg-[#1A1D26] border-[#2B2F3D] text-stone-400 hover:text-white'
             }`}
             title="Toggle Bet Panel"
@@ -964,7 +964,7 @@ export function AureliaTowerGame({
             }}
             className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
               visiblePanels.autobet
-                ? 'bg-[#E56B1F]/15 border-[#E56B1F]/50 text-[#F5C438]'
+                ? 'bg-[#F08A3C]/15 border-[#F08A3C]/50 text-[#E5A93C]'
                 : 'bg-[#1A1D26] border-[#2B2F3D] text-stone-400 hover:text-white'
             }`}
             title="Toggle Auto Bet Panel"
@@ -981,7 +981,7 @@ export function AureliaTowerGame({
             }}
             className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
               visiblePanels.stats
-                ? 'bg-[#E56B1F]/15 border-[#E56B1F]/50 text-[#F5C438]'
+                ? 'bg-[#F08A3C]/15 border-[#F08A3C]/50 text-[#E5A93C]'
                 : 'bg-[#1A1D26] border-[#2B2F3D] text-stone-400 hover:text-white'
             }`}
             title="Toggle Live Stats Panel"
@@ -995,7 +995,7 @@ export function AureliaTowerGame({
               type="button"
               onClick={handleFixAll}
               data-testid="aurelia-fix-all"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F5C438]/15 hover:bg-[#F5C438]/25 border border-[#F5C438]/55 text-[#F5C438] text-[11px] font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E5A93C]/15 hover:bg-[#E5A93C]/25 border border-[#E5A93C]/55 text-[#E5A93C] text-[11px] font-bold cursor-pointer transition-colors"
               title="Fix all floating panels back to grid"
             >
               <AureliaFixAllIcon />
@@ -1015,7 +1015,7 @@ export function AureliaTowerGame({
               data-testid="aurelia-audio-btn"
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
                 musicEnabled || sfxEnabled
-                  ? 'bg-[#1A1D26] hover:bg-[#232733] border-[#F5C438]/35 text-[#F5C438]'
+                  ? 'bg-[#1A1D26] hover:bg-[#232733] border-[#E5A93C]/35 text-[#E5A93C]'
                   : 'bg-[#1A1D26] border-[#2B2F3D] text-stone-400'
               }`}
               title="Sound Effects & Ambient Music"
@@ -1029,7 +1029,7 @@ export function AureliaTowerGame({
             </button>
 
             {audioPopoverOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#F5C438]/35 bg-[#15171D] p-3.5 shadow-2xl z-50 space-y-3">
+              <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#E5A93C]/35 bg-[#15171D] p-3.5 shadow-2xl z-50 space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold text-white border-b border-[#262936] pb-2">
                   <span>Aurelia Audio Mixer</span>
                   <button
@@ -1044,7 +1044,7 @@ export function AureliaTowerGame({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="flex items-center gap-1.5 text-stone-200">
-                      <Volume2 className="w-3.5 h-3.5 text-[#F5C438]" />
+                      <Volume2 className="w-3.5 h-3.5 text-[#E5A93C]" />
                       Sound Effects
                     </span>
                     <button
@@ -1055,7 +1055,7 @@ export function AureliaTowerGame({
                       }}
                       className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
                         sfxEnabled
-                          ? 'bg-[#E56B1F] text-white'
+                          ? 'bg-[#F08A3C] text-white'
                           : 'bg-[#222531] text-stone-400'
                       }`}
                     >
@@ -1069,14 +1069,14 @@ export function AureliaTowerGame({
                     step={0.05}
                     value={sfxVolume}
                     onChange={(e) => setSfxVolume(Number(e.target.value))}
-                    className="w-full accent-[#F5C438] cursor-pointer"
+                    className="w-full accent-[#E5A93C] cursor-pointer"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="flex items-center gap-1.5 text-stone-200">
-                      <Music className="w-3.5 h-3.5 text-[#E56B1F]" />
+                      <Music className="w-3.5 h-3.5 text-[#F08A3C]" />
                       Ambient Music
                     </span>
                     <button
@@ -1087,7 +1087,7 @@ export function AureliaTowerGame({
                       }}
                       className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
                         musicEnabled
-                          ? 'bg-[#F5C438] text-stone-950'
+                          ? 'bg-[#E5A93C] text-stone-950'
                           : 'bg-[#222531] text-stone-400'
                       }`}
                     >
@@ -1101,7 +1101,7 @@ export function AureliaTowerGame({
                     step={0.05}
                     value={musicVolume}
                     onChange={(e) => setMusicVolume(Number(e.target.value))}
-                    className="w-full accent-[#E56B1F] cursor-pointer"
+                    className="w-full accent-[#F08A3C] cursor-pointer"
                   />
                 </div>
 
@@ -1132,7 +1132,7 @@ export function AureliaTowerGame({
       </header>
 
       {error && (
-        <div className="relative z-10 px-3.5 py-2 rounded-xl border border-[#D92D3A]/50 bg-[#D92D3A]/15 text-xs text-rose-200 flex items-center justify-between gap-2">
+        <div className="relative z-10 px-3.5 py-2 rounded-xl border border-[#E55B4D]/50 bg-[#E55B4D]/15 text-xs text-rose-200 flex items-center justify-between gap-2">
           <span>{error}</span>
           <button
             type="button"
@@ -1153,7 +1153,7 @@ export function AureliaTowerGame({
               id="board"
               title="Aurelia Tower"
               subtitle={`Floor ${activeSession ? activeSession.currentFloor : revealState ? revealState.clearedFloors.length : 0}/${AURELIA_FLOORS} · ${riskConfig.label} (${riskConfig.cols} cols)`}
-              icon={<Crown className="w-4 h-4 text-[#F5C438]" />}
+              icon={<Crown className="w-4 h-4 text-[#E5A93C]" />}
               isFloating={floatingPanels.board}
               zIndex={40 + panelZOrder.indexOf('board')}
               geometry={panelGeometries.board}
@@ -1171,7 +1171,7 @@ export function AureliaTowerGame({
                       const col = Math.floor(Math.random() * riskConfig.cols);
                       void handlePickTile(col);
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#E56B1F]/20 hover:bg-[#E56B1F]/35 border border-[#E56B1F]/50 text-[#F5C438] text-[11px] font-bold cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#F08A3C]/20 hover:bg-[#F08A3C]/35 border border-[#F08A3C]/50 text-[#E5A93C] text-[11px] font-bold cursor-pointer transition-colors"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>Auto Pick</span>
@@ -1199,8 +1199,8 @@ export function AureliaTowerGame({
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:cursor-not-allowed ${
                             active
                               ? rk === 'extreme'
-                                ? 'bg-[#D92D3A] text-white shadow-xs'
-                                : 'bg-[#F5C438] text-stone-950 shadow-xs'
+                                ? 'bg-[#E55B4D] text-white shadow-xs'
+                                : 'bg-[#E5A93C] text-stone-950 shadow-xs'
                               : 'text-stone-400 hover:text-white'
                           }`}
                         >
@@ -1220,15 +1220,15 @@ export function AureliaTowerGame({
                   <div
                     className={`rounded-xl px-3.5 py-2 border flex items-center justify-between gap-2 text-xs font-semibold ${
                       revealState.status === 'cashed_out'
-                        ? 'bg-[#F5C438]/12 border-[#F5C438]/45 text-[#F5C438]'
-                        : 'bg-[#D92D3A]/15 border-[#D92D3A]/50 text-rose-200'
+                        ? 'bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#E5A93C]'
+                        : 'bg-[#E55B4D]/15 border-[#E55B4D]/50 text-rose-200'
                     }`}
                   >
                     <span className="flex items-center gap-2">
                       {revealState.status === 'cashed_out' ? (
                         <Award className="w-4 h-4 shrink-0" />
                       ) : (
-                        <Flame className="w-4 h-4 shrink-0 text-[#D92D3A]" />
+                        <Flame className="w-4 h-4 shrink-0 text-[#E55B4D]" />
                       )}
                       <span>
                         {revealState.status === 'cashed_out'
@@ -1268,11 +1268,11 @@ export function AureliaTowerGame({
                         key={floorIdx}
                         className={`relative flex items-center gap-2 px-2 py-1 rounded-xl border transition-all ${
                           isCurrentRow
-                            ? 'border-[#F5C438]/75 bg-[#F5C438]/[0.08] shadow-[0_0_20px_rgba(245,196,56,0.16)]'
+                            ? 'border-[#E5A93C]/75 bg-[#E5A93C]/[0.08] shadow-[0_0_20px_rgba(245,196,56,0.16)]'
                             : isClearedRow
-                              ? 'border-[#E56B1F]/40 bg-[#E56B1F]/[0.07]'
+                              ? 'border-[#F08A3C]/40 bg-[#F08A3C]/[0.07]'
                               : isFailedRow
-                                ? 'border-[#D92D3A]/60 bg-[#D92D3A]/[0.1]'
+                                ? 'border-[#E55B4D]/60 bg-[#E55B4D]/[0.1]'
                                 : 'border-[#222531] bg-[#101218]/90'
                         }`}
                       >
@@ -1280,7 +1280,7 @@ export function AureliaTowerGame({
                         {floorFlash && floorFlash.floor === floorIdx && (
                           <div
                             key={floorFlash.key}
-                            className="pointer-events-none absolute left-1/2 -top-2 z-30 px-2 py-0.5 rounded-full bg-[#F5C438] text-stone-950 font-mono font-extrabold text-[11px] shadow-lg animate-aurelia-float-up"
+                            className="pointer-events-none absolute left-1/2 -top-2 z-30 px-2 py-0.5 rounded-full bg-[#E5A93C] text-stone-950 font-mono font-extrabold text-[11px] shadow-lg animate-aurelia-float-up"
                           >
                             +{floorFlash.mult.toFixed(2)}x
                           </div>
@@ -1294,7 +1294,7 @@ export function AureliaTowerGame({
                           <span
                             className={`text-xs font-mono font-bold tabular-nums ${
                               isCurrentRow || isClearedRow
-                                ? 'text-[#F5C438]'
+                                ? 'text-[#E5A93C]'
                                 : 'text-stone-300'
                             }`}
                           >
@@ -1326,16 +1326,16 @@ export function AureliaTowerGame({
                               'bg-[#1B1E28] border-[#2C3142] text-stone-400';
                             if (isCurrentRow) {
                               tileClass =
-                                'bg-[#222634] hover:bg-[#E56B1F]/25 border-[#F5C438]/55 hover:border-[#F5C438] text-[#F5C438] cursor-pointer shadow-[inset_0_1px_0_rgba(245,196,56,0.2)] active:scale-95';
+                                'bg-[#222634] hover:bg-[#F08A3C]/25 border-[#E5A93C]/55 hover:border-[#E5A93C] text-[#E5A93C] cursor-pointer shadow-[inset_0_1px_0_rgba(245,196,56,0.2)] active:scale-95';
                             } else if (isPickedSafe) {
                               tileClass =
-                                'bg-gradient-to-br from-[#E56B1F] to-[#C85312] border-[#FF9E5E]/80 text-white shadow-[0_0_14px_rgba(229,107,31,0.45)] animate-aurelia-tile-pop';
+                                'bg-gradient-to-br from-[#F08A3C] to-[#C85312] border-[#FF9E5E]/80 text-white shadow-[0_0_14px_rgba(229,107,31,0.45)] animate-aurelia-tile-pop';
                             } else if (isHitBomb) {
                               tileClass =
-                                'bg-gradient-to-br from-[#D92D3A] to-[#991B24] border-rose-400/80 text-white shadow-[0_0_16px_rgba(217,45,58,0.5)] animate-aurelia-mine-shake';
+                                'bg-gradient-to-br from-[#E55B4D] to-[#991B24] border-rose-400/80 text-white shadow-[0_0_16px_rgba(217,45,58,0.5)] animate-aurelia-mine-shake';
                             } else if (isUnpickedBomb) {
                               tileClass =
-                                'bg-[#241317] border-[#D92D3A]/40 text-rose-400/85';
+                                'bg-[#241317] border-[#E55B4D]/40 text-rose-400/85';
                             } else if (isRevealedSafe) {
                               tileClass =
                                 'bg-[#171A23] border-[#2A3142] text-emerald-400/70';
@@ -1358,7 +1358,7 @@ export function AureliaTowerGame({
 
                                 {isPickedSafe ? (
                                   floorIdx === AURELIA_FLOORS - 1 ? (
-                                    <Crown className="w-4 h-4 text-[#F5C438]" />
+                                    <Crown className="w-4 h-4 text-[#E5A93C]" />
                                   ) : (
                                     <Diamond className="w-4 h-4 text-white fill-white/25" />
                                   )
@@ -1393,7 +1393,7 @@ export function AureliaTowerGame({
               id="bet"
               title="Bet Panel"
               subtitle={`Active: ${walletBadgeMeta.label}`}
-              icon={<Wallet className="w-4 h-4 text-[#F5C438]" />}
+              icon={<Wallet className="w-4 h-4 text-[#E5A93C]" />}
               isFloating={floatingPanels.bet}
               zIndex={40 + panelZOrder.indexOf('bet')}
               geometry={panelGeometries.bet}
@@ -1420,17 +1420,17 @@ export function AureliaTowerGame({
                   className="group relative w-full h-12 rounded-xl overflow-hidden cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed transition-transform active:scale-[0.985] shadow-[0_8px_24px_rgba(245,196,56,0.22)]"
                 >
                   {/* Main Gold Bar */}
-                  <span className="absolute inset-0 bg-gradient-to-b from-[#FCE068] via-[#F5C438] to-[#D99B16]" />
+                  <span className="absolute inset-0 bg-gradient-to-b from-[#FCE068] via-[#E5A93C] to-[#D99B16]" />
                   {/* Left Crimson Wing */}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 left-0 w-10 sm:w-12 bg-[#D92D3A]"
+                    className="absolute inset-y-0 left-0 w-10 sm:w-12 bg-[#E55B4D]"
                     style={{ clipPath: 'polygon(0 0, 100% 0, 72% 100%, 0 100%)' }}
                   />
                   {/* Right Orange Wing */}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 right-0 w-10 sm:w-12 bg-[#E56B1F]"
+                    className="absolute inset-y-0 right-0 w-10 sm:w-12 bg-[#F08A3C]"
                     style={{ clipPath: 'polygon(28% 0, 100% 0, 100% 100%, 0 100%)' }}
                   />
                   <span className="relative z-10 flex items-center justify-center w-full h-full px-12 text-xs sm:text-sm">
@@ -1462,7 +1462,7 @@ export function AureliaTowerGame({
                           label: 'Main',
                           bal: user?.balances.USDT ?? 0,
                           Icon: Wallet,
-                          activeClass: 'border-[#F5C438] bg-[#F5C438]/15 text-[#F5C438]',
+                          activeClass: 'border-[#E5A93C] bg-[#E5A93C]/15 text-[#E5A93C]',
                         },
                         {
                           id: 'rain' as const,
@@ -1537,7 +1537,7 @@ export function AureliaTowerGame({
 
                   <div className="flex items-center gap-1.5">
                     <div className="relative flex-1">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#F5C438] font-mono font-bold text-xs">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#E5A93C] font-mono font-bold text-xs">
                         $
                       </span>
                       <input
@@ -1547,7 +1547,7 @@ export function AureliaTowerGame({
                         disabled={Boolean(activeSession) || autoRunning}
                         value={betAmountStr}
                         onChange={(e) => setBetAmountStr(e.target.value)}
-                        className="w-full bg-[#0C0E13] border border-[#282D3C] focus:border-[#F5C438]/70 rounded-xl pl-7 pr-3 py-2 text-xs font-mono font-bold text-white focus:outline-none disabled:opacity-60"
+                        className="w-full bg-[#0C0E13] border border-[#282D3C] focus:border-[#E5A93C]/70 rounded-xl pl-7 pr-3 py-2 text-xs font-mono font-bold text-white focus:outline-none disabled:opacity-60"
                       />
                     </div>
                     <button
@@ -1573,7 +1573,7 @@ export function AureliaTowerGame({
                         aureliaAudio.playClick();
                         setBetAmountStr(Math.max(0.01, selectedBalance).toFixed(2));
                       }}
-                      className="px-2.5 py-2 rounded-xl bg-[#1C202B] hover:bg-[#272B3A] border border-[#2D3244] text-xs font-bold text-[#F5C438] cursor-pointer disabled:opacity-50"
+                      className="px-2.5 py-2 rounded-xl bg-[#1C202B] hover:bg-[#272B3A] border border-[#2D3244] text-xs font-bold text-[#E5A93C] cursor-pointer disabled:opacity-50"
                     >
                       Max
                     </button>
@@ -1584,7 +1584,7 @@ export function AureliaTowerGame({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-stone-400 font-medium">Risk Level</span>
-                    <span className="font-mono text-[#F5C438]">
+                    <span className="font-mono text-[#E5A93C]">
                       Max {multiplierTable[AURELIA_FLOORS - 1]?.multiplier.toFixed(2)}x
                     </span>
                   </div>
@@ -1604,8 +1604,8 @@ export function AureliaTowerGame({
                           className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer disabled:cursor-not-allowed ${
                             active
                               ? rk === 'extreme'
-                                ? 'bg-[#D92D3A] text-white'
-                                : 'bg-[#E56B1F] text-white'
+                                ? 'bg-[#E55B4D] text-white'
+                                : 'bg-[#F08A3C] text-white'
                               : 'text-stone-400 hover:text-white'
                           }`}
                         >
@@ -1627,7 +1627,7 @@ export function AureliaTowerGame({
               id="autobet"
               title="Auto Bet"
               subtitle={autoRunning ? `Running · ${autoRoundsDone} rounds` : 'Server-verified climb'}
-              icon={<Bot className="w-4 h-4 text-[#E56B1F]" />}
+              icon={<Bot className="w-4 h-4 text-[#F08A3C]" />}
               isFloating={floatingPanels.autobet}
               zIndex={40 + panelZOrder.indexOf('autobet')}
               geometry={panelGeometries.autobet}
@@ -1658,7 +1658,7 @@ export function AureliaTowerGame({
                         }}
                         className={`py-1.5 rounded-lg border font-mono text-[11px] font-bold cursor-pointer ${
                           autoConfig.roundsLimit === cnt
-                            ? 'border-[#F5C438] bg-[#F5C438]/15 text-[#F5C438]'
+                            ? 'border-[#E5A93C] bg-[#E5A93C]/15 text-[#E5A93C]'
                             : 'border-[#252836] bg-[#101218] text-stone-400 hover:text-white'
                         }`}
                       >
@@ -1672,7 +1672,7 @@ export function AureliaTowerGame({
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px] text-stone-400">
                     <span>Target Cashout Floor</span>
-                    <span className="font-mono text-[#F5C438] font-bold">
+                    <span className="font-mono text-[#E5A93C] font-bold">
                       F{autoConfig.targetFloor} ·{' '}
                       {getAureliaFloorMultiplier(risk, autoConfig.targetFloor, houseEdge).toFixed(2)}x
                     </span>
@@ -1689,7 +1689,7 @@ export function AureliaTowerGame({
                         }}
                         className={`py-1 rounded-md border font-mono text-[10px] font-bold cursor-pointer ${
                           autoConfig.targetFloor === fl
-                            ? 'border-[#E56B1F] bg-[#E56B1F] text-white'
+                            ? 'border-[#F08A3C] bg-[#F08A3C] text-white'
                             : 'border-[#252836] bg-[#101218] text-stone-400 hover:text-white'
                         }`}
                       >
@@ -1720,7 +1720,7 @@ export function AureliaTowerGame({
                         }}
                         className={`py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
                           autoConfig.strategy === st.id
-                            ? 'border-[#F5C438]/70 bg-[#F5C438]/15 text-[#F5C438]'
+                            ? 'border-[#E5A93C]/70 bg-[#E5A93C]/15 text-[#E5A93C]'
                             : 'border-[#252836] bg-[#101218] text-stone-400 hover:text-white'
                         }`}
                       >
@@ -1739,7 +1739,7 @@ export function AureliaTowerGame({
                           onClick={() => setAutoConfig((c) => ({ ...c, fixedCol: idx }))}
                           className={`px-2 py-0.5 rounded border font-mono text-[10px] font-bold cursor-pointer ${
                             autoConfig.fixedCol === idx
-                              ? 'border-[#E56B1F] bg-[#E56B1F]/25 text-white'
+                              ? 'border-[#F08A3C] bg-[#F08A3C]/25 text-white'
                               : 'border-[#252836] bg-[#101218] text-stone-400'
                           }`}
                         >
@@ -1776,7 +1776,7 @@ export function AureliaTowerGame({
                 />
 
                 {autoStatusMsg && (
-                  <div className="text-[11px] font-mono text-[#F5C438] bg-[#F5C438]/10 border border-[#F5C438]/30 rounded-lg px-2.5 py-1.5">
+                  <div className="text-[11px] font-mono text-[#E5A93C] bg-[#E5A93C]/10 border border-[#E5A93C]/30 rounded-lg px-2.5 py-1.5">
                     {autoStatusMsg}
                   </div>
                 )}
@@ -1791,8 +1791,8 @@ export function AureliaTowerGame({
                   data-testid="aurelia-autobet-toggle"
                   className={`w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all disabled:opacity-50 ${
                     autoRunning
-                      ? 'bg-[#D92D3A] hover:bg-rose-600 text-white shadow-[0_6px_18px_rgba(217,45,58,0.35)]'
-                      : 'bg-gradient-to-r from-[#E56B1F] to-[#F5C438] hover:brightness-105 text-stone-950 shadow-[0_6px_18px_rgba(229,107,31,0.3)]'
+                      ? 'bg-[#E55B4D] hover:bg-rose-600 text-white shadow-[0_6px_18px_rgba(217,45,58,0.35)]'
+                      : 'bg-gradient-to-r from-[#F08A3C] to-[#E5A93C] hover:brightness-105 text-stone-950 shadow-[0_6px_18px_rgba(229,107,31,0.3)]'
                   }`}
                 >
                   {autoRunning ? (
@@ -1816,7 +1816,7 @@ export function AureliaTowerGame({
               id="stats"
               title="Live Stats"
               subtitle={`${roundHistory.length} rounds this session`}
-              icon={<Activity className="w-4 h-4 text-[#F5C438]" />}
+              icon={<Activity className="w-4 h-4 text-[#E5A93C]" />}
               isFloating={floatingPanels.stats}
               zIndex={40 + panelZOrder.indexOf('stats')}
               geometry={panelGeometries.stats}
@@ -1872,7 +1872,7 @@ export function AureliaTowerGame({
                   </div>
                   <div className="rounded-xl bg-[#0E1015] border border-[#232634] p-2.5">
                     <div className="text-[10px] text-stone-400">Best Multiplier</div>
-                    <div className="text-xs font-mono font-bold tabular-nums text-[#F5C438] mt-0.5">
+                    <div className="text-xs font-mono font-bold tabular-nums text-[#E5A93C] mt-0.5">
                       {liveStats.bestMult.toFixed(2)}x
                     </div>
                   </div>
@@ -1895,12 +1895,12 @@ export function AureliaTowerGame({
                       <linearGradient id="aureliaProfitGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop
                           offset="0%"
-                          stopColor={liveStats.profit >= 0 ? '#F5C438' : '#D92D3A'}
+                          stopColor={liveStats.profit >= 0 ? '#E5A93C' : '#E55B4D'}
                           stopOpacity="0.36"
                         />
                         <stop
                           offset="100%"
-                          stopColor={liveStats.profit >= 0 ? '#F5C438' : '#D92D3A'}
+                          stopColor={liveStats.profit >= 0 ? '#E5A93C' : '#E55B4D'}
                           stopOpacity="0"
                         />
                       </linearGradient>
@@ -1920,7 +1920,7 @@ export function AureliaTowerGame({
                     <path
                       d={sparkline.line}
                       fill="none"
-                      stroke={liveStats.profit >= 0 ? '#F5C438' : '#D92D3A'}
+                      stroke={liveStats.profit >= 0 ? '#E5A93C' : '#E55B4D'}
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1948,8 +1948,8 @@ export function AureliaTowerGame({
                             <span
                               className={`px-1.5 py-0.5 rounded text-[9px] font-mono uppercase font-bold ${
                                 r.won
-                                  ? 'bg-[#F5C438]/15 text-[#F5C438]'
-                                  : 'bg-[#D92D3A]/20 text-rose-300'
+                                  ? 'bg-[#E5A93C]/15 text-[#E5A93C]'
+                                  : 'bg-[#E55B4D]/20 text-rose-300'
                               }`}
                             >
                               {r.risk} · F{r.floorsCleared}
@@ -1971,7 +1971,7 @@ export function AureliaTowerGame({
                               <button
                                 type="button"
                                 onClick={() => onOpenProvablyFair(r.betRecord)}
-                                className="text-[10px] font-mono text-[#F5C438] hover:underline cursor-pointer"
+                                className="text-[10px] font-mono text-[#E5A93C] hover:underline cursor-pointer"
                               >
                                 Verify
                               </button>

@@ -45,23 +45,23 @@ function CoinFace({ side, small = false }: { side: CoinFlipSide; small?: boolean
           <stop offset="100%" stopColor="#8E5F04" />
         </linearGradient>
         <linearGradient id={`cf-in-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={heads ? '#E0342F' : '#EE651E'} />
+          <stop offset="0%" stopColor={heads ? '#E55B4D' : '#F08A3C'} />
           <stop offset="100%" stopColor={heads ? '#831512' : '#8C3207'} />
         </linearGradient>
       </defs>
       <circle cx="60" cy="60" r="57" fill={`url(#cf-rim-${uid})`} />
       <circle cx="60" cy="60" r="51" fill="#17191F" />
       <circle cx="60" cy="60" r="46" fill={`url(#cf-in-${uid})`} />
-      <circle cx="60" cy="60" r="46" fill="none" stroke="#F8D44C" strokeOpacity="0.45" strokeWidth="1.5" />
+      <circle cx="60" cy="60" r="46" fill="none" stroke="#F4C364" strokeOpacity="0.45" strokeWidth="1.5" />
       {heads ? (
-        <path d="M78 36H48L36 46V74L48 84H78V58H58V67H68V74H52L46 69V51L52 46H78V36Z" fill="#F8D44C" />
+        <path d="M78 36H48L36 46V74L48 84H78V58H58V67H68V74H52L46 69V51L52 46H78V36Z" fill="#F4C364" />
       ) : (
         <g>
           <path
             d="M42 30H78V37L64 58L78 83V90H42V83L56 58L42 37V30ZM51 39L60 53L69 39H51ZM60 64L51 81H69L60 64Z"
-            fill="#F8D44C"
+            fill="#F4C364"
           />
-          <circle cx="60" cy="67" r="2.6" fill="#F8D44C" />
+          <circle cx="60" cy="67" r="2.6" fill="#F4C364" />
         </g>
       )}
     </svg>
@@ -183,7 +183,7 @@ export function CoinFlipGame({
   return (
     <div className="flex flex-col gap-3.5">
       <div
-        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-4 sm:p-6 flex flex-col justify-between gap-5 min-h-[300px] relative overflow-hidden bg-white dark:bg-[#18171A] ${
+        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-4 sm:p-6 flex flex-col justify-between gap-5 min-h-[300px] relative overflow-hidden bg-white dark:bg-[#1A1815] ${
           settled && lastRound && !lastRound.won ? 'animate-board-shake' : ''
         }`}
       >
@@ -218,7 +218,7 @@ export function CoinFlipGame({
                   className={`px-2 py-0.5 rounded-lg text-[11px] font-mono font-semibold border ${
                     item.won
                       ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-slate-100 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-100 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {item.flips.map((f) => (f === 'heads' ? 'H' : 'T')).join('')}
@@ -274,7 +274,7 @@ export function CoinFlipGame({
                     key={idx}
                     className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all ${
                       side === null
-                        ? 'border-slate-300 dark:border-amber-500/[0.2] bg-slate-50 dark:bg-[#111113]'
+                        ? 'border-slate-300 dark:border-amber-500/[0.2] bg-slate-50 dark:bg-[#11100E]'
                         : matched
                           ? 'border-amber-400 bg-amber-400/15 scale-105'
                           : 'border-rose-500 bg-rose-500/15'
@@ -318,7 +318,7 @@ export function CoinFlipGame({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
           <BetControls
             user={user}
@@ -342,7 +342,7 @@ export function CoinFlipGame({
                   className={`py-2 rounded-lg border text-xs font-bold capitalize transition-colors cursor-pointer disabled:opacity-50 ${
                     pick === side
                       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   {side}
@@ -360,14 +360,14 @@ export function CoinFlipGame({
                   className={`py-1 text-[11px] font-mono font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
                     coinCount === n
                       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   {n}×
                 </button>
               ))}
             </div>
-            <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600 dark:text-slate-400 space-y-0.5">
+            <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600 dark:text-slate-400 space-y-0.5">
               <div className="flex justify-between">
                 <span>Chance</span>
                 <span className="font-mono tabular-nums font-semibold text-amber-600 dark:text-amber-400">

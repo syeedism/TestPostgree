@@ -159,7 +159,7 @@ export function TargetDropGame({
               className={`px-2 py-0.5 rounded-lg text-[11px] font-mono tabular-nums font-semibold border ${
                 r.isHit
                   ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-slate-100 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
+                  : 'bg-slate-100 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
               }`}
             >
               {r.rolledMultiplier.toFixed(2)}x
@@ -168,7 +168,7 @@ export function TargetDropGame({
         </div>
       )}
 
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
           <BetControls
             user={user}
@@ -196,10 +196,10 @@ export function TargetDropGame({
                   disabled={loading}
                   value={guessInput}
                   onChange={(e) => setGuessInput(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 flex flex-col justify-center text-[10px] text-slate-600 dark:text-slate-400">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 flex flex-col justify-center text-[10px] text-slate-600 dark:text-slate-400">
                 <div className="flex justify-between">
                   <span>Zone chance</span>
                   <span className="font-mono tabular-nums font-semibold text-amber-600 dark:text-amber-400">
@@ -224,7 +224,7 @@ export function TargetDropGame({
                   className={`px-2 py-1 text-[11px] font-mono font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
                     Math.abs(guess - preset) < 0.005
                       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   {preset}x

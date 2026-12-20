@@ -34,18 +34,18 @@ export const PaytableView: React.FC<PaytableViewProps> = ({
           <section>
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#2E2418] pb-4">
               <div>
-                <h2 className="font-egyptian text-2xl sm:text-3xl font-bold text-[#FCE394]">
+                <h2 className="font-egyptian text-2xl sm:text-3xl font-bold text-[#F6D08A]">
                   Royal Paytable
                 </h2>
                 <p className="text-sm text-[#B8A994] mt-1">
                   Payouts dynamically scaled to your current wager of{' '}
-                  <span className="font-mono tabular-nums text-[#F5D061] font-semibold">
+                  <span className="font-mono tabular-nums text-[#F4C364] font-semibold">
                     {formatUsdtVal(currentBet)} {currency}
                   </span>{' '}
                   across 5 active paylines.
                 </p>
               </div>
-              <div className="text-xs text-[#9C8D77]">
+              <div className="text-xs text-[#A39A8C]">
                 Line Stake:{' '}
                 <span className="font-mono tabular-nums text-[#E4D5BF]">
                   {formatUsdtVal(lineBet)} {currency}
@@ -95,7 +95,7 @@ export const PaytableView: React.FC<PaytableViewProps> = ({
           </section>
 
           <section className="pt-2">
-            <h3 className="font-egyptian text-xl font-bold text-[#FCE394] border-b border-[#2E2418] pb-3">
+            <h3 className="font-egyptian text-xl font-bold text-[#F6D08A] border-b border-[#2E2418] pb-3">
               5 Classic 3×3 Paylines
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-5">
@@ -135,7 +135,7 @@ export const PaytableView: React.FC<PaytableViewProps> = ({
       ) : (
         <section className="space-y-8">
           <div className="border-b border-[#2E2418] pb-4">
-            <h2 className="font-egyptian text-2xl sm:text-3xl font-bold text-[#FCE394]">
+            <h2 className="font-egyptian text-2xl sm:text-3xl font-bold text-[#F6D08A]">
               Bonus Features & Sanctuary Rules
             </h2>
             <p className="text-sm text-[#B8A994] mt-1">
@@ -145,7 +145,7 @@ export const PaytableView: React.FC<PaytableViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <article className="rounded-xl border border-[#352A1B] bg-[#15110D] p-5 space-y-2.5">
-              <div className="text-xs font-medium text-[#F5C84C]">01. Wild Substitution</div>
+              <div className="text-xs font-medium text-[#F4C364]">01. Wild Substitution</div>
               <h3 className="font-egyptian text-lg font-bold text-[#F8E7BA]">
                 Pharaoh Mask Wilds (2×)
               </h3>
@@ -175,7 +175,7 @@ export const PaytableView: React.FC<PaytableViewProps> = ({
             </article>
 
             <article className="rounded-xl border border-[#352A1B] bg-[#15110D] p-5 space-y-2.5">
-              <div className="text-xs font-medium text-[#F5C84C]">04. Progressive Pillars</div>
+              <div className="text-xs font-medium text-[#F4C364]">04. Progressive Pillars</div>
               <h3 className="font-egyptian text-lg font-bold text-[#F8E7BA]">
                 Expanding Anubis Jackpots & Wheel of Ra
               </h3>

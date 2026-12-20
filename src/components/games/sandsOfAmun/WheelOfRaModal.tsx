@@ -118,7 +118,7 @@ export const WheelOfRaModal: React.FC<WheelOfRaModalProps> = ({
       >
         <div className="h-1 w-full bg-gradient-to-r from-[#8D5E14] via-[#FFE58E] to-[#8D5E14]" />
         <div className="p-6 sm:p-7 text-center">
-          <p className="text-xs font-medium text-[#F5C84C] tracking-wide">
+          <p className="text-xs font-medium text-[#F4C364] tracking-wide">
             Expanding Anubis Jackpot Feature
           </p>
           <h2
@@ -212,7 +212,7 @@ export const WheelOfRaModal: React.FC<WheelOfRaModalProps> = ({
                   />
                 );
               })}
-              <circle cx="160" cy="160" r="34" fill="#18120B" stroke="#F5C84C" strokeWidth="3.5" />
+              <circle cx="160" cy="160" r="34" fill="#18120B" stroke="#F4C364" strokeWidth="3.5" />
               <circle cx="160" cy="160" r="22" fill="#D59A2B" />
               <circle cx="160" cy="160" r="10" fill="#FFF3C2" />
             </svg>

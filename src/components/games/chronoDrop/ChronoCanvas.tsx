@@ -84,7 +84,7 @@ const LOGO_URL = '/assets/aistudio/1797083378671_bf045f2e.jpg';
 
 const RISK_COLORS: Record<ChronoDropRisk, string> = {
   steady: '#D92B2B',
-  balanced: '#F5B81D',
+  balanced: '#E5A93C',
   surge: '#E85D1A',
 };
 
@@ -387,7 +387,7 @@ export function ChronoCanvas({
               ctx.rotate(Math.sin(now * 0.0018) * 0.18);
             }
             drawHexagon(ctx, 0, 0, gRadius);
-            ctx.fillStyle = '#F5B81D';
+            ctx.fillStyle = '#E5A93C';
             ctx.fill();
             ctx.strokeStyle = '#FEF08A';
             ctx.lineWidth = 1.4;
@@ -609,7 +609,7 @@ export function ChronoCanvas({
           const accent = RISK_COLORS[orb.risk];
           pinFlashesRef.current.set(`${pos.currentStep}-${pos.pinCol}`, {
             intensity: isGoldenHitStep ? 1.5 : 1.0,
-            color: isGoldenHitStep ? '#F5B81D' : accent,
+            color: isGoldenHitStep ? '#E5A93C' : accent,
           });
 
           if (!prefersReducedMotion) {
@@ -618,7 +618,7 @@ export function ChronoCanvas({
               y: pinY,
               radius: pinRadius,
               maxRadius: isGoldenHitStep ? 46 : 22,
-              color: isGoldenHitStep ? '#F5B81D' : accent,
+              color: isGoldenHitStep ? '#E5A93C' : accent,
               alpha: isGoldenHitStep ? 0.95 : 0.65,
               lineWidth: isGoldenHitStep ? 2.5 : 1.4,
             });
@@ -656,7 +656,7 @@ export function ChronoCanvas({
         orbTrailsRef.current.set(orb.id, trail);
 
         const isSupercharged = orb.outcome.goldenHit && pos.currentStep >= orb.outcome.goldenRow;
-        const orbColor = isSupercharged ? '#FEF08A' : '#F5B81D';
+        const orbColor = isSupercharged ? '#FEF08A' : '#E5A93C';
         const trailColor = isSupercharged ? 'rgba(253, 224, 71,' : 'rgba(245, 184, 29,';
 
         if (trail.length > 1 && !prefersReducedMotion) {
@@ -724,7 +724,7 @@ export function ChronoCanvas({
             y: slotY - 12,
             text: formatChronoMultiplier(mult),
             subtext: orb.profit > 0 ? `+${orb.profit.toFixed(2)}` : undefined,
-            color: mult >= 1 ? '#F5B81D' : '#A1A1AA',
+            color: mult >= 1 ? '#E5A93C' : '#A1A1AA',
             alpha: 1,
             vy: -0.9,
           });
@@ -784,7 +784,7 @@ export function ChronoCanvas({
           ctx.fillText(c.text, c.x, c.y);
           if (c.subtext) {
             ctx.font = '600 10px "JetBrains Mono", monospace';
-            ctx.fillStyle = '#34D399';
+            ctx.fillStyle = '#2EC486';
             ctx.fillText(c.subtext, c.x, c.y + 13);
           }
           ctx.restore();

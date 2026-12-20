@@ -697,7 +697,7 @@ export function SandsOfAmunGame({
       <div className="relative z-10 border-b border-[#2E2417] bg-[#0F0C09]/85 backdrop-blur-md px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex flex-col">
-            <h2 className="font-egyptian text-base sm:text-lg font-bold tracking-[0.06em] text-[#FCE394] leading-tight">
+            <h2 className="font-egyptian text-base sm:text-lg font-bold tracking-[0.06em] text-[#F6D08A] leading-tight">
               Sands of Amun
             </h2>
             <span className="text-[11px] font-mono text-[#B7A68C]">
@@ -725,7 +725,7 @@ export function SandsOfAmunGame({
                 }}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#2C210F] text-[#FFE28A] border border-[#9E7831]'
+                    ? 'bg-[#2C210F] text-[#F6D08A] border border-[#9E7831]'
                     : 'text-[#C5B69F] hover:text-[#FFF0BE] hover:bg-[#1E1811] border border-transparent'
                 }`}
               >
@@ -794,7 +794,7 @@ export function SandsOfAmunGame({
             <aside className="lg:col-span-3 space-y-4">
               <div className="rounded-xl border border-[#322719] bg-[#14100C]/92 p-4 space-y-3.5">
                 <div className="border-b border-[#2A2116] pb-2.5">
-                  <h3 className="font-egyptian text-base font-bold text-[#FCE394]">
+                  <h3 className="font-egyptian text-base font-bold text-[#F6D08A]">
                     Sanctuary Ledger
                   </h3>
                   <p className="text-[11px] text-[#9E8E76] mt-0.5">
@@ -811,7 +811,7 @@ export function SandsOfAmunGame({
                   </div>
                   <div>
                     <dt className="text-[#8E7F6B]">Biggest Win</dt>
-                    <dd className="font-mono tabular-nums text-sm font-bold text-[#FFE28A] mt-0.5">
+                    <dd className="font-mono tabular-nums text-sm font-bold text-[#F6D08A] mt-0.5">
                       ${formatUsdtVal(machineState.biggestWin)} USDT
                     </dd>
                   </div>
@@ -831,11 +831,11 @@ export function SandsOfAmunGame({
               </div>
 
               <div className="rounded-xl border border-[#322719] bg-[#14100C]/92 p-4 space-y-2 text-[11px] text-[#BFB09A] leading-relaxed">
-                <div className="font-egyptian text-xs font-bold text-[#FCE394]">
+                <div className="font-egyptian text-xs font-bold text-[#F6D08A]">
                   Quick Relics Guide
                 </div>
                 <p>
-                  <strong className="text-[#FFE28A]">Pharaoh Wild:</strong> 2× payout &amp; expands during Free Spins.
+                  <strong className="text-[#F6D08A]">Pharaoh Wild:</strong> 2× payout &amp; expands during Free Spins.
                 </p>
                 <p>
                   <strong className="text-[#5BF0E2]">3 Scarabs:</strong> Awards 8 Free Spins + charges the 6-gem Canopic Vault.

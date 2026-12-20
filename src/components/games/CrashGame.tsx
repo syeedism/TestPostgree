@@ -190,7 +190,7 @@ export function CrashGame({
     <div className="flex flex-col gap-3.5">
       {/* Top Game Display Arena */}
       <div
-        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-4 sm:p-6 flex flex-col justify-between gap-4 min-h-[290px] relative overflow-hidden bg-white dark:bg-[#18171A] ${
+        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-4 sm:p-6 flex flex-col justify-between gap-4 min-h-[290px] relative overflow-hidden bg-white dark:bg-[#1A1815] ${
           crashed ? 'animate-board-shake' : ''
         }`}
       >
@@ -242,7 +242,7 @@ export function CrashGame({
         </div>
 
         {/* Trajectory Chart + Center Multiplier */}
-        <div className="relative z-10 rounded-xl border border-slate-200 dark:border-amber-500/[0.14] bg-slate-50 dark:bg-[#111113] overflow-hidden p-3 sm:p-4">
+        <div className="relative z-10 rounded-xl border border-slate-200 dark:border-amber-500/[0.14] bg-slate-50 dark:bg-[#11100E] overflow-hidden p-3 sm:p-4">
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
             className="w-full h-40 sm:h-48 overflow-visible"
@@ -250,8 +250,8 @@ export function CrashGame({
           >
             <defs>
               <linearGradient id="crashStrokeGrad" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0%" stopColor={crashed ? '#f43f5e' : '#f97316'} />
-                <stop offset="55%" stopColor={crashed ? '#e11d48' : '#f59e0b'} />
+                <stop offset="0%" stopColor={crashed ? '#f43f5e' : '#F08A3C'} />
+                <stop offset="55%" stopColor={crashed ? '#e11d48' : '#E5A93C'} />
                 <stop offset="100%" stopColor={crashed ? '#fb7185' : '#10b981'} />
               </linearGradient>
               <linearGradient id="crashAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -298,7 +298,7 @@ export function CrashGame({
                 cy={endY}
                 r={12}
                 fill="none"
-                stroke="#f97316"
+                stroke="#F08A3C"
                 strokeWidth={2}
                 style={{ transformOrigin: `${endX}px ${endY}px` }}
                 className="animate-win-ring"
@@ -310,7 +310,7 @@ export function CrashGame({
               cx={endX}
               cy={endY}
               r={crashed ? 6.5 : 5.5}
-              fill={crashed ? '#f43f5e' : cleared ? '#10b981' : '#f97316'}
+              fill={crashed ? '#f43f5e' : cleared ? '#10b981' : '#F08A3C'}
               stroke="#ffffff"
               strokeWidth={2}
             />
@@ -369,7 +369,7 @@ export function CrashGame({
       </div>
 
       {/* Bottom Game Control Panel */}
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
           <BetControls
             user={user}
@@ -397,11 +397,11 @@ export function CrashGame({
                   disabled={loading || animating}
                   value={targetInput}
                   onChange={(e) => setTargetInput(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-orange-500"
+                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-orange-500"
                 />
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 flex flex-col justify-center">
+              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 flex flex-col justify-center">
                 <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-400">
                   <span>Chance</span>
                   <span className="font-mono tabular-nums font-semibold text-orange-600 dark:text-orange-400">
@@ -427,7 +427,7 @@ export function CrashGame({
                   className={`py-1 text-[11px] font-mono font-semibold rounded-lg border transition-colors cursor-pointer ${
                     Math.abs(validTarget - preset) < 0.005
                       ? 'bg-gradient-to-r from-orange-500 to-rose-500 text-white border-orange-400/50'
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   } disabled:opacity-50`}
                 >
                   {preset}x

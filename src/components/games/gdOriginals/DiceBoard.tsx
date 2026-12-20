@@ -56,7 +56,7 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
                 title="Click to verify fairness proof"
                 className={`px-2 py-0.5 rounded-md font-mono text-xs tabular-nums font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   bet.won
-                    ? 'bg-[#F4C424]/15 text-[#F8D44C] hover:bg-[#F4C424]/25 border border-[#F4C424]/30'
+                    ? 'bg-[#E5A93C]/15 text-[#F4C364] hover:bg-[#E5A93C]/25 border border-[#E5A93C]/30'
                     : 'bg-[#22252D] text-[#9BA3B2] hover:text-white border border-[#2F3440]'
                 }`}
               >
@@ -81,7 +81,7 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
         >
           {lastWon && !isRolling && lastRoll !== null && (
             <div
-              className="pointer-events-none absolute w-28 h-28 rounded-full border-2 border-[#F4C424]/50 animate-gd-shockwave"
+              className="pointer-events-none absolute w-28 h-28 rounded-full border-2 border-[#E5A93C]/50 animate-gd-shockwave"
               aria-hidden="true"
             />
           )}
@@ -91,8 +91,8 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
               lastRoll === null
                 ? 'text-[#E5E7EB]'
                 : lastWon
-                  ? 'text-[#F8D44C] drop-shadow-[0_0_24px_rgba(244,196,36,0.35)]'
-                  : 'text-[#E0342F]'
+                  ? 'text-[#F4C364] drop-shadow-[0_0_24px_rgba(244,196,36,0.35)]'
+                  : 'text-[#E55B4D]'
             }`}
           >
             {lastRoll !== null ? lastRoll.toFixed(2) : target.toFixed(2)}
@@ -104,11 +104,11 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
                 {mode === 'over' ? `Roll Over ${target.toFixed(2)}` : `Roll Under ${target.toFixed(2)}`} · {multiplier.toFixed(2)}×
               </span>
             ) : lastWon ? (
-              <span className="text-[#F8D44C]">
+              <span className="text-[#F4C364]">
                 Win · +{currencySymbol}{(lastProfit ?? 0).toFixed(2)} ({multiplier.toFixed(2)}×)
               </span>
             ) : (
-              <span className="text-[#E0342F]">
+              <span className="text-[#E55B4D]">
                 Miss · Target {mode === 'over' ? '>' : '<'} {target.toFixed(2)}
               </span>
             )}
@@ -137,15 +137,15 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
                 <div
                   className={`px-2 py-1 rounded-md font-mono text-xs font-bold tabular-nums border shadow-lg ${
                     lastWon
-                      ? 'bg-[#F4C424] text-[#111215] border-[#FFE37D]'
-                      : 'bg-[#E0342F] text-white border-[#FF6B66]'
+                      ? 'bg-[#E5A93C] text-[#111215] border-[#FFE37D]'
+                      : 'bg-[#E55B4D] text-white border-[#FF6B66]'
                   }`}
                 >
                   {lastRoll.toFixed(2)}
                 </div>
                 <div
                   className={`w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent ${
-                    lastWon ? 'border-t-[#F4C424]' : 'border-t-[#E0342F]'
+                    lastWon ? 'border-t-[#E5A93C]' : 'border-t-[#E55B4D]'
                   }`}
                 />
               </div>
@@ -161,8 +161,8 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
                 style={{ width: `${target}%` }}
                 className={`absolute left-0 top-0 bottom-0 transition-colors duration-150 ${
                   mode === 'under'
-                    ? 'bg-gradient-to-r from-[#EE651E] to-[#F4C424]'
-                    : 'bg-gradient-to-r from-[#991B1B] to-[#E0342F]'
+                    ? 'bg-gradient-to-r from-[#F08A3C] to-[#E5A93C]'
+                    : 'bg-gradient-to-r from-[#991B1B] to-[#E55B4D]'
                 }`}
               />
               {/* Right Segment (target -> 100) */}
@@ -170,8 +170,8 @@ export const DiceBoard: React.FC<DiceBoardProps> = ({
                 style={{ left: `${target}%`, right: 0 }}
                 className={`absolute top-0 bottom-0 transition-colors duration-150 ${
                   mode === 'over'
-                    ? 'bg-gradient-to-r from-[#F4C424] to-[#EE651E]'
-                    : 'bg-gradient-to-r from-[#E0342F] to-[#991B1B]'
+                    ? 'bg-gradient-to-r from-[#E5A93C] to-[#F08A3C]'
+                    : 'bg-gradient-to-r from-[#E55B4D] to-[#991B1B]'
                 }`}
               />
             </div>

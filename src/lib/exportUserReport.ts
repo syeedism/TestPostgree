@@ -89,7 +89,7 @@ export async function downloadUserStatsImage(details: AdminUserDetailResponse): 
   grad.addColorStop(1, '#261D10');
   drawRoundedRect(ctx, 32, 28, width - 64, 110, 16, grad, '#334155');
 
-  ctx.fillStyle = '#34D399';
+  ctx.fillStyle = '#2EC486';
   ctx.font = '700 15px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText('HOURDROP · ADMIN USER FULL STATISTICS REPORT', 56, 62);
 
@@ -107,9 +107,9 @@ export async function downloadUserStatsImage(details: AdminUserDetailResponse): 
 
   // 4 Primary KPI Cards
   const kpis = [
-    { label: 'MAIN WALLET', value: fmtUsdt(u.balances.USDT || 0), color: '#34D399' },
+    { label: 'MAIN WALLET', value: fmtUsdt(u.balances.USDT || 0), color: '#2EC486' },
     { label: 'RAIN WALLET', value: fmtUsdt(u.rainBalanceUsdt || 0), color: '#22D3EE' },
-    { label: 'BONUS WALLET', value: fmtUsdt(u.bonusBalanceUsdt || 0), color: '#FBBF24' },
+    { label: 'BONUS WALLET', value: fmtUsdt(u.bonusBalanceUsdt || 0), color: '#F4C364' },
     {
       label: 'DEPOSITED / WITHDRAWN',
       value: `${fmtUsd(u.totalDepositedUsd || 0)} / ${fmtUsd(u.totalWithdrawnUsd || 0)}`,
@@ -202,7 +202,7 @@ export async function downloadUserStatsImage(details: AdminUserDetailResponse): 
   } else {
     txs.forEach((tx, idx) => {
       const ty = yCursor + 64 + idx * 32;
-      ctx.fillStyle = '#FBBF24';
+      ctx.fillStyle = '#F4C364';
       ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText(tx.type.toUpperCase().slice(0, 14), 52, ty);
 
@@ -210,7 +210,7 @@ export async function downloadUserStatsImage(details: AdminUserDetailResponse): 
       ctx.font = '400 12px system-ui, sans-serif';
       ctx.fillText((tx.details || '').slice(0, 74), 195, ty);
 
-      ctx.fillStyle = tx.amount >= 0 ? '#34D399' : '#FB7185';
+      ctx.fillStyle = tx.amount >= 0 ? '#2EC486' : '#FB7185';
       ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
       ctx.fillText(`${tx.amount >= 0 ? '+' : ''}${tx.amount.toFixed(4)} USDT`, 880, ty);
 
@@ -443,7 +443,7 @@ export async function downloadAllUsersStatsImage(users: AdminUserRow[]): Promise
   ctx.fillRect(0, 0, width, height);
 
   drawRoundedRect(ctx, 28, 24, width - 56, 86, 14, '#131722', '#334155');
-  ctx.fillStyle = '#34D399';
+  ctx.fillStyle = '#2EC486';
   ctx.font = '700 14px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText('HOURDROP · ALL REGISTERED USERS FULL STATISTICS', 50, 54);
   ctx.fillStyle = '#FFFFFF';
@@ -483,13 +483,13 @@ export async function downloadAllUsersStatsImage(users: AdminUserRow[]): Promise
     ctx.fillText(`${u.username} (${u.email})`.slice(0, 40), 44, ry + 22);
 
     ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = '#34D399';
+    ctx.fillStyle = '#2EC486';
     ctx.fillText((u.balances?.USDT || 0).toFixed(4), 410, ry + 22);
 
     ctx.fillStyle = '#22D3EE';
     ctx.fillText((u.rainBalanceUsdt || 0).toFixed(4), 540, ry + 22);
 
-    ctx.fillStyle = '#FBBF24';
+    ctx.fillStyle = '#F4C364';
     ctx.fillText((u.bonusBalanceUsdt || 0).toFixed(4), 670, ry + 22);
 
     ctx.fillStyle = '#E2E8F0';

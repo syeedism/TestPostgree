@@ -203,9 +203,9 @@ export function AureliaDockablePanel({
       style={containerStyle}
       className={`not-italic flex flex-col rounded-2xl border bg-[#15171D]/95 backdrop-blur-md text-stone-100 ${
         isFloating
-          ? 'border-[#F5C438]/55 shadow-[0_24px_60px_rgba(0,0,0,0.72),0_0_24px_rgba(245,196,56,0.14)] overflow-hidden'
+          ? 'border-[#E5A93C]/55 shadow-[0_24px_60px_rgba(0,0,0,0.72),0_0_24px_rgba(245,196,56,0.14)] overflow-hidden'
           : 'border-[#272A36] shadow-[0_12px_32px_rgba(0,0,0,0.42)]'
-      } ${interacting ? 'select-none ring-1 ring-[#F5C438]/60' : ''} ${className}`}
+      } ${interacting ? 'select-none ring-1 ring-[#E5A93C]/60' : ''} ${className}`}
     >
       {/* Header Bar (drag handle when floating) */}
       <div
@@ -217,14 +217,14 @@ export function AureliaDockablePanel({
       >
         <div className="flex items-center gap-2 min-w-0">
           {isFloating && (
-            <GripHorizontal className="w-3.5 h-3.5 text-[#F5C438]/75 shrink-0" />
+            <GripHorizontal className="w-3.5 h-3.5 text-[#E5A93C]/75 shrink-0" />
           )}
           {icon && <span className="shrink-0">{icon}</span>}
           <div className="min-w-0">
             <div className="text-xs font-bold tracking-wide text-white truncate flex items-center gap-1.5">
               <span>{title}</span>
               {isFloating && (
-                <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#F5C438]/15 text-[#F5C438] border border-[#F5C438]/35">
+                <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#E5A93C]/15 text-[#E5A93C] border border-[#E5A93C]/35">
                   Floating
                 </span>
               )}
@@ -250,7 +250,7 @@ export function AureliaDockablePanel({
             data-testid={`toggle-float-${id}`}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap ${
               isFloating
-                ? 'bg-[#F5C438]/15 hover:bg-[#F5C438]/25 border-[#F5C438]/55 text-[#F5C438]'
+                ? 'bg-[#E5A93C]/15 hover:bg-[#E5A93C]/25 border-[#E5A93C]/55 text-[#E5A93C]'
                 : 'bg-[#1D2029] hover:bg-[#262A36] border-[#2E3242] text-stone-200'
             }`}
             title={isFloating ? `Fix ${title} back into grid` : `Float ${title} window`}
@@ -262,7 +262,7 @@ export function AureliaDockablePanel({
               </>
             ) : (
               <>
-                <PictureInPicture2 className="w-3 h-3 text-[#F5C438]" />
+                <PictureInPicture2 className="w-3 h-3 text-[#E5A93C]" />
                 <span>Float</span>
               </>
             )}
@@ -281,13 +281,13 @@ export function AureliaDockablePanel({
           <div
             onPointerDown={(e) => startResize('e', e)}
             style={{ touchAction: 'none' }}
-            className="absolute top-10 right-0 bottom-4 w-2 cursor-ew-resize hover:bg-[#F5C438]/25 transition-colors"
+            className="absolute top-10 right-0 bottom-4 w-2 cursor-ew-resize hover:bg-[#E5A93C]/25 transition-colors"
             title="Resize width"
           />
           <div
             onPointerDown={(e) => startResize('s', e)}
             style={{ touchAction: 'none' }}
-            className="absolute left-4 right-4 bottom-0 h-2 cursor-ns-resize hover:bg-[#F5C438]/25 transition-colors"
+            className="absolute left-4 right-4 bottom-0 h-2 cursor-ns-resize hover:bg-[#E5A93C]/25 transition-colors"
             title="Resize height"
           />
           <div
@@ -304,7 +304,7 @@ export function AureliaDockablePanel({
             }
             style={{ touchAction: 'none' }}
             data-testid={`resize-se-${id}`}
-            className="absolute right-0.5 bottom-0.5 w-5 h-5 cursor-nwse-resize flex items-center justify-center text-stone-400 hover:text-[#F5C438] transition-colors"
+            className="absolute right-0.5 bottom-0.5 w-5 h-5 cursor-nwse-resize flex items-center justify-center text-stone-400 hover:text-[#E5A93C] transition-colors"
             title="Drag to resize · Double-click to reset"
           >
             <Maximize2 className="w-3 h-3 rotate-90 opacity-75" />

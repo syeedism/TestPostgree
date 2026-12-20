@@ -113,7 +113,7 @@ export const CanopicBonusModal: React.FC<CanopicBonusModalProps> = ({
         transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
         className="w-full max-w-2xl rounded-2xl border border-[#A87D2F]/70 bg-[#14100C] shadow-[0_30px_90px_rgba(0,0,0,0.92)] overflow-hidden"
       >
-        <div className="h-1 w-full bg-gradient-to-r from-[#136966] via-[#5FF0E2] to-[#F5C84C]" />
+        <div className="h-1 w-full bg-gradient-to-r from-[#136966] via-[#5FF0E2] to-[#F4C364]" />
         <div className="p-6 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#2D2418] pb-4">
             <div>
@@ -122,14 +122,14 @@ export const CanopicBonusModal: React.FC<CanopicBonusModalProps> = ({
               </p>
               <h2
                 id="canopic-bonus-title"
-                className="font-egyptian text-2xl sm:text-3xl font-bold text-[#FCE394] mt-1"
+                className="font-egyptian text-2xl sm:text-3xl font-bold text-[#F6D08A] mt-1"
               >
                 Chamber of Canopic Jars
               </h2>
             </div>
             <div className="text-right">
-              <div className="text-xs text-[#9C8D77]">Picks Remaining</div>
-              <div className="font-mono tabular-nums text-2xl font-bold text-[#F5D061]">
+              <div className="text-xs text-[#A39A8C]">Picks Remaining</div>
+              <div className="font-mono tabular-nums text-2xl font-bold text-[#F4C364]">
                 {bonus.picksRemaining}
               </div>
             </div>
@@ -137,19 +137,19 @@ export const CanopicBonusModal: React.FC<CanopicBonusModalProps> = ({
 
           <div className="grid grid-cols-3 gap-4 py-4 border-b border-[#2D2418] text-center">
             <div>
-              <div className="text-xs text-[#9C8D77]">Treasure Base</div>
+              <div className="text-xs text-[#A39A8C]">Treasure Base</div>
               <div className="font-mono tabular-nums text-lg font-bold text-[#F4ECE0] mt-0.5">
                 ${formatUsdtVal(bonus.collectedCoins)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#9C8D77]">Vault Multiplier</div>
+              <div className="text-xs text-[#A39A8C]">Vault Multiplier</div>
               <div className="font-mono tabular-nums text-lg font-bold text-[#5BF0E2] mt-0.5">
                 {effectiveMultiplier}×{bonus.hasScarabKey ? ' (Key 2×)' : ''}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#9C8D77]">Total Bonus Haul</div>
+              <div className="text-xs text-[#A39A8C]">Total Bonus Haul</div>
               <div className="font-mono tabular-nums text-lg font-bold text-[#FFE285] mt-0.5">
                 {formatUsdtVal(currentTotal)} {currency}
               </div>
@@ -178,7 +178,7 @@ export const CanopicBonusModal: React.FC<CanopicBonusModalProps> = ({
                     !jar.opened && !bonus.completed && !picking ? { scale: 0.97 } : undefined
                   }
                   transition={{ duration: 0.16 }}
-                  className={`group relative rounded-xl border p-3.5 text-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#F5D061] ${
+                  className={`group relative rounded-xl border p-3.5 text-center transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-[#F4C364] ${
                     jar.opened
                       ? isTrap
                         ? 'border-[#96433A] bg-[#241311]'
@@ -200,13 +200,13 @@ export const CanopicBonusModal: React.FC<CanopicBonusModalProps> = ({
                             ? 'text-[#F0948B]'
                             : isSpecial
                               ? 'text-[#6CF5E8]'
-                              : 'text-[#FFE28A]'
+                              : 'text-[#F6D08A]'
                         }`}
                       >
                         {jar.label}
                       </motion.span>
                     ) : (
-                      <span className="text-xs font-medium text-[#A89982] group-hover:text-[#F5D061] transition-colors">
+                      <span className="text-xs font-medium text-[#A89982] group-hover:text-[#F4C364] transition-colors">
                         {picking ? 'Unsealing...' : 'Open Jar'}
                       </span>
                     )}
@@ -221,7 +221,7 @@ export const CanopicBonusModal: React.FC<CanopicBonusModalProps> = ({
               {bonus.completed ? (
                 <span>
                   Vault sealed — you claimed{' '}
-                  <strong className="font-mono tabular-nums text-[#FFE28A]">
+                  <strong className="font-mono tabular-nums text-[#F6D08A]">
                     {formatUsdtVal(bonus.totalAwarded)} {currency}
                   </strong>
                   {bonus.extraFreeSpins > 0 && (

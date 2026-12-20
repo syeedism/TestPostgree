@@ -225,7 +225,7 @@ export function ColorGame({
     <div className="flex flex-col gap-3.5">
       {/* Top Game Display Arena */}
       <div
-        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-4 sm:p-6 flex flex-col justify-between gap-5 min-h-[290px] relative overflow-hidden bg-white dark:bg-[#18171A] ${
+        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-4 sm:p-6 flex flex-col justify-between gap-5 min-h-[290px] relative overflow-hidden bg-white dark:bg-[#1A1815] ${
           lastOutcome && !spinning && !lastOutcome.won ? 'animate-board-shake' : ''
         }`}
       >
@@ -297,7 +297,7 @@ export function ColorGame({
                 spinning ? 'scale-105' : 'animate-game-pop'
               }`}
             >
-              <div className="w-full h-full rounded-[21px] bg-white/95 dark:bg-[#111113]/95 flex flex-col items-center justify-center text-center">
+              <div className="w-full h-full rounded-[21px] bg-white/95 dark:bg-[#11100E]/95 flex flex-col items-center justify-center text-center">
                 <span className="text-[10px] font-mono uppercase tracking-widest text-slate-500 dark:text-slate-400">
                   #{displayRoll.toString().padStart(2, '0')}
                 </span>
@@ -354,7 +354,7 @@ export function ColorGame({
       </div>
 
       {/* Bottom Game Control Panel */}
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
           <BetControls
             user={user}
@@ -387,7 +387,7 @@ export function ColorGame({
                     className={`rounded-xl border px-2.5 py-2 flex flex-col items-center justify-center transition-all cursor-pointer ${
                       isSelected
                         ? st.btnActive
-                        : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/20'
+                        : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-white/20'
                     } disabled:opacity-50`}
                   >
                     <div className="flex items-center gap-1.5 text-xs font-bold">

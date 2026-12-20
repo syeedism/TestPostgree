@@ -112,7 +112,7 @@ export function TargetDropVisualStage({
   return (
     <section
       aria-label="Hourdrop Target Drop Arena"
-      className="relative overflow-hidden rounded-xl border border-[#2A282D] bg-[#161518] p-5 sm:p-6 space-y-6"
+      className="relative overflow-hidden rounded-xl border border-[#2A282D] bg-[#141210] p-5 sm:p-6 space-y-6"
     >
       {/* Reference-Palette Ambient Backdrop: Deep Obsidian + Subtle Crimson/Gold/Orange Vignette */}
       <div
@@ -208,7 +208,7 @@ export function TargetDropVisualStage({
                     d="M72 16L36 33V79L72 96V74L52 64.5V47.5L72 38V16Z"
                     fill="url(#hdLeftRed)"
                   />
-                  <rect x="61" y="51" width="11" height="10" rx="2" fill="#DC2626" />
+                  <rect x="61" y="51" width="11" height="10" rx="2" fill="#E55B4D" />
                 </g>
 
                 {/* Center Solar Gold Hourglass Chamber */}
@@ -312,7 +312,7 @@ export function TargetDropVisualStage({
                   cy="28"
                   r="22"
                   fill="none"
-                  stroke={settledBullseye ? '#FACC15' : settledHit ? '#F97316' : '#52525B'}
+                  stroke={settledBullseye ? '#FACC15' : settledHit ? '#F08A3C' : '#52525B'}
                   strokeWidth="4.5"
                   strokeLinecap="round"
                   strokeDasharray={arcCircumference}
@@ -342,14 +342,14 @@ export function TargetDropVisualStage({
           <div
             className={`px-8 py-4 rounded-2xl border transition-colors ${
               phase === 'sweeping'
-                ? 'border-yellow-400/60 bg-[#111113]'
+                ? 'border-yellow-400/60 bg-[#11100E]'
                 : settledBullseye
                   ? 'border-yellow-400 bg-yellow-400/10'
                   : settledHit
                     ? 'border-orange-500 bg-orange-500/10'
                     : settledMiss
-                      ? 'border-red-600/50 bg-[#111113]'
-                      : 'border-[#2D2B30] bg-[#111113]'
+                      ? 'border-red-600/50 bg-[#11100E]'
+                      : 'border-[#2D2B30] bg-[#11100E]'
             }`}
           >
             <div
@@ -445,7 +445,7 @@ export function TargetDropVisualStage({
             <span>1000×</span>
           </div>
 
-          <div className="relative h-10 rounded-xl border border-[#2A282D] bg-[#111113] overflow-hidden">
+          <div className="relative h-10 rounded-xl border border-[#2A282D] bg-[#11100E] overflow-hidden">
             {/* Hit Zone Amber-Gold Band */}
             <div
               className="absolute top-0 bottom-0 bg-gradient-to-r from-red-600/20 via-amber-400/30 to-orange-500/20 border-x border-amber-400/60 transition-all duration-200"
@@ -476,7 +476,7 @@ export function TargetDropVisualStage({
                 style={{ left: `${needlePct}%` }}
               >
                 <div
-                  className={`w-3.5 h-3.5 rounded-full border-2 border-[#111113] shadow-lg ${
+                  className={`w-3.5 h-3.5 rounded-full border-2 border-[#11100E] shadow-lg ${
                     phase === 'sweeping'
                       ? 'bg-yellow-300'
                       : settledBullseye
@@ -492,7 +492,7 @@ export function TargetDropVisualStage({
         </div>
 
         {/* Interactive Closeness Payout Curve (Crimson -> Orange -> Gold Peak) */}
-        <div className="rounded-xl border border-[#2A282D] bg-[#111113] p-3.5">
+        <div className="rounded-xl border border-[#2A282D] bg-[#11100E] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
             <span className="font-medium text-slate-300">
               Closeness Multiplier Curve ({zoneMin.toFixed(2)}× – {zoneMax.toFixed(2)}×)
@@ -510,14 +510,14 @@ export function TargetDropVisualStage({
           >
             <defs>
               <linearGradient id="tdCurveStroke" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#DC2626" />
+                <stop offset="0%" stopColor="#E55B4D" />
                 <stop offset="50%" stopColor="#FACC15" />
                 <stop offset="100%" stopColor="#EA580C" />
               </linearGradient>
               <linearGradient id="tdCurveFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#FACC15" stopOpacity="0.34" />
                 <stop offset="55%" stopColor="#EA580C" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#DC2626" stopOpacity="0.02" />
+                <stop offset="100%" stopColor="#E55B4D" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
@@ -554,7 +554,7 @@ export function TargetDropVisualStage({
               cy={curveSvg.guessY}
               r="4.5"
               fill="#FACC15"
-              stroke="#111113"
+              stroke="#11100E"
               strokeWidth="1.5"
             />
 
@@ -573,7 +573,7 @@ export function TargetDropVisualStage({
                   cy={curveSvg.landedPt.y}
                   r="5.5"
                   fill={curveSvg.landedPt.inBounds ? '#FACC15' : '#EF4444'}
-                  stroke="#111113"
+                  stroke="#11100E"
                   strokeWidth="2"
                 />
               </g>

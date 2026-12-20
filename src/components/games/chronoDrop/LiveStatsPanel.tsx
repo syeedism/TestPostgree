@@ -60,7 +60,7 @@ export function LiveStatsPanel({ stats }: LiveStatsPanelProps) {
         </span>
       </div>
 
-      <div className="bg-stone-100 dark:bg-[#0e0e12] border border-stone-200 dark:border-white/[0.06] rounded-lg p-2.5 flex flex-col gap-1">
+      <div className="bg-stone-100 dark:bg-[#0D0C0A] border border-stone-200 dark:border-white/[0.06] rounded-lg p-2.5 flex flex-col gap-1">
         <div className="flex items-center justify-between text-[11px] text-stone-500 font-mono">
           <span>Profit Curve</span>
           <span>{stats.totalDrops} drops</span>
@@ -104,21 +104,21 @@ export function LiveStatsPanel({ stats }: LiveStatsPanelProps) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0e0e12] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
+        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0D0C0A] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
           <span className="text-stone-500 dark:text-stone-400">Wagered</span>
           <span className="font-mono tabular-nums font-semibold text-stone-900 dark:text-stone-100">
             {stats.totalWagered.toFixed(2)} USDT
           </span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0e0e12] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
+        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0D0C0A] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
           <span className="text-stone-500 dark:text-stone-400">Total Payout</span>
           <span className="font-mono tabular-nums font-semibold text-stone-900 dark:text-stone-100">
             {stats.totalPayout.toFixed(2)} USDT
           </span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0e0e12] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
+        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0D0C0A] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
           <span className="text-stone-500 dark:text-stone-400">Wins / Losses</span>
           <span className="font-mono tabular-nums font-semibold text-stone-900 dark:text-stone-100">
             <span className="text-emerald-600 dark:text-emerald-400">{stats.wins}</span>
@@ -128,7 +128,7 @@ export function LiveStatsPanel({ stats }: LiveStatsPanelProps) {
           </span>
         </div>
 
-        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0e0e12] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
+        <div className="p-2.5 rounded-lg bg-stone-100 dark:bg-[#0D0C0A] border border-stone-200 dark:border-white/[0.06] flex flex-col gap-0.5">
           <span className="text-stone-500 dark:text-stone-400">Best · 2× Hits</span>
           <span className="font-mono tabular-nums font-semibold text-amber-600 dark:text-amber-400">
             {stats.bestMultiplier > 0 ? formatChronoMultiplier(stats.bestMultiplier) : '—'}

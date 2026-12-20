@@ -26,7 +26,7 @@ interface Particle {
   vr: number;
 }
 
-const GOLD_PALETTE = ['#FFE699', '#F5C84C', '#E09F2D', '#FFF5CC'];
+const GOLD_PALETTE = ['#FFE699', '#F4C364', '#E09F2D', '#FFF5CC'];
 const SCARAB_PALETTE = ['#4DF0E0', '#1FB6AA', '#FFE699', '#8EF7EC'];
 
 export const GoldenParticlesCanvas: React.FC<GoldenParticlesCanvasProps> = ({ burst }) => {

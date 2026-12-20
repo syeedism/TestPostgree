@@ -2,10 +2,30 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-egyptian: "Cinzel", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Aurum palette: smoked espresso neutrals + burnished gold + jade */
+  --color-slate-50: #F7F4EE; --color-slate-100: #EEE9DF; --color-slate-200: #DDD6C8;
+  --color-slate-300: #C2B9A8; --color-slate-400: #A39A8C; --color-slate-500: #787064;
+  --color-slate-600: #5E574D; --color-slate-700: #433D34; --color-slate-800: #302C26;
+  --color-slate-900: #1F1C18; --color-slate-950: #11100E;
+  --color-gray-50: #F7F4EE; --color-gray-100: #EEE9DF; --color-gray-200: #DDD6C8;
+  --color-gray-300: #C2B9A8; --color-gray-400: #A39A8C; --color-gray-500: #787064;
+  --color-gray-600: #5E574D; --color-gray-700: #433D34; --color-gray-800: #302C26;
+  --color-gray-900: #1F1C18; --color-gray-950: #11100E;
+  --color-amber-50: #FDF8EC; --color-amber-100: #FAEFD0; --color-amber-200: #F6DDA3;
+  --color-amber-300: #F6D08A; --color-amber-400: #F4C364; --color-amber-500: #E5A93C;
+  --color-amber-600: #C98F28; --color-amber-700: #A06E1A; --color-amber-800: #7C5416;
+  --color-amber-900: #5C3F12; --color-amber-950: #3A280B;
+  --color-yellow-300: #F6D08A; --color-yellow-400: #F4C364; --color-yellow-500: #E5A93C;
+  --color-yellow-600: #C98F28; --color-yellow-700: #A06E1A;
+  --color-orange-400: #F5A25F; --color-orange-500: #F08A3C; --color-orange-600: #D2701F;
+  --color-emerald-300: #7EE2B8; --color-emerald-400: #52D69B; --color-emerald-500: #2EC486;
+  --color-emerald-600: #249F6C; --color-emerald-700: #1D7B54;
+  --color-rose-400: #EE857B; --color-rose-500: #E55B4D; --color-rose-600: #C94538;
 }
 
 :root {
@@ -17,26 +37,26 @@
   --valence-thumb: #B6A286;
   --valence-thumb-hover: #EA580C;
   --wallet-accent: #D97706;
-  --wallet-accent-strong: #F59E0B;
+  --wallet-accent-strong: #E5A93C;
   --wallet-accent-soft: rgba(245, 158, 11, 0.14);
   --wallet-border: rgba(245, 158, 11, 0.28);
-  --wallet-spectrum: linear-gradient(90deg, #DC2626 0%, #FACC15 50%, #F97316 100%);
+  --wallet-spectrum: linear-gradient(90deg, #E55B4D 0%, #FACC15 50%, #F08A3C 100%);
   color-scheme: light;
 }
 
 .dark {
-  --valence-bg: #111113;
-  --valence-surface: #18171A;
-  --valence-inset: #0C0C0E;
-  --valence-text: #FAF7F2;
-  --valence-track: #111113;
-  --valence-thumb: #2D2A2E;
-  --valence-thumb-hover: #F59E0B;
-  --wallet-accent: #FBBF24;
-  --wallet-accent-strong: #F59E0B;
-  --wallet-accent-soft: rgba(245, 158, 11, 0.16);
-  --wallet-border: rgba(245, 158, 11, 0.22);
-  --wallet-spectrum: linear-gradient(90deg, #DC2626 0%, #FACC15 50%, #F97316 100%);
+  --valence-bg: #11100E;
+  --valence-surface: #1A1815;
+  --valence-inset: #0D0C0A;
+  --valence-text: #F4F0E8;
+  --valence-track: #141210;
+  --valence-thumb: #302C26;
+  --valence-thumb-hover: #E5A93C;
+  --wallet-accent: #F4C364;
+  --wallet-accent-strong: #E5A93C;
+  --wallet-accent-soft: rgba(229, 169, 60, 0.14);
+  --wallet-border: #302C26;
+  --wallet-spectrum: linear-gradient(90deg, #B88022 0%, #E5A93C 55%, #F4C364 100%);
   color-scheme: dark;
 }
 
@@ -61,11 +81,11 @@
   --valence-track: #0B1018;
   --valence-thumb: #1F2D42;
   --valence-thumb-hover: #38BDF8;
-  --wallet-accent: #38BDF8;
-  --wallet-accent-strong: #0EA5E9;
-  --wallet-accent-soft: rgba(56, 189, 248, 0.16);
-  --wallet-border: rgba(56, 189, 248, 0.25);
-  --wallet-spectrum: linear-gradient(90deg, #2563EB 0%, #06B6D4 55%, #38BDF8 100%);
+  --wallet-accent: #52D69B;
+  --wallet-accent-strong: #2EC486;
+  --wallet-accent-soft: rgba(46, 196, 134, 0.16);
+  --wallet-border: rgba(46, 196, 134, 0.28);
+  --wallet-spectrum: linear-gradient(90deg, #1D7B54 0%, #2EC486 55%, #7EE2B8 100%);
 }
 
 :root[data-wallet-theme="bonus"] {
@@ -130,8 +150,8 @@
     background-color: var(--valence-bg);
     color: var(--valence-text);
     font-family: var(--font-sans);
-    font-style: italic;
-    font-weight: 600;
+    font-style: normal;
+    font-weight: 400;
     overflow-x: clip;
     max-width: 100%;
     transition: background-color 280ms ease, color 200ms ease;
@@ -1596,7 +1616,7 @@ html:not(.dark) [class~="bg-white/95"] {
   gap: 0.3rem;
   border: 1px solid transparent;
   border-radius: 0.8rem;
-  color: color-mix(in srgb, var(--valence-text) 78%, #fbbf24);
+  color: color-mix(in srgb, var(--valence-text) 78%, #F4C364);
   font-size: 0.66rem;
   font-weight: 650;
   transition:
@@ -1610,7 +1630,7 @@ html:not(.dark) [class~="bg-white/95"] {
   transform: translateY(-1px);
   border-color: rgba(245, 158, 11, 0.32);
   background: rgba(245, 158, 11, 0.1);
-  color: #fbbf24;
+  color: #F4C364;
 }
 
 .mobile-bottom-nav {
@@ -1644,7 +1664,7 @@ html:not(.dark) [class~="bg-white/95"] {
 }
 
 .mobile-bottom-nav-item.is-active {
-  color: #fbbf24;
+  color: #F4C364;
 }
 
 .mobile-brand-tab {
@@ -1751,7 +1771,7 @@ html:not(.dark) [class~="bg-white/95"] {
   text-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
 }
 
-.casino-currency-row span:nth-child(1) { color: #f59e0b; }
+.casino-currency-row span:nth-child(1) { color: #E5A93C; }
 .casino-currency-row span:nth-child(2) { color: #a7b9d7; }
 .casino-currency-row span:nth-child(3) { color: #26a17b; }
 .casino-currency-row span:nth-child(4) { color: #38bdf8; }
@@ -1785,7 +1805,7 @@ html:not(.dark) [class~="bg-white/95"] {
 
 .payment-mastercard i + i {
   margin-left: -0.42rem;
-  background: #f59e0b;
+  background: #E5A93C;
   opacity: 0.72;
 }
 
@@ -1818,7 +1838,7 @@ html:not(.dark) [class~="bg-white/95"] {
   padding: 0.55rem;
   border-radius: 0.5rem;
   color: #ffedd5;
-  background: linear-gradient(145deg, #dc2626, #f59e0b);
+  background: linear-gradient(145deg, #E55B4D, #E5A93C);
   fill: rgba(245, 158, 11, 0.18);
 }
 
@@ -2011,7 +2031,7 @@ html:not(.dark) [class~="bg-white/95"] {
 
 .wallet-theme-action {
   background: var(--wallet-accent);
-  color: #111113;
+  color: #11100E;
 }
 
 .wallet-overview-balance {
@@ -2023,14 +2043,14 @@ html:not(.dark) [class~="bg-white/95"] {
 .dark .wallet-mobile-login {
   background:
     radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--wallet-accent) 16%, transparent), transparent 38%),
-    linear-gradient(145deg, #121b2c, #101521 62%, #111113);
+    linear-gradient(145deg, #121b2c, #101521 62%, #11100E);
 }
 
 @media (max-width: 767px) {
   .dark .wallet-mobile-overview {
     background:
       radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--wallet-accent) 16%, transparent), transparent 38%),
-      linear-gradient(145deg, #121b2c, #101521 62%, #111113);
+      linear-gradient(145deg, #121b2c, #101521 62%, #11100E);
   }
 
   .wallet-card-grid {
@@ -2453,7 +2473,7 @@ input[type="range"].dice-slider::-webkit-slider-thumb {
   width: 26px;
   height: 36px;
   border-radius: 6px;
-  background: linear-gradient(180deg, #F8D44C 0%, #DDA20E 100%);
+  background: linear-gradient(180deg, #F4C364 0%, #DDA20E 100%);
   border: 2px solid #14161A;
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.65),
@@ -2468,7 +2488,7 @@ input[type="range"].dice-slider::-moz-range-thumb {
   width: 26px;
   height: 36px;
   border-radius: 6px;
-  background: linear-gradient(180deg, #F8D44C 0%, #DDA20E 100%);
+  background: linear-gradient(180deg, #F4C364 0%, #DDA20E 100%);
   border: 2px solid #14161A;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
 }

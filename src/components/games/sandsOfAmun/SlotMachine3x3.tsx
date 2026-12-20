@@ -226,7 +226,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
               title={musicEnabled ? 'Mute ancient background music' : 'Play ancient background music'}
               className={`h-8 px-2.5 rounded-md border text-[11px] font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 musicEnabled
-                  ? 'border-[#7D5E26] bg-[#241B0D] text-[#FFE28A]'
+                  ? 'border-[#7D5E26] bg-[#241B0D] text-[#F6D08A]'
                   : 'border-[#3A2E1E] bg-[#130F0B] text-[#8E7F6B] hover:text-[#D6C7B2]'
               }`}
             >
@@ -278,7 +278,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
                     key={colIdx}
                     className={`relative rounded-lg p-1 overflow-hidden transition-all duration-300 ${
                       expandedType
-                        ? 'bg-gradient-to-b from-[#F5C84C]/28 via-[#FFE89C]/16 to-[#F5C84C]/28 ring-1 ring-[#F5C84C]/85'
+                        ? 'bg-gradient-to-b from-[#F4C364]/28 via-[#FFE89C]/16 to-[#F4C364]/28 ring-1 ring-[#F4C364]/85'
                         : 'bg-[#120F0B]/90'
                     }`}
                   >
@@ -294,7 +294,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
                         className="pointer-events-none absolute inset-0 rounded-lg border-2 border-[#FFD966] shadow-[0_0_28px_rgba(245,200,76,0.5)] animate-pillar-rise z-20"
                         aria-hidden="true"
                       >
-                        <div className="absolute inset-x-0 top-0 py-0.5 bg-[#2A1D07]/92 border-b border-[#F5C84C]/65 text-center">
+                        <div className="absolute inset-x-0 top-0 py-0.5 bg-[#2A1D07]/92 border-b border-[#F4C364]/65 text-center">
                           <span className="font-egyptian text-[9px] font-bold tracking-[0.16em] text-[#FFE596]">
                             {expandedType === 'JACKPOT' ? 'EXPANDED ANUBIS' : 'EXPANDED WILD'}
                           </span>
@@ -386,7 +386,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
                   </defs>
                   {activeResult.lineWins.map((lw) => {
                     const lineDef = PAYLINES.find((p) => p.id === lw.lineId);
-                    const strokeColor = lineDef?.color ?? '#F5D061';
+                    const strokeColor = lineDef?.color ?? '#F4C364';
                     const pts = lw.coords.map((c) => coordToSvg(c.col, c.row));
                     const d = `M ${pts[0].x} ${pts[0].y} L ${pts[1].x} ${pts[1].y} L ${pts[2].x} ${pts[2].y}`;
                     return (
@@ -445,7 +445,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
         {/* Metrics Readout Strip */}
         <div className="grid grid-cols-3 divide-x divide-[#2D2418] border-t border-[#2D2418] bg-[#13100C]">
           <div className="px-4 py-3">
-            <div className="text-xs text-[#9C8D77] capitalize">{walletType} Balance</div>
+            <div className="text-xs text-[#A39A8C] capitalize">{walletType} Balance</div>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#F7EFE2]">
                 {isAuthenticated ? `$${formatUsdtVal(state.balance)}` : '$0.00'}
@@ -455,7 +455,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
                 <button
                   type="button"
                   onClick={onRequireAuth}
-                  className="ml-auto text-xs font-medium text-[#F5C84C] hover:text-[#FFE394] underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                  className="ml-auto text-xs font-medium text-[#F4C364] hover:text-[#FFE394] underline underline-offset-2 whitespace-nowrap cursor-pointer"
                 >
                   Sign In
                 </button>
@@ -464,9 +464,9 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
           </div>
 
           <div className="px-4 py-3">
-            <div className="text-xs text-[#9C8D77]">Total Bet</div>
+            <div className="text-xs text-[#A39A8C]">Total Bet</div>
             <div className="flex items-baseline gap-1.5 mt-0.5">
-              <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#F5D061]">
+              <span className="font-mono tabular-nums text-base sm:text-lg font-bold text-[#F4C364]">
                 ${formatUsdtVal(state.bet)}
               </span>
               <span className="text-xs text-[#8E7D65]">{state.currency}</span>
@@ -474,7 +474,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
           </div>
 
           <div className="px-4 py-3">
-            <div className="text-xs text-[#9C8D77]">
+            <div className="text-xs text-[#A39A8C]">
               {isFreeSpinMode ? 'Free Spins Win' : 'Last Win'}
             </div>
             <div className="flex items-baseline gap-1.5 mt-0.5">
@@ -494,7 +494,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
 
         {/* 3-Wallet Selector Bar */}
         <div className="px-4 sm:px-6 py-2.5 border-t border-[#2D2418] bg-[#120E0A] flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-[#9C8D77]">Wallet Source</span>
+          <span className="text-[11px] font-medium text-[#A39A8C]">Wallet Source</span>
           <div className="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
             {(
               [
@@ -502,7 +502,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
                   id: 'main' as const,
                   label: 'Main',
                   val: walletBalances.main,
-                  activeClass: 'border-[#34D399]/70 bg-[#0D271E] text-[#6EE7B7]',
+                  activeClass: 'border-[#2EC486]/70 bg-[#0D271E] text-[#6EE7B7]',
                 },
                 {
                   id: 'rain' as const,
@@ -600,7 +600,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
               aria-pressed={turbo}
               className={`h-11 px-3 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 turbo
-                  ? 'border-[#D9A73B] bg-[#31230C] text-[#FFE28A]'
+                  ? 'border-[#D9A73B] bg-[#31230C] text-[#F6D08A]'
                   : 'border-[#423421] bg-[#14100B] text-[#BCAE98] hover:text-[#F4ECE0]'
               }`}
             >
@@ -627,7 +627,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
               onClick={onSpin}
               data-auto-bet-play="true"
               disabled={isSpinning || hasOpenBonus || isLowBalance}
-              className={`h-11 min-w-[122px] px-6 rounded-lg font-egyptian text-sm font-bold tracking-[0.1em] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5D061] ${
+              className={`h-11 min-w-[122px] px-6 rounded-lg font-egyptian text-sm font-bold tracking-[0.1em] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4C364] ${
                 isFreeSpinMode
                   ? 'bg-gradient-to-b from-[#33E0D0] to-[#138A83] text-[#051B1A] shadow-[0_6px_22px_rgba(37,208,193,0.35)] hover:brightness-110 active:scale-[0.98]'
                   : 'bg-gradient-to-b from-[#F8D568] to-[#C88E24] text-[#1A1205] shadow-[0_6px_22px_rgba(229,176,58,0.36)] hover:brightness-110 active:scale-[0.98]'
@@ -655,7 +655,7 @@ export const SlotMachine3x3: React.FC<SlotMachine3x3Props> = ({
           {activeResult.lineWins.map((lw) => (
             <span key={lw.lineId} className="whitespace-nowrap">
               {lw.lineName}:{' '}
-              <span className="text-[#F5D061] font-semibold">{SYMBOLS[lw.symbol].name}</span>
+              <span className="text-[#F4C364] font-semibold">{SYMBOLS[lw.symbol].name}</span>
               {lw.multiplierApplied > 1 && (
                 <span className="text-[#5BF0E2] font-mono"> ({lw.multiplierApplied}×)</span>
               )}{' '}

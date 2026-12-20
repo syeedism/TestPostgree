@@ -387,7 +387,7 @@ export function AppSidebar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#1F1D22] dark:hover:bg-[#28252C] border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-300 cursor-pointer transition-colors"
+              className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-300 cursor-pointer transition-colors"
               title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -424,14 +424,14 @@ export function AppSidebar({
                     isMini ? 'justify-center px-2' : 'justify-between px-3'
                   } py-2.5 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
                     active
-                      ? `${item.activeClass} shadow-xs`
-                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#221F25] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
+                      ? 'bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#F4C364]'
+                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon
                       className={`w-4 h-4 shrink-0 ${
-                        active ? '' : item.iconColor
+                        active ? '' : 'text-[#A39A8C]'
                       }`}
                     />
                     {!isMini && <span className="truncate">{item.label}</span>}
@@ -472,7 +472,7 @@ export function AppSidebar({
                   } py-1.5 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
                     active
                       ? `${game.activeTone} shadow-xs`
-                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#221F25] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
+                      : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
                   } ${isPaused ? 'opacity-55' : ''}`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
@@ -523,7 +523,7 @@ export function AppSidebar({
               } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
                 activeGame === 'ludo' && section === 'games'
                   ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/10 border-cyan-500/50 text-cyan-800 dark:text-cyan-300 shadow-xs'
-                  : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#221F25] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
+                  : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
               } ${siteSettings?.disabledGames?.includes('ludo') ? 'opacity-55' : ''}`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -560,7 +560,7 @@ export function AppSidebar({
               } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
                 activeGame === 'poker' && section === 'games'
                   ? 'bg-gradient-to-r from-emerald-500/20 to-amber-500/10 border-emerald-500/50 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                  : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#221F25] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
+                  : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
               } ${siteSettings?.disabledGames?.includes('poker') ? 'opacity-55' : ''}`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -599,7 +599,7 @@ export function AppSidebar({
               }}
               className={`w-full flex items-center ${
                 isMini ? 'justify-center px-2' : 'gap-2.5 px-3'
-              } py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#221F25] whitespace-nowrap cursor-pointer transition-colors`}
+              } py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#23201C] whitespace-nowrap cursor-pointer transition-colors`}
             >
               <Scale className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
               {!isMini && <span>Provably Fair</span>}
@@ -653,7 +653,7 @@ export function AppSidebar({
                 type="button"
                 onClick={onToggleTheme}
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className="w-full py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2B2730] border border-[var(--wallet-border)] flex items-center justify-center text-stone-700 dark:text-amber-300 cursor-pointer transition-colors"
+                className="w-full py-2 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2B2730] border border-[var(--wallet-border)] flex items-center justify-center text-stone-700 dark:text-amber-300 cursor-pointer transition-colors"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-orange-600" />}
               </button>
@@ -661,7 +661,7 @@ export function AppSidebar({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/80 hover:bg-white dark:bg-[#221F25] dark:hover:bg-[#2B2730] border border-[var(--wallet-border)] text-xs font-semibold text-stone-800 dark:text-stone-200 cursor-pointer transition-colors"
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/80 hover:bg-white dark:bg-[#23201C] dark:hover:bg-[#2B2730] border border-[var(--wallet-border)] text-xs font-semibold text-stone-800 dark:text-stone-200 cursor-pointer transition-colors"
               >
                 <span className="flex items-center gap-2">
                   {theme === 'dark' ? (

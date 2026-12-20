@@ -167,7 +167,7 @@ export function MinesGame({
     <div className="flex flex-col gap-3.5">
       {/* Top Compact Viewport-Fit Graphic Vault Board */}
       <div
-        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-3.5 sm:p-5 flex flex-col items-center justify-between gap-3.5 relative overflow-hidden bg-white dark:bg-[#18171A] ${
+        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-3.5 sm:p-5 flex flex-col items-center justify-between gap-3.5 relative overflow-hidden bg-white dark:bg-[#1A1815] ${
           lastResult?.status === 'busted' ? 'animate-board-shake' : ''
         }`}
       >
@@ -211,7 +211,7 @@ export function MinesGame({
             const isGem = Boolean(isRevealedActive || isRevealedEnd);
 
             let tileStyle =
-              'bg-slate-50 dark:bg-[#221F25] border-slate-300 dark:border-amber-500/[0.18] shadow-[0_3px_0_0_#cbd5e1] dark:shadow-[0_3px_0_0_#09090B] hover:-translate-y-0.5 hover:border-emerald-500 dark:hover:border-emerald-400 cursor-pointer';
+              'bg-slate-50 dark:bg-[#23201C] border-slate-300 dark:border-amber-500/[0.18] shadow-[0_3px_0_0_#cbd5e1] dark:shadow-[0_3px_0_0_#09090B] hover:-translate-y-0.5 hover:border-emerald-500 dark:hover:border-emerald-400 cursor-pointer';
             if (isGem) {
               tileStyle =
                 'bg-emerald-500/15 dark:bg-emerald-500/20 border-emerald-500 dark:border-emerald-400 shadow-[0_0_18px_-4px_rgba(16,185,129,0.55)] animate-tile-flip';
@@ -223,7 +223,7 @@ export function MinesGame({
                 'bg-rose-500/12 border-rose-400 dark:border-rose-500/45 animate-tile-flip';
             } else if (!active) {
               tileStyle =
-                'bg-slate-100 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.1] opacity-90';
+                'bg-slate-100 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.1] opacity-90';
             }
 
             return (
@@ -249,14 +249,14 @@ export function MinesGame({
                       <polygon
                         points="12,6 28,6 36,16 20,35 4,16"
                         fill="url(#gemGrad)"
-                        stroke="#34d399"
+                        stroke="#2EC486"
                         strokeWidth="1.6"
                       />
                       <polygon points="12,6 20,16 28,6" fill="#a7f3d0" fillOpacity="0.7" />
                       <polygon points="20,16 36,16 20,35" fill="#0d9488" fillOpacity="0.65" />
                       <defs>
                         <linearGradient id="gemGrad" x1="4" y1="6" x2="36" y2="35" gradientUnits="userSpaceOnUse">
-                          <stop stopColor="#34d399" />
+                          <stop stopColor="#2EC486" />
                           <stop offset="1" stopColor="#06b6d4" />
                         </linearGradient>
                       </defs>
@@ -323,7 +323,7 @@ export function MinesGame({
       </div>
 
       {/* Bottom Game Control Panel */}
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3">
         {active && (
           <div className="bg-emerald-500/10 border border-emerald-500/35 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-xs animate-game-pop">
             <div className="flex items-center gap-4">
@@ -393,7 +393,7 @@ export function MinesGame({
                   className={`py-1 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer ${
                     minesCount === preset
                       ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 border-emerald-400'
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.12] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.12] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   } disabled:opacity-50`}
                 >
                   {preset}

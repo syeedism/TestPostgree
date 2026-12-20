@@ -730,11 +730,11 @@ export function ChronoDropGame({
                   <span className="font-medium">Chamber Risk</span>
                   <span className="font-mono">Max: {formatChronoMultiplier(maxMult)}</span>
                 </div>
-                <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-[#0e0e12] rounded-lg border border-stone-200 dark:border-white/[0.06]">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-[#0D0C0A] rounded-lg border border-stone-200 dark:border-white/[0.06]">
                   {(
                     [
                       { id: 'steady', label: 'Steady', activeClass: 'bg-[#d92b2b] text-white' },
-                      { id: 'balanced', label: 'Balanced', activeClass: 'bg-[#f5b81d] text-[#0d0d10]' },
+                      { id: 'balanced', label: 'Balanced', activeClass: 'bg-[#E5A93C] text-[#0d0d10]' },
                       { id: 'surge', label: 'Surge', activeClass: 'bg-[#e85d1a] text-white' },
                     ] as const
                   ).map((item) => (
@@ -761,7 +761,7 @@ export function ChronoDropGame({
                     <span>Depth</span>
                     <span className="font-mono">2×: {goldenChance}%</span>
                   </div>
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-[#0e0e12] rounded-lg border border-stone-200 dark:border-white/[0.06]">
+                  <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-[#0D0C0A] rounded-lg border border-stone-200 dark:border-white/[0.06]">
                     {([8, 12, 16] as ChronoDropRows[]).map((r) => (
                       <button
                         key={r}
@@ -785,7 +785,7 @@ export function ChronoDropGame({
                     <span>Burst</span>
                     <span className="font-mono">{totalCost.toFixed(2)}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1 p-1 bg-stone-100 dark:bg-[#0e0e12] rounded-lg border border-stone-200 dark:border-white/[0.06]">
+                  <div className="grid grid-cols-2 gap-1 p-1 bg-stone-100 dark:bg-[#0D0C0A] rounded-lg border border-stone-200 dark:border-white/[0.06]">
                     {([1, 5] as const).map((b) => (
                       <button
                         key={b}
@@ -851,7 +851,7 @@ export function ChronoDropGame({
                     disabled={isAutoRunning}
                     value={autoConfig.baseBet}
                     onChange={(e) => setAutoConfig((c) => ({ ...c, baseBet: e.target.value }))}
-                    className="min-h-[36px] bg-stone-50 dark:bg-[#0e0e12] border border-stone-300 dark:border-white/[0.1] focus:border-amber-400 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
+                    className="min-h-[36px] bg-stone-50 dark:bg-[#0D0C0A] border border-stone-300 dark:border-white/[0.1] focus:border-amber-400 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
                   />
                 </div>
 
@@ -868,7 +868,7 @@ export function ChronoDropGame({
                       disabled={isAutoRunning}
                       value={autoConfig.totalDrops}
                       onChange={(e) => setAutoConfig((c) => ({ ...c, totalDrops: e.target.value }))}
-                      className="w-full min-w-0 min-h-[36px] bg-stone-50 dark:bg-[#0e0e12] border border-stone-300 dark:border-white/[0.1] focus:border-amber-400 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
+                      className="w-full min-w-0 min-h-[36px] bg-stone-50 dark:bg-[#0D0C0A] border border-stone-300 dark:border-white/[0.1] focus:border-amber-400 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-stone-900 dark:text-white focus:outline-none disabled:opacity-60"
                     />
                     <button
                       type="button"
@@ -887,7 +887,7 @@ export function ChronoDropGame({
                   <span>Drop Pace</span>
                   <span className="font-mono">{autoConfig.paceMs}ms</span>
                 </div>
-                <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-[#0e0e12] rounded-lg border border-stone-200 dark:border-white/[0.06]">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 dark:bg-[#0D0C0A] rounded-lg border border-stone-200 dark:border-white/[0.06]">
                   {(
                     [
                       { ms: 450, label: 'Normal' },

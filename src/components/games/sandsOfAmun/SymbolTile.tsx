@@ -150,7 +150,7 @@ export const SymbolTile: React.FC<SymbolTileProps> = ({
     : isScatterHit
       ? 'border-[#25D0C1] shadow-[0_0_24px_rgba(37,208,193,0.55)]'
       : isWinning
-        ? 'border-[#F5D061] shadow-[0_0_24px_rgba(245,208,97,0.52)]'
+        ? 'border-[#F4C364] shadow-[0_0_24px_rgba(245,208,97,0.52)]'
         : isSpecial
           ? 'border-[#7E6028]/70'
           : 'border-[#3A2E1E]/80';
@@ -185,7 +185,7 @@ export const SymbolTile: React.FC<SymbolTileProps> = ({
             className={`pointer-events-none absolute inset-0 bg-gradient-to-tr ${
               isScatterHit
                 ? 'from-[#25D0C1]/15 via-[#8EFBF0]/20 to-transparent'
-                : 'from-[#F5C84C]/12 via-[#FFF2B2]/25 to-transparent'
+                : 'from-[#F4C364]/12 via-[#FFF2B2]/25 to-transparent'
             }`}
             aria-hidden="true"
           />
@@ -208,7 +208,7 @@ export const SymbolTile: React.FC<SymbolTileProps> = ({
         >
           <span
             className={`font-egyptian block text-[10px] sm:text-[11px] font-bold tracking-[0.14em] leading-none ${
-              def.role === 'scatter' ? 'text-[#5BF0E2]' : 'text-[#FFE28A]'
+              def.role === 'scatter' ? 'text-[#5BF0E2]' : 'text-[#F6D08A]'
             }`}
           >
             {def.shortTag}

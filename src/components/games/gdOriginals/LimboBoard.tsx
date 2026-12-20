@@ -106,7 +106,7 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
         <div
           style={{ height: `${progressToTarget}%` }}
           className={`absolute bottom-0 left-0 right-0 transition-all duration-75 ${
-            isBust ? 'bg-[#E0342F]' : 'bg-gradient-to-t from-[#EE651E] to-[#F4C424]'
+            isBust ? 'bg-[#E55B4D]' : 'bg-gradient-to-t from-[#F08A3C] to-[#E5A93C]'
           }`}
         />
       </div>
@@ -114,7 +114,7 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
         <div
           style={{ height: `${progressToTarget}%` }}
           className={`absolute bottom-0 left-0 right-0 transition-all duration-75 ${
-            isBust ? 'bg-[#E0342F]' : 'bg-gradient-to-t from-[#EE651E] to-[#F4C424]'
+            isBust ? 'bg-[#E55B4D]' : 'bg-gradient-to-t from-[#F08A3C] to-[#E5A93C]'
           }`}
         />
       </div>
@@ -134,7 +134,7 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
                 title="Click to verify fairness proof"
                 className={`px-2 py-0.5 rounded-md font-mono text-xs tabular-nums font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   bet.won
-                    ? 'bg-[#F4C424]/15 text-[#F8D44C] hover:bg-[#F4C424]/25 border border-[#F4C424]/30'
+                    ? 'bg-[#E5A93C]/15 text-[#F4C364] hover:bg-[#E5A93C]/25 border border-[#E5A93C]/30'
                     : 'bg-[#22252D] text-[#9BA3B2] hover:text-white border border-[#2F3440]'
                 }`}
               >
@@ -156,7 +156,7 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
           <path
             d="M16 8H64L44 58L64 112H16L36 58L16 8Z"
             fill="none"
-            stroke={isBust ? '#E0342F' : '#F4C424'}
+            stroke={isBust ? '#E55B4D' : '#E5A93C'}
             strokeWidth="5"
           />
         </svg>
@@ -164,7 +164,7 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
         {isWin && (
           <div
             key={`wave-${roundId}`}
-            className="pointer-events-none absolute w-36 h-36 rounded-full border-2 border-[#F4C424]/50 animate-gd-shockwave"
+            className="pointer-events-none absolute w-36 h-36 rounded-full border-2 border-[#E5A93C]/50 animate-gd-shockwave"
             aria-hidden="true"
           />
         )}
@@ -180,9 +180,9 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
               resultMultiplier === null
                 ? 'text-[#E5E7EB]'
                 : isBust
-                  ? 'text-[#E0342F]'
+                  ? 'text-[#E55B4D]'
                   : hasReachedTarget || isWin
-                    ? 'text-[#F8D44C] drop-shadow-[0_0_28px_rgba(244,196,36,0.38)]'
+                    ? 'text-[#F4C364] drop-shadow-[0_0_28px_rgba(244,196,36,0.38)]'
                     : 'text-[#F3F4F6]'
             }`}
           >
@@ -195,13 +195,13 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
                 Target {targetMultiplier.toFixed(2)}× · Win Chance {Math.min(98, rtpPercent / Math.max(1.01, targetMultiplier)).toFixed(2)}%
               </span>
             ) : !settled && isAnimating ? (
-              <span className="text-[#EE651E]">Ascending toward {targetMultiplier.toFixed(2)}×</span>
+              <span className="text-[#F08A3C]">Ascending toward {targetMultiplier.toFixed(2)}×</span>
             ) : isWin ? (
-              <span className="text-[#F8D44C]">
+              <span className="text-[#F4C364]">
                 Target Hit · +{currencySymbol}{(lastProfit ?? 0).toFixed(2)}
               </span>
             ) : (
-              <span className="text-[#E0342F]">
+              <span className="text-[#E55B4D]">
                 Busted below {targetMultiplier.toFixed(2)}×
               </span>
             )}
@@ -221,10 +221,10 @@ export const LimboBoard: React.FC<LimboBoardProps> = ({
             style={{ width: `${progressToTarget}%` }}
             className={`h-full rounded-full transition-all duration-75 ${
               isBust
-                ? 'bg-[#E0342F]'
+                ? 'bg-[#E55B4D]'
                 : hasReachedTarget
-                  ? 'bg-gradient-to-r from-[#EE651E] via-[#F4C424] to-[#FFE27A]'
-                  : 'bg-gradient-to-r from-[#E0342F] to-[#EE651E]'
+                  ? 'bg-gradient-to-r from-[#F08A3C] via-[#E5A93C] to-[#FFE27A]'
+                  : 'bg-gradient-to-r from-[#E55B4D] to-[#F08A3C]'
             }`}
           />
         </div>

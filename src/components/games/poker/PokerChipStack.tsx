@@ -31,7 +31,7 @@ export function PokerChipStack({
       >
         {Array.from({ length: chipCount }, (_, idx) => {
           const y = 16 - idx * 3;
-          const fill = idx % 2 === 0 ? '#10B981' : '#F59E0B';
+          const fill = idx % 2 === 0 ? '#10B981' : '#E5A93C';
           return (
             <g key={idx}>
               <ellipse cx="12" cy={y + 2} rx="8" ry="3.2" fill="#064E3B" />

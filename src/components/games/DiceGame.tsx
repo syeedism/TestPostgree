@@ -128,7 +128,7 @@ export function DiceGame({
         />
       </div>
 
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
           <BetControls
             user={user}
@@ -152,7 +152,7 @@ export function DiceGame({
                   className={`py-2 rounded-lg border text-xs font-bold capitalize transition-colors cursor-pointer disabled:opacity-50 ${
                     mode === m
                       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   Roll {m}
@@ -170,18 +170,18 @@ export function DiceGame({
                   disabled={loading}
                   value={target}
                   onChange={(e) => setTarget(Number(e.target.value))}
-                  className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2 py-1.5 text-xs font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2 py-1.5 text-xs font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                 />
               </label>
               <div className="flex flex-col gap-1">
                 <span>Chance</span>
-                <span className="px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-amber-500/[0.14] font-mono text-xs tabular-nums font-semibold text-amber-600 dark:text-amber-400">
+                <span className="px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] font-mono text-xs tabular-nums font-semibold text-amber-600 dark:text-amber-400">
                   {winChance.toFixed(2)}%
                 </span>
               </div>
               <div className="flex flex-col gap-1">
                 <span>Payout</span>
-                <span className="px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-amber-500/[0.14] font-mono text-xs tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                <span className="px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] font-mono text-xs tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
                   {formatCryptoAmount(projectedPayout, 'USDT')}
                 </span>
               </div>

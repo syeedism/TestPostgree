@@ -1014,7 +1014,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--valence-bg)] dark:bg-[#111113] text-stone-900 dark:text-stone-100 flex flex-col transition-colors duration-200">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--valence-bg)] dark:bg-[#11100E] text-stone-900 dark:text-stone-100 flex flex-col transition-colors duration-200">
       <StartupSplash siteName={siteSettings.siteName || 'HourDrop'} />
       {winterEffects && (
         <div className="winter-snow" aria-hidden="true">
@@ -1034,13 +1034,13 @@ export default function App() {
         </div>
       )}
       <div className="h-[3px] w-full valence-spectrum-bar shrink-0" />
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#161518]/95 backdrop-blur-md border-b border-stone-200 dark:border-amber-500/[0.14]">
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#141210]/95 backdrop-blur-md border-b border-stone-200 dark:border-amber-500/[0.14]">
         <div className="h-12 sm:h-14 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#1F1D22] border border-stone-200 dark:border-amber-500/[0.16] text-stone-700 dark:text-stone-200 cursor-pointer"
+              className="md:hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] border border-stone-200 dark:border-amber-500/[0.16] text-stone-700 dark:text-stone-200 cursor-pointer"
               aria-label="Open navigation sidebar"
             >
               <Menu className="w-4 h-4" />
@@ -1087,7 +1087,7 @@ export default function App() {
               className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 desktopChatOpen
                   ? 'bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-300'
-                  : 'bg-stone-100 hover:bg-stone-200 dark:bg-[#1F1D22] dark:hover:bg-[#28252C] border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300'
+                  : 'bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300'
               }`}
               title={desktopChatOpen ? 'Hide live chat panel' : 'Show live chat panel'}
             >
@@ -1113,7 +1113,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((open) => !open)}
-                    className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#1F1D22] dark:hover:bg-[#28252C] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
                     title="Open profile menu"
                     aria-label="Open profile menu"
                     aria-expanded={profileMenuOpen}
@@ -1132,13 +1132,13 @@ export default function App() {
                     <div
                       role="menu"
                       aria-label="Profile shortcuts"
-                      className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#18171A] p-1.5 shadow-xl z-50 animate-fade-up"
+                      className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#1A1815] p-1.5 shadow-xl z-50 animate-fade-up"
                     >
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => { setSection('wallet'); setProfileMenuOpen(false); }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#28252C]"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
                       >
                         <Wallet className="w-4 h-4 text-amber-500" /> Wallet
                       </button>
@@ -1146,7 +1146,7 @@ export default function App() {
                         type="button"
                         role="menuitem"
                         onClick={() => { setSection('profile'); setProfileMenuOpen(false); }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#28252C]"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
                       >
                         <Settings className="w-4 h-4 text-sky-500" /> Settings
                       </button>
@@ -1154,7 +1154,7 @@ export default function App() {
                         type="button"
                         role="menuitem"
                         onClick={handleToggleTheme}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#28252C]"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
                       >
                         {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-indigo-500" />}
                         {theme === 'dark' ? 'Light theme' : 'Dark theme'}
@@ -1167,7 +1167,7 @@ export default function App() {
                           setProfileMenuOpen(false);
                           window.setTimeout(() => document.getElementById('identity-verification')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#28252C]"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
                       >
                         <ShieldCheck className="w-4 h-4 text-emerald-500" /> Verification
                       </button>
@@ -1179,7 +1179,7 @@ export default function App() {
                           setProfileMenuOpen(false);
                           window.setTimeout(() => document.getElementById('account-statistics')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#28252C]"
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
                       >
                         <BarChart3 className="w-4 h-4 text-cyan-500" /> Statistics
                       </button>
@@ -1189,7 +1189,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => void handleLogout()}
-                  className="p-2 rounded-lg bg-stone-100 hover:bg-red-50 dark:bg-[#1F1D22] dark:hover:bg-red-500/15 border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer transition-colors"
+                  className="p-2 rounded-lg bg-stone-100 hover:bg-red-50 dark:bg-[#23201C] dark:hover:bg-red-500/15 border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer transition-colors"
                   title={`Sign out (${user.username})`}
                   aria-label="Sign out"
                 >
@@ -1673,7 +1673,7 @@ export default function App() {
       </nav>
 
       {rainToast && (
-        <div className="fixed bottom-5 left-5 z-50 max-w-sm bg-white dark:bg-[#18171A] border border-amber-500/50 dark:border-amber-400/50 shadow-2xl rounded-xl p-4 flex items-start gap-3 animate-fade-up">
+        <div className="fixed bottom-5 left-5 z-50 max-w-sm bg-white dark:bg-[#1A1815] border border-amber-500/50 dark:border-amber-400/50 shadow-2xl rounded-xl p-4 flex items-start gap-3 animate-fade-up">
           <div className="p-2 rounded-lg bg-gradient-to-br from-red-500/20 via-amber-500/20 to-orange-500/20 text-amber-600 dark:text-amber-400 shrink-0">
             <Bell className="w-4 h-4" />
           </div>

@@ -33,7 +33,7 @@ export const SYMBOLS: Record<SymbolId, Omit<SymbolDefinition, 'imageUrl'>> = {
       'Substitutes for all non-scatter symbols and doubles any winning payline. Expands into a full golden pillar during Free Spins.',
     weightNormal: 8,
     weightFreeSpin: 13,
-    accentColor: '#F5C84C',
+    accentColor: '#F4C364',
   },
   SCATTER: {
     id: 'SCATTER',
@@ -120,7 +120,7 @@ export const PAYLINES: PaylineDefinition[] = [
       { col: 1, row: 1 },
       { col: 2, row: 1 },
     ],
-    color: '#F5D061',
+    color: '#F4C364',
   },
   {
     id: 2,

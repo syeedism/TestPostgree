@@ -67,7 +67,7 @@ export function getChronoSlotColor(multiplier: number, isGoldenHit = false): {
 } {
   if (isGoldenHit || multiplier >= 20) {
     return {
-      bg: '#F5B81D',
+      bg: '#E5A93C',
       border: '#FDE047',
       text: '#0D0D10',
       glow: 'rgba(245, 184, 29, 0.55)',

@@ -15,6 +15,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { soundFX } from '../../lib/sound';
+import aurumHeroImg from '../../assets/images/aurum_hero_banner_1797763246171.jpg';
 import { ORIGINALS_CATALOG, type GameCategory } from '../../data/originalsCatalog';
 import type {
   BetRecord,
@@ -151,7 +152,7 @@ export function GamesHub({
           <button
             type="button"
             onClick={toggleMute}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-stone-100 dark:bg-[#18171A] dark:hover:bg-[#221F25] border border-stone-200 dark:border-amber-500/[0.14] text-xs font-medium text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-stone-100 dark:bg-[#1A1815] dark:hover:bg-[#23201C] border border-stone-200 dark:border-amber-500/[0.14] text-xs font-medium text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             {muted ? (
               <VolumeX className="w-3.5 h-3.5 text-rose-500" />
@@ -164,7 +165,7 @@ export function GamesHub({
           <button
             type="button"
             onClick={() => onOpenFairness(null)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-stone-100 dark:bg-[#18171A] dark:hover:bg-[#221F25] border border-stone-200 dark:border-amber-500/[0.14] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-stone-100 dark:bg-[#1A1815] dark:hover:bg-[#23201C] border border-stone-200 dark:border-amber-500/[0.14] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>Provably Fair</span>
@@ -172,11 +173,57 @@ export function GamesHub({
         </div>
       </div>
 
-      {/* HourDrop Originals — 30 games from the Originals Kit */}
+      {/* Aurum hero banner */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#302C26] bg-[#1A1815] min-h-[220px]">
+        <img
+          src={aurumHeroImg}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-y-0 right-0 h-full w-full sm:w-3/5 object-cover object-center opacity-70 sm:opacity-100"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#1A1815] via-[#1A1815]/85 to-transparent"
+        />
+        <div className="relative z-10 p-6 sm:p-9 max-w-xl space-y-4">
+          <h2 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.05] tracking-tight text-[#F4F0E8]">
+            {ORIGINALS_CATALOG.length} Originals.
+            <br />
+            Provably Fair.
+          </h2>
+          <p className="text-sm text-[#A39A8C] leading-relaxed">
+            Every multiplier, animation and payout is calibrated and server-verified, wrapped in a
+            smoked espresso and brushed gold arcade.
+          </p>
+          <div className="flex flex-wrap gap-2.5">
+            {(['crash', 'plinko'] as const).map((id) => {
+              const target = KIT_GAME_ROUTES[id];
+              const label = ORIGINALS_CATALOG.find((g) => g.id === id)?.name ?? id;
+              if (!target) return null;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => openGame(target)}
+                  className={`px-4 py-2.5 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
+                    id === 'crash'
+                      ? 'bg-[#E5A93C] hover:bg-[#F4C364] text-[#11100E]'
+                      : 'bg-[#23201C] hover:bg-[#2C2823] border border-[#302C26] text-[#F4F0E8]'
+                  }`}
+                >
+                  {id === 'crash' ? `Play ${label}` : `Open ${label}`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Originals catalog */}
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-display text-sm font-bold text-stone-950 dark:text-white">
-            HourDrop Originals
+            Originals
           </h2>
           <span className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
             {ORIGINALS_CATALOG.length} games
@@ -201,7 +248,7 @@ export function GamesHub({
                 disabled={locked}
                 onClick={() => appGame && openGame(appGame)}
                 style={{ animationDelay: `${index * 30}ms` }}
-                className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#18171A] p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
+                className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#1A1815] p-4 flex flex-col justify-between gap-4 valence-card-hover animate-card-enter transition-colors ${
                   appGame ? 'hover:border-amber-500/50 dark:hover:border-amber-400/50' : 'opacity-60'
                 } ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
               >
@@ -242,7 +289,7 @@ export function GamesHub({
       </div>
 
       {/* Live Provably Fair Bets Verifier */}
-      <div className="bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl overflow-hidden">
         <div className="px-4 py-3 border-b border-stone-200 dark:border-amber-500/[0.12] flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-stone-950 dark:text-white">
             Live Provably Fair Bets
@@ -260,7 +307,7 @@ export function GamesHub({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-stone-200 dark:border-amber-500/[0.12] text-[11px] font-medium text-stone-500 dark:text-stone-400 bg-stone-50/70 dark:bg-[#111113]">
+                <tr className="border-b border-stone-200 dark:border-amber-500/[0.12] text-[11px] font-medium text-stone-500 dark:text-stone-400 bg-stone-50/70 dark:bg-[#11100E]">
                   <th className="py-2.5 px-4">Game</th>
                   <th className="py-2.5 px-4">Player</th>
                   <th className="py-2.5 px-4 text-right">Wager</th>
@@ -330,7 +377,7 @@ export function GamesHub({
                       <button
                         type="button"
                         onClick={() => onOpenFairness(b)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-100 hover:bg-amber-400 hover:text-stone-950 dark:bg-[#221F25] dark:hover:bg-amber-400 border border-stone-200 dark:border-amber-500/[0.14] text-[11px] font-medium text-amber-700 dark:text-amber-300 dark:hover:text-stone-950 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-100 hover:bg-amber-400 hover:text-stone-950 dark:bg-[#23201C] dark:hover:bg-amber-400 border border-stone-200 dark:border-amber-500/[0.14] text-[11px] font-medium text-amber-700 dark:text-amber-300 dark:hover:text-stone-950 cursor-pointer transition-colors"
                       >
                         <Search className="w-3 h-3" />
                         Inspect

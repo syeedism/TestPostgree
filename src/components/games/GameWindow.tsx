@@ -342,7 +342,7 @@ export function GameWindow({
     <div
       className={`game-engine-shell ${
         embedded ? 'absolute inset-0 overflow-auto' : 'fixed inset-0 z-[45] overflow-y-auto animate-fade-up'
-      } bg-[var(--valence-bg)] dark:bg-[#111113] flex flex-col`}
+      } bg-[var(--valence-bg)] dark:bg-[#11100E] flex flex-col`}
       role="dialog"
       aria-modal={embedded ? undefined : true}
       aria-label={`${meta.label} game window`}
@@ -355,13 +355,13 @@ export function GameWindow({
       <div className="game-engine-scanline" aria-hidden="true" />
 
       {/* Minimal Dedicated Window Header */}
-      <header className="sticky top-0 z-20 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/90 dark:bg-[#161518]/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
+      <header className="sticky top-0 z-20 h-14 px-3 sm:px-6 border-b border-stone-200 dark:border-amber-500/[0.14] bg-white/90 dark:bg-[#141210]/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {!embedded && (
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back</span>
@@ -406,7 +406,7 @@ export function GameWindow({
             <button
               type="button"
               onClick={() => onOpenProvablyFair(null)}
-              className="hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors sm:inline-flex items-center gap-1.5"
+              className="hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors sm:inline-flex items-center gap-1.5"
               title="Provably Fair & Seed Verification"
               aria-label="Open provably fair verification"
             >
@@ -418,7 +418,7 @@ export function GameWindow({
           <button
             type="button"
             onClick={toggleMute}
-            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
+            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
             title={muted ? 'Unmute sounds' : 'Mute sounds'}
             aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
           >
@@ -433,7 +433,7 @@ export function GameWindow({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#221F25] dark:hover:bg-[#2C2830] border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white cursor-pointer transition-colors"
+            className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-white cursor-pointer transition-colors"
             title="Close game window"
             aria-label="Close game window"
           >

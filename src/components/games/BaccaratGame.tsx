@@ -174,7 +174,7 @@ export function BaccaratGame({
                 ? 'bg-gradient-to-b from-amber-500/12 to-[#17161B] border-amber-400/60'
                 : side === 'player'
                 ? 'bg-[#17161B]/85 border-sky-500/45'
-                : 'bg-[#111113]/80 border-amber-500/[0.14]'
+                : 'bg-[#11100E]/80 border-amber-500/[0.14]'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -200,7 +200,7 @@ export function BaccaratGame({
                   className={`relative w-10 h-10 rounded-full border-2 flex items-center justify-center font-mono tabular-nums text-lg font-extrabold shadow-inner ${
                     result?.winner === 'player'
                       ? 'bg-sky-500/25 border-sky-300 text-white animate-game-pop'
-                      : 'bg-[#111113] border-sky-500/40 text-sky-300'
+                      : 'bg-[#11100E] border-sky-500/40 text-sky-300'
                   }`}
                 >
                   {result ? result.playerTotal : '–'}
@@ -208,7 +208,7 @@ export function BaccaratGame({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 min-h-[104px] items-center justify-center bg-[#111113]/75 border border-sky-400/15 rounded-xl p-2.5">
+            <div className="flex flex-wrap gap-2 min-h-[104px] items-center justify-center bg-[#11100E]/75 border border-sky-400/15 rounded-xl p-2.5">
               {result ? (
                 result.playerCards.map((c, i) => (
                   <CardView key={`p-${dealSeq}-${c.rank}${c.suit}${i}`} card={c} animDelayMs={i * 90} />
@@ -231,7 +231,7 @@ export function BaccaratGame({
                 ? 'bg-gradient-to-b from-amber-500/12 to-[#1a0d1c] border-amber-400/60'
                 : side === 'banker'
                 ? 'bg-[#1A1417]/85 border-rose-500/45'
-                : 'bg-[#111113]/80 border-amber-500/[0.14]'
+                : 'bg-[#11100E]/80 border-amber-500/[0.14]'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -257,7 +257,7 @@ export function BaccaratGame({
                   className={`relative w-10 h-10 rounded-full border-2 flex items-center justify-center font-mono tabular-nums text-lg font-extrabold shadow-inner ${
                     result?.winner === 'banker'
                       ? 'bg-rose-500/25 border-rose-300 text-white animate-game-pop'
-                      : 'bg-[#111113] border-rose-500/40 text-rose-300'
+                      : 'bg-[#11100E] border-rose-500/40 text-rose-300'
                   }`}
                 >
                   {result ? result.bankerTotal : '–'}
@@ -265,7 +265,7 @@ export function BaccaratGame({
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 min-h-[104px] items-center justify-center bg-[#111113]/75 border border-rose-400/15 rounded-xl p-2.5">
+            <div className="flex flex-wrap gap-2 min-h-[104px] items-center justify-center bg-[#11100E]/75 border border-rose-400/15 rounded-xl p-2.5">
               {result ? (
                 result.bankerCards.map((c, i) => (
                   <CardView key={`b-${dealSeq}-${c.rank}${c.suit}${i}`} card={c} animDelayMs={i * 90 + 120} />
@@ -320,7 +320,7 @@ export function BaccaratGame({
       </div>
 
       {/* Bottom Game Control Panel */}
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.15fr)_210px] gap-3.5 items-end">
           <BetControls
             user={user}
@@ -349,7 +349,7 @@ export function BaccaratGame({
                   className={`py-2 px-1.5 rounded-xl border text-center transition-all cursor-pointer ${
                     side === opt.id
                       ? opt.activeClass
-                      : 'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.12] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-amber-500/30'
+                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.12] text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-amber-500/30'
                   }`}
                 >
                   <div className="text-xs font-bold">{opt.label}</div>

@@ -111,7 +111,7 @@ export function FooterInfoModal({
       aria-label={parsed.title}
     >
       <div
-        className="w-full sm:max-w-2xl max-h-[88dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#161518] shadow-2xl"
+        className="w-full sm:max-w-2xl max-h-[88dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#141210] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-stone-200 dark:border-amber-500/15">

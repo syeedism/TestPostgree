@@ -162,7 +162,7 @@ export function ProvablyFairModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-stone-950/75 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl overflow-hidden my-auto">
+      <div className="w-full max-w-2xl bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl overflow-hidden my-auto">
         <div className="h-[2.5px] valence-tricolor-bar" />
         <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 dark:border-amber-500/[0.12]">
           <div className="flex items-center gap-2">
@@ -181,7 +181,7 @@ export function ProvablyFairModal({
 
         <div className="p-5 space-y-6 max-h-[80vh] overflow-y-auto">
           {user && (
-            <div className="space-y-3 bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+            <div className="space-y-3 bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Active Seed Pair</h3>
                 <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
@@ -198,7 +198,7 @@ export function ProvablyFairModal({
                     type="text"
                     readOnly
                     value={user.fairness.serverSeedHash}
-                    className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300"
+                    className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-700 dark:text-slate-300"
                   />
                   <button
                     type="button"
@@ -219,12 +219,12 @@ export function ProvablyFairModal({
                     type="text"
                     value={clientSeedInput}
                     onChange={(e) => setClientSeedInput(e.target.value)}
-                    className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                    className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                   />
                   <button
                     type="button"
                     onClick={handleUpdateClientSeed}
-                    className="px-3 py-2 rounded-lg bg-stone-200 hover:bg-stone-300 dark:bg-[#221F25] dark:hover:bg-[#2B2730] border border-stone-300 dark:border-amber-500/[0.16] text-xs font-medium text-stone-800 dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-3 py-2 rounded-lg bg-stone-200 hover:bg-stone-300 dark:bg-[#23201C] dark:hover:bg-[#2B2730] border border-stone-300 dark:border-amber-500/[0.16] text-xs font-medium text-stone-800 dark:text-white whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Save Seed
                   </button>
@@ -241,7 +241,7 @@ export function ProvablyFairModal({
                     {user.fairness.history.slice(0, 5).map((h) => (
                       <div
                         key={h.serverSeedHash}
-                        className="flex items-center justify-between gap-2 text-[11px] font-mono bg-white dark:bg-[#18171A] px-2.5 py-1.5 rounded border border-stone-200 dark:border-amber-500/[0.14]"
+                        className="flex items-center justify-between gap-2 text-[11px] font-mono bg-white dark:bg-[#1A1815] px-2.5 py-1.5 rounded border border-stone-200 dark:border-amber-500/[0.14]"
                       >
                         <span className="truncate text-slate-700 dark:text-slate-300">
                           Seed: {h.serverSeed.slice(0, 18)}...
@@ -265,10 +265,10 @@ export function ProvablyFairModal({
             </div>
           )}
 
-          <div className="space-y-3 bg-stone-50 dark:bg-[#111113] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+          <div className="space-y-3 bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">In-Browser Outcome Verifier</h3>
             {inspectBet && (
-              <div className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg px-3 py-2">
+              <div className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg px-3 py-2">
                 Inspecting <span className="font-semibold capitalize text-slate-900 dark:text-white">{gameDisplayName(inspectBet.game)}</span> bet{' '}
                 <span className="font-mono text-slate-500 dark:text-slate-400">#{inspectBet.id}</span> — {inspectBet.summary}
                 {!inspectBet.serverSeedRevealed && (
@@ -285,7 +285,7 @@ export function ProvablyFairModal({
                 <select
                   value={vGame}
                   onChange={(e) => setVGame(e.target.value as GameType)}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
                   <option value="mines">Mines</option>
                   <option value="dice">Dice</option>
@@ -313,7 +313,7 @@ export function ProvablyFairModal({
                   type="number"
                   value={vNonce}
                   onChange={(e) => setVNonce(e.target.value)}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                 />
               </div>
             </div>
@@ -327,7 +327,7 @@ export function ProvablyFairModal({
                   max={24}
                   value={vMinesCount}
                   onChange={(e) => setVMinesCount(e.target.value)}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                 />
               </div>
             )}
@@ -338,7 +338,7 @@ export function ProvablyFairModal({
                 <select
                   value={vTowerDiff}
                   onChange={(e) => setVTowerDiff(e.target.value as 'easy' | 'medium' | 'hard')}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
                   <option value="easy">Easy (1 trap)</option>
                   <option value="medium">Medium (2 traps)</option>
@@ -353,7 +353,7 @@ export function ProvablyFairModal({
                 <select
                   value={vBoardSize}
                   onChange={(e) => setVBoardSize(e.target.value)}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
                   {[20, 30, 40, 50, 60, 70, 90].map((n) => (
                     <option key={n} value={n}>{n} numbers</option>
@@ -368,7 +368,7 @@ export function ProvablyFairModal({
                 <select
                   value={vAureliaRisk}
                   onChange={(e) => setVAureliaRisk(e.target.value as 'low' | 'medium' | 'high' | 'extreme')}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                 >
                   <option value="low">Low (4 cols · 1 trap)</option>
                   <option value="medium">Medium (3 cols · 1 trap)</option>
@@ -385,7 +385,7 @@ export function ProvablyFairModal({
                   <select
                     value={vChronoRisk}
                     onChange={(e) => setVChronoRisk(e.target.value as ChronoDropRisk)}
-                    className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="steady">Steady</option>
                     <option value="balanced">Balanced</option>
@@ -397,7 +397,7 @@ export function ProvablyFairModal({
                   <select
                     value={vChronoRows}
                     onChange={(e) => setVChronoRows(Number(e.target.value) as ChronoDropRows)}
-                    className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   >
                     <option value={8}>8 Rows</option>
                     <option value={12}>12 Rows</option>
@@ -416,7 +416,7 @@ export function ProvablyFairModal({
                   step={0.01}
                   value={vTargetGuess}
                   onChange={(e) => setVTargetGuess(e.target.value)}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                 />
               </div>
             )}
@@ -426,7 +426,7 @@ export function ProvablyFairModal({
                 <select
                   value={vCoinCount}
                   onChange={(e) => setVCoinCount(Number(e.target.value))}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>
@@ -446,7 +446,7 @@ export function ProvablyFairModal({
                   max={25}
                   value={vHouseEdge}
                   onChange={(e) => setVHouseEdge(e.target.value)}
-                  className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                 />
               </div>
             )}
@@ -458,7 +458,7 @@ export function ProvablyFairModal({
                 value={vServerSeed}
                 onChange={(e) => setVServerSeed(e.target.value)}
                 placeholder="Paste revealed hex server seed"
-                className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
               />
             </div>
 
@@ -469,7 +469,7 @@ export function ProvablyFairModal({
                 value={vServerHash}
                 onChange={(e) => setVServerHash(e.target.value)}
                 placeholder="SHA-256 hash"
-                className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
               />
             </div>
 
@@ -479,7 +479,7 @@ export function ProvablyFairModal({
                 type="text"
                 value={vClientSeed}
                 onChange={(e) => setVClientSeed(e.target.value)}
-                className="w-full bg-white dark:bg-[#18171A] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                className="w-full bg-white dark:bg-[#1A1815] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
               />
             </div>
 
@@ -493,7 +493,7 @@ export function ProvablyFairModal({
             </button>
 
             {verifyOutput && (
-              <div className="p-3 rounded-lg bg-white dark:bg-[#18171A] border border-stone-200 dark:border-amber-500/[0.14] space-y-1.5 text-xs font-mono">
+              <div className="p-3 rounded-lg bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] space-y-1.5 text-xs font-mono">
                 <div className="flex items-center gap-2">
                   <CheckCircle2
                     className={`w-4 h-4 ${

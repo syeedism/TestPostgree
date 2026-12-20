@@ -183,7 +183,7 @@ export function TowerGame({
     <div className="flex flex-col gap-3.5">
       {/* Top Compact Viewport-Fit Citadel Tower Stage */}
       <div
-        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-3.5 sm:p-5 flex flex-col items-center justify-center relative overflow-hidden bg-white dark:bg-[#18171A] ${
+        className={`rounded-2xl border border-slate-200 dark:border-amber-500/[0.14] p-3.5 sm:p-5 flex flex-col items-center justify-center relative overflow-hidden bg-white dark:bg-[#1A1815] ${
           lastResult?.status === 'busted' ? 'animate-board-shake' : ''
         }`}
       >
@@ -250,7 +250,7 @@ export function TowerGame({
                     lastResult?.failedFloor === floorIdx && lastResult?.failedCol === col;
 
                   let cls =
-                    'bg-slate-50 dark:bg-[#111113] border-slate-300 dark:border-amber-500/[0.12] text-slate-500';
+                    'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.12] text-slate-500';
                   if (isCurrent) {
                     cls =
                       'bg-amber-400/20 border-amber-400 hover:bg-amber-400/35 hover:-translate-y-0.5 cursor-pointer text-amber-800 dark:text-amber-300 shadow-sm';
@@ -316,7 +316,7 @@ export function TowerGame({
       </div>
 
       {/* Bottom Game Control Panel */}
-      <div className="bg-white dark:bg-[#18171A] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3">
         {active && (
           <div className="bg-amber-400/10 border border-amber-400/35 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-3 text-xs animate-game-pop">
             <div className="flex items-center gap-4">
@@ -363,7 +363,7 @@ export function TowerGame({
                 {activeDiff === 'hard' && '1 safe · 3 traps'}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-[#111113] p-1 rounded-xl border border-slate-200 dark:border-amber-500/[0.12]">
+            <div className="grid grid-cols-3 gap-1 bg-slate-100 dark:bg-[#11100E] p-1 rounded-xl border border-slate-200 dark:border-amber-500/[0.12]">
               {(['easy', 'medium', 'hard'] as TowerDifficulty[]).map((d) => (
                 <button
                   key={d}

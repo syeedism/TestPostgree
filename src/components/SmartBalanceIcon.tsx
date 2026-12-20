@@ -21,7 +21,7 @@ const THEME_STYLES: Record<
 > = {
   main: {
     coreGradient: 'from-yellow-300 via-amber-400 to-orange-500 text-stone-950',
-    ringStroke: '#F59E0B',
+    ringStroke: '#E5A93C',
     glowShadow: 'shadow-[0_6px_22px_-4px_rgba(245,158,11,0.55)]',
     orbitColor: 'border-amber-400/55',
     badgeText: 'text-amber-600 dark:text-amber-300',

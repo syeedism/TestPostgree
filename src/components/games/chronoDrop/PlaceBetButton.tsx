@@ -44,7 +44,7 @@ export function PlaceBetButton({
         style={{
           background: disabled
             ? 'linear-gradient(90deg, #272730 0%, #32323d 50%, #272730 100%)'
-            : 'linear-gradient(90deg, #d92b2b 0%, #f5b81d 22%, #fde047 50%, #f5b81d 78%, #e85d1a 100%)',
+            : 'linear-gradient(90deg, #d92b2b 0%, #E5A93C 22%, #fde047 50%, #E5A93C 78%, #e85d1a 100%)',
           boxShadow: disabled
             ? '0 2px 0 #18181f'
             : '0 6px 0 #8a4b08, 0 14px 28px rgba(245, 184, 29, 0.22)',
@@ -57,7 +57,7 @@ export function PlaceBetButton({
           style={
             !disabled
               ? {
-                  background: 'linear-gradient(180deg, #fcd34d 0%, #f5b81d 48%, #d99b0b 100%)',
+                  background: 'linear-gradient(180deg, #fcd34d 0%, #E5A93C 48%, #d99b0b 100%)',
                 }
               : undefined
           }
@@ -104,7 +104,7 @@ export function PlaceBetButton({
                   className="w-full h-full object-cover scale-110"
                 />
               ) : (
-                <span className="text-[11px] font-mono font-bold text-[#f5b81d]">CD</span>
+                <span className="text-[11px] font-mono font-bold text-[#E5A93C]">CD</span>
               )}
             </div>
           </div>
@@ -117,7 +117,7 @@ export function PlaceBetButton({
             className={`relative z-10 font-mono tabular-nums text-xs sm:text-sm font-bold px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 ${
               disabled
                 ? 'bg-black/25 text-stone-400'
-                : 'bg-[#0d0d10]/90 text-[#f5b81d] border border-black/20'
+                : 'bg-[#0d0d10]/90 text-[#E5A93C] border border-black/20'
             }`}
           >
             {totalCost.toFixed(2)} USDT

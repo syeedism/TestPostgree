@@ -148,7 +148,7 @@ export function TopWalletBar({
         aria-expanded={open}
         aria-controls={panelId}
         title={`${activeWalletObj.label} Wallet (${activeWalletObj.statusHint}) — tap to switch wallet`}
-        className={`group flex min-h-11 min-w-0 cursor-pointer items-center rounded-xl border border-stone-200/90 bg-white/95 pl-1.5 pr-2.5 py-1.5 text-left shadow-xs transition-all hover:border-[var(--wallet-accent-strong)] dark:border-white/[0.1] dark:bg-[#141317]/95 ${
+        className={`group flex min-h-11 min-w-0 cursor-pointer items-center rounded-xl border border-stone-200/90 bg-white/95 pl-1.5 pr-2.5 py-1.5 text-left shadow-xs transition-all hover:border-[var(--wallet-accent-strong)] dark:border-white/[0.1] dark:bg-[#141210]/95 ${
           compact ? 'flex-1 gap-2' : 'shrink-0 gap-2.5'
         }`}
       >
@@ -201,7 +201,7 @@ export function TopWalletBar({
             type="button"
             onClick={() => openCashier('withdraw')}
             title="Open withdraw window"
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-700 shadow-xs transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#1F1D22] dark:text-stone-200 dark:hover:bg-[#28252C]"
+            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-700 shadow-xs transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823]"
           >
             <ArrowUpFromLine className="h-3.5 w-3.5 shrink-0 text-rose-500" />
             <span>Withdraw</span>
@@ -213,7 +213,7 @@ export function TopWalletBar({
       {open && (
         <div
           id={panelId}
-          className={`animate-wallet-switcher-in absolute top-full z-50 mt-2 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/[0.1] dark:bg-[#18171A] ${
+          className={`animate-wallet-switcher-in absolute top-full z-50 mt-2 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/[0.1] dark:bg-[#1A1815] ${
             compact ? 'left-0 right-0' : 'right-0 w-[21rem]'
           }`}
           role="group"
@@ -296,7 +296,7 @@ export function TopWalletBar({
             <button
               type="button"
               onClick={() => openCashier('withdraw')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-100 px-3 py-2 text-[11px] font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#1F1D22] dark:text-stone-200 dark:hover:bg-[#28252C]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-100 px-3 py-2 text-[11px] font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823]"
             >
               <ArrowUpFromLine className="h-3.5 w-3.5 text-rose-500" />
               Withdraw
