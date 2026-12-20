@@ -11,6 +11,7 @@ import { PlayingCardView } from './kit/PlayingCardView';
 import { MinesBoard } from './kit/MinesBoard';
 import { TowerBoard } from './kit/TowerBoard';
 import { ChickenRoad } from './kit/ChickenRoad';
+import { HiloTable } from './kit/HiloTable';
 
 interface Props {
   kitId: string;
@@ -74,6 +75,7 @@ export function OriginalsStepwiseGame({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [lastTile, setLastTile] = useState<number | null>(null);
+  const [lastChoice, setLastChoice] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   // Resume a round that is already in progress (page reload, other device, server restart).
@@ -170,36 +172,23 @@ export function OriginalsStepwiseGame({
     if (kitId === 'hilo') {
       const card = state?.card as { label: string; rank: number } | undefined;
       const history = (state?.history ?? []) as { label: string }[];
+      const lostH = Boolean(finished && finished.multiplier === 0);
       return (
-        <div className="space-y-3 text-center">
-          <div className="flex justify-center">
-            {card ? (
-              <PlayingCardView
-                key={`${state?.cardIndex}-${card.label}`}
-                card={card as never}
-                size="lg"
-                className={finished && !finished.won && finished.multiplier === 0 ? 'hd-card-deal hd-shake' : 'hd-card-deal'}
-              />
-            ) : null}
-          </div>
-          {live && card && (
-            <div className="flex justify-center gap-2 flex-wrap">
-              {(['higher', 'lower'] as const).map((c) => (
-                <button key={c} type="button" disabled={busy} onClick={() => void act({ choice: c })} className={chip(false)}>
-                  {c} · {calcHiloMultiplier(card.rank, c, houseEdge).toFixed(2)}x
-                </button>
-              ))}
-              <button type="button" disabled={busy} onClick={() => void act({ choice: 'skip' })} className={chip(false)}>
-                skip card
-              </button>
-            </div>
-          )}
-          <div className="flex gap-1 justify-center flex-wrap text-[11px] font-mono text-slate-500">
-            {history.slice(-10).map((h, i) => (
-              <PlayingCardView key={i} card={h as never} size="sm" />
-            ))}
-          </div>
-        </div>
+        <HiloTable
+          card={card}
+          cardKey={`${state?.cardIndex}-${card?.label ?? 'x'}`}
+          history={history}
+          live={live}
+          busy={busy}
+          higherMult={card ? calcHiloMultiplier(card.rank, 'higher', houseEdge) : 0}
+          lowerMult={card ? calcHiloMultiplier(card.rank, 'lower', houseEdge) : 0}
+          lastChoice={lastChoice}
+          lost={lostH}
+          onChoice={(c) => {
+            setLastChoice(c);
+            void act({ choice: c });
+          }}
+        />
       );
     }
     if (kitId === 'chicken') {
