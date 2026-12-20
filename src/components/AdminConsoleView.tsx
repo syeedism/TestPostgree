@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
   ArrowDownUp,
@@ -5081,6 +5082,7 @@ export function AdminConsoleView({
                       className="w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
+                  <AdminRainbotControls siteDraft={siteDraft} setSiteDraft={setSiteDraft} />
                   <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       <input

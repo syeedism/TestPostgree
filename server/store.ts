@@ -128,6 +128,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   futuresMaxMarginUsd: 1000,
   futuresFeePercent: 0.02,
   futuresDisabledMarkets: [],
+  rainbotEnabled: true,
+  rainbotName: 'Rainbot',
+  rainbotMessages: {},
   maintenanceMode: false,
   maintenanceHeadline: 'MAINTENANCE MODE',
   maintenanceStatusText: 'SYSTEM UPGRADE IN PROGRESS',
@@ -284,6 +287,26 @@ export function sanitizeSiteSettings(
     futuresDisabledMarkets: Array.isArray(r.futuresDisabledMarkets)
       ? [...new Set(r.futuresDisabledMarkets.filter((x): x is string => typeof x === 'string').map((x) => x.slice(0, 24)))].slice(0, 50)
       : prev.futuresDisabledMarkets ?? [],
+    rainbotEnabled:
+      typeof r.rainbotEnabled === 'boolean' ? r.rainbotEnabled : prev.rainbotEnabled ?? true,
+    rainbotName:
+      typeof r.rainbotName === 'string'
+        ? r.rainbotName.trim().replace(/[<>]/g, '').slice(0, 24) || 'Rainbot'
+        : prev.rainbotName ?? 'Rainbot',
+    rainbotMessages: (() => {
+      if (!r.rainbotMessages || typeof r.rainbotMessages !== 'object') return prev.rainbotMessages ?? {};
+      const src = r.rainbotMessages as Record<string, { enabled?: unknown; template?: unknown }>;
+      const out: NonNullable<SiteSettings['rainbotMessages']> = {};
+      for (const key of ['balanceStart', 'balanceReport', 'wagerStart', 'wagerReport'] as const) {
+        const e = src[key];
+        if (!e || typeof e !== 'object') continue;
+        out[key] = {
+          enabled: typeof e.enabled === 'boolean' ? e.enabled : true,
+          template: typeof e.template === 'string' ? e.template.replace(/[<>]/g, '').slice(0, 500) : '',
+        };
+      }
+      return out;
+    })(),
     maintenanceMode:
       typeof r.maintenanceMode === 'boolean' ? r.maintenanceMode : prev.maintenanceMode,
     maintenanceMessage:

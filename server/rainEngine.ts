@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
+import { RAINBOT_DEFAULT_NAME, resolveRainbotMessage } from '../src/lib/rainbotMessages.ts';
 import {
   addWalletWagerRequirement,
   DEFAULT_SITE_SETTINGS,
@@ -102,6 +103,10 @@ export function broadcastEvent(event: string, data: unknown) {
 
 export function broadcastOnlineCount() {
   broadcastEvent('presence:count', { onlineCount: getOnlineUserCount() });
+}
+
+function rainbotName(): string {
+  return store.rainConfig.siteSettings?.rainbotName?.trim() || RAINBOT_DEFAULT_NAME;
 }
 
 export function broadcastChatMessage(msg: ChatMessage) {
@@ -470,12 +475,21 @@ export function startRainRound(triggeredByAdmin = false, overrideWindowMinutes?:
       ? `${totalCycleMinutes}m cycle (${waitMinutes}m wait + last ${joinWinMinutes}m Join window)`
       : `${joinWinMinutes}m live Join window`;
 
-  broadcastChatMessage({
+  const rbBalanceStart = resolveRainbotMessage(store.rainConfig.siteSettings, 'balanceStart', {
+    manual: triggeredByAdmin ? '[Manual Drop] ' : '',
+    roundId: String(roundId),
+    schedule: scheduleLabel,
+    minBalance: minBalanceUsd.toFixed(2),
+    joinMinutes: String(joinWinMinutes),
+    percent: String(rewardPercent),
+    maxClaim: maxClaimUsd.toFixed(2),
+  });
+  if (rbBalanceStart) broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
     userId: 'rainbot',
-    username: 'Rainbot',
+    username: rainbotName(),
     type: 'rainbot_live',
-    text: `${triggeredByAdmin ? '[Manual Drop] ' : ''}Rain Round ${roundId} started — ${scheduleLabel}! Hold >= $${minBalanceUsd.toFixed(2)} USDT in Main Wallet and click "Join Rain" in the last ${joinWinMinutes}m before the drop (${rewardPercent}%, max $${maxClaimUsd.toFixed(2)} USDT to Rain Wallet).`,
+    text: rbBalanceStart,
     meta: {
       roundId,
       rainType: 'balance',
@@ -618,12 +632,21 @@ export function closeRainRound(isManualEarly = false): RainRound | null {
           .join(' · ')
       : 'No eligible joiners recorded this round.';
 
-  broadcastChatMessage({
+  const rbBalanceReport = resolveRainbotMessage(store.rainConfig.siteSettings, 'balanceReport', {
+    roundId: String(round.roundId),
+    joiners: String(round.claims.length),
+    joinerWord: round.claims.length === 1 ? 'joiner' : 'joiners',
+    totalUsd: round.totalUsdDistributed.toFixed(4),
+    totalCrypto: formatCrypto(round.totalCryptoDistributed, round.payoutCurrency),
+    currency: String(round.payoutCurrency),
+    payouts: claimLines,
+  });
+  if (rbBalanceReport) broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
     userId: 'rainbot',
-    username: 'Rainbot',
+    username: rainbotName(),
     type: 'rainbot_report',
-    text: `Balance Rain Drop (${round.roundId}) — ${round.claims.length} joiner${round.claims.length === 1 ? '' : 's'} paid totaling $${round.totalUsdDistributed.toFixed(4)} USD (${formatCrypto(round.totalCryptoDistributed, round.payoutCurrency)} ${round.payoutCurrency}). Payouts: ${claimLines}`,
+    text: rbBalanceReport,
     meta: {
       roundId: round.roundId,
       rainType: 'balance',
@@ -811,12 +834,21 @@ export function startWagerRainRound(
       ? `${totalCycleMinutes}m cycle (${waitMinutes}m wait + last ${joinWinMinutes}m Join window)`
       : `${joinWinMinutes}m live Join window`;
 
-  broadcastChatMessage({
+  const rbWagerStart = resolveRainbotMessage(store.rainConfig.siteSettings, 'wagerStart', {
+    manual: triggeredByAdmin ? '[Manual Wager Rain] ' : '',
+    roundId: String(roundId),
+    pot: potUsd.toFixed(2),
+    schedule: scheduleLabel,
+    minWager: minWagerUsd.toLocaleString(),
+    minOdd: minOdd.toFixed(2),
+    lookbackDays: String(lookbackDays),
+  });
+  if (rbWagerStart) broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
     userId: 'rainbot',
-    username: 'Rainbot',
+    username: rainbotName(),
     type: 'rainbot_live',
-    text: `${triggeredByAdmin ? '[Manual Wager Rain] ' : ''}Wager Rain ${roundId} started — $${potUsd.toFixed(2)} USDT Pot split equally among all joiners! ${scheduleLabel}. Req: $${minWagerUsd.toLocaleString()} wagered @ >=${minOdd.toFixed(2)}x odd in ${lookbackDays}d.`,
+    text: rbWagerStart,
     meta: {
       roundId,
       rainType: 'wager',
@@ -928,12 +960,20 @@ export function closeWagerRainRound(isManualEarly = false): RainRound | null {
           .join(' · ') + (round.claims.length > 6 ? ` · +${round.claims.length - 6} more` : '')
       : 'No joiners recorded this round.';
 
-  broadcastChatMessage({
+  const rbWagerReport = resolveRainbotMessage(store.rainConfig.siteSettings, 'wagerReport', {
+    roundId: String(round.roundId),
+    pot: potUsd.toFixed(2),
+    joiners: String(round.claims.length),
+    joinerWord: round.claims.length === 1 ? 'joiner' : 'joiners',
+    share: equalShare.toFixed(4),
+    payouts: claimLines,
+  });
+  if (rbWagerReport) broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
     userId: 'rainbot',
-    username: 'Rainbot',
+    username: rainbotName(),
     type: 'rainbot_report',
-    text: `Wager Rain Drop (${round.roundId}) — $${potUsd.toFixed(2)} Pot split equally across ${round.claims.length} joiner${round.claims.length === 1 ? '' : 's'} ($${equalShare.toFixed(4)} USDT each). Payouts: ${claimLines}`,
+    text: rbWagerReport,
     meta: {
       roundId: round.roundId,
       rainType: 'wager',

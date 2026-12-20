@@ -423,6 +423,14 @@ export interface SiteSettings {
   futuresFeePercent?: number;
   /** Market ids (e.g. 'btc') admins switched off for new positions. */
   futuresDisabledMarkets?: string[];
+  /** Master switch for automatic Rainbot chat posts (default on). */
+  rainbotEnabled?: boolean;
+  /** Display name for Rainbot chat posts. */
+  rainbotName?: string;
+  /** Per-message on/off and custom wording (see src/lib/rainbotMessages.ts). */
+  rainbotMessages?: Partial<
+    Record<'balanceStart' | 'balanceReport' | 'wagerStart' | 'wagerReport', { enabled?: boolean; template?: string }>
+  >;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   /** Poster headline shown to players during maintenance. */

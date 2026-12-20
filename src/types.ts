@@ -262,6 +262,14 @@ export interface SiteSettings {
   /** Fee as a percent of notional, charged when a position opens. */
   futuresFeePercent?: number;
   futuresDisabledMarkets?: string[];
+  /** Master switch for automatic Rainbot chat posts (default on). */
+  rainbotEnabled?: boolean;
+  /** Display name for Rainbot chat posts. */
+  rainbotName?: string;
+  /** Per-message on/off and custom wording (see src/lib/rainbotMessages.ts). */
+  rainbotMessages?: Partial<
+    Record<'balanceStart' | 'balanceReport' | 'wagerStart' | 'wagerReport', { enabled?: boolean; template?: string }>
+  >;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   /** Poster headline shown to players during maintenance. */
