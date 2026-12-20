@@ -45,6 +45,7 @@ import type {
 import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
+import { TxPopup } from './components/TxPopup';
 import { AuthModal } from './components/AuthModal';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
@@ -190,6 +191,7 @@ export default function App() {
   const [personalChatOpen, setPersonalChatOpen] = useState(false);
 
   const [userNotifications, setUserNotifications] = useState<TxNotification[]>([]);
+  const [txPopups, setTxPopups] = useState<TxNotification[]>([]);
   const [adminAlerts, setAdminAlerts] = useState<AdminTxRequestAlert[]>([]);
 
   useEffect(() => {
@@ -737,6 +739,10 @@ export default function App() {
             setLatestSupportMessage(msg);
           } else if (payload.event === 'tx:notification') {
             const notif = payload.data as TxNotification;
+            if ((notif.type === 'deposit' || notif.type === 'withdrawal') && notif.status !== 'pending') {
+              setTxPopups((prev) => (prev.some((n) => n.id === notif.id) ? prev : [...prev, notif].slice(-5)));
+              soundFX.win();
+            }
             setUserNotifications((prev) =>
               prev.some((n) => n.id === notif.id)
                 ? prev
@@ -1753,6 +1759,12 @@ export default function App() {
           onClose={() => closeGameWindow(openedGameWindow)}
         />
         )}
+      />
+
+      <TxPopup
+        items={txPopups}
+        onDismiss={(id) => setTxPopups((prev) => prev.filter((n) => n.id !== id))}
+        onGoToWallet={() => setSection('wallet')}
       />
 
       {user && (
