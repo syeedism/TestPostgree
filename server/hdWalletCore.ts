@@ -87,9 +87,9 @@ export function readHdConfig(env: Record<string, string | undefined>): HdConfig 
     confirmations: num(env.HD_CONFIRMATIONS, 15, 1, 200),
     minDepositUsd: num(env.HD_MIN_DEPOSIT_USD, 1, 0.000001, 1_000_000),
     minSweepUsd: num(env.HD_MIN_SWEEP_USD, 5, 0.000001, 1_000_000),
-    scanLookbackBlocks: num(env.HD_SCAN_LOOKBACK_BLOCKS, 50_000, 100, 2_000_000),
+    scanLookbackBlocks: num(env.HD_SCAN_LOOKBACK_BLOCKS, 20_000, 100, 2_000_000),
     scanFromBlock: Number.isFinite(fromBlock) && fromBlock > 0 ? Math.floor(fromBlock) : undefined,
-    scanChunkBlocks: num(env.HD_SCAN_CHUNK_BLOCKS, 2000, 50, 10_000),
+    scanChunkBlocks: num(env.HD_SCAN_CHUNK_BLOCKS, 1000, 50, 10_000),
     maxGasTopUpWei: BigInt(Math.round(num(env.HD_MAX_GAS_TOPUP_BNB, 0.005, 0.0001, 0.1) * 1e9)) * 10n ** 9n,
     pollMs: num(env.HD_POLL_SECONDS, 20, 5, 600) * 1000,
     problems,
@@ -166,7 +166,7 @@ export interface ScanDeps {
   now?: () => number;
 }
 
-const ADDRESS_CHUNK = 50;
+const ADDRESS_CHUNK = 20;
 
 /** Scan new blocks (up to head − confirmations) and credit new deposits. */
 export async function scanHdDeposits(

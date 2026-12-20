@@ -55,18 +55,28 @@ export async function createBscChain(cfg: HdConfig): Promise<HdChain> {
   const ethers = await loadEthers();
   const network = ethers.Network.from(56);
   const providers = cfg.rpcUrls.map(
-    (u) => new ethers.JsonRpcProvider(u, network, { staticNetwork: network })
+    (u) => new ethers.JsonRpcProvider(u, network, { staticNetwork: network, batchMaxCount: 1 })
   );
-  const provider =
-    providers.length > 1
-      ? new ethers.FallbackProvider(
-          providers.map((p, i) => ({ provider: p, priority: i + 1, stallTimeout: 1500, weight: 1 })),
-          network,
-          { quorum: 1 }
-        )
-      : providers[0];
+  const provider = providers[0];
+
+  /** Try each RPC in turn; throw one readable error listing why each failed. */
+  async function failover<T>(fn: (p: InstanceType<typeof ethers.JsonRpcProvider>) => Promise<T>): Promise<T> {
+    const errors: string[] = [];
+    for (const p of providers) {
+      try {
+        return await fn(p);
+      } catch (err) {
+        const e = err as { shortMessage?: string; message?: string; info?: { responseBody?: string } };
+        const body = e.info?.responseBody ? ` ${e.info.responseBody}` : '';
+        errors.push(`${(p._getConnection().url || '').replace(/\/\/([^/]+).*/, '//$1')}: ${(e.shortMessage || e.message || 'error')}${body}`.slice(0, 260));
+      }
+    }
+    throw new Error(errors.join(' || '));
+  }
 
   const root = ethers.HDNodeWallet.fromPhrase(mnemonicFromEnv(), undefined, "m/44'/60'/0'");
+  const readToken = (p: InstanceType<typeof ethers.JsonRpcProvider>) =>
+    new ethers.Contract(BSC_USDT_CONTRACT, ERC20_ABI, p);
   const token = new ethers.Contract(BSC_USDT_CONTRACT, ERC20_ABI, provider);
 
   const gasKey = (process.env.HD_GAS_STATION_PRIVATE_KEY || '').trim();
@@ -83,16 +93,16 @@ export async function createBscChain(cfg: HdConfig): Promise<HdChain> {
 
   return {
     async getBlockNumber() {
-      return provider.getBlockNumber();
+      return failover((p) => p.getBlockNumber());
     },
     async getTransferLogs(toAddresses, fromBlock, toBlock) {
       const padded = toAddresses.map((a) => ethers.zeroPadValue(a, 32));
-      const logs = await provider.getLogs({
+      const logs = await failover((p) => p.getLogs({
         address: BSC_USDT_CONTRACT,
         topics: [TRANSFER_TOPIC, null, padded],
         fromBlock,
         toBlock,
-      });
+      }));
       return logs.map<TransferLog>((l) => ({
         txHash: l.transactionHash,
         logIndex: l.index,
@@ -102,13 +112,13 @@ export async function createBscChain(cfg: HdConfig): Promise<HdChain> {
       }));
     },
     async usdtBalance(address) {
-      return (await token.balanceOf(address)) as bigint;
+      return (await failover((p) => readToken(p).balanceOf(address))) as bigint;
     },
     async bnbBalance(address) {
-      return provider.getBalance(address);
+      return failover((p) => p.getBalance(address));
     },
     async gasPrice() {
-      const fee = await provider.getFeeData();
+      const fee = await failover((p) => p.getFeeData());
       return fee.gasPrice ?? 3_000_000_000n;
     },
     async topUpGas(to, wei) {
