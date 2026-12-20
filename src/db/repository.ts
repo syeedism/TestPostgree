@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, or } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
@@ -409,15 +409,23 @@ export async function isDepositTxHashUsedDb(txHash: string): Promise<boolean | n
   }
 }
 
-export async function getUserTransactionsDb(userId: string, limit = 250): Promise<TransactionRecord[] | null> {
+export async function getUserTransactionsDb(
+  userId: string,
+  limit = 250,
+  types?: TransactionRecord['type'][]
+): Promise<TransactionRecord[] | null> {
   if (!isPostgresConfigured()) return null;
   try {
     const rows = await db
       .select()
       .from(transactions)
-      .where(eq(transactions.userId, userId))
+      .where(
+        types && types.length
+          ? and(eq(transactions.userId, userId), inArray(transactions.type, types))
+          : eq(transactions.userId, userId)
+      )
       .orderBy(desc(transactions.createdAtMs))
-      .limit(Math.min(1000, Math.max(1, limit)));
+      .limit(Math.min(2000, Math.max(1, limit)));
     return rows.map((t) => ({
       id: t.id,
       userId: t.userId,
@@ -516,15 +524,23 @@ function rowToBetRecord(b: typeof bets.$inferSelect): BetRecord {
 }
 
 /** Newest bets of one player straight from Postgres (null when Postgres is not configured). */
-export async function getUserBetsDb(userId: string, limit = 50): Promise<BetRecord[] | null> {
+export async function getUserBetsDb(
+  userId: string,
+  limit = 50,
+  beforeMs?: number
+): Promise<BetRecord[] | null> {
   if (!isPostgresConfigured()) return null;
   try {
     const rows = await db
       .select()
       .from(bets)
-      .where(eq(bets.userId, userId))
+      .where(
+        beforeMs && Number.isFinite(beforeMs)
+          ? and(eq(bets.userId, userId), lt(bets.createdAtMs, beforeMs))
+          : eq(bets.userId, userId)
+      )
       .orderBy(desc(bets.createdAtMs))
-      .limit(Math.min(200, Math.max(1, limit)));
+      .limit(Math.min(500, Math.max(1, limit)));
     return rows.map(rowToBetRecord);
   } catch (error) {
     throw wrapDbError('getUserBetsDb', error);

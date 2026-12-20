@@ -409,18 +409,34 @@ async function applyWelcomeBonusIfEnabled(user: UserRecord): Promise<void> {
  * 2,500 across ALL players, so read the player's own history from Postgres and
  * overlay in-memory rows (fresher status for pending items).
  */
+/** Money movements are never pushed out of history by bets/payouts: they are fetched on their own. */
+const PRIORITY_TX_TYPES: TransactionRecord['type'][] = [
+  'deposit',
+  'withdrawal',
+  'swap',
+  'admin_adjustment',
+  'airdrop',
+  'tip',
+  'rain_unlock',
+  'bonus_unlock',
+];
+
 async function getUserTransactionsForClient(userId: string, limit = 250): Promise<TransactionRecord[]> {
   const mem = store.transactions.filter((t) => t.userId === userId);
-  if (!isDbLoaded()) return mem.slice(0, limit);
+  if (!isDbLoaded()) return mem;
   try {
-    const rows = await getUserTransactionsDb(userId, limit);
-    if (!rows) return mem.slice(0, limit);
-    const merged = new Map<string, TransactionRecord>(rows.map((t) => [t.id, t]));
+    const [priority, activity] = await Promise.all([
+      getUserTransactionsDb(userId, 1500, PRIORITY_TX_TYPES),
+      getUserTransactionsDb(userId, limit),
+    ]);
+    if (!priority || !activity) return mem;
+    const merged = new Map<string, TransactionRecord>();
+    for (const t of [...priority, ...activity]) merged.set(t.id, t);
     for (const t of mem) merged.set(t.id, t);
-    return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+    return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt);
   } catch (err) {
     console.error('[DB] user transaction history failed, using memory:', err);
-    return mem.slice(0, limit);
+    return mem;
   }
 }
 
@@ -2656,16 +2672,19 @@ export function createApiRouter() {
 
   router.get('/bets/mine', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    const mem = store.bets.filter((b) => b.userId === user.id);
+    const limit = Math.min(500, Math.max(1, Number(req.query['limit']) || 100));
+    const before = Number(req.query['before']) || undefined;
+    const mem = store.bets.filter((b) => b.userId === user.id && (!before || b.createdAt < before));
     let fromDb: BetRecord[] | null = null;
     if (isDbLoaded()) {
       try {
-        fromDb = await getUserBetsDb(user.id, 50);
+        fromDb = await getUserBetsDb(user.id, limit, before);
       } catch (err) {
         console.error('[DB] my bets failed, using memory:', err);
       }
     }
-    res.json({ bets: mergeBetsById(fromDb, mem, 50) });
+    const bets = mergeBetsById(fromDb, mem, limit);
+    res.json({ bets, nextBefore: bets.length >= limit ? bets[bets.length - 1].createdAt : null });
   });
 
   router.get('/bets/feed', async (req: Request, res: Response) => {

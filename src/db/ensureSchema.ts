@@ -260,6 +260,8 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
   `CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions" ("user_id")`,
   `CREATE INDEX IF NOT EXISTS "idx_transactions_user_created" ON "transactions" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_bets_created" ON "bets" ("created_at_ms" DESC)`,
+  `CREATE INDEX IF NOT EXISTS "idx_transactions_user_type_created" ON "transactions" ("user_id", "type", "created_at_ms" DESC)`,
+  `CREATE INDEX IF NOT EXISTS "idx_bets_user_created" ON "bets" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_ludo_matches_status_updated" ON "ludo_matches" ("status", "updated_at_ms" DESC)`,
 ];
 
