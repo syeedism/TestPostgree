@@ -1,6 +1,6 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Activity, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy } from 'lucide-react';
+import { Activity, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy, X } from 'lucide-react';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
 import type { ClientUser, GameType, SiteSettings } from '../types';
 
@@ -65,12 +65,14 @@ function ArtFrame({
   b,
   delay = 0,
   soon,
+  ratio = 'aspect-[4/5]',
   children,
 }: {
   a: string;
   b: string;
   delay?: number;
   soon?: boolean;
+  ratio?: string;
   children: ReactNode;
 }) {
   const style = {
@@ -86,7 +88,7 @@ function ArtFrame({
     return () => inViewObserver.unobserve(el);
   }, []);
   return (
-    <div ref={ref} className={`hg-tile aspect-[4/5] w-full ${soon ? 'hg-soon' : ''}`} style={style}>
+    <div ref={ref} className={`hg-tile ${ratio} w-full ${soon ? 'hg-soon' : ''}`} style={style}>
       <div className="hg-art">
         <div className="hg-glow" />
         {children}
@@ -209,111 +211,219 @@ const SPORTS: { name: string; meta: string; icon: LucideIcon; hue: [string, stri
   { name: 'Fighting', meta: 'MMA · Boxing', icon: Swords, hue: ['#D98BE0', '#40163f'] },
 ];
 
-export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Props) {
-  const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
-  const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6';
+type CategoryId = 'original' | 'pvp' | 'sports';
+
+/** Big animated category card shown on the homepage (three in one row). */
+function CategoryCard({
+  title,
+  meta,
+  onClick,
+  children,
+  a,
+  b,
+}: {
+  title: string;
+  meta: string;
+  onClick: () => void;
+  children: ReactNode;
+  a: string;
+  b: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="hg-card group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-stone-200 bg-white text-left hover:border-amber-500/55 sm:rounded-2xl dark:border-amber-500/[0.14] dark:bg-[#1A1815]"
+    >
+      <ArtFrame a={a} b={b} ratio="aspect-[4/5] sm:aspect-[5/4]">
+        {children}
+      </ArtFrame>
+      <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
+        <div className="min-w-0">
+          <div className="truncate font-display text-[12px] font-extrabold leading-tight text-stone-950 sm:text-lg dark:text-white">
+            {title}
+          </div>
+          <div className="truncate text-[9px] text-stone-500 sm:text-xs dark:text-stone-400">{meta}</div>
+        </div>
+        <ArrowRight className="hidden h-4 w-4 shrink-0 text-stone-400 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-500" />
+      </div>
+    </button>
+  );
+}
+
+/** The "different window" a category opens in: bottom sheet on phones, centred window on larger screens. */
+function CategoryWindow({
+  title,
+  hint,
+  onClose,
+  children,
+}: {
+  title: string;
+  hint: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
 
   return (
-    <div className="space-y-8 pt-1 animate-fade-up">
-      <section aria-labelledby="home-hourginals" className="hg-section">
-        <span id="home-hourginals" className="sr-only">HOURGINALS</span>
-        <Header
+    <div
+      className="fixed inset-0 z-[105] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="txp-in flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-amber-500/30 bg-[#1A1815] text-[#F4F0E8] shadow-2xl sm:rounded-3xl"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3.5 sm:px-5">
+          <div>
+            <h2 className="font-display text-lg font-extrabold sm:text-xl">{title}</h2>
+            <p className="text-[11px] text-stone-400 sm:text-xs">{hint}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="cursor-pointer rounded-lg p-1.5 text-stone-400 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="overflow-y-auto px-3 py-4 sm:px-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame }: Props) {
+  const [open, setOpen] = useState<CategoryId | null>(null);
+  const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
+  const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3';
+  const close = () => setOpen(null);
+  const launch = (g: GameType) => {
+    setOpen(null);
+    onLaunchGame(g);
+  };
+
+  const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
+  const coverImage = HOURGINALS_GAMES.find((g) => g.image)?.image;
+
+  return (
+    <div className="pt-1 animate-fade-up">
+      {/* Homepage: only the three categories, in one row */}
+      <div className="mx-auto grid max-w-4xl grid-cols-3 gap-2 sm:gap-4">
+        <CategoryCard
           title="HOURGINALS"
-          hint="Provably fair originals made for HourDrop"
-          badge={
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              {HOURGINALS_GAMES.filter((g) => g.appGame).length} live
-            </span>
-          }
-        />
-        <div className={grid}>
-          {HOURGINALS_GAMES.map((g, i) => {
-            const live = g.appGame !== null;
-            const paused = live && isPaused(g.appGame as GameType);
-            const blocked = !live || (paused && !user?.isAdmin);
-            return (
+          meta={`${liveOriginals} originals`}
+          a="#E5A93C"
+          b="#4d2f08"
+          onClick={() => setOpen('original')}
+        >
+          {coverImage ? <img src={coverImage} alt="" loading="lazy" /> : null}
+          <div className="hg-icon">
+            <Gamepad2 strokeWidth={1.6} />
+          </div>
+          <Sparks />
+        </CategoryCard>
+        <CategoryCard title="PvP" meta="Poker · Ludo" a="#2EC486" b="#0d3a2a" onClick={() => setOpen('pvp')}>
+          <span className="hg-fan f1" style={{ color: '#E55B4D' }}>A♥</span>
+          <span className="hg-fan f2" style={{ color: '#11100E' }}>K♠</span>
+          <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
+          <Sparks n={3} />
+        </CategoryCard>
+        <CategoryCard title="Sports" meta="Coming soon" a="#5aa9ff" b="#10284d" onClick={() => setOpen('sports')}>
+          <span className="hg-shadow" />
+          <span className="hg-ball" />
+          <Sparks n={3} />
+        </CategoryCard>
+      </div>
+
+      {open === 'original' && (
+        <CategoryWindow title="HOURGINALS" hint="Provably fair originals made for HourDrop" onClose={close}>
+          <div className={grid}>
+            {HOURGINALS_GAMES.map((g, i) => {
+              const live = g.appGame !== null;
+              const paused = live && isPaused(g.appGame as GameType);
+              const blocked = !live || (paused && !user?.isAdmin);
+              return (
+                <GameTile
+                  key={g.id}
+                  name={g.name}
+                  meta={!live ? 'Coming soon' : paused ? 'Paused' : g.tagline}
+                  badge={live ? rtpFor(g.appGame as GameType) : 'SOON'}
+                  disabled={blocked}
+                  onClick={live ? () => launch(g.appGame as GameType) : undefined}
+                  art={
+                    <IconArt
+                      Icon={g.icon}
+                      hue={CATEGORY_HUE[g.category]}
+                      delay={(i % 7) * 0.35}
+                      image={g.image}
+                      soon={!live}
+                    />
+                  }
+                />
+              );
+            })}
+          </div>
+        </CategoryWindow>
+      )}
+
+      {open === 'pvp' && (
+        <CategoryWindow title="PvP" hint="Play real people for real USDT" onClose={close}>
+          <div className={grid}>
+            <GameTile
+              name="PvP Poker"
+              meta="Hold'em · All-in or Fold · Tourneys"
+              badge="PvP"
+              art={<PokerArt />}
+              onClick={() => launch('poker')}
+            />
+            <GameTile
+              name="PvP Ludo"
+              meta="2P · 3P · 4P · vs players or bots"
+              badge="PvP"
+              art={<LudoArt />}
+              onClick={() => launch('ludo')}
+            />
+          </div>
+        </CategoryWindow>
+      )}
+
+      {open === 'sports' && (
+        <CategoryWindow title="Sports" hint="Sportsbook is on its way" onClose={close}>
+          <div className={grid}>
+            {SPORTS.map((s, i) => (
               <GameTile
-                key={g.id}
-                name={g.name}
-                meta={!live ? 'Coming soon' : paused ? 'Paused' : g.tagline}
-                badge={live ? rtpFor(g.appGame as GameType) : 'SOON'}
-                disabled={blocked}
-                onClick={live ? () => onLaunchGame(g.appGame as GameType) : undefined}
+                key={s.name}
+                name={s.name}
+                meta={s.meta}
+                badge="SOON"
+                disabled
                 art={
-                  <IconArt
-                    Icon={g.icon}
-                    hue={CATEGORY_HUE[g.category]}
-                    delay={(i % 7) * 0.35}
-                    image={g.image}
-                    soon={!live}
-                  />
+                  <ArtFrame a={s.hue[0]} b={s.hue[1]} delay={i * 0.3} soon>
+                    <div className="hg-icon">
+                      <s.icon strokeWidth={1.6} />
+                    </div>
+                    <Sparks n={3} />
+                  </ArtFrame>
                 }
               />
-            );
-          })}
-        </div>
-      </section>
-
-      <section aria-labelledby="home-pvp" className="hg-section">
-        <span id="home-pvp" className="sr-only">PvP</span>
-        <Header
-          title="PvP"
-          hint="Play real people for real USDT"
-          badge={
-            <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Live
-            </span>
-          }
-        />
-        <div className="grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">
-          <GameTile
-            name="PvP Poker"
-            meta="Hold'em · All-in or Fold · Tourneys"
-            badge="PvP"
-            art={<PokerArt />}
-            onClick={() => onLaunchGame('poker')}
-          />
-          <GameTile
-            name="PvP Ludo"
-            meta="2P · 3P · 4P · vs players or bots"
-            badge="PvP"
-            art={<LudoArt />}
-            onClick={() => onLaunchGame('ludo')}
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="home-sports" className="hg-section">
-        <span id="home-sports" className="sr-only">Sports</span>
-        <Header
-          title="Sports"
-          hint="Sportsbook is on its way"
-          badge={
-            <span className="rounded-full bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-              Coming soon
-            </span>
-          }
-        />
-        <div className={grid}>
-          {SPORTS.map((s, i) => (
-            <GameTile
-              key={s.name}
-              name={s.name}
-              meta={s.meta}
-              badge="SOON"
-              disabled
-              art={
-                <ArtFrame a={s.hue[0]} b={s.hue[1]} delay={i * 0.3} soon>
-                  <div className="hg-icon">
-                    <s.icon strokeWidth={1.6} />
-                  </div>
-                  <Sparks n={3} />
-                </ArtFrame>
-              }
-            />
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </CategoryWindow>
+      )}
     </div>
   );
 }
