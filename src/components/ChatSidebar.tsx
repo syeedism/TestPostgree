@@ -691,7 +691,10 @@ export function ChatSidebar({
     : safeSupportMessages;
 
   const content = (
-    <aside className="flex flex-col h-full bg-[#151310] border-l border-[#26221D] text-[#F4F0E8] transition-colors duration-250">
+    <aside className="relative isolate flex flex-col h-full bg-[#151310] border-l border-[#26221D] text-[#F4F0E8] transition-colors duration-250">
+      <div className="holo-layer" aria-hidden="true">
+        <div className="holo-grid" />
+      </div>
       {/* Header + Public / Support Tabs */}
       <div className="px-3.5 h-12 border-b border-[#26221D] bg-[#151310] flex items-center justify-between gap-2 shrink-0 transition-colors duration-250">
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1A1815] p-1 rounded-lg border border-slate-200 dark:border-amber-500/[0.14] flex-1">

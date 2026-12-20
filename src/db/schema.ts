@@ -323,3 +323,26 @@ export const ludoMatches = pgTable('ludo_matches', {
 }, (t) => [
   index('idx_ludo_matches_status_updated').on(t.status, t.updatedAtMs.desc()),
 ]);
+
+/** VIP transfer requests (and their per-player random-multiplier "draft" challenge). Declared here so db:push never drops it. */
+export const vipTransfers = pgTable('vip_transfers', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  username: text('username').notNull(),
+  status: text('status').notNull(),
+  challengeMultiplier: doublePrecision('challenge_multiplier').notNull(),
+  challengeIssuedAtMs: bigint('challenge_issued_at_ms', { mode: 'number' }).notNull(),
+  platformName: text('platform_name'),
+  platformUsername: text('platform_username'),
+  claimedWagerUsd: doublePrecision('claimed_wager_usd'),
+  tier: integer('tier'),
+  submittedAtMs: bigint('submitted_at_ms', { mode: 'number' }),
+  reviewedAtMs: bigint('reviewed_at_ms', { mode: 'number' }),
+  reviewedBy: text('reviewed_by'),
+  adminNote: text('admin_note'),
+  milestoneId: text('milestone_id'),
+  betslipImage: text('betslip_image'),
+}, (t) => [
+  index('idx_vip_transfers_user').on(t.userId, t.challengeIssuedAtMs.desc()),
+  index('idx_vip_transfers_status').on(t.status, t.submittedAtMs.desc()),
+]);

@@ -91,6 +91,15 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { registerVipTransferRoutes } from './vipTransfers.ts';
+import {
+  cancelAdminAiAction,
+  chatWithAdminAi,
+  checkAdminAiRate,
+  confirmAdminAiAction,
+  getAdminAiBonusCap,
+  isAdminAiConfigured,
+} from './adminAi.ts';
 import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
 import {
   normalizeWalletType,
@@ -634,6 +643,8 @@ export function createApiRouter() {
       next();
     });
   }
+
+  registerVipTransferRoutes(router, requireAuth, requireAdmin);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();
@@ -3806,6 +3817,45 @@ export function createApiRouter() {
       address: hd || user.depositAddresses.BEP20,
       autoCredit: Boolean(hd),
     });
+  });
+
+  // ---- Admin AI assistant (admin only; bonuses/notifications always need an explicit Confirm) ----
+  router.get('/admin/ai/status', requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json({ configured: isAdminAiConfigured(), bonusLimitUsd: getAdminAiBonusCap() });
+  });
+
+  router.post('/admin/ai/chat', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    if (!isAdminAiConfigured()) {
+      res.status(503).json({
+        error: 'The AI is not set up yet. Add ANTHROPIC_API_KEY in Render > Environment, then redeploy.',
+      });
+      return;
+    }
+    const email = req.authUser!.email;
+    const limited = checkAdminAiRate(email);
+    if (limited) {
+      res.status(429).json({ error: limited });
+      return;
+    }
+    try {
+      res.json(await chatWithAdminAi(email, (req.body as { messages?: unknown })?.messages));
+    } catch (e) {
+      res.status(502).json({ error: e instanceof Error ? e.message : 'The AI request failed.' });
+    }
+  });
+
+  router.post('/admin/ai/confirm', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    try {
+      const message = await confirmAdminAiAction(req.authUser!.email, String((req.body as { id?: unknown })?.id ?? ''));
+      res.json({ ok: true, message });
+    } catch (e) {
+      res.status(400).json({ error: e instanceof Error ? e.message : 'Could not complete that action.' });
+    }
+  });
+
+  router.post('/admin/ai/cancel', requireAdmin, (req: AuthedRequest, res: Response) => {
+    cancelAdminAiAction(req.authUser!.email, String((req.body as { id?: unknown })?.id ?? ''));
+    res.json({ ok: true });
   });
 
   router.get('/admin/hd-wallet/status', requireAdmin, (_req: AuthedRequest, res: Response) => {

@@ -512,6 +512,8 @@ export interface SiteSettings {
   welcomeBonusUsdt: number;
   welcomeBonusWallet: 'bonus' | 'main';
   welcomeBonusWagerMult: number;
+  /** Largest single bonus the admin AI assistant may propose (0 = AI bonuses disabled). */
+  adminAiMaxBonusUsd: number;
   supportEmail: string;
   telegramUrl: string;
   discordUrl: string;

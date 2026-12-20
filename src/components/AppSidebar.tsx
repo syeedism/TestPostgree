@@ -69,6 +69,10 @@ interface AppSidebarProps {
 
 const GAME_SHORTCUTS = HOURGINALS_GAMES;
 
+// One distinct colour per HOURGINALS icon so the list is easy to scan.
+const GAME_ICON_COLORS = ['#F4C364', '#FF7A66', '#4FD6A0', '#7CC4FF', '#B7A3FF', '#FF8FD0', '#FFB454', '#5EE0E0', '#C9E265'];
+const gameIconColor = (index: number) => GAME_ICON_COLORS[index % GAME_ICON_COLORS.length];
+
 export function AppSidebar({
   section,
   activeGame,
@@ -196,7 +200,10 @@ export function AppSidebar({
   const renderContent = (isMobileDrawer: boolean) => {
     const isMini = !isMobileDrawer && collapsed;
     return (
-      <div className="flex flex-col h-full">
+      <div className="relative isolate flex flex-col h-full">
+        <div className="holo-layer" aria-hidden="true">
+          <div className="holo-grid" />
+        </div>
         {/* Top bar inside sidebar */}
         <div
           className={`flex items-center ${
@@ -303,8 +310,9 @@ export function AppSidebar({
                 <span className="text-[#E5A93C] font-bold">{GAME_SHORTCUTS.length}</span>
               </div>
             )}
-            {GAME_SHORTCUTS.map((game) => {
+            {GAME_SHORTCUTS.map((game, gameIdx) => {
               const Icon = game.icon;
+              const hue = gameIconColor(gameIdx);
               const target = game.appGame;
               const soon = !target;
               const active = Boolean(target) && section === 'games' && activeGame === target;
@@ -329,7 +337,12 @@ export function AppSidebar({
                   } ${soon ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${isPaused ? 'opacity-55' : ''}`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? '' : 'text-[#A39A8C]'}`} />
+                    <span
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg"
+                      style={{ background: `${hue}22`, boxShadow: active ? `0 0 0 1px ${hue}66` : undefined }}
+                    >
+                      <Icon className="h-3.5 w-3.5" style={{ color: hue }} />
+                    </span>
                     {!isMini && <span className="truncate">{game.name}</span>}
                   </span>
                   {!isMini && (soon || isPaused) && (

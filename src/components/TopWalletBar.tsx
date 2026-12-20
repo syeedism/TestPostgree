@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, Plus } from 'lucide-react';
 import type { ClientUser, WalletType } from '../types';
-import { SmartBalanceIcon, WalletCurrencyMark } from './SmartBalanceIcon';
+import { SmartBalanceIcon } from './SmartBalanceIcon';
 
 interface TopWalletBarProps {
   user: ClientUser;
@@ -139,171 +139,176 @@ export function TopWalletBar({
   return (
     <div
       ref={containerRef}
-      className={`relative flex min-w-0 items-center ${compact ? 'w-full justify-between gap-2' : 'gap-2'}`}
+      className={`relative flex min-w-0 items-center ${compact ? 'w-full' : ''}`}
     >
-      {/* Collapsible active wallet trigger */}
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        title={`${activeWalletObj.label} Wallet (${activeWalletObj.statusHint}) — tap to switch wallet`}
-        className={`group flex min-h-11 min-w-0 cursor-pointer items-center rounded-xl border border-stone-200/90 bg-white/95 pl-1.5 pr-2.5 py-1.5 text-left shadow-xs transition-all hover:border-[var(--wallet-accent-strong)] dark:border-white/[0.1] dark:bg-[#141210]/95 ${
-          compact ? 'flex-1 gap-2' : 'shrink-0 gap-2.5'
+      {/* Pill: active wallet balance + chevron + gold "+" deposit button */}
+      <div
+        className={`flex min-h-11 min-w-0 items-center gap-1 rounded-full border border-white/[0.08] bg-stone-900/95 p-1 pl-1.5 shadow-md shadow-black/20 transition-colors hover:border-[var(--wallet-accent-strong)]/60 dark:bg-[#1c1a17]/95 ${
+          compact ? 'w-full' : 'shrink-0'
         }`}
       >
-        <SmartBalanceIcon
-          walletType={activeWalletObj.id}
-          balance={activeWalletObj.balance}
-          progressPct={activeWalletObj.progressPct}
-          size={compact ? 'md' : 'lg'}
-          active
-        />
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="flex items-center gap-1 truncate font-mono text-[10.5px] text-stone-500 dark:text-stone-400">
-            <span className="truncate">{activeWalletObj.label} Wallet</span>
-            <span aria-hidden="true">·</span>
-            <span className={`truncate ${activeWalletObj.iconActiveClass}`}>
-              {activeWalletObj.statusHint}
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          title={`${activeWalletObj.label} Wallet (${activeWalletObj.statusHint}) — tap to see all wallets`}
+          className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full py-0.5 pr-1 text-left"
+        >
+          <SmartBalanceIcon
+            walletType={activeWalletObj.id}
+            balance={activeWalletObj.balance}
+            progressPct={activeWalletObj.progressPct}
+            size="md"
+            active
+          />
+          <span className="min-w-0 flex-1 leading-none">
+            <span
+              className={`block truncate font-mono font-black tabular-nums text-white ${
+                compact ? 'text-lg' : 'text-[17px]'
+              }`}
+            >
+              {formatWalletUsd(activeWalletObj.balance)}
+            </span>
+            <span
+              className={`mt-0.5 block truncate font-mono text-[9.5px] font-semibold uppercase tracking-wide ${activeWalletObj.iconActiveClass}`}
+            >
+              {activeWalletObj.label}
             </span>
           </span>
-          <span
-            className={`block truncate font-mono font-extrabold tabular-nums text-stone-900 dark:text-white ${
-              compact ? 'text-base font-black' : 'text-[15px]'
+          <ChevronDown
+            className={`h-5 w-5 shrink-0 text-stone-400 transition-transform duration-300 ease-out group-hover:text-white motion-reduce:transition-none ${
+              open ? 'rotate-180 text-white' : ''
             }`}
-          >
-            {formatWalletUsd(activeWalletObj.balance)}
-          </span>
-        </span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-stone-500 transition-transform duration-200 ${
-            open ? 'rotate-180' : ''
-          }`}
-          aria-hidden="true"
-        />
-      </button>
+            strokeWidth={3}
+            aria-hidden="true"
+          />
+        </button>
 
-      {/* Header quick actions */}
-      <div className="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
           onClick={() => openCashier('deposit')}
-          title="Open deposit window with QR code"
-          className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl font-bold shadow-sm transition-all hover:brightness-105 ${activeWalletObj.depositBtnClass} ${
-            compact ? 'px-2.5 py-2 text-[11px]' : 'px-3.5 py-2.5 text-xs'
-          }`}
+          title="Deposit"
+          aria-label="Deposit"
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-500 text-stone-950 shadow-[0_0_14px_-2px_rgba(245,184,28,0.65)] transition-all duration-200 hover:scale-105 hover:brightness-110 active:scale-95 motion-reduce:transition-none"
         >
-          <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" />
-          <span>Deposit</span>
+          <Plus className="h-5 w-5" strokeWidth={3.2} aria-hidden="true" />
         </button>
-        {!compact && (
-          <button
-            type="button"
-            onClick={() => openCashier('withdraw')}
-            title="Open withdraw window"
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-stone-200 bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-700 shadow-xs transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823]"
-          >
-            <ArrowUpFromLine className="h-3.5 w-3.5 shrink-0 text-rose-500" />
-            <span>Withdraw</span>
-          </button>
-        )}
       </div>
 
-      {/* Collapsible dropdown wallet switcher */}
-      {open && (
-        <div
-          id={panelId}
-          className={`animate-wallet-switcher-in absolute top-full z-50 mt-2 overflow-hidden rounded-2xl border border-stone-200 bg-white p-2 shadow-2xl dark:border-white/[0.1] dark:bg-[#1A1815] ${
-            compact ? 'left-0 right-0' : 'right-0 w-[21rem]'
-          }`}
-          role="group"
-          aria-label="Select active playing wallet"
-        >
-          <div className="flex items-center justify-between px-2 pb-2 pt-1">
-            <span className="text-[10.5px] font-mono font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Switch wallet
-            </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-stone-400 dark:text-stone-500">
-              <Wallet className="h-3 w-3" />
-              3 vaults
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            {wallets.map((w) => {
+      {/* Animated collapsible wallet list (stays mounted so it can collapse smoothly) */}
+      <div
+        id={panelId}
+        inert={!open}
+        aria-hidden={!open}
+        role="group"
+        aria-label="Your wallets"
+        className={`absolute top-full z-50 mt-2 grid transition-[grid-template-rows,opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+          compact ? 'left-0 right-0' : 'right-0 w-[22rem]'
+        } ${
+          open
+            ? 'visible grid-rows-[1fr] translate-y-0 opacity-100'
+            : 'invisible grid-rows-[0fr] -translate-y-2 opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl shadow-black/30 dark:border-white/[0.1] dark:bg-[#1A1815]">
+          <ul className="divide-y divide-stone-100 dark:divide-white/[0.06]">
+            {wallets.map((w, index) => {
               const isActive = selectedWallet === w.id;
               return (
-                <button
+                <li
                   key={w.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    onSelectWallet(w.id);
-                    setOpen(false);
-                  }}
-                  title={`Switch to ${w.label} Wallet (${formatWalletUsd(w.balance)} USDT)`}
-                  className={`w-full rounded-xl border px-3 py-2.5 text-left transition-all ${
-                    isActive
-                      ? w.activeClass
-                      : 'border-stone-200/70 bg-white/80 text-stone-700 hover:bg-stone-50 dark:border-transparent dark:bg-[#1B1A1E]/85 dark:text-stone-300 dark:hover:bg-[#252329]'
+                  className={`transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                    open ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
                   }`}
+                  style={{ transitionDelay: open ? `${80 + index * 60}ms` : '0ms' }}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <WalletCurrencyMark walletType={w.id} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-bold">{w.label} Wallet</span>
-                        <span className="block truncate font-mono text-[10px] opacity-75">
-                          {w.statusHint}
-                        </span>
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      <span
-                        className={`font-mono text-xs font-bold tabular-nums ${
-                          isActive ? w.balActiveClass : 'text-stone-900 dark:text-stone-100'
-                        }`}
-                      >
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      onSelectWallet(w.id);
+                      setOpen(false);
+                    }}
+                    title={`Play with ${w.label} Wallet`}
+                    className={`flex w-full cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition-colors ${
+                      isActive
+                        ? 'bg-amber-50 dark:bg-amber-500/[0.1]'
+                        : 'hover:bg-stone-50 dark:hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    <SmartBalanceIcon
+                      walletType={w.id}
+                      balance={w.balance}
+                      progressPct={w.progressPct}
+                      size="md"
+                      active={isActive}
+                    />
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate font-mono text-xl font-black tabular-nums text-stone-900 dark:text-white">
                         {formatWalletUsd(w.balance)}
                       </span>
-                      {isActive && (
-                        <Check className={`h-3.5 w-3.5 ${w.iconActiveClass}`} aria-hidden="true" />
+                      <span className="mt-0.5 flex items-center gap-1.5 truncate font-mono text-[12px] text-stone-500 dark:text-stone-400">
+                        <span className="truncate">
+                          {w.balance.toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{' '}
+                          USDT
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className={`truncate font-semibold ${w.iconActiveClass}`}>
+                          {w.label}
+                        </span>
+                      </span>
+                      {w.id !== 'main' && (
+                        <span className="mt-1.5 flex items-center gap-2">
+                          <span className="block h-1 flex-1 overflow-hidden rounded-full bg-stone-200/80 dark:bg-white/[0.08]">
+                            <span
+                              className={`block h-full rounded-full transition-all duration-500 ${w.barClass}`}
+                              style={{ width: `${w.progressPct}%` }}
+                            />
+                          </span>
+                          <span className="shrink-0 font-mono text-[10px] text-stone-400">
+                            {w.statusHint}
+                          </span>
+                        </span>
                       )}
                     </span>
-                  </span>
-                  {w.id !== 'main' && (
-                    <span className="mt-2 block h-1 w-full overflow-hidden rounded-full bg-stone-200/80 dark:bg-white/[0.08]">
-                      <span
-                        className={`block h-full rounded-full transition-all ${w.barClass}`}
-                        style={{ width: `${w.progressPct}%` }}
-                      />
-                    </span>
-                  )}
-                </button>
+                    {isActive && (
+                      <Check className={`h-5 w-5 shrink-0 ${w.iconActiveClass}`} strokeWidth={3} aria-hidden="true" />
+                    )}
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
 
-          <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-stone-200/80 pt-2 dark:border-white/[0.08]">
+          <div
+            className={`grid grid-cols-2 gap-2 border-t border-stone-100 p-2.5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none dark:border-white/[0.06] ${
+              open ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+            }`}
+            style={{ transitionDelay: open ? `${80 + wallets.length * 60}ms` : '0ms' }}
+          >
             <button
               type="button"
               onClick={() => openCashier('deposit')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-3 py-2 text-[11px] font-bold text-stone-950 transition-all hover:brightness-105"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-3 py-2.5 text-xs font-bold text-stone-950 transition-all hover:brightness-105"
             >
-              <ArrowDownToLine className="h-3.5 w-3.5" />
+              <ArrowDownToLine className="h-4 w-4" />
               Deposit
             </button>
             <button
               type="button"
               onClick={() => openCashier('withdraw')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-stone-100 px-3 py-2 text-[11px] font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823]"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823]"
             >
-              <ArrowUpFromLine className="h-3.5 w-3.5 text-rose-500" />
+              <ArrowUpFromLine className="h-4 w-4 text-rose-500" />
               Withdraw
             </button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

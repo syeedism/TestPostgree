@@ -177,6 +177,26 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "created_at_ms" bigint NOT NULL,
     "updated_at_ms" bigint NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS "vip_transfers" (
+    "id" text PRIMARY KEY NOT NULL,
+    "user_id" text NOT NULL,
+    "username" text NOT NULL,
+    "status" text NOT NULL,
+    "challenge_multiplier" double precision NOT NULL,
+    "challenge_issued_at_ms" bigint NOT NULL,
+    "platform_name" text,
+    "platform_username" text,
+    "claimed_wager_usd" double precision,
+    "tier" integer,
+    "submitted_at_ms" bigint,
+    "reviewed_at_ms" bigint,
+    "reviewed_by" text,
+    "admin_note" text,
+    "milestone_id" text,
+    "betslip_image" text
+  )`,
+  `CREATE INDEX IF NOT EXISTS "idx_vip_transfers_user" ON "vip_transfers" ("user_id", "challenge_issued_at_ms" DESC)`,
+  `CREATE INDEX IF NOT EXISTS "idx_vip_transfers_status" ON "vip_transfers" ("status", "submitted_at_ms" DESC)`,
   `CREATE TABLE IF NOT EXISTS "coin_drops" (
     "id" text PRIMARY KEY NOT NULL,
     "data" jsonb NOT NULL,

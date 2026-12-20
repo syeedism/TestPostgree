@@ -257,7 +257,7 @@ export function NotificationBell({
                   !n.read ? 'bg-blue-50/70 dark:bg-blue-600/10' : ''
                 }`}
               >
-                {n.type === 'tip' ? (
+                {n.type === 'tip' || n.type === 'admin' ? (
                   <Gift className="w-4 h-4 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
                 ) : n.status === 'approved' ? (
                   <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
