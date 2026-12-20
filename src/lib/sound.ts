@@ -111,6 +111,25 @@ class SoundEngine {
   cashOut() {
     [0, 0.06, 0.12, 0.18, 0.25].forEach((d, i) => this.playTone(880 + i * 220, 0.12, 'triangle', 0.06, d));
   }
+
+  /** Plinko: ball hits a peg; pitch drifts with the row for a melodic cascade. */
+  pegTick(row = 0) {
+    const f = 620 + (row % 8) * 38 + Math.random() * 30;
+    this.playTone(f, 0.035, 'triangle', 0.035);
+  }
+
+  /** Plinko: ball lands in a pocket; bigger multiplier = bigger sound. */
+  plinkoLand(mult = 1) {
+    if (mult >= 10) {
+      [0, 0.07, 0.14, 0.21].forEach((d, i) => this.playTone(660 + i * 220, 0.18, 'triangle', 0.075, d));
+      this.playTone(80, 0.4, 'sine', 0.09, 0);
+    } else if (mult >= 1) {
+      this.playTone(523.25, 0.1, 'triangle', 0.06, 0);
+      this.playTone(783.99, 0.16, 'sine', 0.06, 0.07);
+    } else {
+      this.playTone(200, 0.14, 'sine', 0.06, 0);
+    }
+  }
 }
 
 export const soundFX = new SoundEngine();
