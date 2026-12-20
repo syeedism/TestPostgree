@@ -87,6 +87,30 @@ class SoundEngine {
     this.playTone(783.99, 0.16, 'triangle', 0.075, 0.14);
     this.playTone(1046.5, 0.24, 'sine', 0.08, 0.21);
   }
+
+  /** Crash: rocket ignition. */
+  launch() {
+    this.playTone(90, 0.5, 'sawtooth', 0.05, 0);
+    this.playTone(140, 0.45, 'triangle', 0.05, 0.05);
+  }
+
+  /** Crash: climbing tick, pitch rises with the multiplier. */
+  climbTick(mult = 1) {
+    const f = 380 + Math.min(900, Math.log(Math.max(1, mult)) * 420);
+    this.playTone(f, 0.05, 'square', 0.025);
+  }
+
+  /** Crash: explosion. */
+  explode() {
+    this.playTone(110, 0.45, 'sawtooth', 0.09, 0);
+    this.playTone(70, 0.6, 'square', 0.07, 0.03);
+    this.playTone(48, 0.7, 'sawtooth', 0.06, 0.08);
+  }
+
+  /** Cash-out / coin shower. */
+  cashOut() {
+    [0, 0.06, 0.12, 0.18, 0.25].forEach((d, i) => this.playTone(880 + i * 220, 0.12, 'triangle', 0.06, d));
+  }
 }
 
 export const soundFX = new SoundEngine();
