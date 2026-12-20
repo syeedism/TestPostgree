@@ -139,6 +139,7 @@ import {
   userCodeToClient,
 } from './userCashCodes.ts';
 import { getPlayerTipLimits, sendPlayerTip } from './playerTips.ts';
+import { attachReferral, claimAffiliate, ensureAffiliateCode, getAffiliateStatus, setAffiliateCode } from './affiliate.ts';
 import { claimRakeback, getRakebackStatus } from './rakeback.ts';
 import {
   adminDeletePokerTable,
@@ -703,6 +704,7 @@ export function createApiRouter() {
     displayName?: string;
     isAdmin: boolean;
     passwordHashIfLocal?: string;
+    referralCode?: string;
   }): Promise<UserRecord> {
     const cleanEmail = params.email.trim().toLowerCase();
     const existingId = store.emailIndex[cleanEmail];
@@ -743,6 +745,8 @@ export function createApiRouter() {
       passwordHash: params.passwordHashIfLocal,
       isAdmin: params.isAdmin,
     });
+    attachReferral(user, params.referralCode);
+    ensureAffiliateCode(user);
     await applyWelcomeBonusIfEnabled(user);
     await upsertUserDb(user);
     return user;
@@ -766,7 +770,8 @@ export function createApiRouter() {
         return;
       }
 
-      const { username, email, password, idToken } = req.body as {
+      const { username, email, password, idToken, referralCode } = req.body as {
+        referralCode?: string;
         username?: string;
         email?: string;
         password?: string;
@@ -820,6 +825,8 @@ export function createApiRouter() {
         firebaseUid,
         isAdmin: false,
       });
+      attachReferral(user, referralCode);
+      ensureAffiliateCode(user);
 
       await applyWelcomeBonusIfEnabled(user);
       await upsertUserDb(user);
@@ -996,7 +1003,7 @@ export function createApiRouter() {
 
   router.post('/auth/google', async (req: Request, res: Response) => {
     try {
-      const { idToken } = req.body as { idToken?: string };
+      const { idToken, referralCode } = req.body as { idToken?: string; referralCode?: string };
       if (!idToken) {
         res.status(400).json({ error: 'Missing Firebase ID token.' });
         return;
@@ -1015,6 +1022,7 @@ export function createApiRouter() {
         authMethod: 'google',
         displayName: typeof decoded.name === 'string' ? decoded.name : undefined,
         isAdmin,
+        referralCode,
       });
 
       if (user.suspended && !isAdmin) {
@@ -2444,6 +2452,30 @@ export function createApiRouter() {
       res.json({ ok: true, ...result, user: sanitizeUserForClient(user) });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Could not send tip.' });
+    }
+  });
+
+  router.get('/affiliate/status', requireAuth, (req: AuthedRequest, res: Response) => {
+    res.json(getAffiliateStatus(req.authUser!));
+  });
+
+  router.post('/affiliate/code', requireAuth, (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      setAffiliateCode(user, (req.body || {}).code);
+      res.json(getAffiliateStatus(user));
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not change code.' });
+    }
+  });
+
+  router.post('/affiliate/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const result = await claimAffiliate(user);
+      res.json({ ...result, status: getAffiliateStatus(user), user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not claim affiliate earnings.' });
     }
   });
 

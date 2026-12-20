@@ -10,6 +10,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 import type {
+  AffiliateState,
   BlackjackSession,
   CashCodeClaim,
   CoinDropRecord,
@@ -67,6 +68,7 @@ export const users = pgTable('users', {
   activeMines: jsonb('active_mines').$type<MinesSession | null>(),
   activeOriginals: jsonb('active_originals').$type<OriginalsSession | null>(),
   rakeback: jsonb('rakeback').$type<RakebackState | null>(),
+  affiliate: jsonb('affiliate').$type<AffiliateState | null>(),
   activeTower: jsonb('active_tower').$type<TowerSession | null>(),
   activeBlackjack: jsonb('active_blackjack').$type<BlackjackSession | null>(),
   theme: text('theme').notNull().default('dark'),

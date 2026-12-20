@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Trophy, User, Wallet, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Trophy, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { applyWalletTheme } from './lib/walletTheme';
 import {
@@ -1138,6 +1138,20 @@ export default function App() {
                       >
                         <Wallet className="w-4 h-4 text-amber-500" /> Wallet
                       </button>
+                      {siteSettings.affiliateEnabled && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setSection('wallet');
+                            setProfileMenuOpen(false);
+                            window.setTimeout(() => document.getElementById('affiliate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                        >
+                          <Gift className="w-4 h-4 text-fuchsia-500" /> Refer &amp; Earn
+                        </button>
+                      )}
                       <button
                         type="button"
                         role="menuitem"

@@ -266,6 +266,15 @@ export interface SiteSettings {
   rakebackWagerMultiplier?: number;
   rakebackMaxPayoutUsd?: number;
   rakebackMinClaimUsd?: number;
+  affiliateEnabled?: boolean;
+  affiliateWagerPct?: number;
+  affiliateDepositPct?: number;
+  affiliateDepositFirstOnly?: boolean;
+  affiliateFirstDepositBonusUsd?: number;
+  affiliateMinDepositUsd?: number;
+  affiliateMaxPerReferralUsd?: number;
+  affiliateWagerMultiplier?: number;
+  affiliateMinClaimUsd?: number;
   /** Max total escrow (amount x uses) for a single player code. */
   userCashCodeMaxTotalUsd?: number;
   /** Max claims allowed on a single player code. */

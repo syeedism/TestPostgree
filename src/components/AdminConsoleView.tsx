@@ -5237,6 +5237,47 @@ export function AdminConsoleView({
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       <input
                         type="checkbox"
+                        checked={Boolean(siteDraft.affiliateEnabled)}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, affiliateEnabled: e.target.checked }))}
+                      />
+                      Affiliate program enabled (you decide what affiliates earn below; Bonus wallet play never counts)
+                    </label>
+                  </div>
+                  <div className="col-span-full">
+                    <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={siteDraft.affiliateDepositFirstOnly !== false}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, affiliateDepositFirstOnly: e.target.checked }))}
+                      />
+                      Deposit % applies to the friend&apos;s FIRST deposit only (untick = every deposit)
+                    </label>
+                  </div>
+                  {([
+                    ['affiliateWagerPct', 'Affiliate: % of friend wagers', 0.1, '0.01'],
+                    ['affiliateDepositPct', 'Affiliate: % of friend deposits', 0, '0.1'],
+                    ['affiliateFirstDepositBonusUsd', 'Affiliate: flat bonus on friend first deposit (USDT)', 0, '0.5'],
+                    ['affiliateMinDepositUsd', 'Affiliate: minimum deposit that qualifies (USDT)', 10, '1'],
+                    ['affiliateMaxPerReferralUsd', 'Affiliate: max earnings per friend (USDT, 0 = no cap)', 0, '1'],
+                    ['affiliateWagerMultiplier', 'Affiliate wager multiplier (0 = Main Wallet, no wager)', 0, '0.1'],
+                    ['affiliateMinClaimUsd', 'Affiliate: minimum claim (USDT)', 1, '0.01'],
+                  ] as const).map(([key, label, fallback, step]) => (
+                    <div key={key}>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                      <input
+                        type="number"
+                        step={step}
+                        min="0"
+                        value={siteDraft[key] ?? fallback}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  ))}
+                  <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
                         checked={Boolean(siteDraft.userCashCodesEnabled)}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, userCashCodesEnabled: e.target.checked }))}
                       />

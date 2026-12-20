@@ -10,6 +10,14 @@ import {
 } from '../lib/firebase';
 import type { ClientUser, TransactionRecord } from '../types';
 
+function storedReferral(): string | undefined {
+  try {
+    return localStorage.getItem('hd_ref') || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 interface AuthModalProps {
   open: boolean;
   onClose: () => void;
@@ -76,7 +84,13 @@ export function AuthModal({
             user: ClientUser;
           }>('/api/auth/register', {
             method: 'POST',
-            body: JSON.stringify({ username: cleanUsername, email: cleanEmail, password, idToken }),
+            body: JSON.stringify({
+              username: cleanUsername,
+              email: cleanEmail,
+              password,
+              idToken,
+              referralCode: storedReferral(),
+            }),
           });
           setSessionToken(res.token);
           onAuthenticated(res.user, [], res.user.theme);
@@ -143,7 +157,7 @@ export function AuthModal({
         tempToken?: string;
       }>('/api/auth/google', {
         method: 'POST',
-        body: JSON.stringify({ idToken }),
+        body: JSON.stringify({ idToken, referralCode: storedReferral() }),
       });
 
       if (res.requires2FA && res.tempToken) {

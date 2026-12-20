@@ -254,6 +254,8 @@ export interface UserRecord {
   activeOriginals?: OriginalsSession;
   /** Weekly/monthly rakeback accrual (Main + Rain wallet wagers only). */
   rakeback?: RakebackState;
+  /** Affiliate / referral program state. */
+  affiliate?: AffiliateState;
   activeTower?: TowerSession;
   activeBlackjack?: BlackjackSession;
   theme?: 'dark' | 'light';
@@ -313,6 +315,24 @@ export interface WagerRaceRecord {
   entries: Record<string, WagerRaceEntry>;
   winners: WagerRaceWinner[];
   totalDistributedUsdt: number;
+}
+
+export interface AffiliateState {
+  /** Public referral code (also in the link ?ref=CODE). */
+  code?: string;
+  codeChangedAt?: number;
+  /** Set on the referred player: who invited them. */
+  referredBy?: string;
+  referredAt?: number;
+  /** Referred player: first qualifying deposit has been processed. */
+  firstDepositPaid?: boolean;
+  /** Referred player: total this player has earned for their referrer. */
+  earnedForReferrerUsd: number;
+  /** Affiliate: earnings waiting to be claimed / lifetime / already claimed. */
+  pendingUsd: number;
+  totalEarnedUsd: number;
+  claimedUsd: number;
+  referralCount: number;
 }
 
 export interface RakebackState {
@@ -437,6 +457,15 @@ export interface SiteSettings {
   rakebackWagerMultiplier?: number;
   rakebackMaxPayoutUsd?: number;
   rakebackMinClaimUsd?: number;
+  affiliateEnabled?: boolean;
+  affiliateWagerPct?: number;
+  affiliateDepositPct?: number;
+  affiliateDepositFirstOnly?: boolean;
+  affiliateFirstDepositBonusUsd?: number;
+  affiliateMinDepositUsd?: number;
+  affiliateMaxPerReferralUsd?: number;
+  affiliateWagerMultiplier?: number;
+  affiliateMinClaimUsd?: number;
   /** Max total escrow (amount x uses) for a single player code. */
   userCashCodeMaxTotalUsd?: number;
   /** Max claims allowed on a single player code. */

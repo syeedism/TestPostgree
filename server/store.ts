@@ -103,6 +103,15 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   rakebackWagerMultiplier: 0,
   rakebackMaxPayoutUsd: 500,
   rakebackMinClaimUsd: 0.01,
+  affiliateEnabled: false,
+  affiliateWagerPct: 0.1,
+  affiliateDepositPct: 0,
+  affiliateDepositFirstOnly: true,
+  affiliateFirstDepositBonusUsd: 0,
+  affiliateMinDepositUsd: 10,
+  affiliateMaxPerReferralUsd: 0,
+  affiliateWagerMultiplier: 0,
+  affiliateMinClaimUsd: 1,
   userCashCodeMaxTotalUsd: 100,
   userCashCodeMaxUses: 50,
   userCashCodeDailyCapUsd: 200,
@@ -294,6 +303,38 @@ export function sanitizeSiteSettings(
       typeof r.rakebackMinClaimUsd === 'number' && Number.isFinite(r.rakebackMinClaimUsd)
         ? Math.min(1000, Math.max(0, r.rakebackMinClaimUsd))
         : prev.rakebackMinClaimUsd ?? 0.01,
+    affiliateEnabled:
+      typeof r.affiliateEnabled === 'boolean' ? r.affiliateEnabled : prev.affiliateEnabled ?? false,
+    affiliateWagerPct:
+      typeof r.affiliateWagerPct === 'number' && Number.isFinite(r.affiliateWagerPct)
+        ? Math.min(100, Math.max(0, r.affiliateWagerPct))
+        : prev.affiliateWagerPct ?? 0.1,
+    affiliateDepositPct:
+      typeof r.affiliateDepositPct === 'number' && Number.isFinite(r.affiliateDepositPct)
+        ? Math.min(100, Math.max(0, r.affiliateDepositPct))
+        : prev.affiliateDepositPct ?? 0,
+    affiliateDepositFirstOnly:
+      typeof r.affiliateDepositFirstOnly === 'boolean' ? r.affiliateDepositFirstOnly : prev.affiliateDepositFirstOnly ?? true,
+    affiliateFirstDepositBonusUsd:
+      typeof r.affiliateFirstDepositBonusUsd === 'number' && Number.isFinite(r.affiliateFirstDepositBonusUsd)
+        ? Math.min(10000, Math.max(0, r.affiliateFirstDepositBonusUsd))
+        : prev.affiliateFirstDepositBonusUsd ?? 0,
+    affiliateMinDepositUsd:
+      typeof r.affiliateMinDepositUsd === 'number' && Number.isFinite(r.affiliateMinDepositUsd)
+        ? Math.min(100000, Math.max(0, r.affiliateMinDepositUsd))
+        : prev.affiliateMinDepositUsd ?? 10,
+    affiliateMaxPerReferralUsd:
+      typeof r.affiliateMaxPerReferralUsd === 'number' && Number.isFinite(r.affiliateMaxPerReferralUsd)
+        ? Math.min(1000000, Math.max(0, r.affiliateMaxPerReferralUsd))
+        : prev.affiliateMaxPerReferralUsd ?? 0,
+    affiliateWagerMultiplier:
+      typeof r.affiliateWagerMultiplier === 'number' && Number.isFinite(r.affiliateWagerMultiplier)
+        ? Math.min(100, Math.max(0, r.affiliateWagerMultiplier))
+        : prev.affiliateWagerMultiplier ?? 0,
+    affiliateMinClaimUsd:
+      typeof r.affiliateMinClaimUsd === 'number' && Number.isFinite(r.affiliateMinClaimUsd)
+        ? Math.min(1000, Math.max(0, r.affiliateMinClaimUsd))
+        : prev.affiliateMinClaimUsd ?? 1,
     userCashCodesEnabled:
       typeof r.userCashCodesEnabled === 'boolean' ? r.userCashCodesEnabled : prev.userCashCodesEnabled ?? false,
     userCashCodeMaxTotalUsd:

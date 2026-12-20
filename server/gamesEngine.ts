@@ -1,3 +1,4 @@
+import { accrueAffiliateWager } from './affiliate.ts';
 import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
 import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
@@ -207,6 +208,7 @@ function finalizeBetRecord(params: {
     applyWagerCredit(params.user, betUsd, params.walletType);
   }
   accrueRakeback(params.user, betUsd, params.walletType, now);
+  accrueAffiliateWager(params.user, betUsd, params.walletType);
   if (betUsd > 0 && betOdd > 0 && params.walletType !== 'bonus') {
     if (!Array.isArray(params.user.wagerLedger)) {
       params.user.wagerLedger = [];
