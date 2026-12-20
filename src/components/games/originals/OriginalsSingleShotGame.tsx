@@ -20,6 +20,7 @@ import { DartBoard, dartsDurationMs } from './kit/DartBoard';
 import { RevolverStage, revolverDurationMs } from './kit/RevolverStage';
 import { MolesBoard, molesDurationMs } from './kit/MolesBoard';
 import { HuntWall, huntDurationMs } from './kit/HuntWall';
+import { PackStage, packDurationMs } from './kit/PackStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -445,6 +446,8 @@ export function OriginalsSingleShotGame({
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
+      } else if (kitId === 'packs') {
+        later(packDurationMs());
       } else if (kitId === 'cash-hunt') {
         later(huntDurationMs((res.data.wall as number[]).length));
       } else if (kitId === 'moles') {
@@ -566,6 +569,21 @@ export function OriginalsSingleShotGame({
             multipliers={calcPlinkoMultipliers(rows, risk, houseEdge)}
             betAmount={numericBet}
             history={plinkoHistory}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'packs') {
+      return (
+        <div className="space-y-2">
+          <PackStage
+            round={shown ? { key: roundKey, tier: String(shown.data.tier), rarity: String(shown.data.rarity), multiplier: shown.multiplier } : null}
+            tier={String(values.tier ?? 'standard')}
           />
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
