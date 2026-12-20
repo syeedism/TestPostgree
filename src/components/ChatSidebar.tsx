@@ -41,6 +41,10 @@ import { isSharedBetMeta } from '../lib/betDisplay';
 import { SharedBetCard } from './SharedBetCard';
 import { VipBadge } from './VipBadge';
 
+function canAdminTipUserBase(m: { userId: string }, selfId?: string): boolean {
+  return Boolean(m.userId) && m.userId !== 'system' && m.userId !== 'rainbot' && !m.userId.startsWith('bot_') && m.userId !== selfId;
+}
+
 interface ChatSidebarProps {
   user: ClientUser | null;
   siteSettings?: SiteSettings;
@@ -619,14 +623,15 @@ export function ChatSidebar({
     setTipBusy(true);
     setModFeedback('');
     try {
-      await apiRequest('/api/admin/tip', {
+      const res = await apiRequest<{ user?: ClientUser }>(user?.isAdmin ? '/api/admin/tip' : '/api/tips/send', {
         method: 'POST',
-        body: JSON.stringify({
-          userId: tipTarget.userId,
-          amountUsdt: Number(tipAmount),
-          note: tipNote.trim() || undefined,
-        }),
+        body: JSON.stringify(
+          user?.isAdmin
+            ? { userId: tipTarget.userId, amountUsdt: Number(tipAmount), note: tipNote.trim() || undefined }
+            : { toUserId: tipTarget.userId, amountUsdt: Number(tipAmount), note: tipNote.trim() || undefined }
+        ),
       });
+      if (res?.user) onUserUpdate(res.user);
       setModFeedback(`Tipped @${tipTarget.username} +$${Number(tipAmount).toFixed(2)} USDT!`);
       setTipTarget(null);
       setTipNote('');
@@ -1072,7 +1077,7 @@ export function ChatSidebar({
           )}
 
           {/* Admin Quick Tip Mini-Bar */}
-          {user?.isAdmin && tipTarget && (
+          {user && tipTarget && (user.isAdmin || siteSettings?.playerTipsEnabled !== false) && (
             <form
               onSubmit={handleSendQuickTip}
               className="p-3 bg-slate-50 dark:bg-[#11100E] border-b border-emerald-500/40 space-y-2 shrink-0 text-xs"
@@ -1080,7 +1085,7 @@ export function ChatSidebar({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
                   <Gift className="w-3.5 h-3.5" />
-                  Tip @{tipTarget.username} (USDT)
+                  Tip @{tipTarget.username} (USDT{user.isAdmin ? '' : ' · from your Main Wallet'})
                 </span>
                 <button
                   type="button"
@@ -1094,7 +1099,8 @@ export function ChatSidebar({
                 <input
                   type="number"
                   step="0.01"
-                  min="0.01"
+                  min={user.isAdmin ? 0.01 : siteSettings?.playerTipMinUsd ?? 0.1}
+                  max={user.isAdmin ? undefined : siteSettings?.playerTipMaxUsd ?? 500}
                   required
                   value={tipAmount}
                   onChange={(e) => setTipAmount(e.target.value)}
@@ -1143,6 +1149,12 @@ export function ChatSidebar({
                 m.userId !== 'rainbot' &&
                 !m.userId.startsWith('bot_') &&
                 m.userId !== user?.id;
+
+              const canPlayerTip =
+                Boolean(user) &&
+                !user?.isAdmin &&
+                siteSettings?.playerTipsEnabled !== false &&
+                canAdminTipUserBase(m, user?.id);
 
               const modControls = user?.isAdmin && (
                 <div className="flex items-center gap-1 opacity-75 group-hover:opacity-100">
@@ -1754,6 +1766,20 @@ export function ChatSidebar({
                       {!isAdminChat && <VipBadge tier={m.meta?.vipTier as string | undefined} size="xs" />}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
+                      {canPlayerTip && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTipTarget({ userId: m.userId, username: m.username });
+                            setTipAmount('1.00');
+                          }}
+                          className="p-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
+                          title={`Tip ${m.username}`}
+                          aria-label={`Tip ${m.username}`}
+                        >
+                          <Gift className="w-3 h-3" />
+                        </button>
+                      )}
                       {modControls}
                       <span className="text-[10px] font-mono tabular-nums text-slate-500">
                         {timeStr}

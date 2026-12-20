@@ -427,6 +427,10 @@ export interface SiteSettings {
   /** Futures trading (admin-controlled; off until enabled). */
   /** Player-created cash codes (funded from the creator's Main Wallet). */
   userCashCodesEnabled?: boolean;
+  playerTipsEnabled?: boolean;
+  playerTipMinUsd?: number;
+  playerTipMaxUsd?: number;
+  playerTipDailyCapUsd?: number;
   rakebackEnabled?: boolean;
   rakebackWeeklyPct?: number;
   rakebackMonthlyPct?: number;
