@@ -130,6 +130,13 @@ class SoundEngine {
       this.playTone(200, 0.14, 'sine', 0.06, 0);
     }
   }
+
+  /** Car horn + impact (Chicken road). */
+  honk() {
+    this.playTone(233, 0.22, 'sawtooth', 0.06, 0);
+    this.playTone(294, 0.22, 'sawtooth', 0.05, 0);
+    this.playTone(90, 0.3, 'square', 0.08, 0.2);
+  }
 }
 
 export const soundFX = new SoundEngine();
