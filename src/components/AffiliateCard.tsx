@@ -108,6 +108,7 @@ export function AffiliateCard({ onUserUpdate }: { onUserUpdate: (user: ClientUse
 
   return (
     <section
+      id="affiliate-card"
       data-testid="affiliate-card"
       className="wallet-themed-surface space-y-4 rounded-xl border p-4 sm:p-5"
     >
