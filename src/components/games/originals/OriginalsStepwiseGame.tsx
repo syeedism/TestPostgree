@@ -7,9 +7,10 @@ import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../typ
 import { calcChickenMultiplier, calcHiloMultiplier } from '../../../utils/extendedGameEngines';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
-import { ChickenSpriteSvg, PlayingCardView } from './kit/PlayingCardView';
+import { PlayingCardView } from './kit/PlayingCardView';
 import { MinesBoard } from './kit/MinesBoard';
 import { TowerBoard } from './kit/TowerBoard';
+import { ChickenRoad } from './kit/ChickenRoad';
 
 interface Props {
   kitId: string;
@@ -206,14 +207,13 @@ export function OriginalsStepwiseGame({
       const diff = (state?.difficulty ?? difficulty) as 'easy' | 'medium' | 'hard';
       return (
         <div className="space-y-3 text-center">
-          <div className="flex gap-0.5 justify-center flex-wrap" aria-label="Lanes">
-            {Array.from({ length: 20 }, (_, i) => (
-              <span key={i} className={`w-3.5 h-6 rounded-sm ${i < step ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-white/10'}`} />
-            ))}
-          </div>
-          <div className="flex justify-center">
-            <ChickenSpriteSvg key={step} className="w-12 h-12 hd-hop-lane" hit={Boolean(finished && finished.multiplier === 0)} />
-          </div>
+          <ChickenRoad
+            step={step}
+            lanes={20}
+            multFor={(n) => calcChickenMultiplier(diff, n, houseEdge)}
+            lost={Boolean(finished && finished.multiplier === 0)}
+            cashed={Boolean(finished && finished.multiplier > 0)}
+          />
           <div className="text-xs text-slate-500">Lane {step}/20</div>
           {live && (
             <button type="button" disabled={busy} onClick={() => void act({})} className={`${chip(false)} px-8`}>
