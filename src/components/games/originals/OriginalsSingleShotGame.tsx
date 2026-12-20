@@ -25,6 +25,7 @@ import { FlappyStage, flappyDurationMs } from './kit/FlappyStage';
 import { MarbleStage, marbleDurationMs } from './kit/MarbleStage';
 import { LinesStage, linesDurationMs } from './kit/LinesStage';
 import { BlitzStage, blitzDurationMs } from './kit/BlitzStage';
+import { SliceStage, sliceDurationMs } from './kit/SliceStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -450,6 +451,8 @@ export function OriginalsSingleShotGame({
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
+      } else if (kitId === 'slice') {
+        later(sliceDurationMs((res.data.results as unknown[]).length));
       } else if (kitId === 'blitz') {
         later(blitzDurationMs((res.data.results as unknown[]).length));
       } else if (kitId === 'lines') {
@@ -585,6 +588,22 @@ export function OriginalsSingleShotGame({
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'slice') {
+      return (
+        <div className="space-y-2">
+          <SliceStage
+            round={shown ? { key: roundKey, results: shown.data.results as boolean[], won: shown.won } : null}
+            cuts={Number(values.cuts) || 3}
+            difficulty={String(values.difficulty ?? 'medium')}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
           )}
         </div>
