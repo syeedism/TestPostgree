@@ -19,6 +19,7 @@ import { startOnchainDepositWatcher } from './server/onchainVerifier.ts';
 import { listLudoLobbySummaries } from './server/ludoEngine.ts';
 import { startPokerTurnWatchdog } from './server/pokerEngine.ts';
 import { startFuturesWatchdog } from './server/futuresEngine.ts';
+import { startUserCashCodeSweep } from './server/userCashCodes.ts';
 import {
   deleteExpiredSessionsDb,
   getSessionByTokenDb,
@@ -217,6 +218,7 @@ async function bootstrap() {
   startRainScheduler();
   startPokerTurnWatchdog();
   startFuturesWatchdog();
+  startUserCashCodeSweep();
   startOnchainDepositWatcher();
 
   server.listen(PORT, '0.0.0.0', () => {

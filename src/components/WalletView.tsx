@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { UserCashCodesCard } from './UserCashCodesCard';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -1169,7 +1170,7 @@ export function WalletView({
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-400">
                 Enter an Admin cash code shared in chat or promos. No-wager codes credit your Main
-                Wallet (0x); wager-required codes credit your Bonus Wallet.
+                Wallet (0x); wager-required codes credit your Bonus Wallet. Some codes require a minimum total deposit.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 lg:min-w-[380px]">
@@ -1201,6 +1202,8 @@ export function WalletView({
           </div>
         )}
       </div>
+
+      <UserCashCodesCard onUserUpdate={onUserUpdate} />
 
       {/* Cashier Live Support */}
       <div className="bg-gradient-to-r from-amber-50 via-orange-50/70 to-red-50/60 dark:from-[#1B1715] dark:via-[#1E1917] dark:to-[#221918] border border-amber-300/60 dark:border-amber-500/25 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">

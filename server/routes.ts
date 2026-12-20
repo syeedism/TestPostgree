@@ -153,6 +153,13 @@ import {
   updateFuturesTpSl,
 } from './futuresEngine.ts';
 import {
+  createUserCashCode,
+  getUserCashCodeLimits,
+  refundUserCashCode,
+  sweepExpiredUserCashCodes,
+  userCodeToClient,
+} from './userCashCodes.ts';
+import {
   adminDeletePokerTable,
   createPokerTableForUser,
   findPokerTable,
@@ -2997,6 +3004,51 @@ export function createApiRouter() {
     });
   });
 
+  router.get('/cash-codes/mine', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    await sweepExpiredUserCashCodes();
+    const mine = (store.cashCodes || [])
+      .filter((c) => c.createdByUserId === user.id)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 30)
+      .map(userCodeToClient);
+    res.json({ limits: getUserCashCodeLimits(), codes: mine, balance: user.balances.USDT || 0 });
+  });
+
+  router.post('/cash-codes/create', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as { amountUsdt?: unknown; uses?: unknown; note?: unknown };
+      const rec = await createUserCashCode(user, {
+        amountUsdt: Number(body.amountUsdt),
+        uses: Number(body.uses),
+        note: typeof body.note === 'string' ? body.note : undefined,
+      });
+      res.json({ code: userCodeToClient(rec), user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not create cash code.' });
+    }
+  });
+
+  router.post('/cash-codes/mine/:id/cancel', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const rec = (store.cashCodes || []).find((c) => c.id === req.params.id && c.createdByUserId === user.id);
+      if (!rec) {
+        res.status(404).json({ error: 'Cash code not found.' });
+        return;
+      }
+      if (rec.refundedAt) {
+        res.status(400).json({ error: 'This code was already refunded.' });
+        return;
+      }
+      const refunded = await refundUserCashCode(rec, 'cancelled');
+      res.json({ refunded, code: userCodeToClient(rec), user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not cancel cash code.' });
+    }
+  });
+
   router.post('/cash-codes/redeem', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     if (user.suspended) {
@@ -3033,6 +3085,21 @@ export function createApiRouter() {
     const now = Date.now();
     if (target.expiresAt && now > target.expiresAt) {
       res.status(400).json({ error: 'This cash code has expired.' });
+      return;
+    }
+    if (target.createdByUserId && target.createdByUserId === user.id) {
+      res.status(400).json({ error: 'You cannot redeem a cash code you created.' });
+      return;
+    }
+    if (target.refundedAt) {
+      res.status(400).json({ error: 'This cash code is no longer available.' });
+      return;
+    }
+    const requiredDeposit = Math.max(0, Number(target.minDepositUsd) || 0);
+    if (requiredDeposit > 0 && (user.totalDepositedUsd || 0) + 1e-9 < requiredDeposit) {
+      res.status(403).json({
+        error: `This code requires at least $${requiredDeposit.toFixed(2)} in total deposits (you have $${(user.totalDepositedUsd || 0).toFixed(2)}).`,
+      });
       return;
     }
     if (target.claims.some((cl) => cl.userId === user.id)) {
@@ -5162,11 +5229,13 @@ export function createApiRouter() {
       amountUsdt,
       maxUses,
       wagerMultiplier,
+      minDepositUsd,
       note,
       expiresInHours,
       enabled,
       notifyUsersByEmail,
     } = req.body as {
+      minDepositUsd?: number;
       code?: string;
       amountUsdt?: number;
       maxUses?: number;
@@ -5204,8 +5273,14 @@ export function createApiRouter() {
       return;
     }
 
+    const parsedMinDeposit = minDepositUsd == null || minDepositUsd === ('' as unknown) ? 0 : Number(minDepositUsd);
+    if (!Number.isFinite(parsedMinDeposit) || parsedMinDeposit < 0 || parsedMinDeposit > 1_000_000) {
+      res.status(400).json({ error: 'Deposit requirement must be between $0 and $1,000,000.' });
+      return;
+    }
+
     if (!Array.isArray(store.cashCodes)) store.cashCodes = [];
-    if (store.cashCodes.length >= 100) {
+    if (store.cashCodes.filter((c) => !c.createdByUserId).length >= 100) {
       res.status(400).json({ error: 'Maximum of 100 cash codes allowed. Delete old codes first.' });
       return;
     }
@@ -5227,6 +5302,7 @@ export function createApiRouter() {
       amountUsdt: Number(parsedAmt.toFixed(2)),
       maxUses: parsedMaxUses,
       wagerMultiplier: Number(parsedWagerMult.toFixed(2)),
+      minDepositUsd: Number(parsedMinDeposit.toFixed(2)),
       note: (note || '').trim().slice(0, 140) || undefined,
       enabled: enabled !== false,
       expiresAt,
@@ -5275,7 +5351,8 @@ export function createApiRouter() {
       return;
     }
 
-    const { enabled, maxUses, amountUsdt, wagerMultiplier, note } = req.body as {
+    const { enabled, maxUses, amountUsdt, wagerMultiplier, note, minDepositUsd } = req.body as {
+      minDepositUsd?: number;
       enabled?: boolean;
       maxUses?: number;
       amountUsdt?: number;
@@ -5292,6 +5369,9 @@ export function createApiRouter() {
     }
     if (typeof wagerMultiplier === 'number' && Number.isFinite(wagerMultiplier) && wagerMultiplier >= 0 && wagerMultiplier <= 100) {
       target.wagerMultiplier = Number(wagerMultiplier.toFixed(2));
+    }
+    if (typeof minDepositUsd === 'number' && Number.isFinite(minDepositUsd) && minDepositUsd >= 0 && minDepositUsd <= 1_000_000) {
+      target.minDepositUsd = Number(minDepositUsd.toFixed(2));
     }
     if (typeof note === 'string') {
       target.note = note.trim().slice(0, 140) || undefined;
@@ -5363,6 +5443,9 @@ export function createApiRouter() {
     if (idx === -1) {
       res.status(404).json({ error: 'Cash code not found.' });
       return;
+    }
+    if (store.cashCodes[idx].createdByUserId && !store.cashCodes[idx].refundedAt) {
+      await refundUserCashCode(store.cashCodes[idx], 'removed by Admin');
     }
     const [removed] = store.cashCodes.splice(idx, 1);
     await appendAdminLog({

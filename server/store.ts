@@ -123,6 +123,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementTone: 'emerald',
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
+  userCashCodesEnabled: false,
+  userCashCodeMaxTotalUsd: 100,
+  userCashCodeMaxUses: 50,
+  userCashCodeDailyCapUsd: 200,
+  userCashCodeWagerMultiplier: 0,
+  userCashCodeExpiryHours: 72,
   futuresEnabled: false,
   futuresMaxLeverage: 100,
   futuresMaxMarginUsd: 1000,
@@ -267,6 +273,28 @@ export function sanitizeSiteSettings(
     announcementCtaTarget: validCtaTargets.includes(r.announcementCtaTarget as AnnouncementCtaTarget)
       ? (r.announcementCtaTarget as AnnouncementCtaTarget)
       : prev.announcementCtaTarget,
+    userCashCodesEnabled:
+      typeof r.userCashCodesEnabled === 'boolean' ? r.userCashCodesEnabled : prev.userCashCodesEnabled ?? false,
+    userCashCodeMaxTotalUsd:
+      typeof r.userCashCodeMaxTotalUsd === 'number' && Number.isFinite(r.userCashCodeMaxTotalUsd)
+        ? Math.min(100000, Math.max(1, r.userCashCodeMaxTotalUsd))
+        : prev.userCashCodeMaxTotalUsd ?? 100,
+    userCashCodeMaxUses:
+      typeof r.userCashCodeMaxUses === 'number' && Number.isFinite(r.userCashCodeMaxUses)
+        ? Math.min(1000, Math.max(1, Math.round(r.userCashCodeMaxUses)))
+        : prev.userCashCodeMaxUses ?? 50,
+    userCashCodeDailyCapUsd:
+      typeof r.userCashCodeDailyCapUsd === 'number' && Number.isFinite(r.userCashCodeDailyCapUsd)
+        ? Math.min(1000000, Math.max(1, r.userCashCodeDailyCapUsd))
+        : prev.userCashCodeDailyCapUsd ?? 200,
+    userCashCodeWagerMultiplier:
+      typeof r.userCashCodeWagerMultiplier === 'number' && Number.isFinite(r.userCashCodeWagerMultiplier)
+        ? Math.min(100, Math.max(0, r.userCashCodeWagerMultiplier))
+        : prev.userCashCodeWagerMultiplier ?? 0,
+    userCashCodeExpiryHours:
+      typeof r.userCashCodeExpiryHours === 'number' && Number.isFinite(r.userCashCodeExpiryHours)
+        ? Math.min(720, Math.max(1, Math.round(r.userCashCodeExpiryHours)))
+        : prev.userCashCodeExpiryHours ?? 72,
     futuresEnabled:
       typeof r.futuresEnabled === 'boolean' ? r.futuresEnabled : prev.futuresEnabled ?? false,
     futuresMaxLeverage:
