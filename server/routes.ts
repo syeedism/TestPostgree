@@ -91,6 +91,7 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { registerVipTransferRoutes } from './vipTransfers.ts';
 import {
   cancelAdminAiAction,
   chatWithAdminAi,
@@ -641,6 +642,8 @@ export function createApiRouter() {
       next();
     });
   }
+
+  registerVipTransferRoutes(router, requireAuth, requireAdmin);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();
