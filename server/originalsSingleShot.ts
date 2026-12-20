@@ -3,7 +3,6 @@ import {
   hexToNormalizedFloat,
   calcLimboWinChance,
   calcPlinkoMultipliers,
-  calcWheelSegments,
   clamp,
   deriveCrashPoint,
   deriveLimboResult,
@@ -27,6 +26,7 @@ import {
   resolveSlideRound,
   resolveTrenballRound,
 } from '../src/utils/extendedGameEngines.ts';
+import { calibratedWheelSegments, rtpScale } from '../src/lib/originalsMath.ts';
 import type { SingleShotKitId } from '../src/lib/originalsSingleShot.ts';
 
 export interface SingleShotOutcome {
@@ -60,27 +60,10 @@ function numIn(value: unknown, min: number, max: number, label: string): number 
  * Several kit payout tables are tuned for show, not for the house (raw RTP of 120%-590% in
  * simulation). These helpers rescale a table so its exact expected return equals 1 - edge.
  */
-function rtpScale(values: number[], probs: number[], edge: number): number {
-  const ev = values.reduce((acc, v, i) => acc + v * probs[i], 0);
-  return ev > 0 ? (1 - edge / 100) / ev : 0;
-}
 
 function kenoProbs(spots: number): number[] {
   const total = binomial(40, spots);
   return Array.from({ length: spots + 1 }, (_, h) => (binomial(10, h) * binomial(30, spots - h)) / total);
-}
-
-const WHEEL_CACHE = new Map<string, { multiplier: number; tone: string }[]>();
-function calibratedWheel(segments: 10 | 20 | 30, risk: RiskLevel, edge: number) {
-  const key = `${segments}:${risk}:${edge}`;
-  let cached = WHEEL_CACHE.get(key);
-  if (!cached) {
-    const raw = calcWheelSegments(segments, risk, 0);
-    const k = rtpScale(raw.map((r) => r.multiplier), raw.map(() => 1 / segments), edge);
-    cached = raw.map((r) => ({ multiplier: roundTo(r.multiplier * k, 2), tone: r.tone }));
-    WHEEL_CACHE.set(key, cached);
-  }
-  return cached;
 }
 
 /** 10 of 40 without replacement, each draw from its own 3 bytes of the HMAC so draws are independent. */
@@ -142,7 +125,7 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
     const risk = oneOf(p.risk, RISKS, 'Risk') as RiskLevel;
     const segments = Number(p.segments);
     if (segments !== 10 && segments !== 20 && segments !== 30) throw new ParamError('Segments must be 10, 20 or 30.');
-    const wheel = calibratedWheel(segments, risk, edge);
+    const wheel = calibratedWheelSegments(segments, risk, edge);
     const index = deriveWheelIndex(hex, segments);
     const multiplier = wheel[index].multiplier;
     return {

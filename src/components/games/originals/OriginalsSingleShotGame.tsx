@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { soundFX } from '../../../lib/sound';
@@ -6,6 +6,11 @@ import { ORIGINALS_CATALOG, type GameControlField } from '../../../data/original
 import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../types';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
+import { calcPlinkoMultipliers, type RiskLevel } from '../../../utils/payoutMath';
+import { calibratedWheelSegments } from '../../../lib/originalsMath';
+import { PlinkoBoard, type PlinkoBoardHandle } from './kit/PlinkoBoard';
+import { WheelLogo3D } from './kit/WheelLogo3D';
+import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
   kitId: string;
@@ -305,6 +310,10 @@ function ResultVisual({ kitId, data }: { kitId: string; data: Record<string, any
   return null;
 }
 
+function tickerTarget(kitId: string, data: Record<string, any>): number {
+  return Number(kitId === 'limbo' ? data.result : kitId === 'slide' ? data.result : data.crashPoint) || 1;
+}
+
 /** HourDrop Originals — generic play screen for single-shot Originals Kit games, settled by the server. */
 export function OriginalsSingleShotGame({
   kitId,
@@ -331,6 +340,17 @@ export function OriginalsSingleShotGame({
   const [error, setError] = useState('');
   const [result, setResult] = useState<PlayResult | null>(null);
   const [history, setHistory] = useState<Round[]>([]);
+  // Money/result updates wait until the animation for the round has finished.
+  const [pending, setPending] = useState<PlayResult | null>(null);
+  const [roundKey, setRoundKey] = useState(0);
+  const plinkoRef = useRef<PlinkoBoardHandle | null>(null);
+  const [plinkoHistory, setPlinkoHistory] = useState<{ multiplier: number; bucket: number; profit: number }[]>([]);
+  const [wheelAngle, setWheelAngle] = useState(0);
+  const [wheelSpins, setWheelSpins] = useState(0);
+  const [wheelBusy, setWheelBusy] = useState(false);
+  const [wheelHistory, setWheelHistory] = useState<number[]>([]);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
   if (!spec) return <div className="p-4 text-sm text-slate-500">Unknown game.</div>;
 
@@ -358,11 +378,60 @@ export function OriginalsSingleShotGame({
         method: 'POST',
         body: JSON.stringify({ walletType, betAmount: numericBet, params: buildParams(kitId, values, picks) }),
       });
-      onUserUpdate(res.user);
-      onBetCompleted(res.bet);
-      setResult(res);
-      setHistory((h) => [{ id: Date.now(), multiplier: res.multiplier, won: res.won }, ...h].slice(0, 12));
-      if (res.won) soundFX.win?.();
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        onUserUpdate(res.user);
+        onBetCompleted(res.bet);
+        setResult(res);
+        setPending(null);
+        setHistory((h) => [{ id: Date.now(), multiplier: res.multiplier, won: res.won }, ...h].slice(0, 12));
+        if (res.won) soundFX.win?.();
+        if (kitId === 'wheel') {
+          setWheelBusy(false);
+          setWheelHistory((h) => [res.multiplier, ...h].slice(0, 8));
+        }
+      };
+      const later = (ms: number) => {
+        timers.current.push(window.setTimeout(finish, ms));
+      };
+      setResult(null);
+      setPending(res);
+      setRoundKey((k) => k + 1);
+
+      if (kitId === 'plinko' && plinkoRef.current) {
+        const d = res.data;
+        plinkoRef.current.launchBall({
+          path: d.path,
+          bucket: d.pocket,
+          multiplier: res.multiplier,
+          betAmount: numericBet,
+          payout: res.payout,
+          onLand: () => {
+            setPlinkoHistory((h) => [{ multiplier: res.multiplier, bucket: d.pocket, profit: res.payout - numericBet }, ...h].slice(0, 12));
+            finish();
+          },
+        });
+        later(9000); // safety net if the tab is hidden and the canvas stops animating
+      } else if (kitId === 'wheel') {
+        const count = (res.data.segments as unknown[]).length;
+        const slice = 360 / count;
+        const targetMod = 360 - res.data.index * slice - slice / 2;
+        const currentMod = wheelAngle % 360;
+        setWheelBusy(true);
+        setWheelAngle((a) => a + 1800 + ((targetMod - currentMod + 360) % 360));
+        setWheelSpins((n) => n + 1);
+        later(2300);
+      } else if (kitId === 'baccarat' || kitId === 'blackjack') {
+        later(cardsRevealMs((res.data.player?.length ?? 2) + (res.data[kitId === 'baccarat' ? 'banker' : 'dealer']?.length ?? 2)));
+      } else if (kitId === 'dragon-tiger') {
+        later(cardsRevealMs(2) + 400);
+      } else if (kitId === 'limbo' || kitId === 'crash' || kitId === 'slide' || kitId === 'trenball') {
+        later(tickerMs(tickerTarget(kitId, res.data)) + 250);
+      } else {
+        finish();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Bet failed.');
     } finally {
@@ -422,8 +491,108 @@ export function OriginalsSingleShotGame({
     );
   };
 
+  const shown = pending ?? result;
+  const animating = pending !== null;
+
+  const animatedVisual = (r: PlayResult) => {
+    const d = r.data;
+    if (kitId === 'baccarat') {
+      return (
+        <TwoHandStage
+          left={{ title: 'Player', cards: d.player, total: d.playerTotal }}
+          right={{ title: 'Banker', cards: d.banker, total: d.bankerTotal }}
+          winnerSide={d.winner === 'player' ? 'left' : d.winner === 'banker' ? 'right' : null}
+        />
+      );
+    }
+    if (kitId === 'blackjack') {
+      return (
+        <TwoHandStage
+          left={{ title: 'You', cards: d.player, total: d.playerTotal }}
+          right={{ title: 'Dealer', cards: d.dealer, total: d.dealerTotal }}
+          winnerSide={r.won ? 'left' : d.outcome === 'loss' ? 'right' : null}
+        />
+      );
+    }
+    if (kitId === 'dragon-tiger') return <DuelStage dragon={d.dragon} tiger={d.tiger} winner={d.winner} />;
+    if (kitId === 'limbo' || kitId === 'crash' || kitId === 'slide' || kitId === 'trenball') {
+      const target = tickerTarget(kitId, d);
+      const wonRound = kitId === 'trenball' ? r.multiplier > 0 : r.multiplier > 0;
+      return <MultiplierTicker key={roundKey} target={target} durationMs={tickerMs(target)} won={wonRound} label={kitId === 'crash' ? 'Crash point' : 'Result'} />;
+    }
+    return null;
+  };
+
+  const renderStage = () => {
+    if (kitId === 'plinko') {
+      const rows = Number(values.rows) as 8 | 12 | 16;
+      const risk = String(values.risk) as RiskLevel;
+      return (
+        <div className="space-y-2">
+          <PlinkoBoard
+            ref={plinkoRef}
+            rows={rows}
+            risk={risk}
+            multipliers={calcPlinkoMultipliers(rows, risk, houseEdge)}
+            betAmount={numericBet}
+            history={plinkoHistory}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'wheel') {
+      const segments = calibratedWheelSegments(Number(values.segments) as 10 | 20 | 30, String(values.risk) as RiskLevel, houseEdge);
+      return (
+        <div className="space-y-2">
+          <WheelLogo3D
+            angle={wheelAngle}
+            logoSpinCount={wheelSpins}
+            spinning={wheelBusy}
+            lastMult={result ? result.multiplier : null}
+            segments={segments}
+            history={wheelHistory}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    return (
+      <div className="min-h-[150px] flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] p-4">
+        {shown ? (
+          <>
+            {!animating && (
+              <>
+                <div
+                  className={`text-4xl font-black font-mono ${shown.won ? 'text-emerald-500' : shown.multiplier > 0 ? 'text-amber-500' : 'text-rose-500'}`}
+                  aria-live="polite"
+                >
+                  {fmtX(shown.multiplier)}
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-300 text-center">{shown.summary}</div>
+                <div className="text-xs font-mono text-slate-500">
+                  {shown.payout > 0 ? `Payout ${formatCryptoAmount(shown.payout, 'USDT')} USDT` : 'No payout'}
+                </div>
+              </>
+            )}
+            {animatedVisual(shown) ?? <ResultVisual kitId={kitId} data={shown.data} />}
+          </>
+        ) : (
+          <div className="text-xs text-slate-500">Place a bet to play. Every round is provably fair.</div>
+        )}
+      </div>
+    );
+  };
+
   const rtp = (100 - houseEdge).toFixed(2);
-  const shownMult = result ? fmtX(result.multiplier) : '—';
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
@@ -436,25 +605,7 @@ export function OriginalsSingleShotGame({
           <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">RTP {rtp}%</span>
         </div>
 
-        <div className="min-h-[150px] flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] p-4">
-          {result ? (
-            <>
-              <div
-                className={`text-4xl font-black font-mono ${result.won ? 'text-emerald-500' : result.multiplier > 0 ? 'text-amber-500' : 'text-rose-500'}`}
-                aria-live="polite"
-              >
-                {shownMult}
-              </div>
-              <div className="text-xs text-slate-600 dark:text-slate-300 text-center">{result.summary}</div>
-              <div className="text-xs font-mono text-slate-500">
-                {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-              </div>
-              <ResultVisual kitId={kitId} data={result.data} />
-            </>
-          ) : (
-            <div className="text-xs text-slate-500">Place a bet to play. Every round is provably fair.</div>
-          )}
-        </div>
+        {renderStage()}
 
         {history.length > 0 && (
           <div className="flex gap-1.5 overflow-x-auto" aria-label="Recent rounds">
@@ -547,10 +698,10 @@ export function OriginalsSingleShotGame({
             type="button"
             data-auto-bet-play="true"
             onClick={() => void play()}
-            disabled={loading || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0)}
+            disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0)}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+            {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
             {user ? 'Bet' : 'Sign in to play'}
           </button>
         </div>

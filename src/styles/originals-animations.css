@@ -1,0 +1,551 @@
+/* HourDrop Originals Kit animations (keyframes + .hd-* helpers), imported from the kit. */
+:root { --hd-amber: #f4b41a; --hd-crimson-bright: #e53935; }
+@keyframes hd-spin-wheel {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hd-pop-in {
+  0% {
+    transform: scale(0.76);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hd-tile-flip {
+  0% {
+    transform: scale(0.85) rotateY(75deg);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.06) rotateY(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes hd-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes hd-win-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(244, 180, 26, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(244, 180, 26, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 180, 26, 0);
+  }
+}
+
+@keyframes hd-loss-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(211, 47, 47, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(211, 47, 47, 0);
+  }
+}
+
+@keyframes hd-dice-tumble {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(12deg) scale(1.08);
+  }
+  50% {
+    transform: rotate(-14deg) scale(0.96);
+  }
+  75% {
+    transform: rotate(8deg) scale(1.05);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes hd-ticker-wobble {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes hd-row-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hd-pop-in {
+  animation: hd-pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hd-tile-flip {
+  animation: hd-tile-flip 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hd-shake {
+  animation: hd-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.hd-win-pulse {
+  animation: hd-win-pulse 700ms ease-out;
+}
+
+.hd-loss-pulse {
+  animation: hd-loss-pulse 700ms ease-out;
+}
+
+.hd-dice-tumble {
+  animation: hd-dice-tumble 420ms ease-in-out infinite;
+}
+
+.hd-ticker-wobble {
+  animation: hd-ticker-wobble 140ms ease-in-out infinite;
+  transform-origin: top center;
+}
+
+.hd-row-enter {
+  animation: hd-row-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes hd-float-3d {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes hd-sheen-pass {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  45%, 100% {
+    transform: translateX(180%) skewX(-22deg);
+  }
+}
+
+.hd-float-3d {
+  animation: hd-float-3d 4.2s ease-in-out infinite;
+}
+
+.hd-logo-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -10% -30%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 243, 210, 0.22) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: hd-sheen-pass 5.2s ease-in-out infinite;
+}
+
+/* ==================== CASINO STAGE TEXTURES & TACTILE TILES ==================== */
+
+.hd-felt-table {
+  position: relative;
+  border-radius: 18px;
+  border: 1.5px solid rgba(244, 180, 26, 0.24);
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(26, 92, 62, 0.56) 0%, rgba(16, 48, 35, 0.85) 55%, rgba(10, 24, 19, 0.96) 100%);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(244, 180, 26, 0.2),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.hd-felt-table-crimson {
+  position: relative;
+  border-radius: 18px;
+  border: 1.5px solid rgba(244, 180, 26, 0.28);
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(108, 28, 24, 0.52) 0%, rgba(44, 18, 16, 0.86) 56%, rgba(15, 11, 10, 0.96) 100%);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(244, 180, 26, 0.22),
+    0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.hd-arcade-arena {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 180, 26, 0.16);
+  background:
+    radial-gradient(circle at 50% 25%, rgba(244, 180, 26, 0.08) 0%, rgba(15, 14, 12, 0.92) 72%),
+    linear-gradient(rgba(255, 245, 224, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 245, 224, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.65);
+}
+
+.hd-bevel-tile {
+  background: linear-gradient(180deg, #2B2721 0%, #1F1C18 100%);
+  border: 1px solid #3C352B;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.14),
+    0 4px 0 #12100E,
+    0 6px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 110ms ease, filter 110ms ease, border-color 140ms ease;
+}
+
+.hd-bevel-tile:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  border-color: rgba(244, 180, 26, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.22),
+    0 6px 0 #12100E,
+    0 10px 18px rgba(0, 0, 0, 0.42);
+}
+
+.hd-bevel-tile:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.08),
+    0 1px 0 #12100E,
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.hd-bevel-tile-safe {
+  background: radial-gradient(circle at 50% 35%, rgba(244, 180, 26, 0.28) 0%, #1D1811 85%);
+  border: 1px solid var(--hd-amber);
+  box-shadow:
+    inset 0 0 18px rgba(244, 180, 26, 0.22),
+    0 2px 0 #7C5808,
+    0 6px 14px rgba(244, 180, 26, 0.16);
+}
+
+.hd-bevel-tile-pick {
+  background: linear-gradient(180deg, #E85A14 0%, #B33B00 100%);
+  border: 1px solid #FF8A3D;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 210, 0.38),
+    0 3px 0 #6B2300,
+    0 6px 14px rgba(200, 67, 0, 0.32);
+}
+
+.hd-bevel-tile-hit {
+  background: radial-gradient(circle at 50% 32%, #FFE178 0%, #F4B41A 68%, #C48207 100%);
+  border: 1px solid #FFF0B3;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 3px 0 #8E5B04,
+    0 0 22px rgba(244, 180, 26, 0.58);
+}
+
+.hd-bevel-tile-bust {
+  background: radial-gradient(circle at 50% 35%, rgba(229, 57, 53, 0.35) 0%, #221010 85%);
+  border: 1px solid var(--hd-crimson-bright);
+  box-shadow:
+    inset 0 0 18px rgba(229, 57, 53, 0.32),
+    0 2px 0 #6B1414,
+    0 0 18px rgba(229, 57, 53, 0.25);
+}
+
+/* ==================== RICH SIGNATURE GAME ANIMATIONS ==================== */
+
+@keyframes hd-card-deal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, -28px, 0) scale(0.74) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(2px, -2px, 0) scale(1.03) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes hd-card-flip-3d {
+  0% {
+    transform: perspective(700px) rotateY(90deg) scale(0.88);
+    opacity: 0.45;
+  }
+  58% {
+    transform: perspective(700px) rotateY(-10deg) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(700px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hd-coin-spin-3d {
+  0% {
+    transform: perspective(800px) translateY(0) rotateY(0deg) scale(1);
+  }
+  30% {
+    transform: perspective(800px) translateY(-48px) rotateY(540deg) scale(1.16);
+  }
+  65% {
+    transform: perspective(800px) translateY(-28px) rotateY(1080deg) scale(1.1);
+  }
+  88% {
+    transform: perspective(800px) translateY(4px) rotateY(1440deg) scale(0.96);
+  }
+  100% {
+    transform: perspective(800px) translateY(0) rotateY(1440deg) scale(1);
+  }
+}
+
+@keyframes hd-pack-rattle {
+  0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+  12% { transform: translateX(-7px) rotate(-4deg) scale(1.03); }
+  25% { transform: translateX(7px) rotate(4deg) scale(1.05); }
+  38% { transform: translateX(-9px) rotate(-5deg) scale(1.07); }
+  52% { transform: translateX(9px) rotate(5deg) scale(1.09); }
+  66% { transform: translateX(-6px) rotate(-3deg) scale(1.12); }
+  82% { transform: translateX(5px) rotate(3deg) scale(1.15); }
+}
+
+@keyframes hd-burst-ring {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes hd-float-callout {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.84);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.96);
+  }
+}
+
+@keyframes hd-slash-sweep {
+  0% {
+    opacity: 0;
+    transform: translate(-60%, -60%) rotate(-38deg) scaleX(0.2);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-38deg) scaleX(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(65%, 65%) rotate(-38deg) scaleX(0.35);
+  }
+}
+
+@keyframes hd-dart-fly {
+  0% {
+    opacity: 0;
+    transform: translate(90px, 75px) scale(1.9) rotate(-35deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-3px, -2px) scale(0.96) rotate(4deg);
+  }
+  85% {
+    transform: translate(2px, 1px) scale(1.02) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes hd-rps-pump {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  20% { transform: translateY(-18px) rotate(-10deg); }
+  40% { transform: translateY(2px) rotate(4deg); }
+  60% { transform: translateY(-16px) rotate(-8deg); }
+  80% { transform: translateY(2px) rotate(3deg); }
+}
+
+@keyframes hd-sword-lunge {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(-18px) rotate(-18deg); }
+  65% { transform: translateX(26px) rotate(24deg) scale(1.12); }
+  100% { transform: translateX(0) rotate(0deg) scale(1); }
+}
+
+@keyframes hd-hop-lane {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-14px) scale(1.12, 0.92); }
+  75% { transform: translateY(2px) scale(0.94, 1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes hd-mole-pop {
+  0% {
+    transform: translateY(65%) scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-8%) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hd-rocket-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes hd-glow-pulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 1; }
+}
+
+@keyframes hd-marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes hd-foil-sweep {
+  0% { transform: translateX(-130%) skewX(-24deg); opacity: 0; }
+  30% { opacity: 0.65; }
+  70% { opacity: 0.65; }
+  100% { transform: translateX(180%) skewX(-24deg); opacity: 0; }
+}
+
+@keyframes hd-active-row-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 180, 26, 0.16); }
+  50% { box-shadow: 0 0 18px 2px rgba(244, 180, 26, 0.34); }
+}
+
+@keyframes hd-balloon-wobble {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+@keyframes hd-keno-ball {
+  0% { transform: scale(0.4) rotate(-25deg); opacity: 0; }
+  65% { transform: scale(1.16) rotate(5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+@keyframes hd-target-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg) scale(0.95); }
+  75% { transform: rotate(6deg) scale(1.04); }
+}
+
+@keyframes hd-flame-flicker {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.92; }
+  50% { transform: scaleY(1.24) scaleX(0.86); opacity: 1; }
+}
+
+@keyframes hd-laser-sweep {
+  0% { opacity: 0; transform: scaleX(0.1); }
+  45% { opacity: 0.9; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+.hd-card-deal { animation: hd-card-deal 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hd-card-flip-3d { animation: hd-card-flip-3d 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hd-coin-spin-3d { animation: hd-coin-spin-3d 860ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hd-pack-rattle { animation: hd-pack-rattle 680ms ease-in-out infinite; }
+.hd-burst-ring { animation: hd-burst-ring 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.hd-float-callout { animation: hd-float-callout 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.hd-slash-sweep { animation: hd-slash-sweep 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.hd-dart-fly { animation: hd-dart-fly 420ms cubic-bezier(0.18, 0.92, 0.28, 1) both; }
+.hd-rps-pump { animation: hd-rps-pump 680ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+.hd-sword-lunge { animation: hd-sword-lunge 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hd-hop-lane { animation: hd-hop-lane 340ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hd-mole-pop { animation: hd-mole-pop 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hd-rocket-bob { animation: hd-rocket-bob 650ms ease-in-out infinite; }
+.hd-glow-pulse { animation: hd-glow-pulse 1.5s ease-in-out infinite; }
+.hd-active-row-glow { animation: hd-active-row-glow 1.6s ease-in-out infinite; }
+.hd-balloon-wobble { animation: hd-balloon-wobble 2.2s ease-in-out infinite; }
+.hd-keno-ball { animation: hd-keno-ball 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hd-target-wobble { animation: hd-target-wobble 480ms ease-in-out infinite; }
+.hd-flame-flicker { animation: hd-flame-flicker 110ms ease-in-out infinite; transform-origin: right center; }
+.hd-laser-sweep { animation: hd-laser-sweep 480ms ease-out forwards; transform-origin: left center; }
+
+.hd-foil-sheen::after {
+  content: '';
+  position: absolute;
+  inset: -15% -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 232, 160, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: hd-foil-sweep 2.8s ease-in-out infinite;
+}
+
+/* ==================== COMPACT SINGLE-SCREEN BET CONSOLE ==================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

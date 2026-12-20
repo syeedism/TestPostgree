@@ -7,6 +7,7 @@ import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../typ
 import { calcChickenMultiplier, calcHiloMultiplier } from '../../../utils/extendedGameEngines';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
+import { CasinoBombSvg, ChickenSpriteSvg, FacetedGemSvg, PlayingCardView } from './kit/PlayingCardView';
 
 interface Props {
   kitId: string;
@@ -145,7 +146,7 @@ export function OriginalsStepwiseGame({
       const revealed: number[] = state?.revealed ?? [];
       const reveal = finished?.reveal?.mines as number[] | undefined;
       return (
-        <div className="grid grid-cols-5 gap-1.5 max-w-xs mx-auto">
+        <div className={`grid grid-cols-5 gap-1.5 max-w-xs mx-auto ${finished && !finished.won && finished.multiplier === 0 ? 'hd-shake' : ''}`}>
           {Array.from({ length: 25 }, (_, i) => {
             const isMine = reveal?.includes(i);
             const isSafe = revealed.includes(i) && !isMine;
@@ -156,7 +157,7 @@ export function OriginalsStepwiseGame({
                 disabled={!live || busy || revealed.includes(i)}
                 aria-label={`Tile ${i + 1}`}
                 onClick={() => void act({ tile: i })}
-                className={`aspect-square rounded-lg border text-sm font-bold cursor-pointer disabled:cursor-default ${
+                className={`aspect-square rounded-lg border text-sm font-bold cursor-pointer disabled:cursor-default flex items-center justify-center ${isMine || isSafe ? 'hd-tile-flip' : ''} ${
                   isMine
                     ? 'bg-rose-500/30 border-rose-400 text-rose-500'
                     : isSafe
@@ -164,7 +165,7 @@ export function OriginalsStepwiseGame({
                       : 'bg-slate-100 dark:bg-[#11100E] border-slate-300 dark:border-white/10 hover:border-amber-400/60'
                 }`}
               >
-                {isMine ? '✕' : isSafe ? '◆' : ''}
+                {isMine ? <CasinoBombSvg className="w-6 h-6" /> : isSafe ? <FacetedGemSvg className="w-6 h-6" /> : null}
               </button>
             );
           })}
@@ -176,8 +177,15 @@ export function OriginalsStepwiseGame({
       const history = (state?.history ?? []) as { label: string }[];
       return (
         <div className="space-y-3 text-center">
-          <div className="inline-block px-6 py-8 rounded-xl border-2 border-amber-400/60 text-3xl font-black text-slate-900 dark:text-white">
-            {card?.label ?? '—'}
+          <div className="flex justify-center">
+            {card ? (
+              <PlayingCardView
+                key={`${state?.cardIndex}-${card.label}`}
+                card={card as never}
+                size="lg"
+                className={finished && !finished.won && finished.multiplier === 0 ? 'hd-card-deal hd-shake' : 'hd-card-deal'}
+              />
+            ) : null}
           </div>
           {live && card && (
             <div className="flex justify-center gap-2 flex-wrap">
@@ -193,9 +201,7 @@ export function OriginalsStepwiseGame({
           )}
           <div className="flex gap-1 justify-center flex-wrap text-[11px] font-mono text-slate-500">
             {history.slice(-10).map((h, i) => (
-              <span key={i} className="px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/10">
-                {h.label}
-              </span>
+              <PlayingCardView key={i} card={h as never} size="sm" />
             ))}
           </div>
         </div>
@@ -210,6 +216,9 @@ export function OriginalsStepwiseGame({
             {Array.from({ length: 20 }, (_, i) => (
               <span key={i} className={`w-3.5 h-6 rounded-sm ${i < step ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-white/10'}`} />
             ))}
+          </div>
+          <div className="flex justify-center">
+            <ChickenSpriteSvg key={step} className="w-12 h-12 hd-hop-lane" hit={Boolean(finished && finished.multiplier === 0)} />
           </div>
           <div className="text-xs text-slate-500">Lane {step}/20</div>
           {live && (
