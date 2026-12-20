@@ -23,6 +23,7 @@ import { HuntWall, huntDurationMs } from './kit/HuntWall';
 import { PackStage, packDurationMs } from './kit/PackStage';
 import { FlappyStage, flappyDurationMs } from './kit/FlappyStage';
 import { MarbleStage, marbleDurationMs } from './kit/MarbleStage';
+import { LinesStage, linesDurationMs } from './kit/LinesStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -448,6 +449,8 @@ export function OriginalsSingleShotGame({
         later(kenoDurationMs((res.data.drawn as number[]).length));
       } else if (kitId === 'limbo') {
         later(limboDurationMs(Number(res.data.result) || 1));
+      } else if (kitId === 'lines') {
+        later(linesDurationMs((res.data.rolls as unknown[]).length));
       } else if (kitId === 'marble-race') {
         later(marbleDurationMs());
       } else if (kitId === 'flappy') {
@@ -579,6 +582,22 @@ export function OriginalsSingleShotGame({
           {result && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (kitId === 'lines') {
+      return (
+        <div className="space-y-2">
+          <LinesStage
+            round={shown ? { key: roundKey, chance: Number(shown.data.chance), rolls: shown.data.rolls as { roll: number; hit: boolean }[], won: shown.won } : null}
+            lanes={Number(values.lanes) || 3}
+            chance={Number(values.chance) || 50}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
           )}
         </div>
