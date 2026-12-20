@@ -256,6 +256,12 @@ export interface SiteSettings {
   /** Futures trading (admin-controlled; off until enabled). */
   /** Player-created cash codes (funded from the creator's Main Wallet). */
   userCashCodesEnabled?: boolean;
+  rakebackEnabled?: boolean;
+  rakebackWeeklyPct?: number;
+  rakebackMonthlyPct?: number;
+  rakebackWagerMultiplier?: number;
+  rakebackMaxPayoutUsd?: number;
+  rakebackMinClaimUsd?: number;
   /** Max total escrow (amount x uses) for a single player code. */
   userCashCodeMaxTotalUsd?: number;
   /** Max claims allowed on a single player code. */

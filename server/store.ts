@@ -93,6 +93,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   announcementCtaLabel: 'Open Wallet',
   announcementCtaTarget: 'wallet',
   userCashCodesEnabled: false,
+  rakebackEnabled: false,
+  rakebackWeeklyPct: 0.5,
+  rakebackMonthlyPct: 0.25,
+  rakebackWagerMultiplier: 0,
+  rakebackMaxPayoutUsd: 500,
+  rakebackMinClaimUsd: 0.01,
   userCashCodeMaxTotalUsd: 100,
   userCashCodeMaxUses: 50,
   userCashCodeDailyCapUsd: 200,
@@ -242,6 +248,28 @@ export function sanitizeSiteSettings(
     announcementCtaTarget: validCtaTargets.includes(r.announcementCtaTarget as AnnouncementCtaTarget)
       ? (r.announcementCtaTarget as AnnouncementCtaTarget)
       : prev.announcementCtaTarget,
+    rakebackEnabled:
+      typeof r.rakebackEnabled === 'boolean' ? r.rakebackEnabled : prev.rakebackEnabled ?? false,
+    rakebackWeeklyPct:
+      typeof r.rakebackWeeklyPct === 'number' && Number.isFinite(r.rakebackWeeklyPct)
+        ? Math.min(100, Math.max(0, r.rakebackWeeklyPct))
+        : prev.rakebackWeeklyPct ?? 0.5,
+    rakebackMonthlyPct:
+      typeof r.rakebackMonthlyPct === 'number' && Number.isFinite(r.rakebackMonthlyPct)
+        ? Math.min(100, Math.max(0, r.rakebackMonthlyPct))
+        : prev.rakebackMonthlyPct ?? 0.25,
+    rakebackWagerMultiplier:
+      typeof r.rakebackWagerMultiplier === 'number' && Number.isFinite(r.rakebackWagerMultiplier)
+        ? Math.min(100, Math.max(0, r.rakebackWagerMultiplier))
+        : prev.rakebackWagerMultiplier ?? 0,
+    rakebackMaxPayoutUsd:
+      typeof r.rakebackMaxPayoutUsd === 'number' && Number.isFinite(r.rakebackMaxPayoutUsd)
+        ? Math.min(1000000, Math.max(0, r.rakebackMaxPayoutUsd))
+        : prev.rakebackMaxPayoutUsd ?? 500,
+    rakebackMinClaimUsd:
+      typeof r.rakebackMinClaimUsd === 'number' && Number.isFinite(r.rakebackMinClaimUsd)
+        ? Math.min(1000, Math.max(0, r.rakebackMinClaimUsd))
+        : prev.rakebackMinClaimUsd ?? 0.01,
     userCashCodesEnabled:
       typeof r.userCashCodesEnabled === 'boolean' ? r.userCashCodesEnabled : prev.userCashCodesEnabled ?? false,
     userCashCodeMaxTotalUsd:

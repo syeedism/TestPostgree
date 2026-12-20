@@ -252,6 +252,8 @@ export interface UserRecord {
   activeMines?: MinesSession;
   /** In-progress Originals Kit stepwise round (Mines, Hilo, Chicken, Dragon Tower, Snakes). */
   activeOriginals?: OriginalsSession;
+  /** Weekly/monthly rakeback accrual (Main + Rain wallet wagers only). */
+  rakeback?: RakebackState;
   activeTower?: TowerSession;
   activeBlackjack?: BlackjackSession;
   theme?: 'dark' | 'light';
@@ -311,6 +313,15 @@ export interface WagerRaceRecord {
   entries: Record<string, WagerRaceEntry>;
   winners: WagerRaceWinner[];
   totalDistributedUsdt: number;
+}
+
+export interface RakebackState {
+  weekStart: number;
+  weekWagerUsd: number;
+  monthStart: number;
+  monthWagerUsd: number;
+  pendingWeekWagerUsd: number;
+  pendingMonthWagerUsd: number;
 }
 
 export interface WagerLedgerEntry {
@@ -416,6 +427,12 @@ export interface SiteSettings {
   /** Futures trading (admin-controlled; off until enabled). */
   /** Player-created cash codes (funded from the creator's Main Wallet). */
   userCashCodesEnabled?: boolean;
+  rakebackEnabled?: boolean;
+  rakebackWeeklyPct?: number;
+  rakebackMonthlyPct?: number;
+  rakebackWagerMultiplier?: number;
+  rakebackMaxPayoutUsd?: number;
+  rakebackMinClaimUsd?: number;
   /** Max total escrow (amount x uses) for a single player code. */
   userCashCodeMaxTotalUsd?: number;
   /** Max claims allowed on a single player code. */
