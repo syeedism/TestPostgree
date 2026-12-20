@@ -44,3 +44,32 @@
 @media (prefers-reduced-motion: reduce) {
   .hg-art img, .hg-glow, .hg-sweep, .hg-icon > svg, .hg-spark, .hg-fan, .hg-dice, .hg-token, .hg-ball, .hg-shadow { animation: none !important; }
 }
+
+/* Holographic ambient layer for the sidebar and chat (low opacity, sits behind content). */
+.holo-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: .55; }
+.holo-layer::before {
+  content: ''; position: absolute; inset: -20%;
+  background: linear-gradient(120deg, rgba(90,169,255,.16), rgba(138,124,255,.14) 30%, rgba(229,169,60,.16) 55%, rgba(46,196,134,.12) 80%, rgba(90,169,255,.16));
+  background-size: 300% 300%; animation: holo-drift 22s ease-in-out infinite, holo-hue 30s linear infinite;
+}
+.holo-layer::after {
+  content: ''; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, transparent 0%, rgba(120,220,255,.14) 50%, transparent 100%);
+  background-size: 100% 100%, 100% 22%; background-repeat: repeat, no-repeat;
+  animation: holo-scan 11s linear infinite;
+}
+.holo-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(229,169,60,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(90,169,255,.05) 1px, transparent 1px); background-size: 26px 26px; animation: holo-grid 40s linear infinite; mask-image: radial-gradient(ellipse at 50% 30%, #000 20%, transparent 75%); }
+@keyframes holo-drift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes holo-hue { to { filter: hue-rotate(360deg); } }
+@keyframes holo-scan { from { background-position: 0 0, 0 -30%; } to { background-position: 0 0, 0 130%; } }
+@keyframes holo-grid { to { background-position: 26px 52px, 52px 26px; } }
+@media (prefers-reduced-motion: reduce) { .holo-layer::before, .holo-layer::after, .holo-grid { animation: none !important; } }
+
+/* Deposit / withdrawal popup */
+.txp-in { animation: txp-in .35s cubic-bezier(.16,1,.3,1) both; }
+@keyframes txp-in { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+.txp-ring { animation: txp-ring 1.6s ease-out infinite; }
+@keyframes txp-ring { 0% { box-shadow: 0 0 0 0 rgba(46,196,134,.5); } 100% { box-shadow: 0 0 0 18px rgba(46,196,134,0); } }
+@media (prefers-reduced-motion: reduce) { .txp-in, .txp-ring { animation: none !important; } }
