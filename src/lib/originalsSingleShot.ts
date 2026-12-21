@@ -29,6 +29,7 @@ export const SINGLE_SHOT_GAMES = [
   { kitId: 'pump', appGame: 'originals_pump', label: 'Pump', defaultEdge: 2 },
   { kitId: 'studio-slot', appGame: 'originals_slot', label: 'Gilded Hourglass', defaultEdge: 6 },
   { kitId: 'hourglass-vault', appGame: 'originals_vault', label: 'Hourglass Vault', defaultEdge: 6 },
+  { kitId: 'hexforge', appGame: 'originals_hexforge', label: 'Hexforge', defaultEdge: 6 },
 ] as const;
 
 export type SingleShotAppGame = (typeof SINGLE_SHOT_GAMES)[number]['appGame'];

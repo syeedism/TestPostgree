@@ -18,7 +18,7 @@ export interface CabinetResult {
 
 interface SlotCabinetProps {
   title: string;
-  accent?: 'crimson' | 'gold';
+  accent?: 'crimson' | 'gold' | 'forge';
   /** Width / height of the reel board, and the pixels of the stage that are not board (jackpots, win plate). */
   aspect: number;
   chromeH: number;
@@ -78,6 +78,7 @@ const CSS = `
 ${SLOT_FX_CSS}
 .cab{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;color:#f3e3c2;font-family:Outfit,DM Sans,system-ui,sans-serif;overflow:hidden;background:var(--cab-bg)}
 .cab[data-accent="crimson"]{--cab-bg:radial-gradient(120% 80% at 50% 0%,#5a1426 0%,#2a0a14 45%,#0d0407 100%);--cab-glow:214,40,60}
+.cab[data-accent="forge"]{--cab-bg:radial-gradient(120% 80% at 50% 0%,#3a2a22 0%,#1b1c22 45%,#07080b 100%);--cab-glow:240,138,60}
 .cab[data-accent="gold"]{--cab-bg:radial-gradient(120% 80% at 50% 0%,#5c3a08 0%,#2a1a04 45%,#0b0702 100%);--cab-glow:246,196,69}
 .cab-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .cab-orb{position:absolute;border-radius:50%;filter:blur(60px);background:rgba(var(--cab-glow),.35);animation:cab-orb 9s ease-in-out infinite alternate}
