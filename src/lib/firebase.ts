@@ -3,7 +3,9 @@ import {
   browserLocalPersistence,
   createUserWithEmailAndPassword,
   getAuth,
+  EmailAuthProvider,
   GoogleAuthProvider,
+  linkWithCredential,
   onAuthStateChanged,
   setPersistence,
   signInWithEmailAndPassword,
@@ -187,5 +189,17 @@ export async function signOutFirebase(): Promise<void> {
     await signOut(auth);
   } catch (err) {
     console.warn('Firebase sign-out warning:', err);
+  }
+}
+
+/** Best effort: let a Google-created Firebase user also sign in with email + password. */
+export async function linkEmailPasswordToCurrentUser(email: string, password: string): Promise<void> {
+  try {
+    await waitForFirebaseAuthReady();
+    const current = auth.currentUser;
+    if (!current) return;
+    await linkWithCredential(current, EmailAuthProvider.credential(email.trim().toLowerCase(), password));
+  } catch (err) {
+    console.warn('Could not link email password to Firebase user:', err);
   }
 }

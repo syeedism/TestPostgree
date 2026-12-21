@@ -75,6 +75,8 @@ export interface ClientUser {
   avatarUrl?: string;
   email: string;
   authMethod: 'local' | 'google';
+  /** True when an email + password is set (always for local accounts; optional for Google sign-ups). */
+  hasPassword?: boolean;
   isAdmin: boolean;
   suspended: boolean;
   suspensionReason?: string;
