@@ -85,17 +85,17 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
 
   return (
     <>
-      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-amber-500/40 bg-gradient-to-br from-[#2a1d0b] via-[#1d1610] to-[#241338] px-3 py-2.5 text-[#F4F0E8] shadow-[0_14px_36px_-22px_rgba(245,158,11,0.45)] sm:px-4 sm:py-3">
+      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-amber-500/40 bg-gradient-to-br from-[#2a1d0b] via-[#1d1610] to-[#241338] px-2.5 py-1.5 text-[#F4F0E8] shadow-[0_10px_26px_-20px_rgba(245,158,11,0.45)] sm:px-4 sm:py-2.5">
         <div className="holo-layer" aria-hidden="true" />
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.7)]">
-            <Crown className="h-5 w-5" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:h-9 sm:w-9 sm:rounded-xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.7)]">
+            <Crown className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-display text-sm font-extrabold leading-tight sm:text-base">
-              Transfer your VIP · earn up to <span className="text-amber-300">$250 cash</span>
+              Transfer your VIP · up to <span className="text-amber-300">$250</span>
             </h2>
-            <p className="truncate text-[11px] text-[#cfc7ba] sm:text-xs">
+            <p className="hidden truncate text-[11px] text-[#cfc7ba] sm:block sm:text-xs">
               <Lock className="mr-1 inline h-3 w-3 -translate-y-px text-amber-300" />
               Min. $20 deposit to start · wager $1k→$20, $5k→$100, $10k→$250
             </p>
@@ -103,7 +103,7 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
           <button
             type="button"
             onClick={() => (user ? setOpen(true) : onRequireAuth())}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-3 py-2 text-xs font-extrabold text-stone-950 shadow transition hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-2.5 py-1.5 text-xs font-extrabold text-stone-950 shadow transition hover:brightness-110 sm:px-3 sm:py-2 active:scale-[0.98]"
           >
             {user ? 'Transfer' : 'Sign in'} <ArrowRight className="h-3.5 w-3.5" />
           </button>

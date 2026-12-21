@@ -71,6 +71,8 @@ import { PersonalChatBox } from './components/PersonalChatBox';
 import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
+import { ThemeStudio, applyUiThemeCss } from './components/ThemeStudio';
+import { buildThemeCss } from './lib/uiTheme';
 
 type SectionId = AppSectionId;
 
@@ -264,6 +266,11 @@ export default function App() {
   useEffect(() => {
     document.title = `${siteSettings.siteName || 'HourDrop'} — Provably Fair USDT Casino`;
   }, [siteSettings.siteName]);
+
+  // Site look chosen by the admin (colors, corners, animation). Empty = built-in look.
+  useEffect(() => {
+    applyUiThemeCss(buildThemeCss(siteSettings.uiTheme));
+  }, [siteSettings.uiTheme]);
 
   const applySiteSettingsFromPayload = useCallback(
     (incoming?: SiteSettings | null, rc?: RainConfig | null) => {
@@ -1034,7 +1041,7 @@ export default function App() {
         </div>
       )}
       <div className="h-[3px] w-full valence-spectrum-bar shrink-0" />
-      <header className="sticky top-0 z-40 bg-white dark:bg-[#141210] border-b border-stone-200 dark:border-amber-500/[0.14]">
+      <header data-hd="header" className="sticky top-0 z-40 bg-white dark:bg-[#141210] border-b border-stone-200 dark:border-amber-500/[0.14]">
         <div className="h-12 sm:h-14 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
@@ -1199,18 +1206,18 @@ export default function App() {
                       >
                         <BarChart3 className="w-4 h-4 text-cyan-500" /> Statistics
                       </button>
+                      <div className="my-1 h-px bg-stone-200 dark:bg-white/[0.08]" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setProfileMenuOpen(false); void handleLogout(); }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
+                      >
+                        <LogOut className="w-4 h-4" /> Sign out
+                      </button>
                     </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  className="p-2 rounded-lg bg-stone-100 hover:bg-red-50 dark:bg-[#23201C] dark:hover:bg-red-500/15 border border-stone-200 dark:border-amber-500/[0.15] text-stone-600 dark:text-stone-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer transition-colors"
-                  title={`Sign out (${user.username})`}
-                  aria-label="Sign out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
               </div>
             ) : (
               <button
@@ -1816,6 +1823,10 @@ export default function App() {
         registrationsOpen={siteSettings.registrationsOpen}
         siteName={siteSettings.siteName}
       />
+
+      {user?.isAdmin && (
+        <ThemeStudio saved={siteSettings.uiTheme} onSaved={(s) => setSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...s })} />
+      )}
 
       <ProvablyFairModal
         open={fairnessModalOpen}

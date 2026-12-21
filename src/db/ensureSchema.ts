@@ -290,6 +290,7 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "active_originals" jsonb`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "rakeback" jsonb`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "affiliate" jsonb`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "deposit_match_claimed_at_ms" bigint`,
   `CREATE INDEX IF NOT EXISTS "idx_sessions_user_id" ON "sessions" ("user_id")`,
   `CREATE INDEX IF NOT EXISTS "idx_transactions_user_created" ON "transactions" ("user_id", "created_at_ms" DESC)`,
   `CREATE INDEX IF NOT EXISTS "idx_bets_created" ON "bets" ("created_at_ms" DESC)`,

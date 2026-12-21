@@ -1,4 +1,5 @@
 import { SINGLE_SHOT_APP_GAMES, STEPWISE_APP_GAMES, ALL_KIT_EDGES } from '../src/lib/originalsSingleShot.ts';
+import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import crypto from 'node:crypto';
 import { sanitizePromoAnimation } from '../src/lib/promoLinks.ts';
 import type {
@@ -151,6 +152,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusWallet: 'bonus',
   welcomeBonusWagerMult: 3,
   adminAiMaxBonusUsd: 100,
+  depositMatchEnabled: false,
+  depositMatchPercent: 200,
+  depositMatchMinUsd: 19,
+  depositMatchMaxBonusUsd: 100,
+  depositMatchWagerMult: 20,
   aiBotName: 'HourBot',
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
@@ -169,6 +175,10 @@ export function sanitizeExternalUrl(raw: unknown): string {
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   return '';
+}
+
+function clampNum(v: unknown, min: number, max: number, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, Number(v.toFixed(2)))) : fallback;
 }
 
 export function sanitizeSiteSettings(
@@ -454,6 +464,13 @@ export function sanitizeSiteSettings(
     welcomeBonusWallet: r.welcomeBonusWallet === 'main' ? 'main' : prev.welcomeBonusWallet,
     welcomeBonusWagerMult: welcomeMult,
     adminAiMaxBonusUsd: aiBonusCap,
+    uiTheme: r.uiTheme !== undefined ? sanitizeUiTheme(r.uiTheme) : prev.uiTheme,
+    depositMatchEnabled:
+      typeof r.depositMatchEnabled === 'boolean' ? r.depositMatchEnabled : prev.depositMatchEnabled ?? false,
+    depositMatchPercent: clampNum(r.depositMatchPercent, 0, 500, prev.depositMatchPercent ?? 200),
+    depositMatchMinUsd: clampNum(r.depositMatchMinUsd, 0, 100_000, prev.depositMatchMinUsd ?? 19),
+    depositMatchMaxBonusUsd: clampNum(r.depositMatchMaxBonusUsd, 0, 100_000, prev.depositMatchMaxBonusUsd ?? 100),
+    depositMatchWagerMult: clampNum(r.depositMatchWagerMult, 0, 100, prev.depositMatchWagerMult ?? 20),
     aiBotName:
       typeof r.aiBotName === 'string'
         ? r.aiBotName.trim().replace(/[<>]/g, '').slice(0, 24) || 'HourBot'
@@ -1306,6 +1323,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     depositAddresses: user.depositAddresses,
     totalDepositedUsd: user.totalDepositedUsd,
     hasDeposited: user.hasDeposited,
+    depositMatchClaimed: Boolean(user.depositMatchClaimedAt),
     depositWagerRemainingUsd,
     rainWagerRemainingUsd,
     rainWagerTargetUsd,

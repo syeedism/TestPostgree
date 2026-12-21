@@ -119,7 +119,35 @@ export interface PendingBotName {
   createdAt: number;
 }
 
+export type BroadcastAudience = 'all' | 'depositors' | 'active_today';
+
+export interface PendingBroadcast {
+  kind: 'broadcast';
+  id: string;
+  adminEmail: string;
+  audience: BroadcastAudience;
+  /** Head count when proposed, for the Confirm card only. Recomputed when confirmed. */
+  estimatedCount: number;
+  title: string;
+  message: string;
+  createdAt: number;
+}
+
+export interface PendingDepositMatch {
+  kind: 'deposit_match';
+  id: string;
+  adminEmail: string;
+  enabled: boolean;
+  percent: number;
+  minUsd: number;
+  maxBonusUsd: number;
+  wagerMult: number;
+  createdAt: number;
+}
+
 export type PendingAction =
+  | PendingBroadcast
+  | PendingDepositMatch
   | PendingBonus
   | PendingNotify
   | PendingDm
@@ -227,6 +255,32 @@ export function describePending(a: PendingAction): {
         a.subtitle ? `Text: ${a.subtitle}` : 'No subtitle',
         `Where: ${[a.postToHomepage ? 'homepage' : '', a.postToChat ? 'chat' : ''].filter(Boolean).join(' + ')}`,
       ],
+      expiresAt,
+    };
+  }
+  if (a.kind === 'broadcast') {
+    const who = a.audience === 'all' ? 'every player' : a.audience === 'depositors' ? 'players who have deposited' : 'players active in the last 24 hours';
+    return {
+      id: a.id,
+      kind: 'broadcast',
+      title: `Popup to ${who} (about ${a.estimatedCount})`,
+      lines: [`Title: ${a.title}`, `Message: ${a.message}`, 'Online players see it right away; offline players see it next time they open the site.'],
+      expiresAt,
+    };
+  }
+  if (a.kind === 'deposit_match') {
+    return {
+      id: a.id,
+      kind: 'deposit_match',
+      title: a.enabled ? `Start deposit bonus: ${a.percent}% match` : 'Turn OFF the deposit bonus',
+      lines: a.enabled
+        ? [
+            `Minimum deposit: $${a.minUsd}`,
+            `Bonus: ${a.percent}% of the deposit, max $${a.maxBonusUsd} per player`,
+            `Wager requirement: ${a.wagerMult}x the bonus (e.g. a $${a.maxBonusUsd} bonus needs $${(a.maxBonusUsd * a.wagerMult).toLocaleString('en-US')} wagered)`,
+            'Who: every player, once each. The deposit stays in the Main Wallet; the bonus goes to the Bonus Wallet.',
+          ]
+        : ['New deposits stop getting a bonus. Bonuses already paid are not touched.'],
       expiresAt,
     };
   }
@@ -722,6 +776,41 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
     },
   },
   {
+    name: 'propose_broadcast_popup',
+    description:
+      'PROPOSE a popup notification (popup + bell) to a whole group of players at once: everyone, only players who have deposited, or players active in the last 24 hours. For up to 50 named players use propose_notification instead. Does NOT send until the admin confirms. Never promise bonuses the admin did not state.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        audience: { type: 'string', enum: ['all', 'depositors', 'active_today'], description: 'Default all.' },
+        title: { type: 'string', description: 'Short title, max 60 chars.' },
+        message: { type: 'string', description: 'Body, max 400 chars.' },
+      },
+      required: ['message'],
+    },
+  },
+  {
+    name: 'get_deposit_match',
+    description: 'Read the current deposit bonus (deposit match) promo settings and how many players have already claimed it.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'propose_deposit_match',
+    description:
+      'PROPOSE starting, changing or stopping the deposit bonus promo (a % match on a player deposit, paid once per player into the Bonus Wallet while the deposit itself stays in the Main Wallet). Always include a max bonus cap; if the admin did not give one, ask. Does NOT start until the admin confirms. This is a site-wide promotion: the admin must clearly want it.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean', description: 'true to run the promo, false to stop it.' },
+        percent: { type: 'number', description: 'Match percent, e.g. 200 for 200%.' },
+        min_deposit_usd: { type: 'number', description: 'Minimum qualifying deposit in USD.' },
+        max_bonus_usd: { type: 'number', description: 'Largest bonus one player can get from the promo, in USD.' },
+        wager_multiplier: { type: 'number', description: 'Wager requirement on the bonus, e.g. 20 for 20x.' },
+      },
+      required: ['enabled'],
+    },
+  },
+  {
     name: 'propose_banner',
     description:
       'PROPOSE a promotional banner shown on the homepage and/or posted in chat. Write catchy copy yourself from what the admin wants. Does NOT publish until the admin confirms. Never promise bonus amounts the admin did not state.',
@@ -744,7 +833,7 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
 
 export const ADMIN_AI_SYSTEM_PROMPT = `You are the private operations assistant for the HourDrop casino admin. Only the site owner talks to you.
 
-You can look up any user and platform numbers with tools, propose bonus credits, popup notifications (propose_notification), private chat messages to players (propose_chat_message), public chat posts (propose_chat_post), live chat rains (propose_chat_rain), reading public/support chat, replying to a chat message (propose_chat_reply), managing running chat shows, checking/renaming the bot (get_bot_settings, propose_bot_display_name), and entertaining the public chat with jokes, riddles and mini-games (propose_chat_show) and promotional banners for the homepage/chat (propose_banner).
+You can look up any user and platform numbers with tools, propose bonus credits, start/stop the site-wide deposit bonus promo (get_deposit_match, propose_deposit_match), popup notifications to many players at once (propose_broadcast_popup), popup notifications (propose_notification), private chat messages to players (propose_chat_message), public chat posts (propose_chat_post), live chat rains (propose_chat_rain), reading public/support chat, replying to a chat message (propose_chat_reply), managing running chat shows, checking/renaming the bot (get_bot_settings, propose_bot_display_name), and entertaining the public chat with jokes, riddles and mini-games (propose_chat_show) and promotional banners for the homepage/chat (propose_banner).
 
 Rules:
 - Money and messages are NEVER sent by you. every propose_* tool only creates a Confirm/Cancel card for the admin. After proposing, say plainly that it is waiting for their confirmation. Never claim a bonus was paid or a message was sent.

@@ -627,6 +627,18 @@ export function WalletView({
           </div>
         </div>
 
+        {siteSettings?.depositMatchEnabled && !user?.depositMatchClaimed && siteSettings.depositsEnabled !== false && (
+          <div className="mt-4 rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 to-orange-500/10 px-3.5 py-2.5" data-testid="deposit-match-note">
+            <div className="text-sm font-bold text-amber-700 dark:text-amber-300">
+              🎁 {siteSettings.depositMatchPercent}% deposit bonus
+            </div>
+            <div className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5">
+              Deposit ${siteSettings.depositMatchMinUsd}+ and get {siteSettings.depositMatchPercent}% extra in your Bonus Wallet (up to $
+              {siteSettings.depositMatchMaxBonusUsd}, {siteSettings.depositMatchWagerMult}x wager). Your deposit stays in your Main Wallet. One time per player.
+            </div>
+          </div>
+        )}
+
         {/* Quick Network / Currency Strip inside Separate Deposit Bar */}
         {siteSettings?.depositsEnabled !== false && enabledDepositCurrencies.length > 0 && (
           <div className="mt-4 pt-3.5 border-t border-slate-200/80 dark:border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
