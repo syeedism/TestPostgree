@@ -11,7 +11,7 @@ android {
         applicationId 'online.hourdrop.poker'
         minSdk 24
         targetSdk 34
-        versionCode (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
+        versionCode Integer.parseInt(System.getenv('APP_VERSION_CODE') ?: '1')
         versionName '1.0.' + (System.getenv('APP_VERSION_CODE') ?: '1')
     }
 
