@@ -151,8 +151,10 @@ export default function App() {
   // Open floating game windows, oldest first (last = focused / on top). Max 2.
   const [openedGames, setOpenedGames] = useState<GameType[]>(() => {
     if (typeof window === 'undefined') return [];
-    const code = new URLSearchParams(window.location.search).get('poker');
-    return code && code.trim() ? ['poker'] : [];
+    const qs = new URLSearchParams(window.location.search);
+    const code = qs.get('poker');
+    // The Android poker app opens https://hourdrop.online/?app=poker straight into the poker lobby.
+    return (code && code.trim()) || qs.get('app') === 'poker' ? ['poker'] : [];
   });
   const [selectedWallet, setSelectedWallet] = useState<WalletType>('main');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
