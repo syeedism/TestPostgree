@@ -11,6 +11,8 @@ import {
   type PlayingCard,
 } from '../src/utils/extendedGameEngines.ts';
 
+import { SNAKES_BOARDS, SNAKES_MAX_ROLLS as SL_MAX_ROLLS, SNAKES_SHIELDS, applySnakesRoll, getTileMultiplier as slMultiplier, type SnakesRiskMode } from '../src/games/studio/snakesEngine.ts';
+
 /** Public (client-visible) progress of a stepwise round. Hidden info is re-derived from the seeds each step. */
 export interface StepwiseState {
   /** Steps survived so far (tiles revealed, lanes crossed, rows cleared, rolls survived, cards predicted). */
@@ -102,6 +104,13 @@ export function startRound(kitId: string, params: Record<string, unknown>, ctx: 
       return {
         params: { difficulty },
         state: { step: 0, multiplier: 1, difficulty, hazards: SNAKE_HAZARDS[difficulty], maxRolls: SNAKES_MAX_ROLLS, rolls: [] as unknown[] },
+      };
+    }
+    case 'snakes-ladders': {
+      const mode = oneOf(params.mode, ['classic', 'viper', 'inferno'] as const, 'Board') as SnakesRiskMode;
+      return {
+        params: { mode },
+        state: { step: 0, multiplier: slMultiplier(1, mode, SNAKES_SHIELDS[mode]), mode, tile: 1, shields: SNAKES_SHIELDS[mode], maxRolls: SL_MAX_ROLLS, rolls: [] as unknown[] },
       };
     }
     default:
@@ -233,6 +242,28 @@ export function applyStep(
       if (rolls.length + 1 >= SNAKES_MAX_ROLLS) return { kind: 'complete', state: ns, note: `Snakes: survived ${SNAKES_MAX_ROLLS} rolls` };
       return { kind: 'continue', state: ns, note: `Rolled ${d1}+${d2}, safe` };
     }
+
+    case 'snakes-ladders': {
+      const mode = state.mode as SnakesRiskMode;
+      const rolls = state.rolls as { dice: number; from: number; landed: number; final: number; event: string }[];
+      const hex = ctx.hex(`sl${rolls.length}`);
+      const dice = Math.floor(f16(hex, 0) * 6) + 1;
+      const out = applySnakesRoll({ mode, currentTile: state.tile as number, diceValue: dice, shields: state.shields as number, edgePct: e });
+      const roll = { dice, from: out.fromTile, landed: out.landedTile, final: out.finalTile, event: out.event };
+      const base = { ...state, rolls: [...rolls, roll], step: rolls.length + 1, tile: out.finalTile, shields: out.shieldsAfter };
+      const reveal = { board: SNAKES_BOARDS[mode].label };
+      if (out.event === 'bust') {
+        return { kind: 'bust', state: { ...base, multiplier: 0 }, note: `Snakes & Ladders: rolled ${dice}, the last shield broke on snake ${out.landedTile}`, reveal };
+      }
+      const ns = { ...base, multiplier: out.multiplierAfter };
+      if (out.event === 'victory') {
+        return { kind: 'complete', state: ns, note: `Snakes & Ladders: crowned on 100 at ${out.multiplierAfter.toFixed(2)}x`, reveal };
+      }
+      if (rolls.length + 1 >= SL_MAX_ROLLS) {
+        return { kind: 'complete', state: ns, note: `Snakes & Ladders: ${SL_MAX_ROLLS} rolls played, paid at ${out.multiplierAfter.toFixed(2)}x`, reveal };
+      }
+      return { kind: 'continue', state: ns, note: `Rolled ${dice}: ${out.event}` };
+    }
     default:
       throw new StepError('Unknown originals game.');
   }
@@ -251,6 +282,8 @@ export function nextStepOdds(kitId: string, state: StepwiseState, edge: number):
       return calcDragonTowerMultiplier(state.difficulty as keyof typeof TOWER_LAYOUT, (state.step as number) + 1, e);
     case 'snakes':
       return roundTo(cur * ((1 - e / 100) / snakesSafeProbability(SNAKE_HAZARDS[state.difficulty as keyof typeof SNAKE_HAZARDS])), 4);
+    case 'snakes-ladders':
+      return Math.max(1.01, slMultiplier(100, state.mode as SnakesRiskMode, state.shields as number, e));
     default:
       return Math.max(1.01, cur);
   }

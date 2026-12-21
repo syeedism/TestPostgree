@@ -31,6 +31,9 @@ import { hmacSha256Hex } from './cryptoUtils.ts';
 import { RAW_RTP, playSlotRound, type Rng } from './slotEngine.ts';
 import { RAW_RTP as HW_RAW_RTP, playHoldWinRound } from './holdWinEngine.ts';
 import { RAW_RTP as HF_RAW_RTP, playHexforgeRound } from './hexforgeEngine.ts';
+import { RAW_RTP as STUDIO_RAW_RTP, playStudioRound } from './studioSlotsEngine.ts';
+import type { PatternSlotId } from '../src/games/studio/types.ts';
+import { KENO_BOARD_SIZES, KENO_MAX_PICKS, kenoScale, playKenoRound, type KenoBoardSize, type KenoMode } from '../src/games/studio/kenoEngine.ts';
 import type { SingleShotKitId } from '../src/lib/originalsSingleShot.ts';
 
 export interface SingleShotOutcome {
@@ -113,6 +116,40 @@ function huntBase(count: number): number[] {
 
 const RISKS = ['low', 'medium', 'high'] as const;
 const DART_LEVELS = ['easy', 'medium', 'hard', 'expert'] as const;
+
+/** HourDrop Studio pattern slots: the server plays the whole round, the client replays it. */
+function studioResolver(slotId: PatternSlotId, label: string): Resolver {
+  return (hex, p, edge) => {
+    let counter = 0;
+    const buf: number[] = [];
+    const rng: Rng = () => {
+      if (!buf.length) {
+        const h = hmacSha256Hex(hex, `${slotId}:${counter++}`);
+        for (let i = 0; i < 8; i++) buf.push(parseInt(h.slice(i * 8, i * 8 + 8), 16) / 4294967296);
+      }
+      return buf.shift() as number;
+    };
+    // The bet only shapes the money labels drawn inside the replay; the payout itself is multiplier x real bet.
+    const shownBet = Number.isFinite(Number(p.bet)) ? clamp(Number(p.bet), 0.1, 1000) : 1;
+    const round = playStudioRound(slotId, shownBet, rng);
+    const scale = (1 - edge / 100) / STUDIO_RAW_RTP[slotId];
+    const multiplier = roundTo(round.total * scale, 4);
+    return {
+      multiplier,
+      odds: 2,
+      summary: `${label} ${multiplier.toFixed(2)}x${round.bonusSpins ? ` (${round.bonusSpins} free spins)` : round.triggered ? ' (Hold & Win)' : ''}`,
+      data: {
+        totalX: multiplier,
+        triggered: round.triggered,
+        bonusSpins: round.bonusSpins,
+        capped: round.capped,
+        biggestSpinX: roundTo(round.biggestSpin * scale, 4),
+        spinCount: round.spins.length,
+      },
+      replay: { scale, spins: round.spins, bonusSpins: round.bonusSpins, triggered: round.triggered },
+    };
+  };
+}
 
 const RESOLVERS: Record<SingleShotKitId, Resolver> = {
   limbo(hex, p, edge) {
@@ -550,6 +587,43 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
       replay: { scale, spins: round.spins, triggered: round.triggered, freeSpins: round.freeSpins },
     };
   },
+
+  'golden-keno'(hex, p, edge) {
+    const boardSize = Number(p.boardSize) as KenoBoardSize;
+    if (!(KENO_BOARD_SIZES as readonly number[]).includes(boardSize)) throw new ParamError('Board must be 20, 30, 40, 50, 60 or 70 tiles.');
+    const mode = oneOf(p.mode, ['standard', 'bonus'] as const, 'Mode') as KenoMode;
+    const rawPicks = Array.isArray(p.picks) ? p.picks.map(Number) : [];
+    const picks = Array.from(new Set(rawPicks.filter((n) => Number.isInteger(n) && n >= 1 && n <= boardSize))).sort((a, b) => a - b);
+    if (picks.length < 1 || picks.length > KENO_MAX_PICKS || picks.length !== new Set(rawPicks).size) throw new ParamError(`Pick between 1 and ${KENO_MAX_PICKS} different numbers.`);
+    let counter = 0;
+    const buf: number[] = [];
+    const rng: Rng = () => {
+      if (!buf.length) {
+        const h = hmacSha256Hex(hex, `golden-keno:${counter++}`);
+        for (let i = 0; i < 8; i++) buf.push(parseInt(h.slice(i * 8, i * 8 + 8), 16) / 4294967296);
+      }
+      return buf.shift() as number;
+    };
+    const round = playKenoRound({ boardSize, picks, bet: 1, mode, rng });
+    const scale = kenoScale(boardSize, picks.length, mode, edge);
+    const multiplier = roundTo(round.multiplier * scale, 4);
+    return {
+      multiplier,
+      odds: 2,
+      summary: `Golden Keno ${round.totalMatches} match${round.totalMatches === 1 ? '' : 'es'}${mode === 'bonus' ? (round.goldenHit ? ' · golden hit' : ' · golden missed') : ''} ${multiplier.toFixed(2)}x`,
+      data: {
+        boardSize, mode, picks,
+        standardBalls: round.standardBalls, goldenBall: round.goldenBall, standardMatches: round.standardMatches,
+        goldenHit: round.goldenHit, totalMatches: round.totalMatches, voidedByGoldenMiss: round.voidedByGoldenMiss, scale,
+      },
+    };
+  },
+
+  'iron-megaways': studioResolver('iron-megaways', 'Iron Verdict'),
+  'solar-hive': studioResolver('solar-hive', 'Solar Hive'),
+  'vault-breaker': studioResolver('vault-breaker', 'Vault Breaker'),
+  'forge-reactor': studioResolver('forge-reactor', 'Forge Reactor'),
+  'neon-drum': studioResolver('neon-drum', 'Neon Drum'),
 
   pump(hex, p, edge) {
     const difficulty = oneOf(p.difficulty, ['easy', 'medium', 'hard', 'expert'] as const, 'Pressure risk');

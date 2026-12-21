@@ -3,6 +3,7 @@ import { FloatingBetDock } from './kit/FloatingBetDock';
 import { Loader2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { soundFX } from '../../../lib/sound';
+import { StudioSnakesGame } from '../studio/StudioSnakesGame';
 import { ORIGINALS_CATALOG } from '../../../data/originalsCatalog';
 import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../types';
 import { calcChickenMultiplier, calcDragonTowerMultiplier, calcHiloMultiplier } from '../../../utils/extendedGameEngines';
@@ -26,6 +27,7 @@ interface Props {
   onUserUpdate: (u: ClientUser) => void;
   onBetCompleted: (b: BetRecord) => void;
   onRequireAuth: () => void;
+  onExit?: () => void;
 }
 
 type Session = NonNullable<ClientUser['activeOriginals']>;
@@ -54,7 +56,7 @@ const bigBtn =
   'w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2';
 
 /** HourDrop Originals — stepwise games (Mines, Hilo, Chicken, Dragon Tower, Snakes), run by the server. */
-export function OriginalsStepwiseGame({
+function OriginalsStepwiseInner({
   kitId,
   user,
   rates,
@@ -509,4 +511,22 @@ export function OriginalsStepwiseGame({
       </FloatingBetDock>
     </div>
   );
+}
+
+/** Stepwise Originals; Snakes & Ladders has its own cabinet. */
+export function OriginalsStepwiseGame(props: Props) {
+  if (props.kitId === 'snakes-ladders') {
+    return (
+      <StudioSnakesGame
+        user={props.user}
+        walletType={props.walletType}
+        onWalletTypeChange={props.onWalletTypeChange}
+        onUserUpdate={props.onUserUpdate}
+        onBetCompleted={props.onBetCompleted}
+        onRequireAuth={props.onRequireAuth}
+        onExit={props.onExit}
+      />
+    );
+  }
+  return <OriginalsStepwiseInner {...props} />;
 }
