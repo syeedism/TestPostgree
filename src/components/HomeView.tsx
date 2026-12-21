@@ -357,6 +357,14 @@ export function HomeView({
   const [failedZoneImgs, setFailedZoneImgs] = useState<Partial<Record<HomeFolderId, boolean>>>({});
   const [openFolder, setOpenFolder] = useState<HomeFolderId | null>(null);
   const [category, setCategory] = useState<CategoryId | null>(null);
+  useEffect(() => {
+    const open = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (id === 'original' || id === 'pvp' || id === 'studio') setCategory(id);
+    };
+    window.addEventListener('hourdrop:open-category', open);
+    return () => window.removeEventListener('hourdrop:open-category', open);
+  }, []);
   const [activePromoIdx, setActivePromoIdx] = useState(0);
   const [promoDir, setPromoDir] = useState<1 | -1>(1);
   const [promoPaused, setPromoPaused] = useState(false);

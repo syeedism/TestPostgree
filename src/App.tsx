@@ -1,5 +1,5 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Trophy, User, Wallet, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { applyWalletTheme } from './lib/walletTheme';
 import {
@@ -967,18 +967,12 @@ export default function App() {
   };
 
   const selectMobileQuickMenuItem = (
-    destination: 'wallet' | 'profile' | 'originals' | 'pvp' | 'sports'
+    destination: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio'
   ) => {
     setMobileQuickMenuOpen(false);
-    if (destination === 'sports') {
+    if (destination === 'studio') {
       setSection('home');
-      window.setTimeout(
-        () =>
-          document
-            .getElementById('folder-sports-heading')
-            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-        0
-      );
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'studio' })), 60);
       return;
     }
     if (destination === 'pvp') {
@@ -990,7 +984,7 @@ export default function App() {
   };
 
   const mobileQuickMenuItems: {
-    id: 'wallet' | 'profile' | 'originals' | 'pvp' | 'sports';
+    id: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio';
     label: string;
     Icon: typeof Wallet;
   }[] = [
@@ -998,7 +992,7 @@ export default function App() {
     { id: 'profile', label: 'Profile', Icon: User },
     { id: 'originals', label: 'Originals', Icon: Gamepad2 },
     { id: 'pvp', label: 'PvP', Icon: Swords },
-    { id: 'sports', label: 'Sports', Icon: Trophy },
+    { id: 'studio', label: 'Studio', Icon: Hourglass },
   ];
 
   const liveWagerRacesCount = wagerRaces.filter((r) => r.status === 'LIVE').length;
@@ -1678,11 +1672,11 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => selectMobileQuickMenuItem('sports')}
+            onClick={() => selectMobileQuickMenuItem('studio')}
             className="mobile-bottom-nav-item"
           >
-            <Trophy className="w-5 h-5" />
-            <span>Sports</span>
+            <Hourglass className="w-5 h-5" />
+            <span>Studio</span>
           </button>
           <button
             type="button"

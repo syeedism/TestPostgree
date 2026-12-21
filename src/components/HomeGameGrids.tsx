@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Activity, ArrowLeft, ArrowRight, Dribbble, Gamepad2, Goal, Lock, Medal, Swords, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Gamepad2, Hourglass, Lock } from 'lucide-react';
+import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
 import type { ClientUser, GameType, SiteSettings } from '../types';
 
-export type CategoryId = 'original' | 'pvp' | 'sports';
+export type CategoryId = 'original' | 'pvp' | 'studio';
 
 interface Props {
   user: ClientUser | null;
@@ -206,15 +207,21 @@ function IconArt({
   );
 }
 
-const SPORTS: { name: string; meta: string; icon: LucideIcon; hue: [string, string] }[] = [
-  { name: 'Football', meta: 'Pre-match & live', icon: Goal, hue: ['#2EC486', '#0d3a2a'] },
-  { name: 'Cricket', meta: 'T20 · ODI · Test', icon: Medal, hue: ['#E5A93C', '#4d2f08'] },
-  { name: 'Basketball', meta: 'NBA & leagues', icon: Dribbble, hue: ['#ff8a3d', '#4d1d08'] },
-  { name: 'Esports', meta: 'CS2 · Dota · LoL', icon: Gamepad2, hue: ['#8A7CFF', '#1f1a4d'] },
-  { name: 'Tennis', meta: 'Grand Slams', icon: Trophy, hue: ['#c9e265', '#34400d'] },
-  { name: 'Live Betting', meta: 'In-play markets', icon: Activity, hue: ['#E55B4D', '#4a1511'] },
-  { name: 'Fighting', meta: 'MMA · Boxing', icon: Swords, hue: ['#D98BE0', '#40163f'] },
-];
+/** Studio slot art: three Studio symbols fanned over a maroon glow. */
+function SlotArt() {
+  return (
+    <ArtFrame a="#D6283C" b="#3a0c16" delay={0}>
+      <SlotDefs />
+      <div className="absolute inset-0 flex items-center justify-center gap-[2%]">
+        <SlotSymbolIcon symbol={3} className="h-[34%] w-[34%] -rotate-12 translate-y-[6%]" />
+        <SlotSymbolIcon symbol={8} className="h-[46%] w-[46%]" />
+        <SlotSymbolIcon symbol={0} className="h-[34%] w-[34%] rotate-12 translate-y-[6%]" />
+      </div>
+      <Sparks />
+    </ArtFrame>
+  );
+}
+
 
 
 /** Big animated category card shown on the homepage (three in one row). */
@@ -342,9 +349,10 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
           <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
           <Sparks n={3} />
         </CategoryCard>
-        <CategoryCard title="Sports" meta="Coming soon" a="#5aa9ff" b="#10284d" onClick={() => openCategory('sports')}>
-          <span className="hg-shadow" />
-          <span className="hg-ball" />
+        <CategoryCard title="HourDrop Studio" meta="Slots · Gilded Hourglass" a="#D6283C" b="#3a0c16" onClick={() => openCategory('studio')}>
+          <div className="hg-icon">
+            <Hourglass strokeWidth={1.6} />
+          </div>
           <Sparks n={3} />
         </CategoryCard>
       </div>
@@ -403,26 +411,31 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
         </CategoryPage>
       )}
 
-      {open === 'sports' && (
-        <CategoryPage title="Sports" hint="Sportsbook is on its way" onBack={closeCategory}>
+      {open === 'studio' && (
+        <CategoryPage title="HourDrop Studio" hint="Original slots built in-house" onBack={closeCategory}>
           <div className={grid}>
-            {SPORTS.map((s, i) => (
-              <GameTile
-                key={s.name}
-                name={s.name}
-                meta={s.meta}
-                badge="SOON"
-                disabled
-                art={
-                  <ArtFrame a={s.hue[0]} b={s.hue[1]} delay={i * 0.3} soon>
-                    <div className="hg-icon">
-                      <s.icon strokeWidth={1.6} />
-                    </div>
-                    <Sparks n={3} />
-                  </ArtFrame>
-                }
-              />
-            ))}
+            <GameTile
+              name="Gilded Hourglass"
+              meta="6x5 scatter pays · Tumbles · Free spins"
+              badge={isPaused('originals_slot') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_slot') && !user?.isAdmin}
+              art={<SlotArt />}
+              onClick={() => launch('originals_slot')}
+            />
+            <GameTile
+              name="More from the Studio"
+              meta="New titles on the way"
+              badge="SOON"
+              disabled
+              art={
+                <ArtFrame a="#E5A93C" b="#4d2f08" delay={0.3} soon>
+                  <div className="hg-icon">
+                    <Hourglass strokeWidth={1.6} />
+                  </div>
+                  <Sparks n={3} />
+                </ArtFrame>
+              }
+            />
           </div>
         </CategoryPage>
       )}

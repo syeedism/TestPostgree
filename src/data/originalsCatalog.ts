@@ -3,7 +3,8 @@ export type GameCategory =
   | 'Grid & Board'
   | 'Table & Cards'
   | 'Crash & Curve'
-  | 'Arcade';
+  | 'Arcade'
+  | 'Studio';
 
 export type Volatility = 'Low' | 'Medium' | 'High' | 'Extreme';
 
@@ -37,7 +38,8 @@ export type PlayableGameId =
   | 'dragon-slayer'
   | 'rock-paper-scissors'
   | 'trenball'
-  | 'dragon-tiger';
+  | 'dragon-tiger'
+  | 'studio-slot';
 
 export interface GameControlField {
   key: string;
@@ -67,6 +69,22 @@ export interface OriginalGameSpec {
 }
 
 export const ORIGINALS_CATALOG: OriginalGameSpec[] = [
+  {
+    id: 'studio-slot',
+    name: 'Gilded Hourglass',
+    category: 'Studio',
+    rtp: 94.0,
+    houseEdge: 6.0,
+    maxMultiplier: 5000,
+    minBet: 0.1,
+    maxBet: 1000,
+    volatility: 'High',
+    playable: true,
+    description: 'HourDrop Studio flagship: 6x5 scatter-pays slot with tumbling wins, gold multiplier orbs and free spins.',
+    payoutFormula: '8+ matching symbols pay anywhere; wins tumble; orb multipliers; payout scaled to (1 - edge)',
+    fairnessAlgo: 'HMAC-SHA256 stream seeded by serverSeed, clientSeed:nonce:0 drives every cell and orb',
+    controls: [{ key: 'turbo', label: 'Animation speed', type: 'select', defaultValue: 'normal', options: ['normal', 'turbo'] }],
+  },
   {
     id: 'dice',
     name: 'Dice',
