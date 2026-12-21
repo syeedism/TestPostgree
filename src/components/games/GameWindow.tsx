@@ -392,6 +392,7 @@ export function GameWindow({
                 onUserUpdate={onUserUpdate}
                 onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
+                onExit={onClose}
               />
             )}
             {game === 'poker' && (

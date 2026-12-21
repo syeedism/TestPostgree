@@ -30,6 +30,12 @@ export const SINGLE_SHOT_GAMES = [
   { kitId: 'studio-slot', appGame: 'originals_slot', label: 'Gilded Hourglass', defaultEdge: 6 },
   { kitId: 'hourglass-vault', appGame: 'originals_vault', label: 'Hourglass Vault', defaultEdge: 6 },
   { kitId: 'hexforge', appGame: 'originals_hexforge', label: 'Hexforge', defaultEdge: 6 },
+  { kitId: 'iron-megaways', appGame: 'originals_iron_megaways', label: 'Iron Verdict', defaultEdge: 6 },
+  { kitId: 'solar-hive', appGame: 'originals_solar_hive', label: 'Solar Hive', defaultEdge: 6 },
+  { kitId: 'vault-breaker', appGame: 'originals_vault_breaker', label: 'Vault Breaker', defaultEdge: 6 },
+  { kitId: 'forge-reactor', appGame: 'originals_forge_reactor', label: 'Forge Reactor', defaultEdge: 6 },
+  { kitId: 'neon-drum', appGame: 'originals_neon_drum', label: 'Neon Drum', defaultEdge: 6 },
+  { kitId: 'golden-keno', appGame: 'originals_golden_keno', label: 'Golden Keno', defaultEdge: 6 },
 ] as const;
 
 export type SingleShotAppGame = (typeof SINGLE_SHOT_GAMES)[number]['appGame'];
@@ -59,6 +65,7 @@ export const STEPWISE_GAMES = [
   { kitId: 'chicken', appGame: 'originals_chicken', label: 'Chicken', defaultEdge: 1 },
   { kitId: 'dragon-tower', appGame: 'originals_dragon_tower', label: 'Dragon Tower', defaultEdge: 2 },
   { kitId: 'snakes', appGame: 'originals_snakes', label: 'Snakes', defaultEdge: 2 },
+  { kitId: 'snakes-ladders', appGame: 'originals_snakes_ladders', label: 'Snakes & Ladders', defaultEdge: 6 },
 ] as const;
 
 export type StepwiseAppGame = (typeof STEPWISE_GAMES)[number]['appGame'];

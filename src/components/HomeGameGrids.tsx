@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { SlotPosterArt } from './games/studio/SlotPosterArt';
+import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowLeft, ArrowRight, Gamepad2, Hourglass, Lock } from 'lucide-react';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
@@ -234,6 +236,17 @@ function VaultArt() {
       </div>
       <Sparks />
     </ArtFrame>
+  );
+}
+
+/** Poster art for the Studio pattern slots (shared with the in-game cabinets). */
+function StudioPoster({ slotId }: { slotId: GameId }) {
+  return (
+    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#11100E]">
+      <div className="absolute inset-0 flex items-center justify-center">
+        <SlotPosterArt slotId={slotId} />
+      </div>
+    </div>
   );
 }
 
@@ -483,6 +496,70 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
               disabled={isPaused('originals_hexforge') && !user?.isAdmin}
               art={<HexforgeArt />}
               onClick={() => launch('originals_hexforge')}
+            />
+            <GameTile
+              name="Iron Verdict"
+              meta="Megaways tribunal · 117,649 ways · up to 20,000x"
+              badge={isPaused('originals_iron_megaways') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_iron_megaways') && !user?.isAdmin}
+              art={<StudioPoster slotId="iron-megaways" />}
+              onClick={() => launch('originals_iron_megaways')}
+            />
+            <GameTile
+              name="Solar Hive"
+              meta="Honeycomb clusters · hex bursts · up to 15,000x"
+              badge={isPaused('originals_solar_hive') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_solar_hive') && !user?.isAdmin}
+              art={<StudioPoster slotId="solar-hive" />}
+              onClick={() => launch('originals_solar_hive')}
+            />
+            <GameTile
+              name="Vault Breaker"
+              meta="Hold & Win · 4 jackpots · up to 5,000x"
+              badge={isPaused('originals_vault_breaker') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_vault_breaker') && !user?.isAdmin}
+              art={<StudioPoster slotId="vault-breaker" />}
+              onClick={() => launch('originals_vault_breaker')}
+            />
+            <GameTile
+              name="Forge Reactor"
+              meta="7x7 clusters · 4-stage charge meter · up to 12,000x"
+              badge={isPaused('originals_forge_reactor') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_forge_reactor') && !user?.isAdmin}
+              art={<StudioPoster slotId="forge-reactor" />}
+              onClick={() => launch('originals_forge_reactor')}
+            />
+            <GameTile
+              name="Neon Drum"
+              meta="3x3 arcade · multiplier drum x1-x100 · up to 10,000x"
+              badge={isPaused('originals_neon_drum') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_neon_drum') && !user?.isAdmin}
+              art={<StudioPoster slotId="neon-drum" />}
+              onClick={() => launch('originals_neon_drum')}
+            />
+            <GameTile
+              name="Golden Keno"
+              meta="20-70 tiles · Golden ball · up to 25,000x"
+              badge={isPaused('originals_golden_keno') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_golden_keno') && !user?.isAdmin}
+              art={<StudioPoster slotId="golden-keno" />}
+              onClick={() => launch('originals_golden_keno')}
+            />
+            <GameTile
+              name="Snakes & Ladders"
+              meta="Roll to 100 · Shields · Cash out any time"
+              badge={isPaused('originals_snakes_ladders') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_snakes_ladders') && !user?.isAdmin}
+              art={<StudioPoster slotId="snakes-ladders" />}
+              onClick={() => launch('originals_snakes_ladders')}
+            />
+            <GameTile
+              name="Ludo Arena"
+              meta="Live PvP · 2-4 players · Real stakes"
+              badge="LIVE"
+              disabled={isPaused('ludo') && !user?.isAdmin}
+              art={<StudioPoster slotId="ludo-arena" />}
+              onClick={() => launch('ludo')}
             />
             <GameTile
               name="More from the Studio"

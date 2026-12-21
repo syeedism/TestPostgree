@@ -38,6 +38,8 @@ import type {
 } from '../../types';
 import { formatCryptoAmount } from '../CryptoIcon';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { Dice3D } from './studio/Dice3D';
+import './studio/studio.css';
 
 interface LudoGameProps {
   user: ClientUser | null;
@@ -1033,7 +1035,7 @@ export function LudoGame({
   const seatByIndex = new Map(activeMatch.seats.map((s) => [s.seatIndex, s]));
 
   return (
-    <div className="space-y-4">
+    <div className="dark space-y-4 rounded-3xl bg-[#080b10] p-3 sm:p-4 border border-[#f2b824]/20 shadow-[0_0_40px_-12px_rgba(242,184,36,0.35)] text-white">
       {/* Match Top Bar */}
       <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -1148,7 +1150,7 @@ export function LudoGame({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* 15x15 Interactive Animated Ludo Board */}
         <div className="lg:col-span-7 flex justify-center">
-          <div className="relative w-full max-w-[540px] aspect-square rounded-2xl border-2 border-stone-300 dark:border-amber-500/30 bg-white dark:bg-[#141210] shadow-2xl overflow-hidden select-none">
+          <div className="relative w-full max-w-[min(540px,calc(100dvh-300px))] min-w-[260px] lg:max-w-[540px] aspect-square rounded-2xl border-[3px] border-[#f2b824] bg-[#0d1118] shadow-[0_0_34px_-6px_rgba(242,184,36,0.45)] overflow-hidden select-none">
             {/* Base 15x15 Track Grid */}
             <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] w-full h-full">
               {Array.from({ length: 225 }, (_, i) => {
@@ -1174,14 +1176,14 @@ export function LudoGame({
                 }
 
                 let cellClass =
-                  'bg-[var(--valence-bg)] dark:bg-[#1B191F] border-[0.5px] border-stone-300/80 dark:border-white/[0.08]';
+                  'bg-[#171e2a] border-[0.5px] border-white/[0.07]';
                 if (startMeta) {
                   cellClass = `${COLOR_STYLES[startMeta.color].bg} text-white border-[0.5px] border-white/30`;
                 } else if (homeColor) {
                   cellClass = `${COLOR_STYLES[homeColor].softBg} border-[0.5px] ${COLOR_STYLES[homeColor].border}`;
                 } else if (isStar) {
                   cellClass =
-                    'bg-amber-100/90 dark:bg-amber-500/15 border-[0.5px] border-amber-400/50';
+                    'bg-[#2a2410] border-[0.5px] border-[#f2b824]/40';
                 }
 
                 return (
@@ -1191,7 +1193,7 @@ export function LudoGame({
                   >
                     {startMeta && <span className="leading-none">{startMeta.arrow}</span>}
                     {isStar && (
-                      <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 dark:text-amber-300 fill-amber-400/50" />
+                      <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#f2b824] fill-[#f2b824]/50" />
                     )}
                   </div>
                 );
@@ -1221,7 +1223,7 @@ export function LudoGame({
                     isTurn ? 'ring-3 ring-inset ring-white/85' : ''
                   } transition-opacity`}
                 >
-                  <div className="w-full h-full rounded-2xl bg-white/95 dark:bg-[#17161B] shadow-inner border border-black/10 dark:border-white/10 relative">
+                  <div className="w-full h-full rounded-2xl bg-[#0d1118] shadow-inner border border-white/10 relative">
                     {/* Seat Label Strip */}
                     <div className="absolute inset-x-2 top-1 flex items-center justify-between text-[9px] sm:text-[10px] font-bold">
                       <span className={`truncate max-w-[78%] ${style.text}`}>
@@ -1393,8 +1395,8 @@ export function LudoGame({
 
         {/* Right Column: Turn Controller, Seats & Feed */}
         <div className="lg:col-span-5 space-y-4">
-          {/* Interactive Dice & Turn Card */}
-          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-4">
+          {/* Interactive Dice & Turn Card (pinned to the bottom on phones so Roll is always on screen) */}
+          <div className="sticky bottom-2 z-30 shadow-2xl lg:static lg:shadow-none rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -1435,7 +1437,12 @@ export function LudoGame({
             )}
 
             <div className="flex items-center justify-between gap-4 bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-white/[0.08] rounded-xl p-4">
-              <DiceFace value={activeMatch.diceValue} rolling={rollingDiceAnim} />
+              <Dice3D
+                value={activeMatch.diceValue ?? 1}
+                rolling={rollingDiceAnim}
+                accent={activeSeat ? COLOR_STYLES[activeSeat.color].triangleHex : '#f2b824'}
+                size="lg"
+              />
 
               <div className="flex-1 min-w-0 space-y-2">
                 {canRoll ? (

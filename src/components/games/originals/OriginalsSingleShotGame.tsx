@@ -27,6 +27,8 @@ import { LinesStage, linesDurationMs } from './kit/LinesStage';
 import { BlitzStage, blitzDurationMs } from './kit/BlitzStage';
 import { SliceStage, sliceDurationMs } from './kit/SliceStage';
 import { BlackjackTable, blackjackDurationMs } from './kit/BlackjackTable';
+import { StudioPatternGame } from '../studio/StudioPatternGame';
+import { StudioKenoGame } from '../studio/StudioKenoGame';
 import { HoldWinPaytable, HoldWinStage, holdWinDurationMs, type HoldWinRound } from './kit/HoldWinStage';
 import { HexforgePaytable, HexforgeStage, hexforgeDurationMs, type HexforgeRound } from './kit/HexforgeStage';
 import { SlotCabinet } from './kit/SlotCabinet';
@@ -339,7 +341,7 @@ function tickerTarget(kitId: string, data: Record<string, any>): number {
 }
 
 /** HourDrop Originals — generic play screen for single-shot Originals Kit games, settled by the server. */
-export function OriginalsSingleShotGame({
+function OriginalsSingleShotInner({
   kitId,
   user,
   rates,
@@ -1167,4 +1169,38 @@ export function OriginalsSingleShotGame({
       </div>
     </div>
   );
+}
+
+const STUDIO_PATTERN_KITS = new Set(['iron-megaways', 'solar-hive', 'vault-breaker', 'forge-reactor', 'neon-drum']);
+
+/** Single-shot Originals; the HourDrop Studio pattern slots have their own cabinet. */
+export function OriginalsSingleShotGame(props: Props) {
+  if (props.kitId === 'golden-keno') {
+    return (
+      <StudioKenoGame
+        user={props.user}
+        walletType={props.walletType}
+        onWalletTypeChange={props.onWalletTypeChange}
+        onUserUpdate={props.onUserUpdate}
+        onBetCompleted={props.onBetCompleted}
+        onRequireAuth={props.onRequireAuth}
+        onExit={props.onExit}
+      />
+    );
+  }
+  if (STUDIO_PATTERN_KITS.has(props.kitId)) {
+    return (
+      <StudioPatternGame
+        kitId={props.kitId}
+        user={props.user}
+        walletType={props.walletType}
+        onWalletTypeChange={props.onWalletTypeChange}
+        onUserUpdate={props.onUserUpdate}
+        onBetCompleted={props.onBetCompleted}
+        onRequireAuth={props.onRequireAuth}
+        onExit={props.onExit}
+      />
+    );
+  }
+  return <OriginalsSingleShotInner {...props} />;
 }
