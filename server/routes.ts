@@ -929,7 +929,7 @@ export function createApiRouter() {
       let passwordVerified = false;
       if (user.passwordHash && verifyPassword(password, user.passwordHash)) {
         passwordVerified = true;
-      } else if (decodedUid && decodedEmail && decodedEmail === user.email.toLowerCase()) {
+      } else if (decodedUid && decodedEmail && decodedEmail === user.email.toLowerCase() && user.firebaseUid === decodedUid) {
         user.passwordHash = hashPassword(password);
         user.firebaseUid = decodedUid;
         passwordVerified = true;
@@ -1044,18 +1044,21 @@ export function createApiRouter() {
         res.status(400).json({ error: 'This reset link is invalid or has expired. Please request a new one.' });
         return;
       }
+      // Firebase keeps a second copy of the password. Update it when the server has admin credentials; if it
+      // cannot (no service account configured, or the Firebase user is gone) the reset must still succeed, so we
+      // save the new password here and unlink Firebase. Login then relies on the server hash, and the old
+      // Firebase password can no longer be used to sign back in (see the Firebase fallback in /auth/login).
       if (user.firebaseUid) {
-        if (!adminAuth) {
-          res.status(503).json({ error: 'Password reset is temporarily unavailable. Please try again later.' });
-          return;
+        let synced = false;
+        if (adminAuth) {
+          try {
+            await adminAuth.updateUser(user.firebaseUid, { password: newPassword });
+            synced = true;
+          } catch (err) {
+            console.error('[AUTH] Firebase password reset sync failed, unlinking Firebase:', err);
+          }
         }
-        try {
-          await adminAuth.updateUser(user.firebaseUid, { password: newPassword });
-        } catch (err) {
-          console.error('[AUTH] Firebase password reset failed:', err);
-          res.status(503).json({ error: 'Password could not be updated. Please try again later.' });
-          return;
-        }
+        if (!synced) user.firebaseUid = undefined;
       }
       user.passwordHash = hashPassword(newPassword);
       saveNow();
@@ -1096,17 +1099,16 @@ export function createApiRouter() {
     }
 
     if (user.firebaseUid) {
-      if (!adminAuth) {
-        res.status(503).json({ error: 'Password synchronization is not configured.' });
-        return;
+      let synced = false;
+      if (adminAuth) {
+        try {
+          await adminAuth.updateUser(user.firebaseUid, { password: newPassword });
+          synced = true;
+        } catch (err) {
+          console.error('[AUTH] Firebase password update failed, unlinking Firebase:', err);
+        }
       }
-      try {
-        await adminAuth.updateUser(user.firebaseUid, { password: newPassword });
-      } catch (err) {
-        console.error('[AUTH] Firebase password update failed:', err);
-        res.status(503).json({ error: 'Password could not be updated. Please try again later.' });
-        return;
-      }
+      if (!synced) user.firebaseUid = undefined;
     }
 
     const oldPasswordHash = user.passwordHash;
