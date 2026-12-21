@@ -216,7 +216,6 @@ export function GamesHub({
             const appGame = game.appGame;
             const isPaused = appGame ? Boolean(siteSettings?.disabledGames?.includes(appGame)) : false;
             const locked = !appGame || (isPaused && !user?.isAdmin);
-            const rtp = appGame ? `${(100 - getEdge(appGame)).toFixed(1)}%` : game.rtp;
             return (
               <button
                 key={game.id}
@@ -249,7 +248,6 @@ export function GamesHub({
                 <div className="p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display text-sm font-semibold text-white truncate">{game.name}</span>
-                    <span className="font-mono text-[11px] text-[#E5A93C] tabular-nums shrink-0">{rtp}</span>
                   </div>
                   <div className="text-[11px] font-mono text-[#A39A8C] mt-0.5 truncate">
                     Max {game.maxMultiplier}

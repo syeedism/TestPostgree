@@ -363,7 +363,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                   key={g.id}
                   name={g.name}
                   meta={!live ? 'Coming soon' : paused ? 'Paused' : g.tagline}
-                  badge={live ? rtpFor(g.appGame as GameType) : 'SOON'}
+                  badge={live ? undefined : 'SOON'}
                   disabled={blocked}
                   onClick={live ? () => launch(g.appGame as GameType) : undefined}
                   art={
