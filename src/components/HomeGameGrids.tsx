@@ -237,6 +237,39 @@ function VaultArt() {
   );
 }
 
+/** Hexforge art: a little honeycomb with a glowing ember core. */
+function HexforgeArt() {
+  const hexPts = (cx: number, cy: number, r: number) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i;
+      return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+    }).join(' ');
+  const cells: Array<[number, number]> = [[50, 50], [50, 25], [71.6, 37.5], [71.6, 62.5], [50, 75], [28.4, 62.5], [28.4, 37.5]];
+  return (
+    <ArtFrame a="#F08A3C" b="#16181d" delay={0.3}>
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden>
+        <defs>
+          <radialGradient id="hfArtCore" cx="50%" cy="50%" r="60%">
+            <stop offset="0" stopColor="#FFD08A" />
+            <stop offset="1" stopColor="#F08A3C" />
+          </radialGradient>
+        </defs>
+        {cells.map(([cx, cy], i) => (
+          <polygon
+            key={i}
+            points={hexPts(cx, cy, i === 0 ? 11.5 : 11)}
+            fill={i === 0 ? 'url(#hfArtCore)' : '#232830'}
+            stroke={i === 0 ? '#FFE3B5' : '#F08A3C'}
+            strokeOpacity={i === 0 ? 1 : 0.7}
+            strokeWidth="1.4"
+          />
+        ))}
+      </svg>
+      <Sparks />
+    </ArtFrame>
+  );
+}
+
 /** Big animated category card shown on the homepage (three in one row). */
 function CategoryCard({
   title,
@@ -442,6 +475,14 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
               disabled={isPaused('originals_vault') && !user?.isAdmin}
               art={<VaultArt />}
               onClick={() => launch('originals_vault')}
+            />
+            <GameTile
+              name="Hexforge"
+              meta="720 ways · Rotating rings · up to 5000x"
+              badge={isPaused('originals_hexforge') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_hexforge') && !user?.isAdmin}
+              art={<HexforgeArt />}
+              onClick={() => launch('originals_hexforge')}
             />
             <GameTile
               name="More from the Studio"

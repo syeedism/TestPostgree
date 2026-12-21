@@ -28,6 +28,7 @@ import { BlitzStage, blitzDurationMs } from './kit/BlitzStage';
 import { SliceStage, sliceDurationMs } from './kit/SliceStage';
 import { BlackjackTable, blackjackDurationMs } from './kit/BlackjackTable';
 import { HoldWinPaytable, HoldWinStage, holdWinDurationMs, type HoldWinRound } from './kit/HoldWinStage';
+import { HexforgePaytable, HexforgeStage, hexforgeDurationMs, type HexforgeRound } from './kit/HexforgeStage';
 import { SlotCabinet } from './kit/SlotCabinet';
 import { FloatingBetDock } from './kit/FloatingBetDock';
 import { SlotPaytable, SlotStage, slotDurationMs, type SlotRound } from './kit/SlotStage';
@@ -476,6 +477,8 @@ export function OriginalsSingleShotGame({
         later(slotDurationMs(res.data.replay, values.turbo === 'turbo'));
       } else if (kitId === 'hourglass-vault') {
         later(holdWinDurationMs(res.data.replay, values.turbo === 'turbo'));
+      } else if (kitId === 'hexforge') {
+        later(hexforgeDurationMs(res.data.replay, values.turbo === 'turbo'));
       } else if (kitId === 'pump') {
         later(pumpDurationMs({ won: res.won, target: Number(res.data.target) || 1, popAt: Number(res.data.popAt) || 1 }));
       } else if (kitId === 'keno') {
@@ -874,6 +877,27 @@ export function OriginalsSingleShotGame({
         </div>
       );
     }
+    if (kitId === 'hexforge') {
+      const hfRound: HexforgeRound | null =
+        shown && shown.data.replay
+          ? { key: roundKey, replay: shown.data.replay, bet: Number(shown.bet?.betAmount) || numericBet, totalX: shown.multiplier }
+          : null;
+      return (
+        <div className="space-y-3">
+          <HexforgeStage
+            bare
+            round={hfRound}
+            turbo={values.turbo === 'turbo'}
+            skipped={slotSkipped}
+            animating={animating}
+            onSkip={() => {
+              setSlotSkipped(true);
+              slotFinishRef.current?.();
+            }}
+          />
+        </div>
+      );
+    }
     if (kitId === 'pump') {
       return (
         <div className="space-y-2">
@@ -1011,15 +1035,16 @@ export function OriginalsSingleShotGame({
 
   const rtp = (100 - houseEdge).toFixed(2);
 
-  if (kitId === 'studio-slot' || kitId === 'hourglass-vault') {
+  if (kitId === 'studio-slot' || kitId === 'hourglass-vault' || kitId === 'hexforge') {
     const vault = kitId === 'hourglass-vault';
+    const forge = kitId === 'hexforge';
     return (
       <SlotCabinet
         title={spec.name}
-        accent={vault ? 'gold' : 'crimson'}
-        aspect={vault ? 5 / 3 : 6 / 5}
-        chromeH={vault ? 150 : 100}
-        paytable={vault ? <HoldWinPaytable defaultOpen /> : <SlotPaytable defaultOpen />}
+        accent={forge ? 'forge' : vault ? 'gold' : 'crimson'}
+        aspect={forge ? 0.9 : vault ? 5 / 3 : 6 / 5}
+        chromeH={forge ? 90 : vault ? 150 : 100}
+        paytable={forge ? <HexforgePaytable defaultOpen /> : vault ? <HoldWinPaytable defaultOpen /> : <SlotPaytable defaultOpen />}
         user={user}
         walletType={walletType}
         onWalletType={setWalletType}

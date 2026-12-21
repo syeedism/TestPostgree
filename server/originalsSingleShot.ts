@@ -30,6 +30,7 @@ import { calibratedWheelSegments, rtpScale } from '../src/lib/originalsMath.ts';
 import { hmacSha256Hex } from './cryptoUtils.ts';
 import { RAW_RTP, playSlotRound, type Rng } from './slotEngine.ts';
 import { RAW_RTP as HW_RAW_RTP, playHoldWinRound } from './holdWinEngine.ts';
+import { RAW_RTP as HF_RAW_RTP, playHexforgeRound } from './hexforgeEngine.ts';
 import type { SingleShotKitId } from '../src/lib/originalsSingleShot.ts';
 
 export interface SingleShotOutcome {
@@ -516,6 +517,37 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
         lineX: roundTo(round.lineX * scale, 4),
       },
       replay: { scale, grid: round.grid, wins: round.wins, lineX: round.lineX, feature: round.feature },
+    };
+  },
+
+  hexforge(hex, _p, edge) {
+    let counter = 0;
+    let buf: number[] = [];
+    const rng: Rng = () => {
+      if (!buf.length) {
+        const h = hmacSha256Hex(hex, `hexforge:${counter++}`);
+        for (let i = 0; i < 8; i++) buf.push(parseInt(h.slice(i * 8, i * 8 + 8), 16) / 4294967296);
+      }
+      return buf.shift() as number;
+    };
+    const round = playHexforgeRound(rng);
+    const scale = (1 - edge / 100) / HF_RAW_RTP;
+    const multiplier = roundTo(round.total * scale, 4);
+    const rotations = round.spins.reduce((n, s) => n + s.phases.length, 0);
+    return {
+      multiplier,
+      odds: 2,
+      summary: `Hexforge ${multiplier.toFixed(2)}x${round.freeSpins ? ` (${round.freeSpins} free spins)` : ''}${rotations ? `, ${rotations} rotation${rotations === 1 ? '' : 's'}` : ''}`,
+      data: {
+        totalX: multiplier,
+        freeSpins: round.freeSpins,
+        triggered: round.triggered,
+        rotations,
+        capped: round.capped,
+        biggestSpinX: roundTo(round.biggestSpin * scale, 4),
+        spinCount: round.spins.length,
+      },
+      replay: { scale, spins: round.spins, triggered: round.triggered, freeSpins: round.freeSpins },
     };
   },
 
