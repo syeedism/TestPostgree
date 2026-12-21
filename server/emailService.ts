@@ -4,6 +4,7 @@ import type { Transporter } from 'nodemailer';
 import { Resend } from 'resend';
 import { insertEmailLogDb } from '../src/db/repository.ts';
 import { DEFAULT_SITE_SETTINGS, isDbLoaded, store } from './store.ts';
+import { buildEmailLayout as renderEmailLayout, buildInfoTable, escapeHtml, type EmailLayoutParams } from './emailTemplates.ts';
 import type {
   EmailLogCategory,
   EmailLogRecord,
@@ -29,15 +30,6 @@ export interface EmailProviderStatus {
 }
 
 const EMAIL_ADDR_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
-
-function escapeHtml(raw: unknown): string {
-  return String(raw ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function getSafeAppUrl(): string {
   const raw = (process.env.APP_URL || '').trim();
@@ -214,68 +206,8 @@ function pushEmailLog(entry: EmailLogRecord): void {
   }
 }
 
-function buildEmailLayout(params: {
-  badge: string;
-  accentHex: string;
-  headline: string;
-  greeting: string;
-  bodyHtml: string;
-  ctaLabel?: string;
-  ctaUrl?: string;
-  footerNote?: string;
-}): string {
-  const { siteName, telegramUrl } = getSiteMeta();
-  const ctaBlock =
-    params.ctaLabel && params.ctaUrl && /^https?:\/\//i.test(params.ctaUrl)
-      ? `<div style="margin:24px 0 8px;">
-          <a href="${escapeHtml(params.ctaUrl)}" style="display:inline-block;padding:12px 22px;border-radius:10px;background:${escapeHtml(params.accentHex)};color:#07111F;font-weight:700;font-size:13px;text-decoration:none;">
-            ${escapeHtml(params.ctaLabel)}
-          </a>
-        </div>`
-      : '';
-
-  return `<!doctype html>
-<html>
-  <body style="margin:0;padding:24px 12px;background:#070914;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#E2E8F0;">
-    <div style="max-width:560px;margin:0 auto;background:#0E1324;border:1px solid #1E293B;border-radius:16px;overflow:hidden;">
-      <div style="height:4px;background:linear-gradient(90deg,#10B981,#06B6D4,#8B5CF6,#F59E0B);"></div>
-      <div style="padding:24px;">
-        <div style="display:inline-block;padding:4px 10px;border-radius:6px;background:rgba(6,182,212,0.14);border:1px solid rgba(6,182,212,0.35);color:${escapeHtml(params.accentHex)};font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;">
-          ${escapeHtml(params.badge)}
-        </div>
-        <h1 style="margin:14px 0 8px;font-size:20px;line-height:1.3;color:#FFFFFF;">
-          ${escapeHtml(params.headline)}
-        </h1>
-        <p style="margin:0 0 14px;font-size:13px;color:#94A3B8;">
-          ${escapeHtml(params.greeting)}
-        </p>
-        <div style="font-size:13px;line-height:1.6;color:#CBD5E1;">
-          ${params.bodyHtml}
-        </div>
-        ${ctaBlock}
-        <hr style="border:none;border-top:1px solid #1E293B;margin:22px 0 16px;" />
-        <p style="margin:0;font-size:11px;line-height:1.5;color:#64748B;">
-          ${escapeHtml(params.footerNote || `Sent automatically by ${siteName}. Need help? Contact Live Support: `)}
-          <a href="${escapeHtml(telegramUrl)}" style="color:#38BDF8;text-decoration:none;">t.me/Hourdrop</a>
-        </p>
-      </div>
-    </div>
-  </body>
-</html>`;
-}
-
-function buildInfoTable(rows: Array<[string, string]>): string {
-  const trs = rows
-    .map(
-      ([label, val]) => `<tr>
-        <td style="padding:8px 12px;border-bottom:1px solid #1E293B;color:#94A3B8;font-size:12px;">${escapeHtml(label)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #1E293B;color:#F8FAFC;font-size:12px;font-family:ui-monospace,Menlo,monospace;text-align:right;word-break:break-all;">${escapeHtml(val)}</td>
-      </tr>`
-    )
-    .join('');
-  return `<table style="width:100%;border-collapse:collapse;background:#070914;border:1px solid #1E293B;border-radius:10px;overflow:hidden;margin:14px 0;">
-    ${trs}
-  </table>`;
+function buildEmailLayout(params: EmailLayoutParams): string {
+  return renderEmailLayout(params, getSiteMeta());
 }
 
 export async function dispatchEmail(params: {
@@ -468,8 +400,12 @@ export async function sendDepositApprovedEmail(
 
   const html = buildEmailLayout({
     badge: 'Deposit Approved',
-    accentHex: '#10B981',
-    headline: `+${amt.toFixed(2)} USDT Added to Your Main Wallet`,
+    accentHex: '#34D399',
+    status: 'success',
+    heroLabel: 'Deposit approved',
+    heroAmount: `+${amt.toFixed(2)} USDT`,
+    heroSub: `${net} · credited to your Main Wallet`,
+    headline: 'Your deposit has arrived',
     greeting: `Hi ${user.username},`,
     bodyHtml: `<p>Great news! Your deposit has been ${isAutoOnchain ? 'automatically verified on-chain and' : ''} credited to your Main Wallet with 0x wagering requirement.</p>${buildInfoTable(rows)}`,
     ctaLabel: appUrl ? 'Play or Open Wallet' : undefined,
@@ -509,8 +445,12 @@ export async function sendDepositRejectedEmail(
 
   const html = buildEmailLayout({
     badge: 'Deposit Update',
-    accentHex: '#F43F5E',
-    headline: `Deposit Request (${amt.toFixed(2)} USDT) Was Not Approved`,
+    accentHex: '#FB7185',
+    status: 'danger',
+    heroLabel: 'Deposit not approved',
+    heroAmount: `${amt.toFixed(2)} USDT`,
+    heroSub: `${net} · request could not be verified`,
+    headline: 'We could not approve your deposit',
     greeting: `Hi ${user.username},`,
     bodyHtml: `<p>Your recent deposit request could not be verified or approved.${tx.adminNote ? ` Reason: <strong>${escapeHtml(tx.adminNote)}</strong>.` : ''} If you already sent funds on-chain, please contact our Live Support desk with your TX hash.</p>${buildInfoTable(rows)}`,
     ctaLabel: 'Contact Live Support',
@@ -593,8 +533,12 @@ export async function sendWithdrawApprovedEmail(
 
   const html = buildEmailLayout({
     badge: 'Withdrawal Paid',
-    accentHex: '#10B981',
-    headline: `Withdrawal Approved — ${amt.toFixed(2)} USDT Sent`,
+    accentHex: '#34D399',
+    status: 'success',
+    heroLabel: 'Withdrawal approved',
+    heroAmount: `${amt.toFixed(2)} USDT`,
+    heroSub: `${net} · sent to your wallet address`,
+    headline: 'Your withdrawal has been paid',
     greeting: `Hi ${user.username},`,
     bodyHtml: `<p>Your withdrawal request has been approved and processed to your wallet address.</p>${buildInfoTable(rows)}`,
     ctaLabel: appUrl ? 'Open Platform' : undefined,
@@ -635,8 +579,12 @@ export async function sendWithdrawRejectedEmail(
 
   const html = buildEmailLayout({
     badge: 'Withdrawal Refunded',
-    accentHex: '#F43F5E',
-    headline: `Withdrawal Refunded (+${amt.toFixed(2)} USDT)`,
+    accentHex: '#FB7185',
+    status: 'danger',
+    heroLabel: 'Withdrawal declined',
+    heroAmount: `+${amt.toFixed(2)} USDT`,
+    heroSub: 'Returned in full to your Main Wallet',
+    headline: 'Your withdrawal was declined',
     greeting: `Hi ${user.username},`,
     bodyHtml: `<p>Your withdrawal request was declined and the full amount has been returned to your Main Wallet balance.${tx.adminNote ? ` Reason: <strong>${escapeHtml(tx.adminNote)}</strong>.` : ''}</p>${buildInfoTable(rows)}`,
     ctaLabel: 'Contact Live Support',
