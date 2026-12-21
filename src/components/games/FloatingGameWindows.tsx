@@ -170,6 +170,7 @@ function FloatingFrameBase({ game, index, z, isTop, minimized, onFocus, onClose,
         maximized ? '' : 'rounded-xl border border-amber-500/25 shadow-[0_20px_70px_rgba(0,0,0,0.65)]'
       } ${isTop ? 'ring-1 ring-amber-400/40' : 'opacity-[0.97]'}`}
       role="dialog"
+      data-game-window
       aria-label={`${meta.label} floating window`}
     >
       <div
@@ -222,7 +223,9 @@ function FloatingFrameBase({ game, index, z, isTop, minimized, onFocus, onClose,
       {/* layout+paint containment makes `fixed` children (poker table, dialogs) fill this box only */}
       <div className="relative flex-1 min-h-0" style={{ contain: 'layout paint' }}>
         {children}
-        {interacting && <div className="absolute inset-0 z-[60]" aria-hidden="true" />}
+        {/* Dialogs from inside the game portal here so they cover the visible window, not the scrolled page */}
+        <div data-modal-host className="pointer-events-none absolute inset-0 z-[65]" />
+        {interacting && <div className="absolute inset-0 z-[66]" aria-hidden="true" />}
       </div>
 
       {!maximized &&

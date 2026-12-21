@@ -221,7 +221,7 @@ export function GameWindow({
   return (
     <div
       className={`game-engine-shell ${
-        embedded ? 'absolute inset-0 overflow-auto' : 'fixed inset-0 z-[45] overflow-y-auto animate-fade-up'
+        embedded ? 'absolute inset-0 overflow-auto overscroll-contain [overflow-anchor:none]' : 'fixed inset-0 z-[45] overflow-y-auto animate-fade-up'
       } bg-[var(--valence-bg)] dark:bg-[#11100E] flex flex-col`}
       role="dialog"
       aria-modal={embedded ? undefined : true}

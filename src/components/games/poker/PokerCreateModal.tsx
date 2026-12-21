@@ -1,4 +1,5 @@
 import { Coins, Lock, X } from 'lucide-react';
+import { ModalPortal } from '../../ModalPortal';
 import { FormEvent, useEffect, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
 import {
@@ -166,13 +167,14 @@ export function PokerCreateModal({
   };
 
   return (
+    <ModalPortal>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
+      className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/75 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="poker-create-title"
     >
-      <div className="w-full max-w-lg rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
+      <div className="my-auto w-full max-w-lg rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
         <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-800">
           <h2 id="poker-create-title" className="text-lg font-semibold text-white">
             {kind === 'tournament'
@@ -503,6 +505,7 @@ export function PokerCreateModal({
         </form>
       </div>
     </div>
+    </ModalPortal>
   );
 }
 
