@@ -8,39 +8,52 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Aurum palette: smoked espresso neutrals + burnished gold + jade */
-  --color-slate-50: #F7F4EE; --color-slate-100: #EEE9DF; --color-slate-200: #DDD6C8;
-  --color-slate-300: #C2B9A8; --color-slate-400: #A39A8C; --color-slate-500: #787064;
-  --color-slate-600: #5E574D; --color-slate-700: #433D34; --color-slate-800: #302C26;
+  --color-slate-50: #EFE3D1; --color-slate-100: #E9DCCB; --color-slate-200: #D8C6AE;
+  --color-slate-300: #BFA88A; --color-slate-400: #A08768; --color-slate-500: #7D6650;
+  --color-slate-600: #62503F; --color-slate-700: #493B2F; --color-slate-800: #302C26;
   --color-slate-900: #1F1C18; --color-slate-950: #11100E;
-  --color-gray-50: #F7F4EE; --color-gray-100: #EEE9DF; --color-gray-200: #DDD6C8;
-  --color-gray-300: #C2B9A8; --color-gray-400: #A39A8C; --color-gray-500: #787064;
-  --color-gray-600: #5E574D; --color-gray-700: #433D34; --color-gray-800: #302C26;
+  --color-gray-50: #EFE3D1; --color-gray-100: #E9DCCB; --color-gray-200: #D8C6AE;
+  --color-gray-300: #BFA88A; --color-gray-400: #A08768; --color-gray-500: #7D6650;
+  --color-gray-600: #62503F; --color-gray-700: #493B2F; --color-gray-800: #302C26;
   --color-gray-900: #1F1C18; --color-gray-950: #11100E;
   --color-amber-50: #FDF8EC; --color-amber-100: #FAEFD0; --color-amber-200: #F6DDA3;
   --color-amber-300: #F6D08A; --color-amber-400: #F4C364; --color-amber-500: #E5A93C;
-  --color-amber-600: #C98F28; --color-amber-700: #A06E1A; --color-amber-800: #7C5416;
+  --color-amber-600: #A04A56; --color-amber-700: #84394A; --color-amber-800: #6A2D3B;
   --color-amber-900: #5C3F12; --color-amber-950: #3A280B;
   --color-yellow-300: #F6D08A; --color-yellow-400: #F4C364; --color-yellow-500: #E5A93C;
-  --color-yellow-600: #C98F28; --color-yellow-700: #A06E1A;
+  --color-yellow-600: #A04A56; --color-yellow-700: #84394A;
   --color-orange-400: #F5A25F; --color-orange-500: #F08A3C; --color-orange-600: #D2701F;
   --color-emerald-300: #7EE2B8; --color-emerald-400: #52D69B; --color-emerald-500: #2EC486;
   --color-emerald-600: #249F6C; --color-emerald-700: #1D7B54;
+  /* Stone mirrors slate so light-mode borders/surfaces share one warm family */
+  --color-stone-50: #EFE3D1; --color-stone-100: #E9DCCB; --color-stone-200: #D8C6AE;
+  --color-stone-300: #BFA88A; --color-stone-400: #A08768; --color-stone-500: #7D6650;
+  --color-stone-600: #62503F; --color-stone-700: #493B2F; --color-stone-800: #302C26;
+  --color-stone-900: #1F1C18; --color-stone-950: #11100E;
+  /* Cool accents (blue/sky/cyan/indigo/violet/purple) collapse into one maroon so they sit with the brown theme and the logo's crimson wing */
+  --color-blue-500: #B05A66; --color-blue-600: #8E3B46; --color-blue-700: #722F38;
+  --color-sky-500: #B05A66; --color-sky-600: #8E3B46; --color-sky-700: #722F38;
+  --color-cyan-500: #B05A66; --color-cyan-600: #8E3B46; --color-cyan-700: #722F38;
+  --color-indigo-500: #B05A66; --color-indigo-600: #8E3B46; --color-indigo-700: #722F38;
+  --color-violet-500: #B05A66; --color-violet-600: #8E3B46; --color-violet-700: #722F38;
+  --color-purple-500: #B05A66; --color-purple-600: #8E3B46; --color-purple-700: #722F38;
   --color-rose-400: #EE857B; --color-rose-500: #E55B4D; --color-rose-600: #C94538;
 }
 
 :root {
-  --valence-bg: #F4E9D8;
-  --valence-surface: #FBF3E6;
-  --valence-inset: #EDE0CB;
-  --valence-text: #2C2218;
-  --valence-track: #E5D6C1;
-  --valence-thumb: #B6A286;
-  --valence-thumb-hover: #EA580C;
-  --wallet-accent: #D97706;
-  --wallet-accent-strong: #E5A93C;
-  --wallet-accent-soft: rgba(245, 158, 11, 0.14);
-  --wallet-border: rgba(245, 158, 11, 0.28);
-  --wallet-spectrum: linear-gradient(90deg, #E55B4D 0%, #FACC15 50%, #F08A3C 100%);
+  /* Light theme: warm latte browns + light maroon (from the logo's crimson wing). No pure white. */
+  --valence-bg: #E8DAC6;
+  --valence-surface: #F4EADB;
+  --valence-inset: #DBC8AE;
+  --valence-text: #3A2418;
+  --valence-track: #D6C2A7;
+  --valence-thumb: #A58A6B;
+  --valence-thumb-hover: #8E3B46;
+  --wallet-accent: #8E3B46;
+  --wallet-accent-strong: #A8505A;
+  --wallet-accent-soft: rgba(142, 59, 70, 0.12);
+  --wallet-border: rgba(98, 62, 40, 0.28);
+  --wallet-spectrum: linear-gradient(90deg, #6A2D3B 0%, #A8505A 50%, #D08A5B 100%);
   color-scheme: light;
 }
 
@@ -61,17 +74,12 @@
 }
 
 :root[data-wallet-theme="rain"] {
-  --valence-bg: #F2F7FC;
-  --valence-surface: #F8FBFD;
-  --valence-inset: #E5EFF9;
-  --valence-track: #E3ECF5;
-  --valence-thumb: #9FB9D6;
-  --valence-thumb-hover: #0284C7;
-  --wallet-accent: #0284C7;
-  --wallet-accent-strong: #2563EB;
-  --wallet-accent-soft: rgba(14, 165, 233, 0.14);
-  --wallet-border: rgba(14, 165, 233, 0.3);
-  --wallet-spectrum: linear-gradient(90deg, #2563EB 0%, #06B6D4 55%, #38BDF8 100%);
+  --valence-thumb-hover: #4F7A5C;
+  --wallet-accent: #4F7A5C;
+  --wallet-accent-strong: #5E8F6D;
+  --wallet-accent-soft: rgba(79, 122, 92, 0.13);
+  --wallet-border: rgba(79, 122, 92, 0.3);
+  --wallet-spectrum: linear-gradient(90deg, #3C6148 0%, #5E8F6D 55%, #8DBB9A 100%);
 }
 
 .dark[data-wallet-theme="rain"] {
@@ -89,17 +97,12 @@
 }
 
 :root[data-wallet-theme="bonus"] {
-  --valence-bg: #FCF3F5;
-  --valence-surface: #FDF6F7;
-  --valence-inset: #F7E7EB;
-  --valence-track: #F2E2E6;
-  --valence-thumb: #D4AEB7;
-  --valence-thumb-hover: #E11D48;
-  --wallet-accent: #E11D48;
-  --wallet-accent-strong: #F43F5E;
-  --wallet-accent-soft: rgba(244, 63, 94, 0.13);
-  --wallet-border: rgba(244, 63, 94, 0.28);
-  --wallet-spectrum: linear-gradient(90deg, #BE123C 0%, #F43F5E 55%, #FB923C 100%);
+  --valence-thumb-hover: #B04A5A;
+  --wallet-accent: #A23E50;
+  --wallet-accent-strong: #BE5468;
+  --wallet-accent-soft: rgba(162, 62, 80, 0.13);
+  --wallet-border: rgba(162, 62, 80, 0.3);
+  --wallet-spectrum: linear-gradient(90deg, #7A2A3A 0%, #BE5468 55%, #D9926B 100%);
 }
 
 .dark[data-wallet-theme="bonus"] {
