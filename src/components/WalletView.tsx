@@ -62,7 +62,20 @@ export function WalletView({
 }: WalletViewProps) {
   const [activeDetailWallet, setActiveDetailWallet] = useState<WalletType>(selectedWallet);
   const [detailExpanded, setDetailExpanded] = useState(false);
-  const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
+  const [transactions, setTransactionsRaw] = useState<TransactionRecord[]>([]);
+  // History only ever grows: a short or partial server answer (e.g. during a database hiccup) must never
+  // wipe rows that were already on screen. Fresh rows win by id; rows are never deleted.
+  const setTransactions = (next: TransactionRecord[]) =>
+    setTransactionsRaw((prev) => {
+      const uid = user?.id;
+      const merged = new Map<string, TransactionRecord>();
+      for (const t of prev) if (!uid || t.userId === uid) merged.set(t.id, t);
+      for (const t of next) merged.set(t.id, t);
+      return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt);
+    });
+  useEffect(() => {
+    if (!user?.id) setTransactionsRaw([]);
+  }, [user?.id]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checkingTxId, setCheckingTxId] = useState<string | null>(null);
   const [pendingCheckMsg, setPendingCheckMsg] = useState<

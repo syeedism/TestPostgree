@@ -436,20 +436,27 @@ const PRIORITY_TX_TYPES: TransactionRecord['type'][] = [
 async function getUserTransactionsForClient(userId: string, limit = 250): Promise<TransactionRecord[]> {
   const mem = store.transactions.filter((t) => t.userId === userId);
   if (!isDbLoaded()) return mem;
-  try {
-    const [priority, activity] = await Promise.all([
-      getUserTransactionsDb(userId, 1500, PRIORITY_TX_TYPES),
-      getUserTransactionsDb(userId, limit),
-    ]);
-    if (!priority || !activity) return mem;
-    const merged = new Map<string, TransactionRecord>();
-    for (const t of [...priority, ...activity]) merged.set(t.id, t);
-    for (const t of mem) merged.set(t.id, t);
-    return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt);
-  } catch (err) {
-    console.error('[DB] user transaction history failed, using memory:', err);
-    return mem;
+  // Retry transient database errors (dropped connections) so a hiccup never serves the short in-memory
+  // list, which only holds the latest 2,500 rows across all players and would hide older withdrawals.
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const [priority, activity] = await Promise.all([
+        getUserTransactionsDb(userId, 1500, PRIORITY_TX_TYPES),
+        getUserTransactionsDb(userId, limit),
+      ]);
+      if (!priority || !activity) return mem;
+      const merged = new Map<string, TransactionRecord>();
+      for (const t of [...priority, ...activity]) merged.set(t.id, t);
+      for (const t of mem) merged.set(t.id, t);
+      return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 250 * (attempt + 1)));
+    }
   }
+  console.error('[DB] user transaction history failed after retries, using memory:', lastErr);
+  return mem;
 }
 
 function getSiteSettings() {
