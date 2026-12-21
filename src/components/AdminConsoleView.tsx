@@ -5583,6 +5583,41 @@ export function AdminConsoleView({
                   />
                 </div>
 
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.05] p-3 space-y-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(siteDraft.depositMatchEnabled)}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, depositMatchEnabled: e.target.checked }))}
+                      className="accent-emerald-500"
+                    />
+                    <span>Deposit bonus promo (match on deposit, once per player, paid to the Bonus Wallet)</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {(
+                      [
+                        ['depositMatchPercent', 'Match %'],
+                        ['depositMatchMinUsd', 'Min deposit ($)'],
+                        ['depositMatchMaxBonusUsd', 'Max bonus ($)'],
+                        ['depositMatchWagerMult', 'Wager (x)'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key}>
+                        <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">{label}</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={siteDraft[key] ?? 0}
+                          onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
+                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-500">The deposit always stays in the Main Wallet. Press Save for site settings below to apply. The Admin AI can also start or stop this for you.</p>
+                </div>
+
                 <div className="max-w-xs">
                   <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     AI Assistant: max bonus per action (USD, 0 = AI can&apos;t give bonuses)

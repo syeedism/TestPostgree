@@ -8,7 +8,7 @@ import { apiRequest } from '../lib/api';
 
 interface ActionCard {
   id: string;
-  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name';
+  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name' | 'deposit_match' | 'broadcast';
   title: string;
   lines: string[];
   expiresAt: number;
@@ -139,7 +139,7 @@ const SUGGESTIONS = [
 ];
 
 function ActionCardView({ card }: { card: ActionCard }) {
-  const Icon = card.kind === 'bonus' ? Gift : card.kind === 'rain' ? CloudRain : card.kind === 'banner' ? Image : card.kind === 'dm' ? MessageSquare : Megaphone;
+  const Icon = card.kind === 'bonus' || card.kind === 'deposit_match' ? Gift : card.kind === 'rain' ? CloudRain : card.kind === 'banner' ? Image : card.kind === 'dm' ? MessageSquare : Megaphone;
   const settled = card.state === 'done' || card.state === 'cancelled';
   return (
     <div

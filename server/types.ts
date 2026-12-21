@@ -256,6 +256,8 @@ export interface UserRecord {
   rakeback?: RakebackState;
   /** Affiliate / referral program state. */
   affiliate?: AffiliateState;
+  /** When this player received the one-time deposit match bonus. */
+  depositMatchClaimedAt?: number;
   activeTower?: TowerSession;
   activeBlackjack?: BlackjackSession;
   theme?: 'dark' | 'light';
@@ -522,6 +524,14 @@ export interface SiteSettings {
   welcomeBonusWagerMult: number;
   /** Largest single bonus the admin AI assistant may propose (0 = AI bonuses disabled). */
   adminAiMaxBonusUsd: number;
+  /** Deposit match promo: one matched deposit per player. */
+  /** Admin-edited look (colors, corners, animation). Empty = built-in look. */
+  uiTheme?: import('../src/lib/uiTheme.ts').UiTheme;
+  depositMatchEnabled?: boolean;
+  depositMatchPercent?: number;
+  depositMatchMinUsd?: number;
+  depositMatchMaxBonusUsd?: number;
+  depositMatchWagerMult?: number;
   /** Name the admin AI bot uses when it posts in chat or DMs players. */
   aiBotName?: string;
   supportEmail: string;

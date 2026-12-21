@@ -1,0 +1,144 @@
+/** Admin-editable site look. Pure functions only (shared by the server sanitizer, the editor and the tests). */
+
+export type UiRadius = 'sharp' | 'normal' | 'round';
+export type UiMotion = 'full' | 'calm' | 'off';
+export type UiFont = 'default' | 'elegant';
+
+export interface UiTheme {
+  /** Main button / accent color (gold by default). */
+  primary?: string;
+  /** Second color used at the end of button gradients (orange by default). */
+  secondary?: string;
+  /** Dark theme page background. */
+  pageBg?: string;
+  /** Dark theme card / panel background. */
+  cardBg?: string;
+  /** Dark theme header background. */
+  headerBg?: string;
+  radius?: UiRadius;
+  motion?: UiMotion;
+  font?: UiFont;
+}
+
+export const UI_THEME_DEFAULT_COLORS = {
+  primary: '#E5A93C',
+  secondary: '#F08A3C',
+  pageBg: '#11100E',
+  cardBg: '#1A1815',
+  headerBg: '#141210',
+} as const;
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const COLOR_KEYS = ['primary', 'secondary', 'pageBg', 'cardBg', 'headerBg'] as const;
+
+export function sanitizeUiTheme(raw: unknown): UiTheme {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out: UiTheme = {};
+  for (const k of COLOR_KEYS) {
+    const v = r[k];
+    if (typeof v === 'string' && HEX.test(v.trim())) out[k] = v.trim().toUpperCase();
+  }
+  if (r.radius === 'sharp' || r.radius === 'round') out.radius = r.radius;
+  if (r.motion === 'calm' || r.motion === 'off') out.motion = r.motion;
+  if (r.font === 'elegant') out.font = 'elegant';
+  return out;
+}
+
+export const UI_THEME_PRESETS: Array<{ id: string; name: string; theme: UiTheme }> = [
+  { id: 'aurum', name: 'Aurum Gold (default)', theme: {} },
+  { id: 'emerald', name: 'Emerald', theme: { primary: '#2EC486', secondary: '#14B8A6', pageBg: '#0B1411', cardBg: '#101D18', headerBg: '#0E1814' } },
+  { id: 'royal', name: 'Royal Blue', theme: { primary: '#4F8CFF', secondary: '#7C5CFF', pageBg: '#0B1020', cardBg: '#111833', headerBg: '#0D132A' } },
+  { id: 'violet', name: 'Violet Neon', theme: { primary: '#A855F7', secondary: '#EC4899', pageBg: '#120B1C', cardBg: '#1B1129', headerBg: '#160D22' } },
+  { id: 'crimson', name: 'Crimson', theme: { primary: '#EF4444', secondary: '#F97316', pageBg: '#140B0B', cardBg: '#1F1212', headerBg: '#180D0D' } },
+  { id: 'rose', name: 'Rose Pink', theme: { primary: '#F43F5E', secondary: '#FB923C', pageBg: '#150A10', cardBg: '#21121A', headerBg: '#1A0D14' } },
+];
+
+function toRgb(hex: string): [number, number, number] {
+  return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+}
+
+function toHex([r, g, b]: [number, number, number]): string {
+  const c = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${c(r)}${c(g)}${c(b)}`.toUpperCase();
+}
+
+/** Mix `a` toward `b` by `t` (0 = a, 1 = b). */
+export function mixHex(a: string, b: string, t: number): string {
+  const x = toRgb(a);
+  const y = toRgb(b);
+  return toHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]);
+}
+
+/** Black or white, whichever reads better on top of `hex` (used for button text). */
+export function readableOn(hex: string): '#1A0F05' | '#FFFFFF' {
+  const [r, g, b] = toRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1A0F05' : '#FFFFFF';
+}
+
+const RADIUS_FACTOR: Record<UiRadius, number> = { sharp: 0.2, normal: 1, round: 1.6 };
+const RADIUS_BASE: Array<[string, number]> = [
+  ['md', 0.375],
+  ['lg', 0.5],
+  ['xl', 0.75],
+  ['2xl', 1],
+  ['3xl', 1.5],
+];
+
+const attr = (token: string) => `[class~="${token}"]`;
+const darkSurface = (hexInClass: string, prefixed = true) =>
+  `.dark ${attr(`bg-[${hexInClass}]`)}${prefixed ? `,.dark ${attr(`dark:bg-[${hexInClass}]`)}` : ''}`;
+
+/** Builds the CSS override for a saved theme. Empty string means "use the built-in look". */
+export function buildThemeCss(input: UiTheme | undefined | null): string {
+  const t = sanitizeUiTheme(input);
+  const rules: string[] = [];
+  const root: string[] = [];
+
+  if (t.primary) {
+    const p = t.primary;
+    const p300 = mixHex(p, '#FFFFFF', 0.4);
+    const p400 = mixHex(p, '#FFFFFF', 0.22);
+    root.push(
+      `--color-amber-300:${p300}`, `--color-amber-400:${p400}`, `--color-amber-500:${p}`,
+      `--color-yellow-300:${p300}`, `--color-yellow-400:${p400}`, `--color-yellow-500:${p}`
+    );
+    rules.push(
+      `${attr('bg-[#E5A93C]')}{background-color:${p}}`,
+      `${attr('text-[#E5A93C]')}{color:${p}}`,
+      `${attr('border-[#E5A93C]')}{border-color:${p}}`
+    );
+  }
+  if (t.secondary) {
+    const s = t.secondary;
+    root.push(`--color-orange-400:${mixHex(s, '#FFFFFF', 0.2)}`, `--color-orange-500:${s}`, `--color-orange-600:${mixHex(s, '#000000', 0.15)}`);
+  }
+  if (t.pageBg) {
+    const b = t.pageBg;
+    rules.push(`${darkSurface('#11100E')}{background-color:${b}}`, `.dark body{background-color:${b}}`);
+  }
+  if (t.cardBg) {
+    const c = t.cardBg;
+    rules.push(
+      `${darkSurface('#1A1815')}{background-color:${c}}`,
+      `${darkSurface('#23201C')}{background-color:${mixHex(c, '#FFFFFF', 0.05)}}`,
+      `${darkSurface('#2C2823')}{background-color:${mixHex(c, '#FFFFFF', 0.09)}}`,
+      `${darkSurface('#302C26')}{background-color:${mixHex(c, '#FFFFFF', 0.12)}}`
+    );
+  }
+  if (t.headerBg) rules.push(`.dark [data-hd="header"]{background-color:${t.headerBg}}`);
+  if (t.radius && t.radius !== 'normal') {
+    const f = RADIUS_FACTOR[t.radius];
+    for (const [name, rem] of RADIUS_BASE) root.push(`--radius-${name}:${(rem * f).toFixed(3)}rem`);
+  }
+  if (t.font === 'elegant') root.push('--font-display:"Cinzel",Georgia,serif');
+  if (t.motion === 'calm') {
+    rules.push('*:not(.animate-spin),*:not(.animate-spin)::before,*:not(.animate-spin)::after{animation-iteration-count:1!important}');
+  } else if (t.motion === 'off') {
+    rules.push(
+      '*:not(.animate-spin),*:not(.animate-spin)::before,*:not(.animate-spin)::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important;scroll-behavior:auto!important}'
+    );
+  }
+
+  if (!root.length && !rules.length) return '';
+  return `:root{${root.join(';')}}\n${rules.join('\n')}`;
+}

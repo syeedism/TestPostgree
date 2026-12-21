@@ -87,6 +87,7 @@ export interface ClientUser {
   depositAddresses: DepositAddresses;
   totalDepositedUsd: number;
   hasDeposited: boolean;
+  depositMatchClaimed?: boolean;
   depositWagerRemainingUsd: number;
   rainWagerRemainingUsd: number;
   rainWagerTargetUsd: number;
@@ -328,6 +329,12 @@ export interface SiteSettings {
   welcomeBonusUsdt: number;
   welcomeBonusWallet: 'bonus' | 'main';
   welcomeBonusWagerMult: number;
+  uiTheme?: import('./lib/uiTheme').UiTheme;
+  depositMatchEnabled?: boolean;
+  depositMatchPercent?: number;
+  depositMatchMinUsd?: number;
+  depositMatchMaxBonusUsd?: number;
+  depositMatchWagerMult?: number;
   adminAiMaxBonusUsd: number;
   aiBotName?: string;
   supportEmail: string;

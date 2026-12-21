@@ -11,7 +11,8 @@ import {
 } from '../src/db/repository.ts';
 import { accrueAffiliateDeposit } from './affiliate.ts';
 import { sendDepositApprovedEmail } from './emailService.ts';
-import { isDbLoaded, roundCrypto, saveNow, store } from './store.ts';
+import { addWalletWagerRequirement, isDbLoaded, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
+import { computeDepositMatch } from './depositMatchCore.ts';
 import type { TransactionRecord } from './types.ts';
 
 const TRANSFER_TOPIC =
@@ -591,6 +592,23 @@ export function approveDepositTransaction(
   target.hasDeposited = true;
   accrueAffiliateDeposit(target, creditUsdt);
 
+  // One-time deposit match promo (Bonus Wallet, with its own wager requirement).
+  const match = computeDepositMatch(store.rainConfig.siteSettings, creditUsdt, Boolean(target.depositMatchClaimedAt));
+  let matchTx: TransactionRecord | null = null;
+  if (match) {
+    target.depositMatchClaimedAt = Date.now();
+    target.bonusBalanceUsdt = roundCrypto('USDT', (target.bonusBalanceUsdt || 0) + match.bonusUsd);
+    if (match.wagerUsd > 0) addWalletWagerRequirement(target, 'bonus', match.wagerUsd);
+    matchTx = recordTransaction(
+      target.id,
+      'airdrop',
+      'USDT',
+      match.bonusUsd,
+      `Deposit bonus ${match.percent}%: +${match.bonusUsd.toFixed(2)} USDT -> Bonus Wallet${match.wagerMult > 0 ? ` (${match.wagerMult}x wager = $${match.wagerUsd.toFixed(2)})` : ''}`,
+      { walletType: 'bonus', status: 'approved' }
+    );
+  }
+
   tx.usdValue = creditUsdt;
   tx.status = 'approved';
   tx.reviewedAt = Date.now();
@@ -617,6 +635,7 @@ export function approveDepositTransaction(
   if (isDbLoaded()) {
     void upsertUserDb(target).catch((err) => console.error('[DB] onchain user failed:', err));
     void upsertTransactionDb(tx).catch((err) => console.error('[DB] onchain tx failed:', err));
+    if (matchTx) void upsertTransactionDb(matchTx).catch((err) => console.error('[DB] deposit bonus tx failed:', err));
     void insertAdminLogDb(adminLog).catch((err) => console.error('[DB] onchain log failed:', err));
   }
   notifyUserWalletUpdated(target.id);
@@ -636,6 +655,18 @@ export function approveDepositTransaction(
       : `Deposit approved! +${absAmount.toFixed(2)} USDT (${tx.network || 'USDT'}) credited to your Main Balance.`,
     createdAt: Date.now(),
   });
+  if (match) {
+    notifyUserTransactionEvent(target.id, {
+      id: `ntf_${crypto.randomUUID().slice(0, 10)}`,
+      txId: matchTx?.id || tx.id,
+      type: 'deposit',
+      status: 'approved',
+      amount: match.bonusUsd,
+      network: 'USDT',
+      message: `Deposit bonus! +${match.bonusUsd.toFixed(2)} USDT (${match.percent}% match) added to your Bonus Wallet${match.wagerMult > 0 ? `, ${match.wagerMult}x wager` : ''}.`,
+      createdAt: Date.now(),
+    });
+  }
   void sendDepositApprovedEmail(target, tx, Boolean(options.isAutoOnchain));
 
   return true;

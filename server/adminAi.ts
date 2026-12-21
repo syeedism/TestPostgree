@@ -16,6 +16,7 @@ import {
   upsertUserDb,
 } from '../src/db/repository.ts';
 import { isPromoInternalTarget, normalizePromoUrl, sanitizePromoTarget } from '../src/lib/promoLinks.ts';
+import { validateDepositMatch } from './depositMatchCore.ts';
 import {
   ADMIN_AI_SYSTEM_PROMPT,
   ADMIN_AI_TOOLS,
@@ -517,6 +518,52 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       const action = pending.add((id, createdAt) => ({ kind: 'rain' as const, id, adminEmail, ...v.value, createdAt }));
       return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'No rain has started yet.', proposal: describePending(action) };
     }
+    case 'propose_broadcast_popup': {
+      const audience = (['all', 'depositors', 'active_today'] as const).includes(input.audience as never)
+        ? (input.audience as 'all' | 'depositors' | 'active_today')
+        : 'all';
+      const count = broadcastRecipients(audience).length;
+      const v = validateNotification({ title: input.title, message: input.message, recipientCount: Math.min(count, 50) });
+      if (!v.ok) return { error: v.error === 'No valid recipients.' ? 'No players match that audience.' : v.error };
+      const action = pending.add((id, createdAt) => ({
+        kind: 'broadcast' as const,
+        id,
+        adminEmail,
+        audience,
+        estimatedCount: count,
+        ...v.value,
+        createdAt,
+      }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'Nothing has been sent. The admin must press Confirm on the card.', proposal: describePending(action) };
+    }
+    case 'get_deposit_match': {
+      const s = settings();
+      const claimed = Object.values(store.users).filter((u) => u.depositMatchClaimedAt).length;
+      return {
+        enabled: Boolean(s.depositMatchEnabled),
+        percent: s.depositMatchPercent,
+        minDepositUsd: s.depositMatchMinUsd,
+        maxBonusUsd: s.depositMatchMaxBonusUsd,
+        wagerMultiplier: s.depositMatchWagerMult,
+        playersWhoClaimed: claimed,
+        rules: 'Once per player. Deposit stays in Main Wallet; the bonus goes to the Bonus Wallet with its own wager requirement.',
+      };
+    }
+    case 'propose_deposit_match': {
+      const v = validateDepositMatch(
+        {
+          enabled: Boolean(input.enabled),
+          percent: optNum(input.percent),
+          minUsd: optNum(input.min_deposit_usd),
+          maxBonusUsd: optNum(input.max_bonus_usd),
+          wagerMult: optNum(input.wager_multiplier),
+        },
+        settings()
+      );
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({ kind: 'deposit_match' as const, id, adminEmail, ...v.value, createdAt }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'The promo has not started. The admin must press Confirm on the card.', proposal: describePending(action) };
+    }
     case 'propose_banner': {
       if (store.promoBanners.length >= 12) {
         return { error: 'There are already 12 banners (the maximum). Ask the admin to delete one first.' };
@@ -810,6 +857,78 @@ async function executeCancelShow(a: Extract<PendingAction, { kind: 'cancel_show'
   return `Stopped show ${a.showId}; ${s.remaining} message${s.remaining === 1 ? '' : 's'} will not be posted.`;
 }
 
+function broadcastRecipients(audience: 'all' | 'depositors' | 'active_today'): UserRecord[] {
+  const dayAgo = Date.now() - 24 * 3600 * 1000;
+  return Object.values(store.users).filter((u) => {
+    if (u.suspended || u.isAdmin) return false;
+    if (audience === 'depositors') return Boolean(u.hasDeposited);
+    if (audience === 'active_today') return (u.lastActiveAt || 0) >= dayAgo;
+    return true;
+  });
+}
+
+async function executeBroadcast(a: Extract<PendingAction, { kind: 'broadcast' }>, adminEmail: string): Promise<string> {
+  const targets = broadcastRecipients(a.audience);
+  if (targets.length === 0) throw new Error('No players match that audience any more.');
+  if (targets.length > 20_000) throw new Error('Audience is too large for one popup.');
+  const txId = `admin_msg_${Date.now().toString(36)}`;
+  let delivered = 0;
+  let queued = 0;
+  for (const u of targets) {
+    const r = sendOrQueueUserNotification(u.id, {
+      id: `notif_${crypto.randomUUID().slice(0, 12)}`,
+      txId,
+      type: 'admin',
+      status: 'approved',
+      amount: 0,
+      title: a.title,
+      message: a.message,
+      createdAt: Date.now(),
+    });
+    if (r === 'delivered') delivered++;
+    else queued++;
+  }
+  await appendLog({
+    adminEmail,
+    action: `BROADCAST POPUP (${a.audience}, ${targets.length} players) via AI`,
+    reason: `${a.title}: ${a.message}`.slice(0, 200),
+  });
+  return `Popup sent to ${delivered} online player${delivered === 1 ? '' : 's'}; ${queued} offline player${queued === 1 ? '' : 's'} will see it next time they open the site.`;
+}
+
+function optNum(v: unknown): number | undefined {
+  return v === undefined || v === null || v === '' ? undefined : Number(v);
+}
+
+async function executeDepositMatch(a: Extract<PendingAction, { kind: 'deposit_match' }>, adminEmail: string): Promise<string> {
+  const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+  const v = validateDepositMatch(
+    { enabled: a.enabled, percent: a.percent, minUsd: a.minUsd, maxBonusUsd: a.maxBonusUsd, wagerMult: a.wagerMult },
+    current
+  );
+  if (!v.ok) throw new Error(v.error);
+  store.rainConfig.siteSettings = {
+    ...current,
+    depositMatchEnabled: v.value.enabled,
+    depositMatchPercent: v.value.percent,
+    depositMatchMinUsd: v.value.minUsd,
+    depositMatchMaxBonusUsd: v.value.maxBonusUsd,
+    depositMatchWagerMult: v.value.wagerMult,
+  };
+  saveNow();
+  markAdminSyncNeeded();
+  await persistPlatformStateNow();
+  broadcastRainState();
+  await appendLog({
+    adminEmail,
+    action: v.value.enabled ? 'AI START DEPOSIT BONUS' : 'AI STOP DEPOSIT BONUS',
+    reason: `${v.value.percent}% match, min $${v.value.minUsd}, cap $${v.value.maxBonusUsd}, ${v.value.wagerMult}x wager`,
+  });
+  return v.value.enabled
+    ? `Deposit bonus is LIVE: ${v.value.percent}% match on deposits of $${v.value.minUsd}+ (max $${v.value.maxBonusUsd} per player, ${v.value.wagerMult}x wager), once per player. Deposits stay in the Main Wallet and the bonus goes to the Bonus Wallet.`
+    : 'Deposit bonus is OFF. New deposits no longer get a bonus.';
+}
+
 async function executeBotName(a: Extract<PendingAction, { kind: 'bot_name' }>, adminEmail: string): Promise<string> {
   const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
   const next = { ...current };
@@ -904,6 +1023,10 @@ export async function confirmAdminAiAction(adminEmail: string, id: string): Prom
       return executeCancelShow(v, adminEmail);
     case 'bot_name':
       return executeBotName(v, adminEmail);
+    case 'deposit_match':
+      return executeDepositMatch(v, adminEmail);
+    case 'broadcast':
+      return executeBroadcast(v, adminEmail);
   }
 }
 
