@@ -1,4 +1,5 @@
 import { placeLabel } from '../../../lib/pokerPayouts';
+import { ModalPortal } from '../../ModalPortal';
 import { PokerStartTime } from './PokerStartTime';
 import { Copy, Download, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
@@ -461,12 +462,13 @@ export function PokerGame({
       />
 
       {buyInTarget && user && (
+        <ModalPortal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
+          <div className="my-auto w-full max-w-md rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
               <div>
                 <h2 className="text-base font-semibold text-white">Buy In — {buyInTarget.name}</h2>
@@ -518,15 +520,17 @@ export function PokerGame({
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {passcodeTarget && user && (
+        <ModalPortal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
+          <div className="my-auto w-full max-w-sm rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white flex items-center gap-2 truncate">
@@ -580,6 +584,7 @@ export function PokerGame({
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {toast && (

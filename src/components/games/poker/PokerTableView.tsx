@@ -1,4 +1,5 @@
 import { PokerStartTime } from './PokerStartTime';
+import { ModalPortal } from '../../ModalPortal';
 import {
   ArrowLeft,
   ChevronUp,
@@ -1245,12 +1246,13 @@ export function PokerTableView({
 
       {/* Inline Seat Buy-In Modal */}
       {seatBuyInIndex !== null && user && (
+        <ModalPortal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
+          <div className="my-auto w-full max-w-sm rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
             <h3 className="text-base font-semibold text-white">Sit at Seat {seatBuyInIndex + 1}</h3>
             <p className="text-xs text-slate-400 font-mono tabular-nums mt-1">
               Main Wallet: ${(user.balances.USDT || 0).toFixed(2)} USDT
@@ -1290,16 +1292,18 @@ export function PokerTableView({
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Inline Tournament Passcode Modal */}
       {passcodePromptOpen && user && (
+        <ModalPortal>
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
+          <div className="my-auto w-full max-w-sm rounded-xl bg-slate-900 border border-slate-800 p-6 text-slate-100">
             <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-white flex items-center gap-2 truncate">
@@ -1354,6 +1358,7 @@ export function PokerTableView({
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );
