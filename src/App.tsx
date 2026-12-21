@@ -1059,7 +1059,7 @@ export default function App() {
             >
               <span className="w-8 h-8 rounded-xl bg-[#19191B] border border-amber-400/50 flex items-center justify-center shadow-[0_0_16px_-4px_rgba(245,158,11,0.45)] transition-transform duration-200 group-hover:scale-105 relative overflow-hidden shrink-0">
                 <video
-                  src="/assets/startup-animation.mp4"
+                  src="/assets/startup-animation.mp4?v=2"
                   autoPlay
                   muted
                   loop
@@ -1678,7 +1678,7 @@ export default function App() {
             className={`mobile-brand-tab ${mobileQuickMenuOpen ? 'is-active' : ''}`}
           >
             <video
-              src="/assets/startup-animation.mp4"
+              src="/assets/startup-animation.mp4?v=2"
               autoPlay
               muted
               loop
