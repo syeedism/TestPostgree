@@ -170,7 +170,11 @@ export function AuthModal({
         let firebaseIdToken: string | undefined;
 
         if (cleanIdentifier.includes('@')) {
-          firebaseIdToken = await loginWithEmailPassword(cleanIdentifier, password);
+          try {
+            firebaseIdToken = await loginWithEmailPassword(cleanIdentifier, password);
+          } catch {
+            // Firebase may hold an older password (e.g. after a reset); the server still checks the real one.
+          }
         }
 
         const res = await apiRequest<{
