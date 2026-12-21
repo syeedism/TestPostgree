@@ -691,19 +691,19 @@ export function ChatSidebar({
     : safeSupportMessages;
 
   const content = (
-    <aside className="relative isolate flex flex-col h-full bg-[#151310] border-l border-[#26221D] text-[#F4F0E8] transition-colors duration-250">
+    <aside className="relative isolate flex flex-col h-full bg-[var(--valence-bg)] dark:bg-[#151310] border-l border-[var(--wallet-border)] dark:border-[#26221D] text-[var(--valence-text)] dark:text-[#F4F0E8] transition-colors duration-250">
       <div className="holo-layer" aria-hidden="true">
         <div className="holo-grid" />
       </div>
       {/* Header + Public / Support Tabs */}
-      <div className="px-3.5 h-12 border-b border-[#26221D] bg-[#151310] flex items-center justify-between gap-2 shrink-0 transition-colors duration-250">
+      <div className="px-3.5 h-12 border-b border-[var(--wallet-border)] dark:border-[#26221D] bg-[var(--valence-bg)] dark:bg-[#151310] flex items-center justify-between gap-2 shrink-0 transition-colors duration-250">
         <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#1A1815] p-1 rounded-lg border border-slate-200 dark:border-amber-500/[0.14] flex-1">
           <button
             type="button"
             onClick={() => setActiveTab('public')}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'public'
-                ? 'bg-[#E5A93C]/15 text-[#F4C364] border border-[#E5A93C]/40'
+                ? 'bg-[#8E3B46]/12 text-[#8E3B46] border border-[#8E3B46]/35 dark:bg-[#E5A93C]/15 dark:text-[#F4C364] dark:border-[#E5A93C]/40'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border border-transparent'
             }`}
           >
@@ -756,12 +756,12 @@ export function ChatSidebar({
       </div>
 
       {/* Interactive Dual Claim Airdrop Card (Balance Rain + Wager Rain) */}
-      <div className="p-2.5 border-b border-[#26221D] bg-[#191713] shrink-0 transition-colors duration-250">
+      <div className="p-2.5 border-b border-[var(--wallet-border)] dark:border-[#26221D] bg-[var(--valence-inset)] dark:bg-[#191713] shrink-0 transition-colors duration-250">
         <div
           className={`rounded-xl p-3 space-y-2.5 border ${
             rainCardMode === 'wager'
-              ? 'bg-gradient-to-br from-emerald-600/12 via-emerald-50 to-white dark:from-emerald-600/12 dark:via-[#161922] dark:to-[#1A1815] border-emerald-500/35'
-              : 'bg-gradient-to-br from-amber-400/12 via-amber-50 to-white dark:from-amber-400/12 dark:via-[#1E1A14] dark:to-[#1A1815] border-amber-400/35'
+              ? 'bg-gradient-to-br from-emerald-600/12 via-[#F1ECDC] to-[#F1ECDC] dark:from-emerald-600/12 dark:via-[#161922] dark:to-[#1A1815] border-emerald-500/35'
+              : 'bg-gradient-to-br from-amber-400/12 via-[#F4EADB] to-[#F4EADB] dark:from-amber-400/12 dark:via-[#1E1A14] dark:to-[#1A1815] border-amber-400/35'
           }`}
         >
           {/* Dual hourly rain dock: Balance Rain + Wager Rain side by side */}
@@ -776,8 +776,8 @@ export function ChatSidebar({
                 60000;
               const progress = Math.max(0, Math.min(100, 100 - (ms / intervalMs) * 100));
               const joined = isBal ? user?.joinedThisRound : user?.joinedWagerRound;
-              const accent = isBal ? 'text-[#E5A93C]' : 'text-[#2EC486]';
-              const bar = isBal ? 'bg-[#E5A93C]' : 'bg-[#2EC486]';
+              const accent = isBal ? 'text-[#8E3B46] dark:text-[#E5A93C]' : 'text-[#4F7A5C] dark:text-[#2EC486]';
+              const bar = isBal ? 'bg-[#A8505A] dark:bg-[#E5A93C]' : 'bg-[#4F7A5C] dark:bg-[#2EC486]';
               return (
                 <button
                   key={mode}
@@ -790,9 +790,9 @@ export function ChatSidebar({
                   className={`rounded-lg border p-2.5 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
                     selected
                       ? isBal
-                        ? 'bg-[#1D1913] border-[#E5A93C]/45'
-                        : 'bg-[#141C18] border-[#2EC486]/45'
-                      : 'bg-[#171512] border-[#2A2621] opacity-75 hover:opacity-100'
+                        ? 'bg-[var(--valence-surface)] border-[#A8505A]/50 dark:bg-[#1D1913] dark:border-[#E5A93C]/45'
+                        : 'bg-[var(--valence-surface)] border-[#4F7A5C]/50 dark:bg-[#141C18] dark:border-[#2EC486]/45'
+                      : 'bg-[var(--valence-inset)] border-[var(--wallet-border)] dark:bg-[#171512] dark:border-[#2A2621] opacity-75 hover:opacity-100'
                   }`}
                 >
                   <span className="flex items-center justify-between gap-1">
@@ -803,14 +803,14 @@ export function ChatSidebar({
                       {isBal ? 'Balance' : 'Wager'}
                       {joined && <span>✓</span>}
                     </span>
-                    <span className="font-mono text-[10px] text-[#A39A8C] tabular-nums shrink-0">
+                    <span className="font-mono text-[10px] text-[#7D6650] dark:text-[#A39A8C] tabular-nums shrink-0">
                       {isBal ? `${rainConfig.rewardPercent}%` : `$${wagerPotUsd.toFixed(0)}`}
                     </span>
                   </span>
-                  <span className="font-mono text-[10px] text-[#A39A8C] tabular-nums">
+                  <span className="font-mono text-[10px] text-[#7D6650] dark:text-[#A39A8C] tabular-nums">
                     {live ? 'Ends' : 'Next'} {formatCountdown(ms)}
                   </span>
-                  <span className="h-1 rounded-full bg-[#2B2722] overflow-hidden">
+                  <span className="h-1 rounded-full bg-[#D6C2A7] dark:bg-[#2B2722] overflow-hidden">
                     <span
                       className={`block h-full ${bar} transition-[width] duration-700`}
                       style={{ width: `${live ? 100 : progress}%` }}
@@ -1217,9 +1217,9 @@ export function ChatSidebar({
 
                 const catTheme =
                   cat === 'promo'
-                    ? 'from-amber-500/15 via-amber-50 to-white dark:via-[#1F1A14] dark:to-[#11100E] border-amber-500/45 text-amber-700 dark:text-amber-300'
+                    ? 'from-amber-500/15 via-[#F4EADB] to-[#F4EADB] dark:via-[#1F1A14] dark:to-[#11100E] border-amber-500/45 text-amber-700 dark:text-amber-300'
                     : cat === 'maintenance'
-                    ? 'from-amber-400/15 via-amber-50 to-white dark:via-[#1E1A13] dark:to-[#11100E] border-amber-400/45 text-amber-700 dark:text-amber-300'
+                    ? 'from-amber-400/15 via-[#F4EADB] to-[#F4EADB] dark:via-[#1E1A13] dark:to-[#11100E] border-amber-400/45 text-amber-700 dark:text-amber-300'
                     : cat === 'alert'
                     ? 'from-red-600/15 via-red-50 to-white dark:via-[#211315] dark:to-[#11100E] border-red-500/45 text-red-700 dark:text-red-300'
                     : 'from-orange-500/15 via-orange-50 to-white dark:via-[#201714] dark:to-[#11100E] border-orange-500/45 text-orange-700 dark:text-orange-300';
@@ -1288,7 +1288,7 @@ export function ChatSidebar({
                 return (
                   <div
                     key={m.id}
-                    className="group p-3 rounded-xl border bg-gradient-to-br from-amber-400/15 via-amber-50 to-white dark:via-[#14120B] dark:to-[#11100E] border-amber-400/45 text-xs space-y-2"
+                    className="group p-3 rounded-xl border bg-gradient-to-br from-amber-400/15 via-[#F4EADB] to-[#F4EADB] dark:via-[#14120B] dark:to-[#11100E] border-amber-400/45 text-xs space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
@@ -1470,7 +1470,7 @@ export function ChatSidebar({
                   return (
                     <div
                       key={m.id}
-                      className="group p-2.5 rounded-xl border bg-gradient-to-r from-emerald-600/15 via-emerald-50 to-white dark:via-[#17161B] dark:to-[#11100E] border-emerald-500/40 text-xs space-y-1.5"
+                      className="group p-2.5 rounded-xl border bg-gradient-to-r from-emerald-600/15 via-[#F1ECDC] to-[#F1ECDC] dark:via-[#17161B] dark:to-[#11100E] border-emerald-500/40 text-xs space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1501,7 +1501,7 @@ export function ChatSidebar({
                 return (
                   <div
                     key={m.id}
-                    className="group p-3 rounded-xl border bg-gradient-to-br from-emerald-600/15 via-emerald-50 to-white dark:via-[#17161B] dark:to-[#11100E] border-emerald-500/45 text-xs space-y-2"
+                    className="group p-3 rounded-xl border bg-gradient-to-br from-emerald-600/15 via-[#F1ECDC] to-[#F1ECDC] dark:via-[#17161B] dark:to-[#11100E] border-emerald-500/45 text-xs space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1635,10 +1635,10 @@ export function ChatSidebar({
                     className={`group p-3 rounded-xl border text-xs leading-relaxed ${
                       m.type === 'rainbot_report'
                         ? reportRainType === 'wager'
-                          ? 'bg-gradient-to-br from-emerald-600/15 via-emerald-50 to-white dark:via-[#17161B] dark:to-[#11100E] border-emerald-500/45 text-slate-800 dark:text-slate-100'
-                          : 'bg-gradient-to-br from-amber-400/15 via-amber-50 to-white dark:via-[#14120B] dark:to-[#11100E] border-amber-400/45 text-slate-800 dark:text-slate-100'
+                          ? 'bg-gradient-to-br from-emerald-600/15 via-[#F1ECDC] to-[#F1ECDC] dark:via-[#17161B] dark:to-[#11100E] border-emerald-500/45 text-slate-800 dark:text-slate-100'
+                          : 'bg-gradient-to-br from-amber-400/15 via-[#F4EADB] to-[#F4EADB] dark:via-[#14120B] dark:to-[#11100E] border-amber-400/45 text-slate-800 dark:text-slate-100'
                         : m.type === 'rainbot_live'
-                        ? 'bg-gradient-to-r from-amber-400/14 via-amber-50 to-white dark:via-[#14120B] dark:to-[#11100E] border-amber-400/35 text-slate-800 dark:text-slate-100'
+                        ? 'bg-gradient-to-r from-amber-400/14 via-[#F4EADB] to-[#F4EADB] dark:via-[#14120B] dark:to-[#11100E] border-amber-400/35 text-slate-800 dark:text-slate-100'
                         : 'bg-slate-100 dark:bg-white/[0.04] border-emerald-500/25 text-slate-700 dark:text-slate-200'
                     }`}
                   >
