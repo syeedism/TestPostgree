@@ -329,6 +329,7 @@ export interface SiteSettings {
   welcomeBonusWallet: 'bonus' | 'main';
   welcomeBonusWagerMult: number;
   adminAiMaxBonusUsd: number;
+  aiBotName?: string;
   supportEmail: string;
   telegramUrl: string;
   discordUrl: string;

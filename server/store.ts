@@ -151,6 +151,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusWallet: 'bonus',
   welcomeBonusWagerMult: 3,
   adminAiMaxBonusUsd: 100,
+  aiBotName: 'HourBot',
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
   discordUrl: '',
@@ -453,6 +454,10 @@ export function sanitizeSiteSettings(
     welcomeBonusWallet: r.welcomeBonusWallet === 'main' ? 'main' : prev.welcomeBonusWallet,
     welcomeBonusWagerMult: welcomeMult,
     adminAiMaxBonusUsd: aiBonusCap,
+    aiBotName:
+      typeof r.aiBotName === 'string'
+        ? r.aiBotName.trim().replace(/[<>]/g, '').slice(0, 24) || 'HourBot'
+        : prev.aiBotName ?? 'HourBot',
     supportEmail:
       typeof r.supportEmail === 'string'
         ? r.supportEmail.trim().slice(0, 120)

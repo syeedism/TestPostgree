@@ -6,7 +6,16 @@
  * Optional: ADMIN_AI_MODEL (default claude-sonnet-5-5).
  */
 import crypto from 'node:crypto';
-import { getUserBetsDb, getUserTransactionsDb, insertAdminLogDb, upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
+import {
+  getUserBetsDb,
+  getUserTransactionsDb,
+  insertAdminLogDb,
+  upsertPromoBannerDb,
+  upsertSupportMessageDb,
+  upsertTransactionDb,
+  upsertUserDb,
+} from '../src/db/repository.ts';
+import { isPromoInternalTarget, normalizePromoUrl, sanitizePromoTarget } from '../src/lib/promoLinks.ts';
 import {
   ADMIN_AI_SYSTEM_PROMPT,
   ADMIN_AI_TOOLS,
@@ -15,23 +24,41 @@ import {
   runAdminAiTurn,
   sanitizeHistory,
   validateBonus,
+  validateBanner,
+  validateChatShow,
+  validateChatText,
   validateNotification,
+  validateRain,
   type ChatMsg,
   type ModelMessage,
   type ModelResponse,
   type PendingAction,
 } from './adminAiCore.ts';
-import { getOnlineUserCount, notifyUserWalletUpdated, sendOrQueueUserNotification } from './rainEngine.ts';
+import {
+  broadcastChatMessage,
+  broadcastPromoBanners,
+  getOnlineUserCount,
+  notifyUserWalletUpdated,
+  sendOrQueueUserNotification,
+  sendSupportMessageWs,
+  startRainRound,
+  startWagerRainRound,
+} from './rainEngine.ts';
 import {
   DEFAULT_SITE_SETTINGS,
   addWalletWagerRequirement,
   isDbLoaded,
+  persistPlatformStateNow,
   recordTransaction,
   roundCrypto,
   saveNow,
   store,
 } from './store.ts';
-import type { AdminAuditLog, TransactionRecord, UserRecord } from './types.ts';
+import type { AdminAuditLog, PromoBannerConfig, SupportMessage, TransactionRecord, UserRecord } from './types.ts';
+
+function aiBotName(): string {
+  return store.rainConfig.siteSettings?.aiBotName?.trim() || 'HourBot';
+}
 
 const MODEL = () => (process.env.ADMIN_AI_MODEL || 'claude-sonnet-5-5').trim();
 const API_KEY = () => (process.env.ANTHROPIC_API_KEY || '').trim();
@@ -319,6 +346,77 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         proposal: describePending(action),
       };
     }
+    case 'propose_chat_message': {
+      const refs = Array.isArray(input.users) ? input.users : [];
+      const found: UserRecord[] = [];
+      const missing: string[] = [];
+      for (const r of refs) {
+        const u = resolveUser(r);
+        if (!u) missing.push(String(r));
+        else if (!found.some((f) => f.id === u.id)) found.push(u);
+      }
+      if (missing.length) return { error: `Could not find: ${missing.slice(0, 5).join(', ')}. Nothing was proposed.` };
+      if (found.length < 1) return { error: 'No valid recipients.' };
+      if (found.length > 50) return { error: 'Too many recipients (max 50).' };
+      const v = validateChatText(input.message);
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({
+        kind: 'dm' as const,
+        id,
+        adminEmail,
+        userIds: found.map((u) => u.id),
+        usernames: found.map((u) => u.username),
+        message: v.value,
+        createdAt,
+      }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'Nothing has been sent yet.', proposal: describePending(action) };
+    }
+    case 'propose_chat_post': {
+      const v = validateChatText(input.message);
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({
+        kind: 'chat_post' as const,
+        id,
+        adminEmail,
+        messages: [v.value],
+        intervalSec: 0,
+        createdAt,
+      }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'Nothing has been posted yet.', proposal: describePending(action) };
+    }
+    case 'propose_chat_show': {
+      const v = validateChatShow({ messages: input.messages, intervalSec: input.interval_seconds });
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({ kind: 'chat_post' as const, id, adminEmail, ...v.value, createdAt }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'Nothing has been posted yet.', proposal: describePending(action) };
+    }
+    case 'propose_chat_rain': {
+      const v = validateRain({ rainType: input.rain_type, windowMinutes: input.window_minutes, announce: input.announce });
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({ kind: 'rain' as const, id, adminEmail, ...v.value, createdAt }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'No rain has started yet.', proposal: describePending(action) };
+    }
+    case 'propose_banner': {
+      if (store.promoBanners.length >= 12) {
+        return { error: 'There are already 12 banners (the maximum). Ask the admin to delete one first.' };
+      }
+      const v = validateBanner(
+        {
+          badge: input.badge,
+          title: input.title,
+          subtitle: input.subtitle,
+          ctaText: input.cta_text,
+          ctaTarget: input.cta_target,
+          accentColor: input.accent,
+          postToHomepage: input.post_to_homepage,
+          postToChat: input.post_to_chat,
+        },
+        (t) => isPromoInternalTarget(t) || Boolean(normalizePromoUrl(t))
+      );
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({ kind: 'banner' as const, id, adminEmail, ...v.value, createdAt }));
+      return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'Nothing has been published yet.', proposal: describePending(action) };
+    }
     default:
       return { error: `Unknown tool ${name}.` };
   }
@@ -487,12 +585,143 @@ async function executeNotify(a: Extract<PendingAction, { kind: 'notify' }>, admi
   }.`;
 }
 
+async function executeDm(a: Extract<PendingAction, { kind: 'dm' }>, adminEmail: string): Promise<string> {
+  const botName = aiBotName();
+  const names: string[] = [];
+  for (const id of a.userIds) {
+    const u = store.users[id];
+    if (!u) continue;
+    names.push(u.username);
+    const msg: SupportMessage = {
+      id: `sup_${crypto.randomUUID().slice(0, 12)}`,
+      userId: u.id,
+      username: u.username,
+      avatarUrl: u.avatarUrl,
+      senderRole: 'admin',
+      senderName: botName,
+      text: a.message,
+      readByAdmin: true,
+      readByUser: false,
+      createdAt: Date.now(),
+    };
+    store.supportMessages.push(msg);
+    if (store.supportMessages.length > 1500) store.supportMessages.splice(0, store.supportMessages.length - 1500);
+    await upsertSupportMessageDb(msg).catch((err) => console.error('[AI] support msg save failed:', err));
+    sendSupportMessageWs(u.id, msg);
+  }
+  saveNow();
+  await appendLog({
+    adminEmail,
+    action: `AI CHAT MESSAGE to ${names.length} player(s)`,
+    targetUsername: names.slice(0, 5).join(', '),
+    reason: a.message.slice(0, 200),
+  });
+  return `Sent as ${botName} to ${names.length} player${names.length === 1 ? '' : 's'}. They will see it in their support chat.`;
+}
+
+function postBotChat(text: string) {
+  broadcastChatMessage({
+    id: `msg-${crypto.randomUUID()}`,
+    userId: 'ai-bot',
+    username: aiBotName(),
+    type: 'rainbot_live',
+    text,
+    createdAt: Date.now(),
+  });
+}
+
+async function executeChatPost(a: Extract<PendingAction, { kind: 'chat_post' }>, adminEmail: string): Promise<string> {
+  const [first, ...rest] = a.messages;
+  postBotChat(first);
+  rest.forEach((m, i) => {
+    setTimeout(() => postBotChat(m), (i + 1) * a.intervalSec * 1000);
+  });
+  saveNow();
+  await appendLog({
+    adminEmail,
+    action: rest.length ? `AI CHAT SHOW (${a.messages.length} msgs)` : 'AI CHAT POST',
+    reason: a.messages.join(' | ').slice(0, 200),
+  });
+  return rest.length
+    ? `${aiBotName()} posted the first line; ${rest.length} more will follow every ${a.intervalSec}s.`
+    : `Posted in public chat as ${aiBotName()}.`;
+}
+
+async function executeRain(a: Extract<PendingAction, { kind: 'rain' }>, adminEmail: string): Promise<string> {
+  const round =
+    a.rainType === 'wager' ? startWagerRainRound(true, a.windowMinutes) : startRainRound(true, a.windowMinutes);
+  if (a.announce) postBotChat(a.announce);
+  await appendLog({
+    adminEmail,
+    action: a.rainType === 'wager' ? 'AI TRIGGER_WAGER_RAIN_DROP' : 'AI TRIGGER_RAIN_DROP',
+    reason: `Round ${round.roundId} (${a.windowMinutes}m window)`,
+  });
+  saveNow();
+  await persistPlatformStateNow();
+  return `${a.rainType === 'wager' ? 'Wager' : 'Balance'} Rain started (${a.windowMinutes} min claim window).`;
+}
+
+async function executeBanner(a: Extract<PendingAction, { kind: 'banner' }>, adminEmail: string): Promise<string> {
+  const places: string[] = [];
+  if (a.postToHomepage) {
+    if (store.promoBanners.length >= 12) throw new Error('Maximum of 12 banners reached. Delete one first.');
+    const now = Date.now();
+    const banner: PromoBannerConfig = {
+      id: `bnr_${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}`,
+      enabled: true,
+      badge: a.badge,
+      title: a.title,
+      subtitle: a.subtitle,
+      ctaText: a.ctaText,
+      ctaTarget: sanitizePromoTarget(a.ctaTarget),
+      accentColor: a.accentColor,
+      createdAt: now,
+      updatedAt: now,
+    };
+    store.promoBanners.unshift(banner);
+    saveNow();
+    await upsertPromoBannerDb(banner).catch((err) => console.error('[AI] banner save failed:', err));
+    broadcastPromoBanners();
+    places.push('homepage');
+  }
+  if (a.postToChat) {
+    const body = (a.subtitle || a.title).slice(0, 280);
+    const cta = isPromoInternalTarget(a.ctaTarget) ? a.ctaTarget : undefined;
+    broadcastChatMessage({
+      id: `msg-${crypto.randomUUID()}`,
+      userId: 'ai-bot',
+      username: aiBotName(),
+      isAdmin: true,
+      type: 'admin_notice',
+      text: `${a.title} — ${body}`,
+      meta: { title: a.title.slice(0, 100), body, category: 'promo', ctaLabel: cta ? a.ctaText.slice(0, 36) : undefined, ctaTarget: cta },
+      createdAt: Date.now(),
+    });
+    saveNow();
+    places.push('chat');
+  }
+  await appendLog({ adminEmail, action: 'AI CREATE_PROMO_BANNER', reason: `${a.title} (${places.join(' + ')})`.slice(0, 200) });
+  return `Banner "${a.title}" is live on ${places.join(' and ')}.`;
+}
+
 export async function confirmAdminAiAction(adminEmail: string, id: string): Promise<string> {
   const taken = pending.take(String(id || ''), adminEmail);
   if (!taken.ok) throw new Error(taken.error);
-  return taken.value.kind === 'bonus'
-    ? executeBonus(taken.value, adminEmail)
-    : executeNotify(taken.value, adminEmail);
+  const v = taken.value;
+  switch (v.kind) {
+    case 'bonus':
+      return executeBonus(v, adminEmail);
+    case 'notify':
+      return executeNotify(v, adminEmail);
+    case 'dm':
+      return executeDm(v, adminEmail);
+    case 'chat_post':
+      return executeChatPost(v, adminEmail);
+    case 'rain':
+      return executeRain(v, adminEmail);
+    case 'banner':
+      return executeBanner(v, adminEmail);
+  }
 }
 
 export function cancelAdminAiAction(adminEmail: string, id: string): boolean {

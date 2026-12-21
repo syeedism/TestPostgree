@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Bot, Check, Gift, Loader2, Megaphone, Send, Sparkles, X } from 'lucide-react';
+import { Bot, Check, CloudRain, Gift, Image, Loader2, Megaphone, MessageSquare, Send, Sparkles, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 
 /* -------------------------------------------------------------------------- */
@@ -8,7 +8,7 @@ import { apiRequest } from '../lib/api';
 
 interface ActionCard {
   id: string;
-  kind: 'bonus' | 'notify';
+  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner';
   title: string;
   lines: string[];
   expiresAt: number;
@@ -133,10 +133,13 @@ const SUGGESTIONS = [
   'Show the last 10 deposits and withdrawals of a user',
   'Give a user a $5 bonus',
   'Send a notification to a user',
+  'Make a weekend promo banner for homepage and chat',
+  'Entertain the public chat with a few jokes',
+  'Start a live rain in chat',
 ];
 
 function ActionCardView({ card }: { card: ActionCard }) {
-  const Icon = card.kind === 'bonus' ? Gift : Megaphone;
+  const Icon = card.kind === 'bonus' ? Gift : card.kind === 'rain' ? CloudRain : card.kind === 'banner' ? Image : card.kind === 'dm' ? MessageSquare : Megaphone;
   const settled = card.state === 'done' || card.state === 'cancelled';
   return (
     <div
