@@ -22,14 +22,14 @@ export const WALLET_THEME_SPECS: Record<WalletType, WalletThemeSpec> = {
     label: 'Rain',
     tag: 'Azure Pool',
     metaDark: '#0B1018',
-    metaLight: '#F2F7FC',
+    metaLight: '#E8DAC6',
   },
   bonus: {
     id: 'bonus',
     label: 'Bonus',
     tag: 'Ruby Boost',
     metaDark: '#150D11',
-    metaLight: '#FCF3F5',
+    metaLight: '#E8DAC6',
   },
 };
 
