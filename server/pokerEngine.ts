@@ -22,7 +22,7 @@ import type {
   UserRecord,
 } from './types.ts';
 
-interface InternalPokerSeat {
+export interface InternalPokerSeat {
   seatIndex: number;
   userId: string;
   username: string;
@@ -43,7 +43,7 @@ interface InternalPokerSeat {
   finishPlace?: number;
 }
 
-interface InternalPokerTable extends Omit<PokerTableDetail, 'seats'> {
+export interface InternalPokerTable extends Omit<PokerTableDetail, 'seats'> {
   seats: InternalPokerSeat[];
   deck: PokerCard[];
   dealerSeatIndex: number;
@@ -52,7 +52,7 @@ interface InternalPokerTable extends Omit<PokerTableDetail, 'seats'> {
   passcodeHash?: string;
 }
 
-const DATA_DIR = process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME ? path.join(os.tmpdir(), 'hourdrop-poker-data') : path.resolve(process.cwd(), '.data');
+export const DATA_DIR = process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME ? path.join(os.tmpdir(), 'hourdrop-poker-data') : path.resolve(process.cwd(), '.data');
 const POKER_DB_FILE = path.join(DATA_DIR, 'poker-tables.json');
 
 const TURN_DURATION_MS = 25_000;
@@ -62,15 +62,15 @@ const RUNOUT_STEP_DELAY_MS = 1_100;
 const scheduledTimeouts = new Map<string, NodeJS.Timeout>();
 let watchdogStarted = false;
 
-function roundUsdt(v: number): number {
+export function roundUsdt(v: number): number {
   return Math.round((v + Number.EPSILON) * 100) / 100;
 }
 
-function uid(prefix: string): string {
+export function uid(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 }
 
-function makeShareCode(): string {
+export function makeShareCode(): string {
   return crypto.randomBytes(4).toString('hex').toUpperCase();
 }
 
@@ -263,10 +263,25 @@ function loadPokerTables(): InternalPokerTable[] {
   }
 }
 
-const pokerTables: InternalPokerTable[] = loadPokerTables();
+export const pokerTables: InternalPokerTable[] = loadPokerTables();
+
+/** Hooks a multi-table tournament manager (pokerMtt.ts) registers so its tables follow tournament rules. */
+export interface MttEngineHooks {
+  /** A hand at an MTT table finished; the manager handles eliminations, moves, payouts and the next hand. */
+  onHandComplete(table: InternalPokerTable): void;
+  /** Current blind level for the tournament this table belongs to. */
+  blindsFor(table: InternalPokerTable): { level: number; sb: number; bb: number } | null;
+}
+let mttHooks: MttEngineHooks | null = null;
+export function hasScheduledPokerTimeout(tableId: string): boolean {
+  return scheduledTimeouts.has(tableId);
+}
+export function setMttHooks(h: MttEngineHooks): void {
+  mttHooks = h;
+}
 
 let savePending = false;
-function persistPokerTables(): void {
+export function persistPokerTables(): void {
   if (savePending) return;
   savePending = true;
   setTimeout(() => {
@@ -284,7 +299,7 @@ function persistPokerTables(): void {
   }, 80);
 }
 
-async function applyUserUsdtDelta(
+export async function applyUserUsdtDelta(
   user: UserRecord,
   deltaUsdt: number,
   txType: 'bet' | 'payout',
@@ -303,15 +318,15 @@ async function applyUserUsdtDelta(
   notifyUserWalletUpdated(user.id);
 }
 
-function broadcastPokerLobby(): void {
+export function broadcastPokerLobby(): void {
   broadcastEvent('poker:lobbies', listPokerTableSummaries());
 }
 
-function broadcastPokerTableUpdated(tableId: string): void {
+export function broadcastPokerTableUpdated(tableId: string): void {
   broadcastEvent('poker:table', { tableId, ts: Date.now() });
 }
 
-function clearTableTimeout(tableId: string): void {
+export function clearTableTimeout(tableId: string): void {
   const existing = scheduledTimeouts.get(tableId);
   if (existing) {
     clearTimeout(existing);
@@ -337,7 +352,7 @@ function createShuffledDeck(): PokerCard[] {
   return deck;
 }
 
-function pushLog(table: InternalPokerTable, line: string): void {
+export function pushLog(table: InternalPokerTable, line: string): void {
   table.actionLog = [line, ...table.actionLog].slice(0, 30);
 }
 
@@ -371,6 +386,8 @@ export function getPokerTableSummary(table: InternalPokerTable): PokerTableSumma
     hostFundedPrize: Boolean(table.hostFundedPrize),
     payoutSplits: table.payoutSplits,
     startsAt: table.startsAt,
+    mttId: table.mttId,
+    mttTableNo: table.mttTableNo,
     status: table.status,
     stage: table.stage,
     pot: table.pot,
@@ -380,7 +397,7 @@ export function getPokerTableSummary(table: InternalPokerTable): PokerTableSumma
 }
 
 export function listPokerTableSummaries(): PokerTableSummary[] {
-  return pokerTables.map(getPokerTableSummary);
+  return pokerTables.filter((t) => !t.mttId).map(getPokerTableSummary);
 }
 
 export function findPokerTable(idOrCode: string): InternalPokerTable | undefined {
@@ -458,6 +475,16 @@ function findNextSeatIndex(
 
 function checkTournamentBlindEscalation(table: InternalPokerTable): void {
   if (table.kind !== 'tournament' || table.status !== 'running') return;
+  if (table.mttId) {
+    const b = mttHooks?.blindsFor(table);
+    if (b && b.level > table.blindLevel) {
+      table.blindLevel = b.level;
+      table.smallBlind = b.sb;
+      table.bigBlind = b.bb;
+      pushLog(table, `Blind Level ${b.level}: Blinds increased to ${b.sb}/${b.bb}.`);
+    }
+    return;
+  }
   if (!table.blindLevelStartedAtMs || table.blindIntervalMinutes <= 0) return;
 
   const elapsedMs = Date.now() - table.blindLevelStartedAtMs;
@@ -693,6 +720,10 @@ function resolveShowdown(table: InternalPokerTable): void {
 }
 
 function finalizeHandAndScheduleNext(table: InternalPokerTable): void {
+  if (table.mttId && mttHooks) {
+    mttHooks.onHandComplete(table);
+    return;
+  }
   if (table.kind === 'tournament' && table.status === 'running') {
     const activeBefore = table.seats.filter((s) => !s.eliminated);
     const newlyBusted = activeBefore.filter((s) => s.stack <= 0);
@@ -754,7 +785,12 @@ function finalizeHandAndScheduleNext(table: InternalPokerTable): void {
   persistPokerTables();
   broadcastPokerTableUpdated(table.id);
   broadcastPokerLobby();
+  scheduleNextPokerHand(table);
+}
 
+/** Start the next hand at this table after the usual short pause. */
+export function scheduleNextPokerHand(table: InternalPokerTable): void {
+  clearTableTimeout(table.id);
   const timer = setTimeout(() => {
     scheduledTimeouts.delete(table.id);
     const current = pokerTables.find((t) => t.id === table.id);
@@ -1007,7 +1043,7 @@ export function performPokerAction(
   return { ok: true };
 }
 
-function validateUserCanPlayPoker(user: UserRecord): string | null {
+export function validateUserCanPlayPoker(user: UserRecord): string | null {
   if (user.suspended) return 'Account is suspended.';
   const settings = store.rainConfig.siteSettings;
   if (settings?.maintenanceMode && !user.isAdmin) {

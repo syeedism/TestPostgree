@@ -6,12 +6,14 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
 import type {
   ClientUser,
+  PokerMttDetail,
   PokerTableDetail,
   PokerTableKind,
   PokerTableSummary,
 } from '../../../types';
 import { PokerCreateModal } from './PokerCreateModal';
 import { PokerTableView } from './PokerTableView';
+import { PokerMttPanel } from './PokerMttPanel';
 
 interface PokerGameProps {
   user: ClientUser | null;
@@ -21,7 +23,7 @@ interface PokerGameProps {
   onRequireAuth: () => void;
 }
 
-type LobbyTab = 'all' | 'cash' | 'aof' | 'tournament' | 'promo';
+type LobbyTab = 'all' | 'cash' | 'aof' | 'tournament' | 'mtt' | 'promo';
 
 export function PokerGame({
   user,
@@ -99,12 +101,34 @@ export function PokerGame({
     }
   }, [initialJoinCode, enterTableByIdOrCode]);
 
+  // In a multi-table tournament the server moves players between tables and breaks tables:
+  // keep the view on the table the player is actually seated at.
+  const activeMttId = activeTable?.mttId ?? null;
+  useEffect(() => {
+    if (!activeMttId || !user) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const d = await apiRequest<{ tournament: PokerMttDetail }>(`/api/poker/mtt/${encodeURIComponent(activeMttId)}`);
+        if (stop) return;
+        const t = d.tournament;
+        if (t.myTableId && activeTable && t.myTableId !== activeTable.id) {
+          notify(`You were moved to Table ${t.tables.find((x) => x.id === t.myTableId)?.tableNo ?? ''}.`);
+          void enterTableByIdOrCode(t.myTableId);
+        }
+      } catch { /* ignore */ }
+    };
+    const id = window.setInterval(() => void tick(), 2500);
+    return () => { stop = true; window.clearInterval(id); };
+  }, [activeMttId, activeTable?.id, user?.id, enterTableByIdOrCode, notify]);
+
   const filteredTables = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tables.filter((t) => {
       if (activeTab === 'cash' && t.kind !== 'cash') return false;
       if (activeTab === 'aof' && t.variant !== 'all_in_fold') return false;
       if (activeTab === 'tournament' && t.kind !== 'tournament') return false;
+      if (activeTab === 'mtt') return false;
       if (activeTab === 'promo' && !t.isPromotional && !t.isOfficial) return false;
       if (q && !t.name.toLowerCase().includes(q) && !t.shareCode.toLowerCase().includes(q)) {
         return false;
@@ -277,6 +301,7 @@ export function PokerGame({
               { id: 'cash', label: 'Cash Tables' },
               { id: 'aof', label: 'All-In or Fold' },
               { id: 'tournament', label: 'Tournaments' },
+              { id: 'mtt', label: 'Multi-Table' },
               { id: 'promo', label: 'Official & Promo' },
             ] as { id: LobbyTab; label: string }[]
           ).map((tab) => (
@@ -307,7 +332,16 @@ export function PokerGame({
         </div>
       </section>
 
-      {filteredTables.length === 0 ? (
+      {activeTab === 'mtt' ? (
+        <PokerMttPanel
+          user={user}
+          pokerRefreshTick={pokerRefreshTick}
+          onUserUpdate={onUserUpdate}
+          onRequireAuth={onRequireAuth}
+          onNotify={notify}
+          onOpenTable={(id) => void enterTableByIdOrCode(id)}
+        />
+      ) : filteredTables.length === 0 ? (
         <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] py-12 px-6 text-center">
           <p className="text-sm font-medium text-stone-800 dark:text-slate-200">No poker tables match this filter.</p>
         </section>
@@ -436,7 +470,7 @@ export function PokerGame({
         <PokerTableView
           table={activeTable}
           user={user}
-          onBackToLobby={() => setActiveTable(null)}
+          onBackToLobby={() => { if (activeTable.mttId) setActiveTab('mtt'); setActiveTable(null); }}
           onCopyShareLink={() => handleCopyShareLink(activeTable)}
           onTableMutated={(updatedTable, updatedTables, updatedUser) => {
             setActiveTable(updatedTable);
