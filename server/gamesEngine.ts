@@ -404,7 +404,15 @@ export async function playOriginalsSingleShot(
   });
 
   await saveAndSyncPlayer(user, bet);
-  return { won, multiplier, payout, houseEdge, summary: outcome.summary, data: outcome.data, bet };
+  return {
+    won,
+    multiplier,
+    payout,
+    houseEdge,
+    summary: outcome.summary,
+    data: outcome.replay ? { ...outcome.data, replay: outcome.replay } : outcome.data,
+    bet,
+  };
 }
 
 // ===================================================

@@ -27,6 +27,8 @@ import {
   resolveTrenballRound,
 } from '../src/utils/extendedGameEngines.ts';
 import { calibratedWheelSegments, rtpScale } from '../src/lib/originalsMath.ts';
+import { hmacSha256Hex } from './cryptoUtils.ts';
+import { RAW_RTP, playSlotRound, type Rng } from './slotEngine.ts';
 import type { SingleShotKitId } from '../src/lib/originalsSingleShot.ts';
 
 export interface SingleShotOutcome {
@@ -37,6 +39,8 @@ export interface SingleShotOutcome {
   summary: string;
   /** Everything the client needs to animate / show the result. */
   data: Record<string, unknown>;
+  /** Large client-only playback data (never stored with the bet). */
+  replay?: unknown;
 }
 
 type Params = Record<string, unknown>;
@@ -450,6 +454,37 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
       odds: 2,
       summary: `Cash Hunt ${size} cell ${pickIndex + 1} -> ${wall[pickIndex].toFixed(2)}x`,
       data: { boardSize: size, pick: pickIndex, wall },
+    };
+  },
+
+  'studio-slot'(hex, _p, edge) {
+    // Provably fair stream: HMAC(round hash, counter) -> 8 uniform numbers per call.
+    let counter = 0;
+    let buf: number[] = [];
+    const rng: Rng = () => {
+      if (!buf.length) {
+        const h = hmacSha256Hex(hex, `slot:${counter++}`);
+        for (let i = 0; i < 8; i++) buf.push(parseInt(h.slice(i * 8, i * 8 + 8), 16) / 4294967296);
+      }
+      return buf.shift() as number;
+    };
+    const round = playSlotRound(rng);
+    const scale = (1 - edge / 100) / RAW_RTP;
+    const multiplier = roundTo(round.total * scale, 4);
+    const free = round.freeSpinsPlayed;
+    return {
+      multiplier,
+      odds: 2,
+      summary: `Gilded Hourglass ${multiplier.toFixed(2)}x${free ? ` (${free} free spins)` : ''}`,
+      data: {
+        totalX: multiplier,
+        freeSpins: free,
+        triggered: round.triggered,
+        capped: round.capped,
+        biggestSpinX: roundTo(round.biggestSpin * scale, 4),
+        spinCount: round.spins.length,
+      },
+      replay: { scale, spins: round.spins },
     };
   },
 

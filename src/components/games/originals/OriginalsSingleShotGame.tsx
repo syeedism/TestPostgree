@@ -27,6 +27,7 @@ import { LinesStage, linesDurationMs } from './kit/LinesStage';
 import { BlitzStage, blitzDurationMs } from './kit/BlitzStage';
 import { SliceStage, sliceDurationMs } from './kit/SliceStage';
 import { BlackjackTable, blackjackDurationMs } from './kit/BlackjackTable';
+import { SlotPaytable, SlotStage, slotDurationMs, type SlotRound } from './kit/SlotStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
 interface Props {
@@ -360,6 +361,8 @@ export function OriginalsSingleShotGame({
   // Money/result updates wait until the animation for the round has finished.
   const [pending, setPending] = useState<PlayResult | null>(null);
   const [roundKey, setRoundKey] = useState(0);
+  const [slotSkipped, setSlotSkipped] = useState(false);
+  const slotFinishRef = useRef<(() => void) | null>(null);
   const plinkoRef = useRef<PlinkoBoardHandle | null>(null);
   const [plinkoHistory, setPlinkoHistory] = useState<{ multiplier: number; bucket: number; profit: number }[]>([]);
   const [wheelAngle, setWheelAngle] = useState(0);
@@ -416,6 +419,8 @@ export function OriginalsSingleShotGame({
       setResult(null);
       setPending(res);
       setRoundKey((k) => k + 1);
+      setSlotSkipped(false);
+      slotFinishRef.current = finish;
 
       if (kitId === 'plinko' && plinkoRef.current) {
         const d = res.data;
@@ -448,6 +453,8 @@ export function OriginalsSingleShotGame({
         later(cardsRevealMs(2) + 400);
       } else if (kitId === 'crash') {
         later(crashDurationMs({ won: res.won, cashout: Number(res.data.cashout) || 1.01, crashPoint: Number(res.data.crashPoint) || 1 }));
+      } else if (kitId === 'studio-slot') {
+        later(slotDurationMs(res.data.replay, values.turbo === 'turbo'));
       } else if (kitId === 'pump') {
         later(pumpDurationMs({ won: res.won, target: Number(res.data.target) || 1, popAt: Number(res.data.popAt) || 1 }));
       } else if (kitId === 'keno') {
@@ -801,6 +808,32 @@ export function OriginalsSingleShotGame({
               {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
             </div>
           )}
+        </div>
+      );
+    }
+    if (kitId === 'studio-slot') {
+      const slotRound: SlotRound | null =
+        shown && shown.data.replay
+          ? { key: roundKey, replay: shown.data.replay, bet: Number(shown.bet?.betAmount) || numericBet, totalX: shown.multiplier }
+          : null;
+      return (
+        <div className="space-y-3">
+          <SlotStage
+            round={slotRound}
+            turbo={values.turbo === 'turbo'}
+            skipped={slotSkipped}
+            animating={animating}
+            onSkip={() => {
+              setSlotSkipped(true);
+              slotFinishRef.current?.();
+            }}
+          />
+          {result && (
+            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
+              {result.summary} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
+            </div>
+          )}
+          <SlotPaytable />
         </div>
       );
     }
