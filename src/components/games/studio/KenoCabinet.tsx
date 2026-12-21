@@ -33,6 +33,7 @@ import { HourDropLogo } from './HourDropLogo';
 import { BrandIntro, STUDIO_INTRO_SRC } from '../../BrandIntro';
 import { ParticleCanvas, ParticleCanvasHandle } from './ParticleCanvas';
 import { TransformerGoldenBall } from './TransformerGoldenBall';
+import { PayoutToast } from '../originals/kit/PayoutToast';
 
 export interface KenoPlayConfig {
   boardSize: KenoBoardSize;
@@ -642,18 +643,7 @@ export const KenoCabinet: React.FC<KenoCabinetProps> = ({
             </div>
 
             {banner ? (
-              <div
-                data-testid="keno-status-banner"
-                className={`text-[11px] sm:text-xs font-bold whitespace-nowrap px-2 py-0.5 rounded-md ${
-                  lastResult?.voidedByGoldenMiss || (lastResult && mode === 'bonus' && !lastResult.goldenHit)
-                    ? 'text-[#fca5a5] bg-rose-500/15'
-                    : lastWin > 0
-                      ? 'text-[#fef08a] bg-amber-500/15'
-                      : 'text-slate-300'
-                }`}
-              >
-                {banner}
-              </div>
+              <><span data-testid="keno-status-banner" className="sr-only">{banner}</span><PayoutToast result={lastResult ? { won: lastResult.payout > 0, multiplier: lastResult.multiplier, payout: lastResult.payout } : null} /></>
             ) : mode === 'bonus' ? (
               <div className="hidden md:flex items-center gap-1 text-[11px] text-amber-300/90 whitespace-nowrap">
                 <Lock className="w-3 h-3" />

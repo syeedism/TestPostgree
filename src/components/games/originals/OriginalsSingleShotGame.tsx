@@ -5,6 +5,7 @@ import { soundFX } from '../../../lib/sound';
 import { ORIGINALS_CATALOG, type GameControlField } from '../../../data/originalsCatalog';
 import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../types';
 import { formatCryptoAmount } from '../../CryptoIcon';
+import { PayoutToast } from './kit/PayoutToast';
 import { BetControls } from '../BetControls';
 import { calcPlinkoMultipliers, type RiskLevel } from '../../../utils/payoutMath';
 import { calibratedWheelSegments } from '../../../lib/originalsMath';
@@ -621,11 +622,7 @@ function OriginalsSingleShotInner({
             betAmount={numericBet}
             history={plinkoHistory}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -635,11 +632,7 @@ function OriginalsSingleShotInner({
           <BlackjackTable
             round={shown ? { key: roundKey, player: shown.data.player, dealer: shown.data.dealer, playerTotal: Number(shown.data.playerTotal), dealerTotal: Number(shown.data.dealerTotal), outcome: String(shown.data.outcome), won: shown.won } : null}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -651,11 +644,7 @@ function OriginalsSingleShotInner({
             cuts={Number(values.cuts) || 3}
             difficulty={String(values.difficulty ?? 'medium')}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} showSummary />
         </div>
       );
     }
@@ -667,11 +656,7 @@ function OriginalsSingleShotInner({
             rounds={Number(values.rounds) || 5}
             winChance={Number(values.winChance) || 55}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} showSummary />
         </div>
       );
     }
@@ -683,11 +668,7 @@ function OriginalsSingleShotInner({
             lanes={Number(values.lanes) || 3}
             chance={Number(values.chance) || 50}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} showSummary />
         </div>
       );
     }
@@ -698,11 +679,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, marble: String(shown.data.marble), order: shown.data.order as string[], winner: String(shown.data.winner), won: shown.won } : null}
             pick={String(values.marble ?? 'amber')}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -713,11 +690,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, gates: Number(shown.data.gates), cleared: Number(shown.data.cleared), mode: String(shown.data.mode) } : null}
             idleGates={Number(values.gates) || 5}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} showSummary />
         </div>
       );
     }
@@ -728,11 +701,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, tier: String(shown.data.tier), rarity: String(shown.data.rarity), multiplier: shown.multiplier } : null}
             tier={String(values.tier ?? 'standard')}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -749,11 +718,7 @@ function OriginalsSingleShotInner({
             disabled={loading || animating}
             onPick={(i) => toggleCell(i)}
           />
-          {result && sameHunt && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={sameHunt ? result : null} />
         </div>
       );
     }
@@ -769,11 +734,7 @@ function OriginalsSingleShotInner({
             disabled={loading || animating}
             onToggle={toggleCell}
           />
-          {result && same && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={same ? result : null} showSummary />
         </div>
       );
     }
@@ -784,11 +745,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, bullets: Number(shown.data.bullets), chamber: Number(shown.data.chamber), survived: Boolean(shown.data.survived) } : null}
             bullets={Number(values.bullets) || 1}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -799,11 +756,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, radius: Number(shown.data.radius), angleDeg: Number(shown.data.angleDeg), ring: Number(shown.data.ring), rings: shown.data.rings, multiplier: shown.multiplier } : null}
             difficulty={String(values.difficulty ?? 'medium')}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -814,11 +767,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, landed: shown.data.landed, side: shown.data.side, won: shown.won } : null}
             side={String(values.side) === 'tails' ? 'tails' : 'heads'}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -829,11 +778,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, result: Number(shown.data.result) || 1, target: Number(shown.data.target) || 1.01, won: shown.won } : null}
             target={Number(values.target) || 2.5}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -907,11 +852,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, won: shown.won, target: Number(shown.data.target) || 1, popAt: Number(shown.data.popAt) || 1, max: Number(shown.data.max) || 12 } : null}
             idleTarget={Number(values.targetPumps) || 4}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} showSummary />
         </div>
       );
     }
@@ -950,11 +891,7 @@ function OriginalsSingleShotInner({
               New random picks every bet (auto bet)
             </label>
           </div>
-          {result && same && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={same ? result : null} showSummary />
         </div>
       );
     }
@@ -965,11 +902,7 @@ function OriginalsSingleShotInner({
             round={shown ? { key: roundKey, result: Number(shown.data.result) || 1, target: Number(shown.data.target) || 1.01, won: shown.won } : null}
             target={Number(values.targetMultiplier) || 2}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -981,11 +914,7 @@ function OriginalsSingleShotInner({
             round={sh ? { key: roundKey, won: sh.won, cashout: Number(sh.data.cashout) || 1.01, crashPoint: Number(sh.data.crashPoint) || 1 } : null}
             cashout={Number(values.autoCashout) || 2}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -1000,11 +929,7 @@ function OriginalsSingleShotInner({
             segments={segments}
             history={wheelHistory}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
+          <PayoutToast result={result} />
         </div>
       );
     }
@@ -1014,16 +939,7 @@ function OriginalsSingleShotInner({
           <>
             {!animating && (
               <>
-                <div
-                  className={`text-4xl font-black font-mono ${shown.won ? 'text-emerald-500' : shown.multiplier > 0 ? 'text-amber-500' : 'text-rose-500'}`}
-                  aria-live="polite"
-                >
-                  {fmtX(shown.multiplier)}
-                </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 text-center">{shown.summary}</div>
-                <div className="text-xs font-mono text-slate-500">
-                  {shown.payout > 0 ? `Payout ${formatCryptoAmount(shown.payout, 'USDT')} USDT` : 'No payout'}
-                </div>
+                <PayoutToast result={shown} showSummary />
               </>
             )}
             {animatedVisual(shown) ?? <ResultVisual kitId={kitId} data={shown.data} />}

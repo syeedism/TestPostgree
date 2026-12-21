@@ -6,6 +6,7 @@ import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../typ
 import { calcDiceMultiplier, calcDiceWinChance, type DiceMode } from '../../../utils/payoutMath';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
+import { PayoutToast } from './kit/PayoutToast';
 
 const ROLL_MS = 1150;
 
@@ -328,7 +329,7 @@ export function OriginalsDiceGame({
             {busy ? (
               <span className="text-xs font-mono text-[#E5A93C]">Rolling…</span>
             ) : settled && lastRound ? (
-              <div
+              <><PayoutToast result={lastRound} /><div
                 className={`px-3.5 py-1 rounded-xl border text-xs font-mono tabular-nums font-semibold ${
                   lastRound.won
                     ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
@@ -338,7 +339,7 @@ export function OriginalsDiceGame({
                 {lastRound.won
                   ? `Won ${formatCryptoAmount(lastRound.payout, 'USDT')} USDT · ${lastRound.multiplier.toFixed(2)}x`
                   : `Missed · rolled ${lastRound.roll.toFixed(2)}`}
-              </div>
+              </div></>
             ) : (
               <span className="text-xs text-[#F4F0E8]/60">
                 Pick over or under, set your target, and roll
