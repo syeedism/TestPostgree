@@ -182,3 +182,23 @@ test('runAdminAiTurn reports tool errors to the model and stops runaway loops', 
   assert.equal(calls, MAX_TOOL_STEPS);
   assert.match(r2.reply, /too many lookups/);
 });
+
+import { validateChatShow, validateChatText, validateRain, validateBanner } from './adminAiCore.ts';
+
+test('chat text, show, rain and banner validators', () => {
+  assert.equal(validateChatText('<b>hi</b> there').ok && (validateChatText('<b>hi</b> there') as any).value, 'bhi/b there');
+  assert.equal(validateChatText('x'.repeat(300)).ok, false);
+  const show = validateChatShow({ messages: ['one!', 'two!'], intervalSec: 1 });
+  assert.ok(show.ok && show.value.intervalSec === 10);
+  assert.equal(validateChatShow({ messages: Array(7).fill('hey'), intervalSec: 30 }).ok, false);
+  assert.equal(validateRain({ rainType: 'wager', windowMinutes: 500, announce: '' }).ok, false);
+  const rain = validateRain({ rainType: 'wager', windowMinutes: 5, announce: 'Rain time!' });
+  assert.ok(rain.ok && rain.value.rainType === 'wager');
+  const okT = (t: string) => ['wallet', 'rain', 'games'].includes(t);
+  const base = { badge: '', title: 'Weekend Boost', subtitle: 's', ctaText: '', ctaTarget: 'wallet', accentColor: 'x', postToHomepage: true, postToChat: true };
+  assert.ok(validateBanner(base, okT).ok);
+  assert.equal(validateBanner({ ...base, ctaTarget: 'javascript:1' }, okT).ok, false);
+  assert.equal(validateBanner({ ...base, postToHomepage: false, postToChat: false }, okT).ok, false);
+  const d = describePending({ kind: 'chat_post', id: 'a', adminEmail: 'e', messages: ['a1', 'b2'], intervalSec: 20, createdAt: 0 });
+  assert.equal(d.lines.length, 2);
+});

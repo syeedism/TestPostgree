@@ -5540,6 +5540,20 @@ export function AdminConsoleView({
 
                 <div className="max-w-xs">
                   <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    AI Bot name (shown on chat posts and player messages)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={siteDraft.aiBotName ?? 'HourBot'}
+                    onChange={(e) => setSiteDraft((p) => ({ ...p, aiBotName: e.target.value }))}
+                    placeholder="HourBot"
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="max-w-xs">
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     AI Assistant: max bonus per action (USD, 0 = AI can&apos;t give bonuses)
                   </label>
                   <input

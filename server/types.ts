@@ -522,6 +522,8 @@ export interface SiteSettings {
   welcomeBonusWagerMult: number;
   /** Largest single bonus the admin AI assistant may propose (0 = AI bonuses disabled). */
   adminAiMaxBonusUsd: number;
+  /** Name the admin AI bot uses when it posts in chat or DMs players. */
+  aiBotName?: string;
   supportEmail: string;
   telegramUrl: string;
   discordUrl: string;
