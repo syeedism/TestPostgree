@@ -16,6 +16,7 @@ import { TowerBoard } from './kit/TowerBoard';
 import { ChickenRoad } from './kit/ChickenRoad';
 import { HiloTable } from './kit/HiloTable';
 import { SnakesBoard } from './kit/SnakesBoard';
+import { PayoutToast } from './kit/PayoutToast';
 
 interface Props {
   kitId: string;
@@ -333,6 +334,7 @@ function OriginalsStepwiseInner({
         </div>
 
         <div aria-live="polite">{(live || finished || kitId !== 'hilo') && board}</div>
+        <PayoutToast result={finished ? { won: finished.won, multiplier: finished.multiplier, payout: finished.payout } : null} />
         {note && (live || finished) && <p className="text-center text-[11px] text-slate-600 dark:text-slate-300 -mt-1">{note}</p>}
 
         {live ? (
