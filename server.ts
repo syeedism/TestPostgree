@@ -19,6 +19,7 @@ import { startOnchainDepositWatcher } from './server/onchainVerifier.ts';
 import { startHdWalletWorker } from './server/hdWallet.ts';
 import { listLudoLobbySummaries } from './server/ludoEngine.ts';
 import { startPokerTurnWatchdog } from './server/pokerEngine.ts';
+import { startPokerMttWatchdog } from './server/pokerMtt.ts';
 import { startFuturesWatchdog } from './server/futuresEngine.ts';
 import { startUserCashCodeSweep } from './server/userCashCodes.ts';
 import {
@@ -218,6 +219,7 @@ async function bootstrap() {
 
   startRainScheduler();
   startPokerTurnWatchdog();
+  startPokerMttWatchdog();
   startFuturesWatchdog();
   startUserCashCodeSweep();
   startOnchainDepositWatcher();

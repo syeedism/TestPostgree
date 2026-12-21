@@ -1020,11 +1020,77 @@ export interface PokerTableSummary {
   payoutSplits?: number[];
   /** ISO time a scheduled tournament auto-starts. */
   startsAt?: string;
+  /** Set on the tables of a multi-table tournament. */
+  mttId?: string;
+  mttTableNo?: number;
   status: PokerTableStatus;
   stage: PokerGameStage;
   pot: number;
   winnersSummary?: string;
   createdAt: string;
+}
+
+export type PokerMttStatus = 'registering' | 'running' | 'finished' | 'cancelled';
+
+export interface PokerMttPlayer {
+  userId: string;
+  username: string;
+  avatarUrl?: string;
+  /** Chips (running tournaments); the starting stack before it starts. */
+  stack: number;
+  tableId?: string;
+  tableNo?: number;
+  eliminated: boolean;
+  place?: number;
+}
+
+export interface PokerMttTableInfo {
+  id: string;
+  tableNo: number;
+  players: number;
+  chips: number;
+  stage: PokerGameStage;
+  handNumber: number;
+}
+
+export interface PokerMttSummary {
+  id: string;
+  shareCode: string;
+  name: string;
+  createdByUserId: string;
+  createdByUsername: string;
+  buyIn: number;
+  startingStack: number;
+  guaranteedPrize: number;
+  hostFundedPrize: boolean;
+  prizePool: number;
+  blindIntervalMinutes: number;
+  blindLevel: number;
+  smallBlind: number;
+  bigBlind: number;
+  maxPlayers: number;
+  registeredCount: number;
+  aliveCount: number;
+  tablesCount: number;
+  payoutSplits?: number[];
+  status: PokerMttStatus;
+  isPasscodeProtected: boolean;
+  startsAt?: string;
+  startedAt?: string;
+  /** ISO time the blinds go up next (running only). */
+  nextLevelAt?: string;
+  createdAt: string;
+  winnersSummary?: string;
+  payouts?: PokerTournamentPayout[];
+}
+
+export interface PokerMttDetail extends PokerMttSummary {
+  players: PokerMttPlayer[];
+  tables: PokerMttTableInfo[];
+  /** Where the viewer is playing right now (follow this when it changes). */
+  myTableId: string | null;
+  myPlace: number | null;
+  amRegistered: boolean;
 }
 
 export interface PokerTableDetail extends PokerTableSummary {

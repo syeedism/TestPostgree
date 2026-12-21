@@ -161,6 +161,7 @@ import {
   startPokerTournamentNow,
   unregisterFromPokerTournament,
 } from './pokerEngine.ts';
+import { findMtt, listMttSummaries, getMttDetail, createMtt, registerMtt, unregisterMtt, startMttNow, cancelMtt } from './pokerMtt.ts';
 import {
   applyWagerProgression,
   broadcastBet,
@@ -7059,6 +7060,73 @@ export function createApiRouter() {
   // =======================
   // HOURDROP P2P POKER
   // =======================
+  // ---- Multi-table tournaments (6-max tables, up to 60 players) ----
+  const mttViewerId = async (req: AuthedRequest): Promise<string | null> => {
+    try {
+      const resolved = await resolveUserFromToken(extractSessionToken(req));
+      return resolved ? resolved.user.id : null;
+    } catch {
+      return null;
+    }
+  };
+
+  router.get('/poker/mtt', (_req: AuthedRequest, res: Response) => {
+    res.json({ tournaments: listMttSummaries() });
+  });
+
+  router.get('/poker/mtt/:idOrCode', async (req: AuthedRequest, res: Response) => {
+    const m = findMtt(String(req.params.idOrCode || ''));
+    if (!m) {
+      res.status(404).json({ error: 'Tournament not found.' });
+      return;
+    }
+    res.json({ tournament: getMttDetail(m, await mttViewerId(req)) });
+  });
+
+  router.post('/poker/mtt', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const b = (req.body || {}) as Record<string, any>;
+    const result = await createMtt(user, {
+      name: String(b.name ?? ''),
+      buyIn: b.buyIn !== undefined ? Number(b.buyIn) : undefined,
+      startingStack: b.startingStack !== undefined ? Number(b.startingStack) : undefined,
+      guaranteedPrize: b.guaranteedPrize !== undefined ? Number(b.guaranteedPrize) : undefined,
+      blindIntervalMinutes: b.blindIntervalMinutes !== undefined ? Number(b.blindIntervalMinutes) : undefined,
+      maxPlayers: b.maxPlayers !== undefined ? Number(b.maxPlayers) : undefined,
+      payoutSplits: b.payoutSplits,
+      passcode: typeof b.passcode === 'string' ? b.passcode : undefined,
+      startsAt: typeof b.startsAt === 'string' ? b.startsAt : null,
+    });
+    if (!result.ok || !result.mtt) {
+      res.status(400).json({ error: result.error ?? 'Could not create tournament.' });
+      return;
+    }
+    res.json({ tournament: getMttDetail(result.mtt, user.id), tournaments: listMttSummaries(), user: sanitizeUserForClient(user) });
+  });
+
+  const mttAction = (
+    run: (m: NonNullable<ReturnType<typeof findMtt>>, user: NonNullable<AuthedRequest['authUser']>, req: AuthedRequest) => Promise<{ ok: boolean; error?: string }> | { ok: boolean; error?: string },
+  ) => async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const m = findMtt(String(req.params.id || ''));
+    if (!m) {
+      res.status(404).json({ error: 'Tournament not found.' });
+      return;
+    }
+    const result = await run(m, user, req);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error ?? 'Request failed.' });
+      return;
+    }
+    res.json({ tournament: getMttDetail(m, user.id), tournaments: listMttSummaries(), user: sanitizeUserForClient(user) });
+  };
+
+  router.post('/poker/mtt/:id/register', requireAuth, mttAction((m, u, r) =>
+    registerMtt(m, u, typeof r.body?.passcode === 'string' ? r.body.passcode : undefined)));
+  router.post('/poker/mtt/:id/unregister', requireAuth, mttAction((m, u) => unregisterMtt(m, u)));
+  router.post('/poker/mtt/:id/start', requireAuth, mttAction((m, u) => startMttNow(m, u)));
+  router.post('/poker/mtt/:id/cancel', requireAuth, mttAction((m, u) => cancelMtt(m, u)));
+
   router.get('/poker/tables', (_req: AuthedRequest, res: Response) => {
     res.json({ tables: listPokerTableSummaries() });
   });
