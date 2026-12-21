@@ -1,6 +1,6 @@
 import { placeLabel } from '../../../lib/pokerPayouts';
 import { PokerStartTime } from './PokerStartTime';
-import { Copy, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
+import { Copy, Download, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
 import type {
@@ -255,6 +255,16 @@ export function PokerGame({
             <Plus className="w-4 h-4" />
             <span>Open Cash Table</span>
           </button>
+          {typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !/HourDropApp/i.test(navigator.userAgent) && (
+            <a
+              href="/downloads/hourdrop-poker.apk"
+              download
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span>Get the Android app</span>
+            </a>
+          )}
         </div>
       </section>
 
