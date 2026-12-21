@@ -30,8 +30,11 @@ import {
   decryptKycDocument,
   encryptKycDocument,
   hashPassword,
+  passwordResetTokenMatches,
   sha256Hex,
+  signPasswordResetToken,
   signSessionToken,
+  verifyPasswordResetToken,
   verifyPassword,
   verifySessionToken,
   verifyTotpCode,
@@ -40,9 +43,11 @@ import { adminAuth, verifyFirebaseGoogleToken } from './firebaseAdmin.ts';
 import {
   getDetailedEmailProviderStatus,
   getEmailProviderStatus,
+  getPasswordResetAppUrl,
   sendBannerPromoEmail,
   sendDepositRejectedEmail,
   sendDepositRequestedEmail,
+  sendPasswordResetEmail,
   sendPromotionEmailBroadcast,
   sendTestEmail,
   sendWithdrawApprovedEmail,
@@ -962,6 +967,103 @@ export function createApiRouter() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Login failed.';
       res.status(500).json({ error: msg });
+    }
+  });
+
+  // ---- Forgot password (email link) ----
+  const resetAttempts = new Map<string, number[]>();
+  const allowResetAttempt = (key: string, max: number): boolean => {
+    const now = Date.now();
+    const recent = (resetAttempts.get(key) || []).filter((t) => now - t < 60 * 60 * 1000);
+    if (recent.length >= max) {
+      resetAttempts.set(key, recent);
+      return false;
+    }
+    recent.push(now);
+    resetAttempts.set(key, recent);
+    if (resetAttempts.size > 5000) resetAttempts.clear();
+    return true;
+  };
+
+  router.post('/auth/password/forgot', async (req: Request, res: Response) => {
+    // Always the same answer, so nobody can use this form to find out which emails have accounts.
+    const generic = { ok: true, message: 'If an account matches, we sent an email with the next steps. Check your spam folder too.' };
+    try {
+      const cleanId = String((req.body as { identifier?: string })?.identifier || '').trim().toLowerCase().slice(0, 200);
+      if (!cleanId) {
+        res.status(400).json({ error: 'Enter your email or username.' });
+        return;
+      }
+      if (!allowResetAttempt(`ip:${req.ip}`, 8)) {
+        res.status(429).json({ error: 'Too many requests. Please try again in an hour.' });
+        return;
+      }
+      const userId = store.emailIndex[cleanId] || store.usernameIndex[cleanId];
+      const user = userId ? store.users[userId] : undefined;
+      if (!user || user.email.toLowerCase() === ADMIN_EMAIL || user.suspended || !allowResetAttempt(`user:${user.id}`, 3)) {
+        res.json(generic);
+        return;
+      }
+      if (user.authMethod !== 'local') {
+        void sendPasswordResetEmail(user, null).catch(() => {});
+        res.json(generic);
+        return;
+      }
+      const appUrl = getPasswordResetAppUrl();
+      if (!appUrl) {
+        console.error('[AUTH] Password reset requested but APP_URL is not set; no email sent.');
+        res.json(generic);
+        return;
+      }
+      const token = signPasswordResetToken(user.id, user.passwordHash);
+      void sendPasswordResetEmail(user, `${appUrl}/?reset=${encodeURIComponent(token)}`).catch(() => {});
+      res.json(generic);
+    } catch {
+      res.json(generic);
+    }
+  });
+
+  router.post('/auth/password/reset', async (req: Request, res: Response) => {
+    try {
+      const { token, newPassword } = req.body as { token?: string; newPassword?: string };
+      const claim = verifyPasswordResetToken(String(token || ''));
+      if (!claim) {
+        res.status(400).json({ error: 'This reset link is invalid or has expired. Please request a new one.' });
+        return;
+      }
+      if (!allowResetAttempt(`reset-ip:${req.ip}`, 20)) {
+        res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+        return;
+      }
+      if (!newPassword || newPassword.length < 8 || newPassword.length > 128) {
+        res.status(400).json({ error: 'New password must be between 8 and 128 characters.' });
+        return;
+      }
+      const user = store.users[claim.userId];
+      if (!user || user.authMethod !== 'local' || user.suspended || !passwordResetTokenMatches(claim.fingerprint, user.passwordHash)) {
+        res.status(400).json({ error: 'This reset link is invalid or has expired. Please request a new one.' });
+        return;
+      }
+      if (user.firebaseUid) {
+        if (!adminAuth) {
+          res.status(503).json({ error: 'Password reset is temporarily unavailable. Please try again later.' });
+          return;
+        }
+        try {
+          await adminAuth.updateUser(user.firebaseUid, { password: newPassword });
+        } catch (err) {
+          console.error('[AUTH] Firebase password reset failed:', err);
+          res.status(503).json({ error: 'Password could not be updated. Please try again later.' });
+          return;
+        }
+      }
+      user.passwordHash = hashPassword(newPassword);
+      saveNow();
+      await upsertUserDb(user);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('[AUTH] Password reset failed:', err);
+      res.status(500).json({ error: 'Password could not be saved. Please try again.' });
     }
   });
 

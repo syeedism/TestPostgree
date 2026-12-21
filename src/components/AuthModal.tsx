@@ -24,6 +24,9 @@ interface AuthModalProps {
   onAuthenticated: (user: ClientUser, transactions?: TransactionRecord[], theme?: 'dark' | 'light') => void;
   registrationsOpen?: boolean;
   siteName?: string;
+  /** Set when the player opened the emailed reset link. */
+  resetToken?: string | null;
+  onResetFinished?: () => void;
 }
 
 export function AuthModal({
@@ -32,6 +35,8 @@ export function AuthModal({
   onAuthenticated,
   registrationsOpen = true,
   siteName = 'HourDrop',
+  resetToken = null,
+  onResetFinished,
 }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
@@ -42,8 +47,69 @@ export function AuthModal({
   const [totpCode, setTotpCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [forgotView, setForgotView] = useState(false);
+  const [forgotId, setForgotId] = useState('');
+  const [forgotSent, setForgotSent] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [newPw2, setNewPw2] = useState('');
+  const [resetDone, setResetDone] = useState(false);
 
   if (!open) return null;
+
+  const inputCls =
+    'w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400';
+  const goldBtn =
+    'w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer disabled:opacity-50';
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ message?: string }>('/api/auth/password/forgot', {
+        method: 'POST',
+        body: JSON.stringify({ identifier: forgotId.trim() }),
+      });
+      setForgotSent(res.message || 'If an account matches, we sent an email with the next steps.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the email. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (newPw.length < 8) {
+      setError('Use at least 8 characters.');
+      return;
+    }
+    if (newPw !== newPw2) {
+      setError('The two passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await apiRequest('/api/auth/password/reset', {
+        method: 'POST',
+        body: JSON.stringify({ token: resetToken, newPassword: newPw }),
+      });
+      setResetDone(true);
+      setNewPw('');
+      setNewPw2('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset the password.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const finishReset = () => {
+    setResetDone(false);
+    setMode('login');
+    onResetFinished?.();
+  };
 
   const resetAndClose = () => {
     setError('');
@@ -208,7 +274,11 @@ export function AuthModal({
               <img src="/assets/aistudio/1797083378671_bf045f2e.jpg" alt="" className="w-full h-full object-cover scale-[1.12]" />
             </span>
             <h2 className="font-display text-base font-bold text-stone-900 dark:text-white">
-              {twoFactorTempToken
+              {resetToken
+                ? 'Choose a New Password'
+                : forgotView
+                ? 'Forgot Password'
+                : twoFactorTempToken
                 ? 'Two-Factor Verification'
                 : mode === 'login'
                 ? `Sign In to ${siteName}`
@@ -226,7 +296,67 @@ export function AuthModal({
         </div>
 
         <div className="p-5 space-y-4">
-          {twoFactorTempToken ? (
+          {resetToken ? (
+            resetDone ? (
+              <div className="space-y-4 text-center">
+                <p className="text-sm text-stone-700 dark:text-stone-200">Your password was changed. You can sign in with it now.</p>
+                <button type="button" onClick={finishReset} className={goldBtn}>
+                  Go to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleReset} className="space-y-3">
+                <p className="text-xs text-stone-600 dark:text-stone-300">Choose a new password for your {siteName} account.</p>
+                <input type="password" required autoFocus value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="New password (minimum 8 characters)" autoComplete="new-password" className={inputCls} />
+                <input type="password" required value={newPw2} onChange={(e) => setNewPw2(e.target.value)} placeholder="Repeat new password" autoComplete="new-password" className={inputCls} />
+                {error && (
+                  <div className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-lg px-3 py-2">{error}</div>
+                )}
+                <button type="submit" disabled={loading} className={goldBtn}>
+                  Save New Password
+                </button>
+              </form>
+            )
+          ) : forgotView ? (
+            forgotSent ? (
+              <div className="space-y-4 text-center">
+                <p className="text-sm text-stone-700 dark:text-stone-200">{forgotSent}</p>
+                <p className="text-[11px] text-stone-500">The link in the email works for 30 minutes.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotView(false);
+                    setForgotSent('');
+                    setError('');
+                  }}
+                  className={goldBtn}
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleForgot} className="space-y-3">
+                <p className="text-xs text-stone-600 dark:text-stone-300">Enter your email or username and we will send you a link to choose a new password.</p>
+                <input type="text" required autoFocus value={forgotId} onChange={(e) => setForgotId(e.target.value)} placeholder="you@domain.com" className={inputCls} />
+                {error && (
+                  <div className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-lg px-3 py-2">{error}</div>
+                )}
+                <button type="submit" disabled={loading || !forgotId.trim()} className={goldBtn}>
+                  Send Reset Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotView(false);
+                    setError('');
+                  }}
+                  className="w-full text-xs text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 cursor-pointer"
+                >
+                  Back to Sign In
+                </button>
+              </form>
+            )
+          ) : twoFactorTempToken ? (
             <form onSubmit={handleVerify2FA} className="space-y-4">
               <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
                 <Lock className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -370,6 +500,23 @@ export function AuthModal({
                     className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
+
+                {mode === 'login' && (
+                  <div className="text-right -mt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotId(identifier);
+                        setForgotSent('');
+                        setError('');
+                        setForgotView(true);
+                      }}
+                      className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
 
                 {mode === 'register' && !registrationsOpen && (
                   <div className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 rounded-lg px-3 py-2">

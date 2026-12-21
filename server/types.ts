@@ -793,6 +793,7 @@ export type EmailLogCategory =
   | 'withdraw_approved'
   | 'withdraw_rejected'
   | 'vip_transfer'
+  | 'password_reset'
   | 'promotion'
   | 'test';
 

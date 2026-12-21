@@ -22,6 +22,8 @@ function isAuthLifecyclePath(path: string): boolean {
     path.startsWith('/api/auth/register') ||
     path.startsWith('/api/auth/google') ||
     path.startsWith('/api/auth/verify-2fa') ||
+    path.startsWith('/api/auth/password/forgot') ||
+    path.startsWith('/api/auth/password/reset') ||
     path.startsWith('/api/auth/firebase-resume') ||
     path.startsWith('/api/auth/logout') ||
     path.startsWith('/api/bootstrap')

@@ -250,3 +250,43 @@ export function generateDepositAddresses(_userId?: string) {
     BEP20: DEFAULT_USDT_DEPOSIT_ADDRESS,
   };
 }
+
+/**
+ * Password-reset links. Stateless: the token is HMAC-signed, expires in 30 minutes, and carries a
+ * fingerprint of the password hash that was current when it was issued, so it stops working the
+ * moment the password changes (single use) without needing any database table.
+ */
+export const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
+
+function passwordFingerprint(passwordHash: string | undefined): string {
+  return crypto.createHash('sha256').update(passwordHash || 'none').digest('hex').slice(0, 20);
+}
+
+export function signPasswordResetToken(userId: string, passwordHash: string | undefined): string {
+  const payload = { p: 'pwreset', u: userId, f: passwordFingerprint(passwordHash), exp: Date.now() + PASSWORD_RESET_TTL_MS };
+  const data = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(`pwreset.${data}`).digest('base64url');
+  return `${data}.${sig}`;
+}
+
+export function verifyPasswordResetToken(token: string): { userId: string; fingerprint: string } | null {
+  if (!token || typeof token !== 'string' || token.length > 600) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [data, sig] = parts;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(`pwreset.${data}`).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as { p?: string; u?: string; f?: string; exp?: number };
+    if (payload.p !== 'pwreset' || !payload.u || !payload.f || typeof payload.exp !== 'number' || payload.exp < Date.now()) return null;
+    return { userId: payload.u, fingerprint: payload.f };
+  } catch {
+    return null;
+  }
+}
+
+export function passwordResetTokenMatches(fingerprint: string, passwordHash: string | undefined): boolean {
+  return fingerprint === passwordFingerprint(passwordHash);
+}
