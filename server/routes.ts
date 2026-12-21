@@ -76,6 +76,8 @@ import {
   upsertPromoBannerDb,
   upsertRainRoundDb,
   upsertSupportMessageDb,
+  insertSupportMediaDb,
+  getSupportMediaDb,
   upsertTransactionDb,
   getUserTransactionsDb,
   getUserBetsDb,
@@ -506,6 +508,24 @@ function parseKycDocument(dataUrl: unknown): { buffer: Buffer; mimeType: string 
     buffer.toString('ascii', 0, 4) === 'RIFF' &&
     buffer.toString('ascii', 8, 12) === 'WEBP';
   return isJpeg || isPng || isWebp ? { buffer, mimeType } : null;
+}
+
+const SUPPORT_IMAGE_MAX_BYTES = 450 * 1024;
+
+/** Validates a chat picture sent as a data URL (the client compresses it first). Checks type, magic bytes and size. */
+function parseSupportImage(dataUrl: unknown): { buffer: Buffer; mimeType: string; base64: string } | null {
+  if (typeof dataUrl !== 'string') return null;
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUrl);
+  if (!match) return null;
+  const mimeType = match[1].toLowerCase();
+  const encoded = match[2];
+  const buffer = Buffer.from(encoded, 'base64');
+  if (buffer.length === 0 || buffer.length > SUPPORT_IMAGE_MAX_BYTES) return null;
+  const ok =
+    (mimeType === 'image/jpeg' && buffer[0] === 0xff && buffer[1] === 0xd8) ||
+    (mimeType === 'image/png' && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
+    (mimeType === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
+  return ok ? { buffer, mimeType, base64: encoded } : null;
 }
 
 function computeAgeYears(dobStr: string): number | null {
@@ -2921,11 +2941,21 @@ export function createApiRouter() {
 
   router.post('/support/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    const { text } = req.body as { text?: string };
+    const { text, image } = req.body as { text?: string; image?: string };
     const clean = (text || '').trim();
-    if (!clean || clean.length > 500) {
-      res.status(400).json({ error: 'Support message must be 1–500 characters.' });
+    const pic = image ? parseSupportImage(image) : null;
+    if (image && !pic) {
+      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 450 KB.' });
       return;
+    }
+    if ((!clean && !pic) || clean.length > 500) {
+      res.status(400).json({ error: 'Send a message of 1–500 characters or a picture.' });
+      return;
+    }
+    let mediaId: string | undefined;
+    if (pic) {
+      mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: mediaId, userId: user.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
     }
     const msg: SupportMessage = {
       id: `sup_${crypto.randomUUID().slice(0, 12)}`,
@@ -2935,6 +2965,8 @@ export function createApiRouter() {
       senderRole: 'user',
       senderName: user.username,
       text: clean,
+      mediaId,
+      mediaMime: pic?.mimeType,
       readByAdmin: false,
       readByUser: true,
       createdAt: Date.now(),
@@ -2947,6 +2979,25 @@ export function createApiRouter() {
     await upsertSupportMessageDb(msg);
     sendSupportMessageWs(user.id, msg);
     res.json({ message: msg });
+  });
+
+  // Chat pictures: only the player the thread belongs to, or the admin, may view them.
+  router.get('/support/media/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    try {
+      const media = await getSupportMediaDb(String(req.params.id || ''));
+      const isAdmin = Boolean(user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google');
+      if (!media || (media.userId !== user.id && !isAdmin)) {
+        res.status(404).json({ error: 'Picture not found.' });
+        return;
+      }
+      res.setHeader('Content-Type', media.mime);
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(Buffer.from(media.dataB64, 'base64'));
+    } catch {
+      res.status(500).json({ error: 'Could not load the picture.' });
+    }
   });
 
   router.post('/support/read', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -5541,11 +5592,21 @@ export function createApiRouter() {
       res.status(404).json({ error: 'Player account not found.' });
       return;
     }
-    const { text } = req.body as { text?: string };
+    const { text, image } = req.body as { text?: string; image?: string };
     const clean = (text || '').trim();
-    if (!clean || clean.length > 500) {
-      res.status(400).json({ error: 'Reply must be 1–500 characters.' });
+    const pic = image ? parseSupportImage(image) : null;
+    if (image && !pic) {
+      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 450 KB.' });
       return;
+    }
+    if ((!clean && !pic) || clean.length > 500) {
+      res.status(400).json({ error: 'Reply must be 1–500 characters or a picture.' });
+      return;
+    }
+    let mediaId: string | undefined;
+    if (pic) {
+      mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: mediaId, userId: target.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
     }
 
     for (const m of store.supportMessages || []) {
@@ -5562,6 +5623,8 @@ export function createApiRouter() {
       senderRole: 'admin',
       senderName: 'ADMIN Support',
       text: clean,
+      mediaId,
+      mediaMime: pic?.mimeType,
       readByAdmin: true,
       readByUser: false,
       createdAt: Date.now(),

@@ -349,6 +349,7 @@ export type EmailLogCategory =
   | 'withdraw_requested'
   | 'withdraw_approved'
   | 'withdraw_rejected'
+  | 'vip_transfer'
   | 'promotion'
   | 'test';
 
@@ -727,6 +728,8 @@ export interface SupportMessage {
   senderRole: 'user' | 'admin';
   senderName: string;
   text: string;
+  mediaId?: string;
+  mediaMime?: string;
   readByAdmin: boolean;
   readByUser: boolean;
   createdAt: number;

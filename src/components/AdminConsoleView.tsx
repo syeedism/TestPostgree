@@ -38,6 +38,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ImagePlus,
   Send,
   Share2,
   Shield,
@@ -53,6 +54,8 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useChatImage } from '../lib/chatImage';
+import { SupportImage } from './SupportImage';
 import { signInWithGooglePopup } from '../lib/firebase';
 import {
   readLegacyFirestoreSnapshot,
@@ -415,6 +418,7 @@ export function AdminConsoleView({
   const [chatSearch, setChatSearch] = useState('');
   const [chatReplyText, setChatReplyText] = useState('');
   const [chatReplyBusy, setChatReplyBusy] = useState(false);
+  const chatPic = useChatImage();
   const [chatReplyError, setChatReplyError] = useState('');
 
   // Public Chat Studio state (Coin Drop, Trivia, Notice Post)
@@ -2228,15 +2232,16 @@ export function AdminConsoleView({
 
   const handleSendPersonalReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedChatUserId || !chatReplyText.trim() || chatReplyBusy) return;
+    if (!selectedChatUserId || (!chatReplyText.trim() && !chatPic.image) || chatReplyBusy) return;
     setChatReplyError('');
     setChatReplyBusy(true);
     try {
       await apiRequest(`/api/admin/support/${selectedChatUserId}/reply`, {
         method: 'POST',
-        body: JSON.stringify({ text: chatReplyText.trim() }),
+        body: JSON.stringify({ text: chatReplyText.trim(), image: chatPic.image || undefined }),
       });
       setChatReplyText('');
+      chatPic.clear();
       await fetchSupportThreads();
     } catch (err) {
       setChatReplyError(err instanceof Error ? err.message : 'Failed to send reply.');
@@ -4526,7 +4531,7 @@ export function AdminConsoleView({
                             <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
                               {t.lastMessage
                                 ? `${t.lastMessage.senderRole === 'admin' ? 'You: ' : ''}${
-                                    t.lastMessage.text
+                                    (t.lastMessage.text || (t.lastMessage.mediaId ? "📷 Picture" : ""))
                                   }`
                                 : 'No messages yet — start personal chat'}
                             </div>
@@ -4624,9 +4629,16 @@ export function AdminConsoleView({
                                   {isAdminMsg ? 'ADMIN Support' : m.username} ·{' '}
                                   {new Date(m.createdAt).toLocaleString()}
                                 </div>
-                                <p className="whitespace-pre-wrap break-words leading-relaxed">
-                                  {m.text}
-                                </p>
+                                {m.mediaId && (
+                                  <div className={m.text ? 'mb-1.5' : ''}>
+                                    <SupportImage mediaId={m.mediaId} />
+                                  </div>
+                                )}
+                                {m.text && (
+                                  <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                    {m.text}
+                                  </p>
+                                )}
                               </div>
                             </div>
                           );
@@ -4638,8 +4650,27 @@ export function AdminConsoleView({
                       onSubmit={handleSendPersonalReply}
                       className="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#1A1815] space-y-2"
                     >
-                      {chatReplyError && <p className="text-xs text-rose-600 dark:text-rose-400">{chatReplyError}</p>}
+                      {(chatReplyError || chatPic.error) && <p className="text-xs text-rose-600 dark:text-rose-400">{chatReplyError || chatPic.error}</p>}
+                      {chatPic.image && (
+                        <div className="relative inline-block">
+                          <img src={chatPic.image} alt="Selected" className="h-20 rounded-lg border border-emerald-500/40 object-cover" />
+                          <button type="button" onClick={chatPic.clear} aria-label="Remove picture" className="absolute -right-2 -top-2 rounded-full bg-slate-900 p-0.5 text-white">
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
                       <div className="flex items-center gap-2">
+                        <input ref={chatPic.inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void chatPic.pick(e.target.files?.[0])} />
+                        <button
+                          type="button"
+                          onClick={() => chatPic.inputRef.current?.click()}
+                          disabled={chatPic.busy || chatReplyBusy}
+                          className="inline-flex items-center justify-center p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] disabled:opacity-50 cursor-pointer shrink-0"
+                          aria-label="Attach a picture"
+                          title="Attach a picture"
+                        >
+                          <ImagePlus className="w-4 h-4" />
+                        </button>
                         <input
                           type="text"
                           maxLength={500}
@@ -4650,7 +4681,7 @@ export function AdminConsoleView({
                         />
                         <button
                           type="submit"
-                          disabled={chatReplyBusy || !chatReplyText.trim()}
+                          disabled={chatReplyBusy || chatPic.busy || (!chatReplyText.trim() && !chatPic.image)}
                           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs shrink-0 cursor-pointer disabled:opacity-50"
                         >
                           <Send className="w-3.5 h-3.5" />

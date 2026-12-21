@@ -647,6 +647,9 @@ export interface SupportMessage {
   senderRole: 'user' | 'admin';
   senderName: string;
   text: string;
+  /** Optional picture attached to the message (served by /api/support/media/:id). */
+  mediaId?: string;
+  mediaMime?: string;
   readByAdmin: boolean;
   readByUser: boolean;
   createdAt: number;
@@ -789,6 +792,7 @@ export type EmailLogCategory =
   | 'withdraw_requested'
   | 'withdraw_approved'
   | 'withdraw_rejected'
+  | 'vip_transfer'
   | 'promotion'
   | 'test';
 

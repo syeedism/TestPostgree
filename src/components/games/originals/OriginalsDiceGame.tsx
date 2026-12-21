@@ -349,7 +349,7 @@ export function OriginalsDiceGame({
       </div>
 
       <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3 items-end">
           <BetControls
             user={user}
             rates={rates}
@@ -429,7 +429,7 @@ export function OriginalsDiceGame({
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 order-first lg:order-none">
             {error && (
               <div className="text-[11px] text-rose-700 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5">
                 {error}

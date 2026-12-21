@@ -5,7 +5,8 @@ import { apiRequest } from '../../../lib/api';
 import { soundFX } from '../../../lib/sound';
 import { ORIGINALS_CATALOG } from '../../../data/originalsCatalog';
 import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../types';
-import { calcChickenMultiplier, calcHiloMultiplier } from '../../../utils/extendedGameEngines';
+import { calcChickenMultiplier, calcDragonTowerMultiplier, calcHiloMultiplier } from '../../../utils/extendedGameEngines';
+import { calcMinesMultiplier } from '../../../utils/payoutMath';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
 import { PlayingCardView } from './kit/PlayingCardView';
@@ -297,45 +298,85 @@ export function OriginalsStepwiseGame({
     );
   })();
 
+  const stake = session?.betAmount ?? numericBet;
+  const curMult = finished ? finished.multiplier : mult;
+  const profitNow = live && session ? session.betAmount * mult - session.betAmount : finished ? finished.payout - numericBet : 0;
+  const stepNow = Number(state?.step ?? 0);
+  const diffNow = String(state?.difficulty ?? difficulty);
+  const nextMult: number | null = !live
+    ? null
+    : kitId === 'mines'
+      ? calcMinesMultiplier(Number(state?.minesCount ?? mines), stepNow + 1, houseEdge)
+      : kitId === 'dragon-tower'
+        ? calcDragonTowerMultiplier(diffNow as any, stepNow + 1, houseEdge)
+        : kitId === 'chicken'
+          ? calcChickenMultiplier(diffNow as 'easy' | 'medium' | 'hard', stepNow + 1, houseEdge)
+          : null;
+  const tone = finished ? (finished.multiplier > 0 ? 'text-emerald-500' : 'text-rose-500') : 'text-slate-900 dark:text-white';
+
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">{spec.name}</h2>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 max-w-xl">{spec.description}</p>
-          </div>
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">{spec.name}</h2>
           <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">RTP {(100 - houseEdge).toFixed(2)}%</span>
         </div>
 
-        <div className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] p-4 space-y-3">
-          <div className="text-center" aria-live="polite">
-            {live || finished ? (
-              <>
-                <div className={`text-3xl font-black font-mono ${finished ? (finished.won ? 'text-emerald-500' : finished.multiplier > 0 ? 'text-amber-500' : 'text-rose-500') : 'text-amber-500'}`}>
-                  {(finished ? finished.multiplier : mult).toFixed(2)}x
+        <div aria-live="polite">{(live || finished || kitId !== 'hilo') && board}</div>
+        {note && (live || finished) && <p className="text-center text-[11px] text-slate-600 dark:text-slate-300 -mt-1">{note}</p>}
+
+        {live ? (
+          <button
+            ref={actionBtnRef}
+            type="button"
+            data-auto-bet-play="true"
+            disabled={!canCash || busy}
+            onClick={() => void cashOut()}
+            className={bigBtn}
+          >
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+            {canCash ? `Cash out ${formatCryptoAmount(session!.betAmount * mult, 'USDT')}` : 'Make a move to unlock cash out'}
+          </button>
+        ) : (
+          <button
+            ref={actionBtnRef}
+            type="button"
+            data-auto-bet-play="true"
+            disabled={busy || numericBet <= 0 || Boolean(otherGame)}
+            onClick={() => void start()}
+            className={bigBtn}
+          >
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+            {user ? (finished ? 'Bet again' : 'Bet') : 'Sign in to play'}
+          </button>
+        )}
+
+        {(live || finished) && (
+          <div className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] divide-y divide-slate-200 dark:divide-white/[0.06]">
+            <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+              <div>
+                <div className="text-[11px] text-slate-500">{finished ? (finished.multiplier > 0 ? 'Profit' : 'Result') : 'Current profit'}</div>
+                <div className={`font-mono font-bold text-base ${tone}`}>
+                  {profitNow >= 0 ? '' : '-'}
+                  {formatCryptoAmount(Math.abs(profitNow), 'USDT')} <span className="text-[10px] font-semibold text-slate-500">USDT</span>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300">{note}</div>
-                {live && session && (
-                  <div className="text-[11px] font-mono text-slate-500">
-                    Cash out value {formatCryptoAmount(session.betAmount * mult, 'USDT')} USDT
+              </div>
+              <div className={`font-mono text-lg font-bold ${finished ? tone : 'text-slate-500'}`}>{curMult.toFixed(2)}x</div>
+            </div>
+            {nextMult != null && (
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div>
+                  <div className="text-[11px] text-slate-500">Profit on next {kitId === 'mines' ? 'tile' : 'step'}</div>
+                  <div className="font-mono font-bold text-base text-slate-900 dark:text-white">
+                    {formatCryptoAmount(stake * nextMult - stake, 'USDT')} <span className="text-[10px] font-semibold text-slate-500">USDT</span>
                   </div>
-                )}
-                {finished && (
-                  <div className="text-[11px] font-mono text-slate-500">
-                    {finished.payout > 0 ? `Payout ${formatCryptoAmount(finished.payout, 'USDT')} USDT` : 'No payout'}
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="text-xs text-slate-500">Place a bet to start a round. Every round is provably fair.</div>
+                </div>
+                <div className="font-mono text-lg font-bold text-emerald-500">{nextMult.toFixed(2)}x</div>
+              </div>
             )}
           </div>
-          {(live || finished || kitId !== 'hilo') && board}
-        </div>
-      </div>
+        )}
 
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
         {live && (kitId === 'mines' || kitId === 'dragon-tower') && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 space-y-2" data-testid="auto-pick">
             <div className="flex items-center justify-between gap-2">
@@ -374,26 +415,14 @@ export function OriginalsStepwiseGame({
             </div>
           </div>
         )}
-        {live ? (
-          <button
-            ref={actionBtnRef}
-            type="button"
-            data-auto-bet-play="true"
-            disabled={!canCash || busy}
-            onClick={() => void cashOut()}
-            className={bigBtn}
-          >
-            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-            {canCash ? `Cash out ${formatCryptoAmount(session!.betAmount * mult, 'USDT')} USDT` : 'Make a move to unlock cash out'}
-          </button>
-        ) : (
-          <>
+        {!live && (
+          <div className="space-y-3">
             {otherGame && (
               <p className="text-xs text-amber-600 dark:text-amber-400">
                 You have an unfinished {otherGame} round. Finish it before starting another.
               </p>
             )}
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <BetControls
                 user={user}
                 rates={rates}
@@ -430,19 +459,8 @@ export function OriginalsStepwiseGame({
                 )}
                 {kitId === 'hilo' && <p className="text-[11px] text-slate-500">Call higher or lower; ties win. Skipping a card is free.</p>}
               </div>
-              <button
-                ref={actionBtnRef}
-                type="button"
-                data-auto-bet-play="true"
-                disabled={busy || numericBet <= 0 || Boolean(otherGame)}
-                onClick={() => void start()}
-                className={bigBtn}
-              >
-                {busy && <Loader2 className="w-4 h-4 animate-spin" />}
-                {user ? 'Bet' : 'Sign in to play'}
-              </button>
             </div>
-          </>
+          </div>
         )}
         {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </div>
