@@ -38,7 +38,7 @@ import type {
 } from '../../types';
 import { formatCryptoAmount } from '../CryptoIcon';
 import { PlayerAvatar } from '../PlayerAvatar';
-import { Dice3D } from './studio/Dice3D';
+import { LudoArenaMatch } from './studio/LudoArenaMatch';
 import './studio/studio.css';
 
 interface LudoGameProps {
@@ -52,6 +52,8 @@ interface LudoGameProps {
   onUserUpdate: (u: ClientUser) => void;
   onBetCompleted: (b: BetRecord) => void;
   onRequireAuth: () => void;
+  /** Close the surrounding game window (used by the full-screen Ludo Arena). */
+  onExit?: () => void;
 }
 
 const COLOR_STYLES: Record<
@@ -161,7 +163,9 @@ export function LudoGame({
   onUserUpdate,
   onBetCompleted,
   onRequireAuth,
+  onExit,
 }: LudoGameProps) {
+  const [arenaMuted, setArenaMuted] = useState(() => soundFX.muted);
   const [mode, setMode] = useState<LudoMode>('pvp');
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(4);
   const [stakeInput, setStakeInput] = useState('2');
@@ -406,6 +410,27 @@ export function LudoGame({
       (activeMatch.legalTokenIds?.length || 0) > 0 &&
       !busyAction
   );
+
+  // Sound cues: opponent dice rolls and "your turn" ping
+  const busyRef = useRef(busyAction);
+  busyRef.current = busyAction;
+  const rollSeenRef = useRef<{ id: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!activeMatch) {
+      rollSeenRef.current = null;
+      return;
+    }
+    const seen = rollSeenRef.current;
+    if (seen && seen.id === activeMatch.id && activeMatch.rollCount > seen.n && busyRef.current !== 'roll') {
+      soundFX.diceRattle();
+    }
+    rollSeenRef.current = { id: activeMatch.id, n: activeMatch.rollCount };
+  }, [activeMatch]);
+  const wasMyTurnRef = useRef(false);
+  useEffect(() => {
+    if (isMyTurn && !wasMyTurnRef.current) soundFX.safeTile(3);
+    wasMyTurnRef.current = isMyTurn;
+  }, [isMyTurn]);
 
   const handleCreateMatch = async () => {
     setErrorMsg('');
@@ -711,7 +736,7 @@ export function LudoGame({
     );
 
     return (
-      <div className="space-y-5">
+      <div className="dark space-y-5 rounded-3xl bg-[#080b10] p-3 sm:p-4 border border-[#f2b824]/20 shadow-[0_0_40px_-12px_rgba(242,184,36,0.35)] text-white">
         {/* Compact Header */}
         <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
@@ -1022,607 +1047,48 @@ export function LudoGame({
   }
 
   // =======================
-  // LIVE MATCH VIEW
+  // LIVE MATCH VIEW (HourDrop Studio "Ludo Arena" cabinet)
   // =======================
-  const activeSeat =
-    activeMatch.seats.find((s) => s.seatIndex === activeMatch.currentTurnSeatIndex) ||
-    activeMatch.seats[0];
-  const turnSecondsLeft = Math.max(
-    0,
-    Math.ceil((activeMatch.turnDeadlineAt - nowTs) / 1000)
-  );
-  const turnBarPct = Math.max(0, Math.min(100, (turnSecondsLeft / 25) * 100));
-  const seatByIndex = new Map(activeMatch.seats.map((s) => [s.seatIndex, s]));
+  const matchWalletBalance = user
+    ? activeMatch.walletType === 'bonus'
+      ? user.bonusBalanceUsdt || 0
+      : activeMatch.walletType === 'rain'
+        ? user.rainBalanceUsdt || 0
+        : user.balances.USDT || 0
+    : 0;
 
   return (
-    <div className="dark space-y-4 rounded-3xl bg-[#080b10] p-3 sm:p-4 border border-[#f2b824]/20 shadow-[0_0_40px_-12px_rgba(242,184,36,0.35)] text-white">
-      {/* Match Top Bar */}
-      <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 text-stone-950 flex items-center justify-center shrink-0">
-            <Swords className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-sm sm:text-base font-bold text-stone-950 dark:text-white">
-                {activeMatch.playerCount}P {activeMatch.mode === 'pvp' ? 'PvP Ludo' : 'Ludo vs Bots'}
-              </span>
-              <span className="font-mono text-[11px] text-stone-500 dark:text-stone-400">
-                #{activeMatch.id.slice(-6)}
-              </span>
-            </div>
-            <div className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-stone-400 flex flex-wrap items-center gap-2">
-              <span>Stake ${activeMatch.stakeUsdt.toFixed(2)}</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                Winner Pot ${activeMatch.winnerPayoutUsdt.toFixed(2)} USDT
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="capitalize">{activeMatch.walletType} Wallet</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {activeMatch.status === 'WAITING' && mySeat && (
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => void handleLeaveWaiting()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-700 dark:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Leave &amp; Refund</span>
-            </button>
-          )}
-
-          {activeMatch.status === 'PLAYING' && mySeat && !confirmForfeit && (
-            <button
-              type="button"
-              onClick={() => setConfirmForfeit(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-rose-500/15 dark:bg-[#23201C] dark:hover:bg-rose-500/15 border border-stone-200 dark:border-white/[0.1] text-xs font-semibold text-stone-700 dark:text-stone-300 hover:text-rose-600 dark:hover:text-rose-300 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              <Flag className="w-3.5 h-3.5" />
-              <span>Forfeit</span>
-            </button>
-          )}
-
-          {activeMatch.status === 'PLAYING' && mySeat && confirmForfeit && (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => void handleForfeit()}
-                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Confirm Forfeit
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmForfeit(false)}
-                className="px-2.5 py-1.5 rounded-lg bg-stone-200 dark:bg-[#23201C] text-xs font-semibold text-stone-700 dark:text-stone-300 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Keep Playing
-              </button>
-            </div>
-          )}
-
-          {(activeMatch.status === 'FINISHED' ||
-            activeMatch.status === 'CANCELLED' ||
-            !mySeat) && (
-            <button
-              type="button"
-              onClick={() => setActiveMatch(null)}
-              className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Back to Arena
-            </button>
-          )}
-        </div>
-      </div>
-
-      {errorMsg && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-700 dark:text-rose-300">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* Waiting Room Status Banner */}
-      {activeMatch.status === 'WAITING' && (
-        <div className="rounded-2xl border border-cyan-500/40 bg-cyan-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Users className="w-5 h-5 text-cyan-600 dark:text-cyan-400 animate-pulse shrink-0" />
-            <div>
-              <div className="text-sm font-bold text-stone-950 dark:text-white">
-                Waiting for Players ({activeMatch.seats.length}/{activeMatch.playerCount})
-              </div>
-              <p className="text-xs text-stone-600 dark:text-stone-300">
-                Match starts automatically as soon as all seats are filled. You can leave anytime before start for a 100% refund.
-              </p>
-            </div>
-          </div>
-          <span className="font-mono text-xs font-semibold text-cyan-700 dark:text-cyan-300">
-            Room #{activeMatch.id.slice(-6)}
-          </span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* 15x15 Interactive Animated Ludo Board */}
-        <div className="lg:col-span-7 flex justify-center">
-          <div className="relative w-full max-w-[min(540px,calc(100dvh-300px))] min-w-[260px] lg:max-w-[540px] aspect-square rounded-2xl border-[3px] border-[#f2b824] bg-[#0d1118] shadow-[0_0_34px_-6px_rgba(242,184,36,0.45)] overflow-hidden select-none">
-            {/* Base 15x15 Track Grid */}
-            <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] grid-rows-[repeat(15,minmax(0,1fr))] w-full h-full">
-              {Array.from({ length: 225 }, (_, i) => {
-                const row = Math.floor(i / 15);
-                const col = i % 15;
-                const trackIdx = trackCellMap.get(`${row}:${col}`);
-                const homeColor = homeCellColorMap.get(`${row}:${col}`);
-                const startMeta =
-                  trackIdx !== undefined ? START_CELL_ARROWS[trackIdx] : undefined;
-                const isStar =
-                  trackIdx !== undefined && LUDO_STAR_GLOBAL_INDICES.has(trackIdx);
-
-                // Yard quadrants & center 3x3 rendered by dedicated overlays below
-                const inYard =
-                  (row < 6 && col < 6) ||
-                  (row < 6 && col > 8) ||
-                  (row > 8 && col > 8) ||
-                  (row > 8 && col < 6);
-                const inCenter = row >= 6 && row <= 8 && col >= 6 && col <= 8;
-
-                if (inYard || inCenter) {
-                  return <div key={`${row}-${col}`} className="pointer-events-none" />;
-                }
-
-                let cellClass =
-                  'bg-[#171e2a] border-[0.5px] border-white/[0.07]';
-                if (startMeta) {
-                  cellClass = `${COLOR_STYLES[startMeta.color].bg} text-white border-[0.5px] border-white/30`;
-                } else if (homeColor) {
-                  cellClass = `${COLOR_STYLES[homeColor].softBg} border-[0.5px] ${COLOR_STYLES[homeColor].border}`;
-                } else if (isStar) {
-                  cellClass =
-                    'bg-[#2a2410] border-[0.5px] border-[#f2b824]/40';
-                }
-
-                return (
-                  <div
-                    key={`${row}-${col}`}
-                    className={`relative flex items-center justify-center text-[10px] sm:text-xs font-bold ${cellClass}`}
-                  >
-                    {startMeta && <span className="leading-none">{startMeta.arrow}</span>}
-                    {isStar && (
-                      <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#f2b824] fill-[#f2b824]/50" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* 4 Corner Yards */}
-            {(
-              [
-                { seatIdx: 0, color: 'red' as LudoColor, posClass: 'top-0 left-0' },
-                { seatIdx: 1, color: 'green' as LudoColor, posClass: 'top-0 right-0' },
-                { seatIdx: 2, color: 'yellow' as LudoColor, posClass: 'bottom-0 right-0' },
-                { seatIdx: 3, color: 'blue' as LudoColor, posClass: 'bottom-0 left-0' },
-              ] as const
-            ).map((yard) => {
-              const seat = seatByIndex.get(yard.seatIdx);
-              const style = COLOR_STYLES[yard.color];
-              const isTurn =
-                activeMatch.status === 'PLAYING' &&
-                activeMatch.currentTurnSeatIndex === yard.seatIdx;
-              return (
-                <div
-                  key={yard.seatIdx}
-                  className={`absolute ${yard.posClass} w-[40%] h-[40%] p-[4.5%] ${style.bg} ${
-                    !seat ? 'opacity-35 saturate-50' : ''
-                  } ${
-                    isTurn ? 'ring-3 ring-inset ring-white/85' : ''
-                  } transition-opacity`}
-                >
-                  <div className="w-full h-full rounded-2xl bg-[#0d1118] shadow-inner border border-white/10 relative">
-                    {/* Seat Label Strip */}
-                    <div className="absolute inset-x-2 top-1 flex items-center justify-between text-[9px] sm:text-[10px] font-bold">
-                      <span className={`truncate max-w-[78%] ${style.text}`}>
-                        {seat ? seat.username : 'Open Seat'}
-                      </span>
-                      {seat?.isBot && (
-                        <Bot className="w-3 h-3 text-stone-400 shrink-0" />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Base Yard Circular Pawn Slots */}
-            {[0, 1, 2, 3].map((seatIdx) => {
-              const color = (['red', 'green', 'yellow', 'blue'] as LudoColor[])[seatIdx];
-              const slots = LUDO_YARD_SLOTS[seatIdx];
-              const seatActive = Boolean(seatByIndex.get(seatIdx));
-              return slots.map((pt, idx) => (
-                <div
-                  key={`slot-${seatIdx}-${idx}`}
-                  style={{
-                    left: `${(pt.x / 15) * 100}%`,
-                    top: `${(pt.y / 15) * 100}%`,
-                  }}
-                  className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-[5.8%] h-[5.8%] rounded-full border-2 ${
-                    COLOR_STYLES[color].border
-                  } ${COLOR_STYLES[color].softBg} ${seatActive ? '' : 'opacity-35'}`}
-                />
-              ));
-            })}
-
-            {/* Center 3x3 Home Goal Triangles */}
-            <div className="pointer-events-none absolute left-[40%] top-[40%] w-[20%] h-[20%] border border-stone-300 dark:border-white/15">
-              <svg viewBox="0 0 100 100" className="w-full h-full block">
-                <polygon points="0,0 50,50 0,100" fill={COLOR_STYLES.red.triangleHex} opacity="0.92" />
-                <polygon points="0,0 100,0 50,50" fill={COLOR_STYLES.green.triangleHex} opacity="0.92" />
-                <polygon points="100,0 100,100 50,50" fill={COLOR_STYLES.yellow.triangleHex} opacity="0.92" />
-                <polygon points="0,100 50,50 100,100" fill={COLOR_STYLES.blue.triangleHex} opacity="0.92" />
-                <circle cx="50" cy="50" r="16" fill="#1A1815" stroke="#F4C364" strokeWidth="3" />
-              </svg>
-              <Crown className="w-3.5 h-3.5 text-amber-300 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
-            </div>
-
-            {/* Capture Burst Effect */}
-            {captureFlash && (
-              <div
-                key={`cap-${captureFlash.key}`}
-                style={{
-                  left: `${(captureFlash.x / 15) * 100}%`,
-                  top: `${(captureFlash.y / 15) * 100}%`,
-                }}
-                className="pointer-events-none absolute w-[7%] h-[7%] rounded-full border-4 border-rose-500 animate-ludo-capture-ring z-30"
-              />
-            )}
-
-            {/* Animated Pawns Layer */}
-            {renderedPawns.map((pawn) => {
-              const style = COLOR_STYLES[pawn.color];
-              const sizeClass =
-                pawn.stackedCount > 1 && pawn.progress >= 0
-                  ? 'w-[4.6%] h-[4.6%]'
-                  : 'w-[5.5%] h-[5.5%]';
-              return (
-                <button
-                  key={pawn.key}
-                  type="button"
-                  disabled={!pawn.isLegal}
-                  onClick={() => {
-                    if (pawn.isLegal) void handleMoveToken(pawn.tokenId);
-                  }}
-                  style={{
-                    left: `${(pawn.x / 15) * 100}%`,
-                    top: `${(pawn.y / 15) * 100}%`,
-                    transition:
-                      'left 115ms cubic-bezier(0.22,1,0.36,1), top 115ms cubic-bezier(0.22,1,0.36,1)',
-                  }}
-                  title={`Pawn ${pawn.tokenId + 1}`}
-                  aria-label={`${style.name} pawn ${pawn.tokenId + 1}${
-                    pawn.isLegal ? ' — click to move' : ''
-                  }`}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 ${sizeClass} rounded-full flex items-center justify-center ${
-                    style.pawnFill
-                  } border-2 border-white shadow-[0_4px_10px_rgba(0,0,0,0.45)] ${
-                    pawn.forfeited ? 'opacity-30' : ''
-                  } ${
-                    pawn.isHopping ? 'animate-ludo-pawn-hop z-40' : pawn.isLegal ? 'z-30 cursor-pointer hover:scale-110' : 'z-20 cursor-default'
-                  }`}
-                >
-                  {pawn.isLegal && (
-                    <span className="pointer-events-none absolute -inset-1.5 rounded-full border-2 border-white ring-2 ring-amber-400 animate-ludo-legal-pulse" />
-                  )}
-                  <span className="relative text-[9px] sm:text-[10px] font-mono font-extrabold text-white drop-shadow">
-                    {pawn.tokenId + 1}
-                  </span>
-                </button>
-              );
-            })}
-
-            {/* Victory / Cancelled Overlay */}
-            {(activeMatch.status === 'FINISHED' || activeMatch.status === 'CANCELLED') && (
-              <div className="absolute inset-0 z-40 bg-stone-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-up">
-                <div className="w-full max-w-sm rounded-2xl border border-amber-400/45 bg-white dark:bg-[#1A1815] p-5 text-center space-y-4 shadow-2xl">
-                  <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 flex items-center justify-center shadow-lg">
-                    <Trophy className="w-6 h-6" />
-                  </div>
-                  {activeMatch.status === 'FINISHED' ? (
-                    <>
-                      <div className="space-y-1">
-                        <div className="text-[11px] font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                          Match Settled
-                        </div>
-                        <h3 className="font-display text-lg font-extrabold text-stone-950 dark:text-white">
-                          {activeMatch.winnerUsername} Wins!
-                        </h3>
-                        <p className="font-mono tabular-nums text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                          +${activeMatch.winnerPayoutUsdt.toFixed(2)} USDT
-                        </p>
-                      </div>
-                      {activeMatch.serverSeed && (
-                        <div className="text-left rounded-xl bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-white/[0.08] p-3 space-y-1 text-[10px] font-mono text-stone-600 dark:text-stone-400">
-                          <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Provably Fair Seed Revealed</span>
-                          </div>
-                          <div className="truncate">Seed: {activeMatch.serverSeed}</div>
-                          <div className="truncate">Client: {activeMatch.clientSeed}</div>
-                          <div>Total Rolls: {activeMatch.rollCount}</div>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="space-y-1">
-                      <h3 className="font-display text-lg font-bold text-stone-950 dark:text-white">
-                        Room Cancelled
-                      </h3>
-                      <p className="text-xs text-stone-500 dark:text-stone-400">
-                        All stakes have been refunded to participants.
-                      </p>
-                    </div>
-                  )}
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveMatch(null);
-                      }}
-                      className="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] text-xs font-bold text-stone-800 dark:text-stone-200 whitespace-nowrap cursor-pointer"
-                    >
-                      Lobby
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveMatch(null);
-                        void handleCreateMatch();
-                      }}
-                      className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-105 text-stone-950 text-xs font-extrabold whitespace-nowrap cursor-pointer"
-                    >
-                      Play Again
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Turn Controller, Seats & Feed */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Interactive Dice & Turn Card (pinned to the bottom on phones so Roll is always on screen) */}
-          <div className="sticky bottom-2 z-30 shadow-2xl lg:static lg:shadow-none rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`w-3 h-3 rounded-full shrink-0 ${
-                    COLOR_STYLES[activeSeat.color].bg
-                  }`}
-                />
-                <span className="font-display text-sm font-bold text-stone-950 dark:text-white truncate">
-                  {activeMatch.status === 'WAITING'
-                    ? 'Waiting for Opponents'
-                    : activeMatch.status === 'FINISHED'
-                      ? `Winner: ${activeMatch.winnerUsername}`
-                      : isMyTurn
-                        ? activeMatch.turnPhase === 'ROLL'
-                          ? 'Your Turn — Roll Dice'
-                          : 'Your Turn — Pick a Pawn'
-                        : `${activeSeat.username}'s Turn`}
-                </span>
-              </div>
-
-              {activeMatch.status === 'PLAYING' && (
-                <div className="inline-flex items-center gap-1 font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0">
-                  <Timer className="w-3.5 h-3.5" />
-                  <span>{turnSecondsLeft}s</span>
-                </div>
-              )}
-            </div>
-
-            {activeMatch.status === 'PLAYING' && (
-              <div className="h-1.5 w-full rounded-full bg-stone-200 dark:bg-white/[0.08] overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-500 ${
-                    turnSecondsLeft <= 6 ? 'bg-rose-500' : 'bg-cyan-500'
-                  }`}
-                  style={{ width: `${turnBarPct}%` }}
-                />
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-4 bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-white/[0.08] rounded-xl p-4">
-              <Dice3D
-                value={activeMatch.diceValue ?? 1}
-                rolling={rollingDiceAnim}
-                accent={activeSeat ? COLOR_STYLES[activeSeat.color].triangleHex : '#f2b824'}
-                size="lg"
-              />
-
-              <div className="flex-1 min-w-0 space-y-2">
-                {canRoll ? (
-                  <button
-                    type="button"
-                    disabled={busyAction !== null}
-                    onClick={() => void handleRollDice()}
-                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer shadow-md transition-all"
-                  >
-                    <Dices className="w-4 h-4" />
-                    <span>Roll Dice (Space)</span>
-                  </button>
-                ) : canMove ? (
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                      Rolled a {activeMatch.diceValue}! Click a pulsing pawn:
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeMatch.legalTokenIds.map((tid) => (
-                        <button
-                          key={tid}
-                          type="button"
-                          disabled={busyAction !== null}
-                          onClick={() => void handleMoveToken(tid)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-mono font-extrabold text-xs whitespace-nowrap cursor-pointer transition-colors"
-                        >
-                          Pawn {tid + 1}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-xs text-stone-600 dark:text-stone-400 space-y-0.5">
-                    <div className="font-semibold text-stone-800 dark:text-stone-200">
-                      {activeMatch.status === 'WAITING'
-                        ? 'Lobby open for players...'
-                        : activeMatch.status === 'FINISHED'
-                          ? 'Match complete'
-                          : activeSeat.isBot
-                            ? `${activeSeat.username} is thinking...`
-                            : `Waiting for ${activeSeat.username}...`}
-                    </div>
-                    {activeMatch.diceValue && (
-                      <div className="font-mono text-[11px]">
-                        Last Roll: {activeMatch.diceValue}
-                        {activeMatch.consecutiveSixes > 0
-                          ? ` (${activeMatch.consecutiveSixes}× six streak)`
-                          : ''}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Seat Roster */}
-          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
-              <span>Players ({activeMatch.seats.length}/{activeMatch.playerCount})</span>
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                <Coins className="w-3.5 h-3.5" />
-                Pot ${activeMatch.potUsdt.toFixed(2)}
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              {activeMatch.seats.map((seat) => {
-                const style = COLOR_STYLES[seat.color];
-                const isTurn =
-                  activeMatch.status === 'PLAYING' &&
-                  activeMatch.currentTurnSeatIndex === seat.seatIndex;
-                const isMe = user?.id === seat.userId;
-                return (
-                  <div
-                    key={seat.seatIndex}
-                    className={`rounded-xl border p-2.5 flex items-center justify-between gap-3 transition-colors ${
-                      isTurn
-                        ? `${style.softBg} ${style.border}`
-                        : 'bg-stone-50 dark:bg-[#11100E] border-stone-200 dark:border-white/[0.08]'
-                    } ${seat.forfeited ? 'opacity-50' : ''}`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className={`w-2.5 h-8 rounded-full shrink-0 ${style.bg}`} />
-                      <PlayerAvatar
-                        username={seat.username}
-                        avatarUrl={seat.avatarUrl}
-                        size="xs"
-                      />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-xs font-bold text-stone-950 dark:text-white">
-                          <span className="truncate max-w-[120px]">{seat.username}</span>
-                          {isMe && (
-                            <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-400">
-                              You
-                            </span>
-                          )}
-                          {seat.isBot && (
-                            <span className="text-[10px] font-mono text-stone-500">
-                              Bot
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
-                          {seat.forfeited
-                            ? 'Forfeited'
-                            : isTurn
-                              ? activeMatch.turnPhase === 'ROLL'
-                                ? 'Rolling...'
-                                : 'Choosing pawn...'
-                              : `Captures: ${seat.capturesCount}`}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <div className="font-mono tabular-nums text-xs font-bold text-stone-900 dark:text-white">
-                        {seat.finishedCount}/4
-                      </div>
-                      <div className="text-[10px] text-stone-500 dark:text-stone-400">Home</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Concise Move Feed */}
-          <div className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-stone-700 dark:text-stone-300">
-              <span className="inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                Recent Moves
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-stone-500">
-                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                Hash: {activeMatch.serverSeedHash.slice(0, 10)}…
-              </span>
-            </div>
-
-            {activeMatch.recentMoves.length === 0 ? (
-              <div className="text-xs text-stone-500 dark:text-stone-400 py-2">
-                Roll 6 to bring a pawn onto your colored start arrow. Star ★ and start squares are safe zones!
-              </div>
-            ) : (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                {activeMatch.recentMoves.slice(0, 6).map((evt) => (
-                  <div
-                    key={evt.seq}
-                    className="flex items-center justify-between gap-2 text-[11px] bg-stone-50 dark:bg-[#11100E] border border-stone-200/70 dark:border-white/[0.06] rounded-lg px-2.5 py-1.5"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${
-                          COLOR_STYLES[evt.color].bg
-                        }`}
-                      />
-                      <span className="font-semibold text-stone-900 dark:text-stone-200 truncate">
-                        {evt.username}
-                      </span>
-                      <span className="text-stone-500 dark:text-stone-400 truncate">
-                        {evt.reason
-                          ? evt.reason
-                          : evt.captured.length > 0
-                            ? `captured ${evt.captured[0].username}!`
-                            : evt.reachedHome
-                              ? 'reached Home!'
-                              : `moved pawn ${(evt.tokenId ?? 0) + 1}`}
-                      </span>
-                    </div>
-                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400 shrink-0">
-                      🎲 {evt.dice}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <LudoArenaMatch
+      match={activeMatch}
+      userId={user?.id}
+      mySeatIndex={mySeat ? mySeat.seatIndex : null}
+      pawns={renderedPawns}
+      captureFlash={captureFlash}
+      rolling={rollingDiceAnim}
+      nowTs={nowTs}
+      canRoll={canRoll}
+      canMove={canMove}
+      isMyTurn={isMyTurn}
+      busy={busyAction !== null}
+      errorMsg={errorMsg}
+      confirmForfeit={confirmForfeit}
+      setConfirmForfeit={setConfirmForfeit}
+      walletBalance={matchWalletBalance}
+      muted={arenaMuted}
+      onToggleMute={() => {
+        soundFX.muted = !soundFX.muted;
+        setArenaMuted(soundFX.muted);
+      }}
+      onRoll={() => void handleRollDice()}
+      onMove={(tid) => void handleMoveToken(tid)}
+      onForfeit={() => void handleForfeit()}
+      onLeaveWaiting={() => void handleLeaveWaiting()}
+      onBack={() => setActiveMatch(null)}
+      onPlayAgain={() => {
+        setActiveMatch(null);
+        void handleCreateMatch();
+      }}
+      onExit={onExit}
+    />
   );
 }

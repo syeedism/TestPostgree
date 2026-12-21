@@ -1,170 +1,154 @@
+import { audioCore, m2f } from './audioCore';
+
+const MAJ_PENT = [0, 2, 4, 7, 9];
+const pent = (i: number, base = 72) => base + MAJ_PENT[i % 5] + 12 * Math.floor(i / 5);
+
+/** Sound effects for the HourDrop Studio cabinets (slots, Golden Keno, Snakes & Ladders). */
 class SlotAudioEngine {
-  private ctx: AudioContext | null = null;
-  private muted = false;
+  isMuted() {
+    return audioCore.muted;
+  }
 
   setMuted(muted: boolean) {
-    this.muted = muted;
-  }
-
-  private ensureContext(): AudioContext | null {
-    if (this.muted) return null;
-    if (typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
-  }
-
-  private playTone(
-    freq: number,
-    endFreq: number,
-    duration: number,
-    type: OscillatorType,
-    volume: number,
-    delay = 0
-  ) {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const now = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (endFreq !== freq) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
-    }
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+    audioCore.setMuted(muted);
   }
 
   playClick() {
-    this.playTone(520, 320, 0.06, 'triangle', 0.08);
+    audioCore.noise({ dur: 0.03, vol: 0.08, filter: 'highpass', f: 4000 });
+    audioCore.tone({ f: 1400, f2: 700, dur: 0.05, type: 'triangle', vol: 0.1 });
   }
 
   playSpinStart() {
-    this.playTone(180, 390, 0.14, 'sawtooth', 0.06);
-    this.playTone(260, 120, 0.1, 'triangle', 0.05, 0.05);
+    audioCore.noise({ dur: 0.35, vol: 0.14, filter: 'bandpass', f: 300, f2: 2800, q: 0.9, attack: 0.03 });
+    audioCore.tone({ f: 110, f2: 420, dur: 0.3, type: 'sawtooth', vol: 0.07, lp: 900, lp2: 2200 });
+    audioCore.thump(150, 55, 0.2, 0, 0.12);
   }
 
   playReelStop(colIndex: number) {
-    const pitch = 115 + colIndex * 18;
-    this.playTone(pitch * 1.4, pitch * 0.6, 0.08, 'triangle', 0.12);
-    this.playTone(pitch * 0.8, 55, 0.05, 'sine', 0.1);
+    const p = 120 + colIndex * 14;
+    audioCore.thump(p * 1.6, 48, 0.32, 0, 0.14);
+    audioCore.noise({ dur: 0.04, vol: 0.09, filter: 'highpass', f: 2500 });
+    audioCore.tone({ f: p * 4, f2: p * 2, dur: 0.07, type: 'triangle', vol: 0.05 });
   }
 
   playScatterHit(count: number) {
-    const base = 440 + Math.min(count, 4) * 110;
-    this.playTone(base, base * 1.25, 0.22, 'triangle', 0.12);
-    this.playTone(base * 1.5, base * 1.5, 0.18, 'sine', 0.08, 0.06);
+    const n = 72 + Math.min(count, 6) * 2;
+    [0, 4, 7].forEach((o, i) => audioCore.bell(m2f(n + o), 0.13, i * 0.04, 1.2, 0.55));
+    audioCore.thump(120, 45, 0.25, 0, 0.2);
   }
 
   playWinSmall() {
-    this.playTone(523.25, 523.25, 0.12, 'triangle', 0.1, 0);
-    this.playTone(659.25, 659.25, 0.12, 'triangle', 0.1, 0.07);
-    this.playTone(783.99, 783.99, 0.18, 'triangle', 0.11, 0.14);
+    [72, 76, 79, 84].forEach((n, i) => audioCore.bell(m2f(n), 0.11, i * 0.07, 0.9, 0.5));
+    for (let i = 0; i < 4; i++) audioCore.bell(2400 + Math.random() * 1600, 0.04, 0.25 + i * 0.05, 0.3, 0.35, { ratio: 2.76 });
   }
 
   playBigWin() {
-    const notes = [392, 493.88, 587.33, 783.99, 987.77];
-    notes.forEach((n, idx) => {
-      this.playTone(n, n * 1.02, 0.28, 'sawtooth', 0.07, idx * 0.07);
-      this.playTone(n * 0.5, n * 0.5, 0.3, 'triangle', 0.08, idx * 0.07);
+    // brass-style fanfare stabs
+    const chords = [[60, 64, 67], [65, 69, 72], [67, 71, 74], [72, 76, 79, 84]];
+    chords.forEach((c, ci) => {
+      c.forEach((n) =>
+        audioCore.tone({ f: m2f(n), dur: ci === 3 ? 1.6 : 0.3, type: 'sawtooth', vol: 0.05, delay: ci * 0.22, attack: 0.02, lp: 2600, lp2: 800, wet: 0.35 })
+      );
+      audioCore.thump(100, 38, 0.3, ci * 0.22, 0.25);
     });
+    audioCore.noise({ dur: 1.4, vol: 0.1, filter: 'highpass', f: 6000, delay: 0.66, attack: 0.15, wet: 0.4 });
+    for (let i = 0; i < 16; i++) {
+      audioCore.bell(m2f(pent(i % 10, 84)) , 0.06, 0.7 + i * 0.07, 0.5, 0.5, { ratio: 2.76 });
+    }
+    audioCore.thump(70, 28, 0.5, 0.66, 0.7);
   }
 
   playDuelExpand() {
-    this.playTone(90, 520, 0.24, 'sawtooth', 0.11);
-    this.playTone(720, 180, 0.18, 'square', 0.07, 0.14);
+    audioCore.tone({ f: 80, f2: 600, dur: 0.3, type: 'sawtooth', vol: 0.1, lp: 800, lp2: 3000 });
+    audioCore.noise({ dur: 0.3, vol: 0.12, filter: 'bandpass', f: 400, f2: 3500, attack: 0.05 });
+    audioCore.thump(110, 40, 0.4, 0.28, 0.3);
+    audioCore.bell(m2f(79), 0.1, 0.3, 0.8, 0.5);
   }
 
   playClawSwallow() {
-    this.playTone(640, 190, 0.2, 'sawtooth', 0.1);
-    this.playTone(220, 880, 0.18, 'triangle', 0.09, 0.12);
+    audioCore.tone({ f: 700, f2: 120, dur: 0.3, type: 'sine', vol: 0.14 });
+    audioCore.noise({ dur: 0.25, vol: 0.1, filter: 'lowpass', f: 2500, f2: 200 });
+    audioCore.tone({ f: 200, f2: 900, dur: 0.2, type: 'triangle', vol: 0.08, delay: 0.2 });
   }
 
   playCascadePop(step: number) {
-    const base = 340 + Math.min(step, 8) * 65;
-    this.playTone(base, base * 1.45, 0.12, 'sine', 0.11);
+    const f = m2f(pent(Math.min(step, 12), 74));
+    audioCore.tone({ f: f * 0.7, f2: f * 1.6, dur: 0.1, type: 'sine', vol: 0.12 });
+    audioCore.bell(f * 2, 0.06, 0.03, 0.5, 0.45);
+    audioCore.noise({ dur: 0.03, vol: 0.05, filter: 'highpass', f: 5000 });
   }
 
   playCoinFlip(index: number) {
-    const base = 760 + (index % 8) * 75;
-    this.playTone(base, base * 1.2, 0.09, 'sine', 0.09);
+    const f = m2f(pent(index % 8, 84));
+    audioCore.bell(f, 0.09, 0, 0.5, 0.45, { ratio: 2.76 });
+    audioCore.bell(f * 1.5, 0.06, 0.05, 0.4, 0.4, { ratio: 2.76 });
   }
 
   playBonusTrigger() {
-    const fanfare = [329.63, 415.3, 493.88, 659.25, 830.61, 987.77];
-    fanfare.forEach((f, i) => {
-      this.playTone(f, f, 0.26, 'triangle', 0.12, i * 0.065);
-    });
+    audioCore.noise({ dur: 0.7, vol: 0.12, filter: 'bandpass', f: 500, f2: 5000, q: 0.8, attack: 0.3, wet: 0.3 });
+    [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => audioCore.bell(m2f(n), 0.12, 0.2 + i * 0.07, 1.4, 0.6));
+    [60, 67, 72].forEach((n) => audioCore.tone({ f: m2f(n), dur: 1.2, type: 'sawtooth', vol: 0.05, delay: 0.7, lp: 2200, lp2: 600, wet: 0.4 }));
+    audioCore.thump(90, 32, 0.5, 0.68, 0.6);
   }
 
   playKenoBall(step: number, isHit: boolean) {
     if (isHit) {
-      const base = 540 + Math.min(step, 9) * 55;
-      this.playTone(base, base * 1.35, 0.14, 'triangle', 0.12);
-      this.playTone(base * 1.5, base * 1.5, 0.16, 'sine', 0.08, 0.03);
+      const f = m2f(pent(Math.min(step, 12), 76));
+      audioCore.bell(f, 0.13, 0, 1.0, 0.55);
+      audioCore.bell(f * 2, 0.05, 0.03, 0.5, 0.4);
+      audioCore.thump(140, 60, 0.15, 0, 0.1);
     } else {
-      const pitch = 210 + (step % 6) * 14;
-      this.playTone(pitch, pitch * 0.72, 0.055, 'sine', 0.06);
+      const p = 260 + (step % 6) * 25;
+      audioCore.tone({ f: p, f2: p * 0.6, dur: 0.07, type: 'sine', vol: 0.09, attack: 0.003 });
+      audioCore.noise({ dur: 0.025, vol: 0.05, filter: 'bandpass', f: 1800, q: 2 });
     }
   }
 
   playTransformerCharge() {
-    // Classic mechanical servo whirr + power-up sweep
-    this.playTone(95, 420, 0.34, 'sawtooth', 0.08);
-    this.playTone(180, 90, 0.14, 'square', 0.06, 0.12);
-    this.playTone(120, 680, 0.28, 'sawtooth', 0.08, 0.26);
-    this.playTone(880, 440, 0.12, 'triangle', 0.08, 0.42);
+    audioCore.tone({ f: 90, f2: 700, dur: 0.6, type: 'sawtooth', vol: 0.09, lp: 600, lp2: 4000, wet: 0.2 });
+    audioCore.noise({ dur: 0.6, vol: 0.1, filter: 'bandpass', f: 800, f2: 6000, q: 3, attack: 0.1 });
+    for (let i = 0; i < 6; i++) audioCore.tone({ f: 1800 + i * 300, f2: 900, dur: 0.05, type: 'square', vol: 0.03, delay: 0.1 + i * 0.08 });
   }
 
   playTransformerHit() {
-    // Heavy metallic lock + molten gold chord burst
-    this.playTone(140, 55, 0.22, 'square', 0.11);
-    const chord = [523.25, 659.25, 783.99, 1046.5];
-    chord.forEach((f, i) => {
-      this.playTone(f, f * 1.01, 0.36, 'triangle', 0.11, i * 0.045);
-    });
+    audioCore.thump(140, 35, 0.5, 0, 0.4);
+    audioCore.noise({ dur: 0.25, vol: 0.18, filter: 'highpass', f: 3000, f2: 800 });
+    [72, 79, 84].forEach((n, i) => audioCore.bell(m2f(n), 0.12, 0.06 + i * 0.05, 1.1, 0.55));
   }
 
   playGoldenMiss() {
-    // Mechanical vault lock-down buzz
-    this.playTone(220, 120, 0.22, 'sawtooth', 0.08);
-    this.playTone(155, 78, 0.28, 'triangle', 0.1, 0.09);
+    audioCore.tone({ f: 330, f2: 180, dur: 0.3, type: 'triangle', vol: 0.12, lp: 1600 });
+    audioCore.tone({ f: 247, f2: 120, dur: 0.35, type: 'triangle', vol: 0.1, delay: 0.1, lp: 1200 });
   }
 
   playDiceRoll() {
-    for (let i = 0; i < 4; i++) {
-      this.playTone(280 + i * 70, 160, 0.045, 'triangle', 0.08, i * 0.055);
+    for (let i = 0; i < 7; i++) {
+      const d = i * 0.055 + Math.random() * 0.012;
+      audioCore.noise({ dur: 0.05, vol: 0.11, filter: 'bandpass', f: 1400 + Math.random() * 2200, q: 2, delay: d });
+      audioCore.tone({ f: 170 + Math.random() * 120, f2: 85, dur: 0.06, type: 'triangle', vol: 0.08, delay: d });
     }
   }
 
   playLadderClimb() {
-    const notes = [392, 493.88, 587.33, 783.99, 987.77];
-    notes.forEach((n, i) => {
-      this.playTone(n, n * 1.12, 0.14, 'triangle', 0.11, i * 0.06);
+    [0, 1, 2, 3, 4, 5, 6].forEach((i) => {
+      const f = m2f(pent(i, 67));
+      audioCore.tone({ f, f2: f * 1.01, dur: 0.16, type: 'triangle', vol: 0.11, delay: i * 0.065, lp: 2800, lp2: 700, wet: 0.25 });
+      audioCore.noise({ dur: 0.02, vol: 0.03, filter: 'highpass', f: 5000, delay: i * 0.065 });
     });
+    audioCore.bell(m2f(96), 0.08, 0.5, 0.8, 0.5);
   }
 
   playSnakeBite() {
-    this.playTone(540, 110, 0.28, 'sawtooth', 0.1);
-    this.playTone(240, 72, 0.3, 'square', 0.07, 0.08);
+    audioCore.noise({ dur: 0.45, vol: 0.14, filter: 'highpass', f: 6000, f2: 2500, q: 0.6 });
+    audioCore.tone({ f: 520, f2: 90, dur: 0.4, type: 'sawtooth', vol: 0.12, lp: 2200, lp2: 250 });
+    audioCore.thump(120, 40, 0.3, 0.3, 0.25);
   }
 
   playCaptureClash() {
-    this.playTone(160, 52, 0.24, 'square', 0.12);
-    this.playTone(620, 210, 0.18, 'sawtooth', 0.1, 0.04);
-    this.playTone(880, 1174, 0.16, 'triangle', 0.09, 0.14);
+    audioCore.thump(170, 42, 0.45, 0, 0.3);
+    audioCore.noise({ dur: 0.18, vol: 0.14, filter: 'bandpass', f: 2200, q: 0.8 });
+    audioCore.bell(m2f(76), 0.1, 0.05, 0.9, 0.5, { ratio: 2.76 });
+    audioCore.bell(m2f(83), 0.08, 0.12, 1.0, 0.5, { ratio: 2.76 });
   }
 }
 

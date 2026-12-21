@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { audioCore } from '../lib/audioCore';
+import { gameMusic } from '../lib/gameMusic';
 
 /**
  * Reusable HourDrop intro animation ("the patch").
@@ -82,6 +84,31 @@ export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = tr
     return () => window.clearTimeout(t);
   }, [dismissed, reduced, failed, finish]);
 
+  // The intro videos carry a soundtrack: play it with sound unless the player muted audio.
+  // Browsers may refuse unmuted autoplay before the first tap; then fall back to silent playback.
+  useEffect(() => {
+    if (dismissed) return;
+    const v = vref.current;
+    if (!v) return;
+    v.muted = audioCore.muted;
+    v.volume = 0.9;
+    void v.play().catch(() => {
+      v.muted = true;
+      void v.play().catch(() => {});
+    });
+    const off = audioCore.onMuteChange((m) => {
+      v.muted = m;
+    });
+    return off;
+  }, [dismissed, failed, reduced]);
+
+  // Keep the game's background music out of the way while the intro soundtrack plays.
+  useEffect(() => {
+    if (dismissed || failed || reduced) return;
+    gameMusic.duck(true);
+    return () => gameMusic.duck(false);
+  }, [dismissed, failed, reduced]);
+
   if (dismissed) return null;
 
   const frame = variant === 'inline' ? 'absolute inset-0 z-20' : variant === 'cover' ? 'fixed inset-0 z-[120]' : 'fixed inset-0 z-[100]';
@@ -102,7 +129,6 @@ export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = tr
             ref={vref}
             src={src}
             autoPlay
-            muted
             playsInline
             preload="auto"
             onEnded={finish}
@@ -124,9 +150,9 @@ export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = tr
         </>
       ) : !failed && !reduced ? (
         <video
+          ref={vref}
           src={src}
           autoPlay
-          muted
           playsInline
           preload="auto"
           onEnded={finish}

@@ -47,7 +47,7 @@ export function StudioPatternGame({ kitId, user, walletType: controlledWallet, o
   const setWalletType = onWalletTypeChange ?? setOwnWallet;
   const [bet, setBet] = useState(1);
   const [turbo, setTurbo] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => slotAudio.isMuted());
   const [held, setHeld] = useState(0);
   const pending = useRef<ServerPlay | null>(null);
 

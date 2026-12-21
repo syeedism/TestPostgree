@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { soundFX } from '../../lib/sound';
+import { gameMusic, musicThemeForGame } from '../../lib/gameMusic';
 import type {
   BetRecord,
   ClientLudoMatch,
@@ -164,6 +165,12 @@ export function GameWindow({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [disableEscapeClose, onClose]);
+
+  // Background music for the open game (starts after the first tap if the browser blocks autoplay).
+  useEffect(() => {
+    gameMusic.play(musicThemeForGame(game));
+    return () => gameMusic.stop();
+  }, [game]);
 
   const toggleMute = () => {
     soundFX.muted = !soundFX.muted;
@@ -416,6 +423,7 @@ export function GameWindow({
                 onUserUpdate={onUserUpdate}
                 onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
+                onExit={onClose}
               />
             )}
           </div>
