@@ -548,6 +548,15 @@ export interface RainConfig {
   wagerRainLookbackDays: number;
   wagerRainIntervalMinutes: number;
   wagerRainJoinWindowMinutes: number;
+  /** Bot joiners per rain type (admin-controlled; see src/lib/rainBots.ts). */
+  botBalanceRainMinCount?: number;
+  botBalanceRainMaxCount?: number;
+  botBalanceRainShareMinUsd?: number;
+  botBalanceRainShareMaxUsd?: number;
+  botWagerRainMinCount?: number;
+  botWagerRainMaxCount?: number;
+  botWagerRainShareMinUsd?: number;
+  botWagerRainShareMaxUsd?: number;
   gameHouseEdges?: GameHouseEdges;
   siteSettings?: SiteSettings;
   rates: {

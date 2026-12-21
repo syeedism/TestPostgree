@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { WebSocket } from 'ws';
+import { pickRainBotCount, pickRainBotShareUsd, resolveRainBotSettings } from '../src/lib/rainBots.ts';
 import { RAINBOT_DEFAULT_NAME, resolveRainbotMessage } from '../src/lib/rainbotMessages.ts';
 import {
   addWalletWagerRequirement,
@@ -486,7 +487,7 @@ export function startRainRound(triggeredByAdmin = false, overrideWindowMinutes?:
       : computeAnchoredCycleTimes(now, cycleMs, prevAnchor, prevClosedEarly && !prevRound);
 
   const roundId = `RND-${Math.floor(now / 1000)}`;
-  const botTarget = 10 + Math.floor(Math.random() * 6);
+  const botTarget = pickRainBotCount(resolveRainBotSettings(store.rainConfig, 'balance'));
   const selectedBotIds = selectRandomWagerBots(botTarget);
   const round: RainRound = {
     roundId,
@@ -573,7 +574,7 @@ export function closeRainRound(isManualEarly = false): RainRound | null {
     if (p.isBot) {
       const bot = store.bots[p.userId];
       if (!bot) continue;
-      const usdAmount = Number((0.2 + Math.random() * 0.5).toFixed(2));
+      const usdAmount = pickRainBotShareUsd(resolveRainBotSettings(store.rainConfig, 'balance'));
       const cryptoAmount = roundCrypto(
         round.payoutCurrency,
         usdToCurrency(round.payoutCurrency, usdAmount)
@@ -841,7 +842,7 @@ export function startWagerRainRound(
       ? { startedAt: now, endsAt: now + cycleMs }
       : computeAnchoredCycleTimes(now, cycleMs, prevAnchor, prevClosedEarly && !prevRound);
 
-  const botTarget = 10 + Math.floor(Math.random() * 6); // 10-15 bots
+  const botTarget = pickRainBotCount(resolveRainBotSettings(store.rainConfig, 'wager'));
   const selectedBotIds = selectRandomWagerBots(botTarget);
   const roundId = `WGR-${Math.floor(now / 1000)}`;
 
@@ -934,7 +935,7 @@ export function closeWagerRainRound(isManualEarly = false): RainRound | null {
 
       if (p.isBot) {
         const bot = store.bots[p.userId];
-        const botUsd = Number((0.2 + Math.random() * 0.5).toFixed(2));
+        const botUsd = pickRainBotShareUsd(resolveRainBotSettings(store.rainConfig, 'wager'));
         round.claims.push({
           userId: p.userId,
           username: p.username,
@@ -2318,7 +2319,7 @@ export function reconcileSchedulersNow(): void {
         liveRound.endsAt - now <= joinWindowMs
       ) {
         if (!Array.isArray(liveRound.selectedBotIds) || liveRound.selectedBotIds.length === 0) {
-          const targetCount = liveRound.botJoinTargetCount || 10 + Math.floor(Math.random() * 6);
+          const targetCount = liveRound.botJoinTargetCount ?? pickRainBotCount(resolveRainBotSettings(store.rainConfig, 'balance'));
           liveRound.botJoinTargetCount = targetCount;
           liveRound.selectedBotIds = selectRandomWagerBots(targetCount);
         }
@@ -2356,7 +2357,7 @@ export function reconcileSchedulersNow(): void {
         liveWager.endsAt - now <= wagerJoinMs
       ) {
         if (!Array.isArray(liveWager.selectedBotIds) || liveWager.selectedBotIds.length === 0) {
-          const targetCount = liveWager.botJoinTargetCount || 10 + Math.floor(Math.random() * 6);
+          const targetCount = liveWager.botJoinTargetCount ?? pickRainBotCount(resolveRainBotSettings(store.rainConfig, 'wager'));
           liveWager.botJoinTargetCount = targetCount;
           liveWager.selectedBotIds = selectRandomWagerBots(targetCount);
         }

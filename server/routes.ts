@@ -4020,7 +4020,23 @@ export function createApiRouter() {
       wagerRainLookbackDays,
       wagerRainIntervalMinutes,
       wagerRainJoinWindowMinutes,
+      botBalanceRainMinCount,
+      botBalanceRainMaxCount,
+      botBalanceRainShareMinUsd,
+      botBalanceRainShareMaxUsd,
+      botWagerRainMinCount,
+      botWagerRainMaxCount,
+      botWagerRainShareMinUsd,
+      botWagerRainShareMaxUsd,
     } = req.body as {
+      botBalanceRainMinCount?: number;
+      botBalanceRainMaxCount?: number;
+      botBalanceRainShareMinUsd?: number;
+      botBalanceRainShareMaxUsd?: number;
+      botWagerRainMinCount?: number;
+      botWagerRainMaxCount?: number;
+      botWagerRainShareMinUsd?: number;
+      botWagerRainShareMaxUsd?: number;
       rewardPercent?: number;
       minBalanceUsd?: number;
       maxClaimUsd?: number;
@@ -4084,6 +4100,23 @@ export function createApiRouter() {
         Math.round(wagerRainJoinWindowMinutes),
         store.rainConfig.wagerRainIntervalMinutes
       );
+    }
+    {
+      const rawBot = { botBalanceRainMinCount, botBalanceRainMaxCount, botBalanceRainShareMinUsd, botBalanceRainShareMaxUsd, botWagerRainMinCount, botWagerRainMaxCount, botWagerRainShareMinUsd, botWagerRainShareMaxUsd } as Record<string, unknown>;
+      const cfg = store.rainConfig as unknown as Record<string, number | undefined>;
+      for (const key of Object.keys(rawBot)) {
+        const v = rawBot[key];
+        if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) continue;
+        const isCount = key.endsWith('Count');
+        cfg[key] = isCount ? Math.min(200, Math.round(v)) : Math.min(1000, Number(v.toFixed(2)));
+      }
+      // Keep each min <= max
+      for (const prefix of ['botBalanceRain', 'botWagerRain']) {
+        const minC = `${prefix}MinCount`, maxC = `${prefix}MaxCount`;
+        if (cfg[minC] !== undefined && cfg[maxC] !== undefined && (cfg[maxC] as number) < (cfg[minC] as number)) cfg[maxC] = cfg[minC];
+        const minS = `${prefix}ShareMinUsd`, maxS = `${prefix}ShareMaxUsd`;
+        if (cfg[minS] !== undefined && cfg[maxS] !== undefined && (cfg[maxS] as number) < (cfg[minS] as number)) cfg[maxS] = cfg[minS];
+      }
     }
     const bodyEdges = (req.body as { gameHouseEdges?: GameHouseEdges }).gameHouseEdges;
     if (bodyEdges && typeof bodyEdges === 'object') {

@@ -1,4 +1,5 @@
 import { AdminAiChat } from './AdminAiChat';
+import { AdminRainBotCard } from './AdminRainBotCard';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -333,6 +334,7 @@ export function AdminConsoleView({
   // Wager-Based Rain config state
   const [wagerRainEnabled, setWagerRainEnabled] = useState(true);
   const [wagerRainPotUsd, setWagerRainPotUsd] = useState('5.00');
+  const [rainCfg, setRainCfg] = useState<RainConfig | null>(null);
   const [wagerRainMinWagerUsd, setWagerRainMinWagerUsd] = useState('1000');
   const [wagerRainMinOdd, setWagerRainMinOdd] = useState('1.20');
   const [wagerRainLookbackDays, setWagerRainLookbackDays] = useState('7');
@@ -574,6 +576,7 @@ export function AdminConsoleView({
       setBotRainDrafts(drafts);
       setLogs(res.adminLogs);
 
+      setRainCfg(res.rainConfig);
       setRewardPercent(String(res.rainConfig.rewardPercent));
       setMinBalanceUsd(String(res.rainConfig.minBalanceUsd));
       setMaxClaimUsd(String(res.rainConfig.maxClaimUsd ?? 1));
@@ -6396,6 +6399,17 @@ export function AdminConsoleView({
           </div>
           )}
 
+          {platformSubTab === 'balance_rain' && (
+            <AdminRainBotCard
+              kind="balance"
+              config={rainCfg}
+              onSaved={(cfg) => {
+                setRainCfg(cfg);
+                onConfigUpdated(cfg);
+              }}
+            />
+          )}
+
           {/* Wager-Based Rain Controls ($5 Pot · Auto Bots) */}
           {platformSubTab === 'wager_rain' && (
           <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
@@ -6441,6 +6455,15 @@ export function AdminConsoleView({
                 </button>
               </div>
             </div>
+
+            <AdminRainBotCard
+              kind="wager"
+              config={rainCfg}
+              onSaved={(cfg) => {
+                setRainCfg(cfg);
+                onConfigUpdated(cfg);
+              }}
+            />
 
             <form onSubmit={handleSaveWagerRainConfig} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
