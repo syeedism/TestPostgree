@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import { COLS, MAX_WIN_X, ORB_BASE, ROWS, SCATTER, SYMBOLS } from '../../../../lib/slotConfig';
 import { SlotDefs, SlotSymbolIcon } from './SlotSymbols';
+import { FxBurst, PaytablePanel, SLOT_FX_CSS, useCountUp } from './SlotFx';
 
 export interface SlotReplayStep {
   grid: number[];
@@ -91,6 +92,16 @@ const SAMPLE_GRID = [
 ];
 
 const CSS = `
+${SLOT_FX_CSS}
+.sl-bare.sl-wrap,.sl-bare.sl-wrap.sl-free{background:none;border:0;box-shadow:none;padding:0;overflow:visible}
+.sl-bare.fx-breathe{animation:none}
+.sl-bare .sl-title,.sl-bare .sl-skip,.sl-bare .sl-bar>div:last-child{display:none}
+.sl-bare .sl-top{justify-content:center;min-height:0;margin-bottom:6px}
+.sl-bare .sl-board{border:clamp(6px,1.6vw,11px) solid transparent;border-radius:20px;background:radial-gradient(120% 100% at 50% 0%,rgba(255,214,102,.12),transparent 60%) padding-box,linear-gradient(#1a0710,#0d0407) padding-box,linear-gradient(135deg,#fff1b8,#c98a14 28%,#6b3f08 52%,#f6d77a 78%,#a8680c) border-box;box-shadow:0 0 0 2px #3a0c16,0 0 44px rgba(246,196,69,.28),0 24px 60px -18px rgba(0,0,0,.8),inset 0 0 36px rgba(0,0,0,.75)}
+.sl-bare .sl-bar{justify-content:center;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(40,8,16,.55));border-radius:999px;padding:5px 26px;width:fit-content;margin:10px auto 0}
+.sl-bare .sl-bar strong{font-size:22px}
+.sl-cell:not([data-fx]) svg{animation:fx-bob 3.6s ease-in-out infinite}
+.sl-cell:nth-child(3n) svg{animation-delay:-.9s!important}.sl-cell:nth-child(3n+1) svg{animation-delay:-1.8s!important}
 .sl-wrap{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,#4a1322,#1d0910 60%,#120609);border:1px solid rgba(241,191,74,.45);box-shadow:0 18px 50px -18px rgba(214,40,60,.45),inset 0 0 0 1px rgba(255,236,170,.08);overflow:hidden}
 .sl-wrap.sl-free{background:linear-gradient(160deg,#5a3a08,#241404 60%,#120a02);border-color:rgba(255,214,102,.8);box-shadow:0 18px 60px -12px rgba(245,166,35,.6)}
 .sl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-family:Outfit,DM Sans,sans-serif}
@@ -136,7 +147,9 @@ export function SlotStage({
   skipped,
   onSkip,
   animating,
+  bare = false,
 }: {
+  bare?: boolean;
   round: SlotRound | null;
   turbo: boolean;
   skipped: boolean;
@@ -156,6 +169,8 @@ export function SlotStage({
   const [spinMult, setSpinMult] = useState<number | null>(null);
   const [banner, setBanner] = useState<{ title: string; sub: string } | null>(null);
   const [fallMs, setFallMs] = useState(560);
+  const [burst, setBurst] = useState(0);
+  const [shake, setShake] = useState(false);
 
   const sampleCells = () =>
     SAMPLE_GRID.map((sym, i): Cell => ({ id: idSeq.current++, sym, col: i % COLS, row: Math.floor(i / COLS), fx: '', delay: 0 }));
@@ -307,6 +322,7 @@ export function SlotStage({
         }
         if (spin.awarded > 0) {
           freeGranted += spin.awarded;
+          setBurst((b) => b + 1);
           setBanner({ title: `${spin.awarded} FREE SPINS`, sub: spin.free ? 'Retrigger!' : 'Hourglass bonus' });
           soundFX.cashOut?.();
           if (!(await wait(d.banner))) return;
@@ -318,8 +334,11 @@ export function SlotStage({
       setFreeInfo(null);
       setSpinMult(null);
       setBankedX(round.totalX);
-      const label = bigLabel(round.totalX);
+      const label = bare ? null : bigLabel(round.totalX);
       if (label) {
+        setBurst((b) => b + 1);
+        setShake(true);
+        window.setTimeout(() => setShake(false), 600);
         setBanner({ title: label, sub: `${fmtX(round.totalX)} · ${(round.totalX * round.bet).toFixed(2)} USDT` });
         if (!(await wait(1500))) return;
         setBanner(null);
@@ -343,14 +362,15 @@ export function SlotStage({
   }, [skipped]);
 
   const winNow = bankedX + liveX;
+  const winShown = useCountUp(winNow, 500);
 
   return (
     <div className="space-y-2">
       <style>{CSS}</style>
       <SlotDefs />
-      <div className={`sl-wrap ${free ? 'sl-free' : ''}`}>
+      <div className={`sl-wrap ${bare ? 'sl-bare' : ''} ${free ? 'sl-free' : 'fx-breathe'} ${shake ? 'fx-shake' : ''}`}>
         <div className="sl-top">
-          <span className="sl-title">Gilded Hourglass</span>
+          <span className="sl-title fx-title">Gilded Hourglass</span>
           <span className="flex items-center gap-1.5">
             {freeInfo && <span className="sl-chip">Free spin {freeInfo.n}/{Math.max(freeInfo.of, freeInfo.n)}</span>}
             {spinMult !== null && <span className="sl-chip hot">x{spinMult}</span>}
@@ -381,6 +401,7 @@ export function SlotStage({
               {p.text}
             </div>
           ))}
+          <FxBurst fireKey={burst} />
           {banner && (
             <div className="sl-banner" role="status">
               <b>{banner.title}</b>
@@ -392,7 +413,7 @@ export function SlotStage({
           <div>
             <small>Win</small>
             <strong>
-              {(winNow * (round?.bet ?? 0)).toFixed(2)} <span style={{ fontSize: 11, opacity: 0.7 }}>USDT</span>
+              {(winShown * (round?.bet ?? 0)).toFixed(2)} <span style={{ fontSize: 11, opacity: 0.7 }}>USDT</span>
             </strong>
           </div>
           {animating ? (
@@ -412,11 +433,10 @@ export function SlotStage({
 }
 
 /** Pay table + rules, shown under the slot. */
-export function SlotPaytable() {
+export function SlotPaytable({ defaultOpen = false }: { defaultOpen?: boolean }) {
   const rows = useMemo(() => SYMBOLS, []);
   return (
-    <div className="rounded-2xl border border-amber-500/25 bg-[#1d0910] p-3 text-[#f3e3c2]">
-      <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">Pay table</div>
+    <PaytablePanel title="Pay table" defaultOpen={defaultOpen}>
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {rows.map((s) => (
           <div key={s.id} className="flex items-center gap-2 rounded-lg bg-black/30 px-2 py-1.5">
@@ -446,6 +466,6 @@ export function SlotPaytable() {
         <li>Symbols pay anywhere on the board. Winners vanish and new symbols fall until nothing pays.</li>
         <li>Maximum win {MAX_WIN_X.toLocaleString()}x your bet. Pay table values are multiples of your bet.</li>
       </ul>
-    </div>
+    </PaytablePanel>
   );
 }

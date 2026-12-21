@@ -29,6 +29,7 @@ import {
 import { calibratedWheelSegments, rtpScale } from '../src/lib/originalsMath.ts';
 import { hmacSha256Hex } from './cryptoUtils.ts';
 import { RAW_RTP, playSlotRound, type Rng } from './slotEngine.ts';
+import { RAW_RTP as HW_RAW_RTP, playHoldWinRound } from './holdWinEngine.ts';
 import type { SingleShotKitId } from '../src/lib/originalsSingleShot.ts';
 
 export interface SingleShotOutcome {
@@ -485,6 +486,36 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
         spinCount: round.spins.length,
       },
       replay: { scale, spins: round.spins },
+    };
+  },
+
+  'hourglass-vault'(hex, _p, edge) {
+    let counter = 0;
+    let buf: number[] = [];
+    const rng: Rng = () => {
+      if (!buf.length) {
+        const h = hmacSha256Hex(hex, `vault:${counter++}`);
+        for (let i = 0; i < 8; i++) buf.push(parseInt(h.slice(i * 8, i * 8 + 8), 16) / 4294967296);
+      }
+      return buf.shift() as number;
+    };
+    const round = playHoldWinRound(rng);
+    const scale = (1 - edge / 100) / HW_RAW_RTP;
+    const multiplier = roundTo(round.total * scale, 4);
+    const f = round.feature;
+    return {
+      multiplier,
+      odds: 2,
+      summary: `Hourglass Vault ${multiplier.toFixed(2)}x${f ? ` (Hold & Win, ${f.filled} coins${f.grand ? ', GRAND' : ''})` : ''}`,
+      data: {
+        totalX: multiplier,
+        holdWin: !!f,
+        coins: f ? f.filled : 0,
+        grand: !!f?.grand,
+        capped: round.capped,
+        lineX: roundTo(round.lineX * scale, 4),
+      },
+      replay: { scale, grid: round.grid, wins: round.wins, lineX: round.lineX, feature: round.feature },
     };
   },
 

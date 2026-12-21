@@ -27,6 +27,8 @@ import { LinesStage, linesDurationMs } from './kit/LinesStage';
 import { BlitzStage, blitzDurationMs } from './kit/BlitzStage';
 import { SliceStage, sliceDurationMs } from './kit/SliceStage';
 import { BlackjackTable, blackjackDurationMs } from './kit/BlackjackTable';
+import { HoldWinPaytable, HoldWinStage, holdWinDurationMs, type HoldWinRound } from './kit/HoldWinStage';
+import { SlotCabinet } from './kit/SlotCabinet';
 import { SlotPaytable, SlotStage, slotDurationMs, type SlotRound } from './kit/SlotStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
@@ -40,6 +42,8 @@ interface Props {
   onUserUpdate: (u: ClientUser) => void;
   onBetCompleted: (b: BetRecord) => void;
   onRequireAuth: () => void;
+  /** Close the surrounding game window (used by full-screen slots). */
+  onExit?: () => void;
 }
 
 interface PlayResult {
@@ -343,6 +347,7 @@ export function OriginalsSingleShotGame({
   onUserUpdate,
   onBetCompleted,
   onRequireAuth,
+  onExit,
 }: Props) {
   const spec = useMemo(() => ORIGINALS_CATALOG.find((g) => g.id === kitId), [kitId]);
   const [internalWalletType, setInternalWalletType] = useState<WalletType>('main');
@@ -455,6 +460,8 @@ export function OriginalsSingleShotGame({
         later(crashDurationMs({ won: res.won, cashout: Number(res.data.cashout) || 1.01, crashPoint: Number(res.data.crashPoint) || 1 }));
       } else if (kitId === 'studio-slot') {
         later(slotDurationMs(res.data.replay, values.turbo === 'turbo'));
+      } else if (kitId === 'hourglass-vault') {
+        later(holdWinDurationMs(res.data.replay, values.turbo === 'turbo'));
       } else if (kitId === 'pump') {
         later(pumpDurationMs({ won: res.won, target: Number(res.data.target) || 1, popAt: Number(res.data.popAt) || 1 }));
       } else if (kitId === 'keno') {
@@ -819,6 +826,7 @@ export function OriginalsSingleShotGame({
       return (
         <div className="space-y-3">
           <SlotStage
+            bare
             round={slotRound}
             turbo={values.turbo === 'turbo'}
             skipped={slotSkipped}
@@ -828,12 +836,27 @@ export function OriginalsSingleShotGame({
               slotFinishRef.current?.();
             }}
           />
-          {result && (
-            <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
-              {result.summary} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
-            </div>
-          )}
-          <SlotPaytable />
+        </div>
+      );
+    }
+    if (kitId === 'hourglass-vault') {
+      const hwRound: HoldWinRound | null =
+        shown && shown.data.replay
+          ? { key: roundKey, replay: shown.data.replay, bet: Number(shown.bet?.betAmount) || numericBet, totalX: shown.multiplier }
+          : null;
+      return (
+        <div className="space-y-3">
+          <HoldWinStage
+            bare
+            round={hwRound}
+            turbo={values.turbo === 'turbo'}
+            skipped={slotSkipped}
+            animating={animating}
+            onSkip={() => {
+              setSlotSkipped(true);
+              slotFinishRef.current?.();
+            }}
+          />
         </div>
       );
     }
@@ -951,6 +974,41 @@ export function OriginalsSingleShotGame({
   };
 
   const rtp = (100 - houseEdge).toFixed(2);
+
+  if (kitId === 'studio-slot' || kitId === 'hourglass-vault') {
+    const vault = kitId === 'hourglass-vault';
+    return (
+      <SlotCabinet
+        title={spec.name}
+        accent={vault ? 'gold' : 'crimson'}
+        aspect={vault ? 5 / 3 : 6 / 5}
+        chromeH={vault ? 150 : 100}
+        paytable={vault ? <HoldWinPaytable defaultOpen /> : <SlotPaytable defaultOpen />}
+        user={user}
+        walletType={walletType}
+        onWalletType={setWalletType}
+        bet={numericBet}
+        setBet={(n) => setBetAmount(n.toFixed(4))}
+        minBet={spec.minBet}
+        maxBet={spec.maxBet}
+        busy={loading || animating}
+        animating={animating}
+        onSpin={() => void play()}
+        onSkip={() => {
+          setSlotSkipped(true);
+          slotFinishRef.current?.();
+        }}
+        turbo={values.turbo === 'turbo'}
+        setTurbo={(b) => setValue('turbo', b ? 'turbo' : 'normal')}
+        result={result}
+        error={error}
+        rtp={rtp}
+        onExit={onExit}
+      >
+        {renderStage()}
+      </SlotCabinet>
+    );
+  }
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>

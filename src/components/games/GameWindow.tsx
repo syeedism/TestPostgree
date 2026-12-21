@@ -47,6 +47,7 @@ import { LudoGame } from './LudoGame';
 import { PokerGame } from './poker/PokerGame';
 import { AutoBetPanel } from './AutoBetPanel';
 import { WagerMiniStrip } from '../WagerProgress';
+import { BrandIntro } from '../BrandIntro';
 import {
   accumulateGameSessionStats,
   createEmptyGameSessionStats,
@@ -226,6 +227,7 @@ export function GameWindow({
       aria-modal={embedded ? undefined : true}
       aria-label={`${meta.label} game window`}
     >
+      {!embedded && <BrandIntro key={`intro-${game}`} variant="cover" seenKey={`game:${game}`} label={meta.label} />}
       <div className="game-engine-atmosphere" aria-hidden="true">
         <div className={`game-engine-orb game-engine-orb-a ${meta.iconBg}`} />
         <div className={`game-engine-orb game-engine-orb-b ${meta.iconBg}`} />
@@ -376,6 +378,7 @@ export function GameWindow({
                 onUserUpdate={onUserUpdate}
                 onBetCompleted={handleBetCompleted}
                 onRequireAuth={onRequireAuth}
+                onExit={onClose}
               />
             )}
             {STEPWISE_GAMES.some((g) => g.appGame === game) && (
