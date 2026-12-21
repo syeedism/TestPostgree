@@ -1311,6 +1311,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     avatarUrl: user.avatarUrl,
     email: user.email,
     authMethod: user.authMethod,
+    hasPassword: Boolean(user.passwordHash),
     isAdmin: isVerifiedAdmin,
     suspended: user.suspended,
     suspensionReason: user.suspensionReason,

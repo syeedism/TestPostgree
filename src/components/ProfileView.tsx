@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, LockKeyhole, Mail, Moon, ShieldCheck, Sun, Trash2, User } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { linkEmailPasswordToCurrentUser } from '../lib/firebase';
 import type { ThemeMode } from '../lib/theme';
 import type { ClientUser } from '../types';
 import { formatUsd } from './CryptoIcon';
@@ -331,14 +332,21 @@ export function ProfileView({
     }
     setPasswordSaving(true);
     try {
-      await apiRequest('/api/auth/password/change', {
-        method: 'POST',
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
+      const settingFirst = user.authMethod === 'google' && !user.hasPassword;
+      if (settingFirst) {
+        await apiRequest('/api/auth/password/set', { method: 'POST', body: JSON.stringify({ newPassword }) });
+        void linkEmailPasswordToCurrentUser(user.email, newPassword);
+        onUserUpdate({ ...user, hasPassword: true });
+      } else {
+        await apiRequest('/api/auth/password/change', {
+          method: 'POST',
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      setPasswordMessage({ ok: true, text: 'Password changed successfully.' });
+      setPasswordMessage({ ok: true, text: settingFirst ? 'Password set. You can now log in with your email and password.' : 'Password changed successfully.' });
     } catch (err) {
       setPasswordMessage({
         ok: false,
@@ -533,15 +541,16 @@ export function ProfileView({
           <div>
             <h2 className="text-sm font-semibold text-stone-900 dark:text-white">Password</h2>
             <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-              {user.authMethod === 'google'
-                ? 'Your Google account manages your password.'
+              {user.authMethod === 'google' && !user.hasPassword
+                ? 'You signed up with Google. Set a password so you can also log in with your email and password (for example in the Android app).'
                 : 'Confirm your current password before choosing a new one.'}
             </p>
           </div>
         </div>
-        {user.authMethod === 'local' && (
+        {(user.authMethod === 'local' || (user.authMethod === 'google' && !user.isAdmin)) && (
           <form onSubmit={(e) => void handleChangePassword(e)} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {(user.authMethod === 'local' || user.hasPassword) && (
               <input
                 type="password"
                 required
@@ -553,6 +562,7 @@ export function ProfileView({
                 aria-label="Current password"
                 className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
+              )}
               <input
                 type="password"
                 required
@@ -589,7 +599,7 @@ export function ProfileView({
                 disabled={passwordSaving}
                 className="px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
-                {passwordSaving ? 'Updating...' : 'Change Password'}
+                {passwordSaving ? 'Saving...' : user.authMethod === 'google' && !user.hasPassword ? 'Set Password' : 'Change Password'}
               </button>
             </div>
           </form>

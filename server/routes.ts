@@ -871,6 +871,11 @@ export function createApiRouter() {
     }
   });
 
+  /** Google accounts may also have a password set from Profile, which lets them use email + password (e.g. in the app). */
+  const canUsePassword = (u: UserRecord): boolean =>
+    u.authMethod === 'local' ||
+    (u.authMethod === 'google' && Boolean(u.passwordHash) && u.email.toLowerCase() !== ADMIN_EMAIL);
+
   router.post('/auth/login', async (req: Request, res: Response) => {
     try {
       const { identifier, password, idToken } = req.body as {
@@ -921,7 +926,7 @@ export function createApiRouter() {
         });
       }
 
-      if (!user || user.authMethod !== 'local') {
+      if (!user || !canUsePassword(user)) {
         res.status(401).json({ error: 'Invalid credentials.' });
         return;
       }
@@ -1070,9 +1075,36 @@ export function createApiRouter() {
     }
   });
 
+  // Google sign-ups can add a password so they can also log in with email + password.
+  router.post('/auth/password/set', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      if (user.authMethod !== 'google' || user.email.toLowerCase() === ADMIN_EMAIL) {
+        res.status(400).json({ error: 'This account already uses a password. Use Change Password instead.' });
+        return;
+      }
+      if (user.passwordHash) {
+        res.status(400).json({ error: 'A password is already set. Use Change Password instead.' });
+        return;
+      }
+      const { newPassword } = req.body as { newPassword?: string };
+      if (!newPassword || newPassword.length < 8 || newPassword.length > 128) {
+        res.status(400).json({ error: 'Password must be between 8 and 128 characters.' });
+        return;
+      }
+      user.passwordHash = hashPassword(newPassword);
+      saveNow();
+      await upsertUserDb(user);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('[AUTH] Set password failed:', err);
+      res.status(500).json({ error: 'Password could not be saved. Please try again.' });
+    }
+  });
+
   router.post('/auth/password/change', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    if (user.authMethod !== 'local') {
+    if (!canUsePassword(user)) {
       res.status(400).json({ error: 'Passwords for this account are managed by Google.' });
       return;
     }
@@ -1098,7 +1130,7 @@ export function createApiRouter() {
       return;
     }
 
-    if (user.firebaseUid) {
+    if (user.firebaseUid && user.authMethod === 'local') {
       let synced = false;
       if (adminAuth) {
         try {
