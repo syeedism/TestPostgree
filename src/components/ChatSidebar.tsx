@@ -1645,7 +1645,7 @@ export function ChatSidebar({
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
                         <Bot className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Rainbot</span>
+                        <span>{m.username?.trim() || 'Rainbot'}</span>
                         {m.type === 'rainbot_report' && (
                           <span
                             className={`text-[10px] font-mono uppercase font-semibold ${

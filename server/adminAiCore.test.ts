@@ -202,3 +202,19 @@ test('chat text, show, rain and banner validators', () => {
   const d = describePending({ kind: 'chat_post', id: 'a', adminEmail: 'e', messages: ['a1', 'b2'], intervalSec: 20, createdAt: 0 });
   assert.equal(d.lines.length, 2);
 });
+
+import { chatSenderType, validateBotName, validateReveal } from './adminAiCore.ts';
+
+test('reveal, bot name and sender type helpers', () => {
+  assert.ok(validateReveal(undefined).ok);
+  assert.equal(validateReveal({ min: 5, max: 5 }).ok, false);
+  const r = validateReveal({ min: 1, max: 50, reveal_after_seconds: 1 });
+  assert.ok(r.ok && r.value && r.value.afterSec === 10);
+  assert.equal(validateBotName('x', 'all').ok, false);
+  const n = validateBotName('<b>HourBot</b>', 'rain');
+  assert.ok(n.ok && n.value.name === 'bHourBot/b' && n.value.appliesTo === 'rain');
+  assert.equal(chatSenderType({ type: 'user', userId: 'u1' }, true), 'player');
+  assert.equal(chatSenderType({ type: 'user', userId: 'bot1' }, false), 'bot');
+  assert.equal(chatSenderType({ type: 'rainbot_live', userId: 'rainbot' }, false), 'bot');
+  assert.equal(chatSenderType({ type: 'admin_notice', userId: 'a' }, true), 'system');
+});

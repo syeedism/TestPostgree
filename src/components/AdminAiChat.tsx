@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Bot, Check, CloudRain, Gift, Image, Loader2, Megaphone, MessageSquare, Send, Sparkles, X } from 'lucide-react';
+import { Bot, Check, CloudRain, GripHorizontal, Gift, Image, Loader2, Megaphone, MessageSquare, MoveDiagonal2, RotateCcw, Send, Sparkles, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 
 /* -------------------------------------------------------------------------- */
@@ -8,7 +8,7 @@ import { apiRequest } from '../lib/api';
 
 interface ActionCard {
   id: string;
-  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner';
+  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name';
   title: string;
   lines: string[];
   expiresAt: number;
@@ -327,27 +327,117 @@ export function AdminAiChat({ tall = false }: { tall?: boolean }) {
   );
 }
 
-/** Admin-only button for the site header. Opens the assistant in a panel under the header, on any page. */
+const WIN_KEY = 'hd-admin-ai-window-v1';
+const MIN_W = 300;
+const MIN_H = 320;
+
+interface WinRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+function defaultRect(): WinRect {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const w = Math.min(420, vw - 16);
+  const h = Math.min(560, vh - 80);
+  return { x: Math.max(8, vw - w - 16), y: 64, w, h };
+}
+
+function clampRect(r: WinRect): WinRect {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const w = Math.min(Math.max(MIN_W, r.w), Math.max(MIN_W, vw - 8));
+  const h = Math.min(Math.max(MIN_H, r.h), Math.max(MIN_H, vh - 8));
+  const x = Math.min(Math.max(4, r.x), Math.max(4, vw - w - 4));
+  const y = Math.min(Math.max(4, r.y), Math.max(4, vh - h - 4));
+  return { x, y, w, h };
+}
+
+function loadRect(): WinRect {
+  try {
+    const raw = localStorage.getItem(WIN_KEY);
+    if (raw) {
+      const r = JSON.parse(raw) as WinRect;
+      if ([r.x, r.y, r.w, r.h].every((n) => typeof n === 'number' && Number.isFinite(n))) return clampRect(r);
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return clampRect(defaultRect());
+}
+
+/** Admin-only button for the site header. Opens the assistant as a floating window you can drag and resize. */
 export function AdminAiHeaderButton() {
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [rect, setRect] = useState<WinRect>(() => loadRect());
+  const [interacting, setInteracting] = useState<'drag' | 'resize' | null>(null);
+  const rectRef = useRef(rect);
+  rectRef.current = rect;
 
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (wrapRef.current && e.target instanceof Node && !wrapRef.current.contains(e.target)) setOpen(false);
-    };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('pointerdown', onDown);
+    const onResize = () => setRect((r) => clampRect(r));
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
     return () => {
-      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
     };
   }, [open]);
 
+  const save = useCallback(() => {
+    try {
+      localStorage.setItem(WIN_KEY, JSON.stringify(rectRef.current));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const startInteraction = (mode: 'drag' | 'resize') => (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    const target = e.currentTarget;
+    target.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const start = rectRef.current;
+    setInteracting(mode);
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      setRect(
+        clampRect(
+          mode === 'drag'
+            ? { ...start, x: start.x + dx, y: start.y + dy }
+            : { ...start, w: start.w + dx, h: start.h + dy }
+        )
+      );
+    };
+    const onUp = () => {
+      target.removeEventListener('pointermove', onMove);
+      target.removeEventListener('pointerup', onUp);
+      target.removeEventListener('pointercancel', onUp);
+      setInteracting(null);
+      save();
+    };
+    target.addEventListener('pointermove', onMove);
+    target.addEventListener('pointerup', onUp);
+    target.addEventListener('pointercancel', onUp);
+  };
+
+  const resetWindow = () => {
+    const r = clampRect(defaultRect());
+    setRect(r);
+    rectRef.current = r;
+    save();
+  };
+
   return (
-    <div ref={wrapRef} className="shrink-0">
+    <div className="shrink-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -366,22 +456,62 @@ export function AdminAiHeaderButton() {
         <div
           role="dialog"
           aria-label="Admin AI assistant"
-          className="fixed right-2 top-[60px] z-[95] flex h-[min(36rem,calc(100dvh-4.5rem))] w-[calc(100vw-1rem)] max-w-md flex-col overflow-hidden rounded-2xl border border-amber-500/30 bg-white shadow-2xl shadow-black/40 sm:right-4 dark:bg-[#1A1815]"
+          style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
+          className={`fixed z-[95] flex flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl shadow-black/40 dark:bg-[#1A1815] ${
+            interacting ? 'border-amber-500/70 select-none' : 'border-amber-500/30'
+          }`}
         >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 dark:border-white/10">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-              <Bot className="h-4 w-4 text-amber-500" /> Admin AI
+          <div
+            onPointerDown={startInteraction('drag')}
+            title="Drag to move"
+            style={{ touchAction: 'none' }}
+            className={`flex items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/10 px-2 py-2 ${
+              interacting === 'drag' ? 'cursor-grabbing' : 'cursor-grab'
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+              <GripHorizontal className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
+              <Bot className="h-4 w-4 shrink-0 text-amber-500" />
+              <span className="truncate">Admin AI</span>
+              <span className="hidden rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 sm:inline dark:text-amber-300">
+                Drag to move
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close"
-              className="cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={resetWindow}
+                aria-label="Reset window size and position"
+                title="Reset size and position"
+                className="cursor-pointer rounded-lg p-1.5 text-slate-600 hover:bg-black/10 dark:text-slate-300 dark:hover:bg-white/10"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close"
+                title="Close"
+                className="cursor-pointer rounded-lg p-1.5 text-slate-600 hover:bg-black/10 dark:text-slate-300 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-          <AdminAiChat tall />
+          <div className="min-h-0 flex-1">
+            <AdminAiChat tall />
+          </div>
+          <div
+            onPointerDown={startInteraction('resize')}
+            title="Drag to resize"
+            aria-label="Resize window"
+            style={{ touchAction: 'none' }}
+            className={`absolute bottom-0 right-0 flex h-9 w-9 items-end justify-end rounded-tl-xl border-l border-t border-amber-500/40 bg-amber-500/20 p-1 text-amber-700 hover:bg-amber-500/35 dark:text-amber-300 ${
+              interacting === 'resize' ? 'cursor-nwse-resize bg-amber-500/40' : 'cursor-nwse-resize'
+            }`}
+          >
+            <MoveDiagonal2 className="h-4 w-4" aria-hidden />
+          </div>
         </div>
       )}
     </div>
