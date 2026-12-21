@@ -78,6 +78,10 @@ export function OriginalsStepwiseGame({
   const [lastTile, setLastTile] = useState<number | null>(null);
   const [lastChoice, setLastChoice] = useState<string | null>(null);
   const [error, setError] = useState('');
+  /** Auto pick: when set, tiles are picked at random until this many safe steps, then (optionally) cash out. */
+  const [autoTarget, setAutoTarget] = useState<number | null>(null);
+  const [autoSteps, setAutoSteps] = useState(3);
+  const [autoCash, setAutoCash] = useState(true);
 
   // Resume a round that is already in progress (page reload, other device, server restart).
   useEffect(() => {
@@ -85,6 +89,27 @@ export function OriginalsStepwiseGame({
     if (active && active.kitId === kitId) setSession(active);
     else if (!active) setSession(null);
   }, [user?.activeOriginals, kitId]);
+
+  useEffect(() => {
+    if (autoTarget === null) return;
+    const sess = session?.state as Record<string, any> | undefined;
+    if (!session) {
+      setAutoTarget(null);
+      return;
+    }
+    if (busy) return;
+    const step = Number(sess?.step ?? 0);
+    const t = window.setTimeout(() => {
+      if (step >= autoTarget) {
+        setAutoTarget(null);
+        if (autoCash && step >= 1) void cashOut();
+        return;
+      }
+      autoPickOne();
+    }, 550);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoTarget, session, busy]);
 
   if (!spec) return <div className="p-4 text-sm text-slate-500">Unknown game.</div>;
 
@@ -140,6 +165,24 @@ export function OriginalsStepwiseGame({
   const cashOut = async () => {
     const res = await call('cashout', {});
     if (res) handleResponse(res);
+  };
+
+  /** Picks one random safe-looking tile (mines) or column (tower); the server still decides the outcome. */
+  const autoPickOne = () => {
+    const st = (session?.state ?? null) as Record<string, any> | null;
+    if (kitId === 'mines') {
+      const taken = new Set<number>(st?.revealed ?? []);
+      const free = Array.from({ length: 25 }, (_, i) => i).filter((i) => !taken.has(i));
+      if (!free.length) return;
+      const i = free[Math.floor(Math.random() * free.length)];
+      setLastTile(i);
+      void act({ tile: i });
+    } else {
+      const cols = TOWER_COLS[String(st?.difficulty ?? difficulty)] ?? 3;
+      const c = Math.floor(Math.random() * cols);
+      setLastTile(c);
+      void act({ column: c });
+    }
   };
 
   const state = (session?.state ?? finished?.state ?? null) as Record<string, any> | null;
@@ -291,6 +334,44 @@ export function OriginalsStepwiseGame({
       </div>
 
       <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+        {live && (kitId === 'mines' || kitId === 'dragon-tower') && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 space-y-2" data-testid="auto-pick">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">Auto pick</span>
+              <button type="button" disabled={busy || autoTarget !== null} onClick={autoPickOne} className={chip(false)}>
+                🎲 Pick one for me
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <label className="flex items-center gap-1.5">
+                Auto run until
+                <input
+                  type="number"
+                  min={1}
+                  max={kitId === 'mines' ? Math.max(1, 25 - Number(state?.minesCount ?? mines)) : TOWER_ROWS}
+                  value={autoSteps}
+                  disabled={autoTarget !== null}
+                  onChange={(e) => setAutoSteps(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+                  className="w-14 rounded-md border border-slate-300 dark:border-amber-500/20 bg-white dark:bg-[#11100E] px-2 py-1 text-center font-mono"
+                />
+                safe {kitId === 'mines' ? 'tiles' : 'floors'}
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={autoCash} disabled={autoTarget !== null} onChange={(e) => setAutoCash(e.target.checked)} className="accent-amber-500" />
+                then cash out
+              </label>
+              {autoTarget === null ? (
+                <button type="button" disabled={busy} onClick={() => setAutoTarget(autoSteps)} className={`${chip(true)} ml-auto`}>
+                  ▶ Start auto
+                </button>
+              ) : (
+                <button type="button" onClick={() => setAutoTarget(null)} className={`${chip(false)} ml-auto border-rose-400 text-rose-500`}>
+                  ■ Stop
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {live ? (
           <button
             type="button"

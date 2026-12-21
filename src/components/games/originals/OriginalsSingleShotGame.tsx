@@ -359,6 +359,8 @@ export function OriginalsSingleShotGame({
     Object.fromEntries((CONTROL_OVERRIDES[kitId] ?? spec?.controls ?? []).map((c) => [c.key, c.defaultValue as string | number]))
   );
   const [picks, setPicks] = useState<number[]>(kitId === 'keno' ? [3, 9, 14, 22, 31] : [0]);
+  /** Keno: draw a fresh random set of numbers (same count) for every bet, so auto bet never repeats picks. */
+  const [randomKeno, setRandomKeno] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<PlayResult | null>(null);
@@ -387,6 +389,14 @@ export function OriginalsSingleShotGame({
   const setValue = (key: string, v: string | number) => setValues((p) => ({ ...p, [key]: v }));
   const toggleCell = (i: number) =>
     setPicks((p) => (grid?.multi ? (p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort((a, b) => a - b)) : [i]));
+  const randomKenoPicks = (count: number) => {
+    const pool = Array.from({ length: 40 }, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, Math.min(KENO_PICK_LIMIT, Math.max(1, count))).sort((a, b) => a - b);
+  };
   const togglePick = (n: number) =>
     setPicks((p) => (p.includes(n) ? p.filter((x) => x !== n) : p.length >= KENO_PICK_LIMIT ? p : [...p, n].sort((a, b) => a - b)));
 
@@ -395,13 +405,15 @@ export function OriginalsSingleShotGame({
       onRequireAuth();
       return;
     }
+    const sendPicks = isKeno && randomKeno ? randomKenoPicks(picks.length || 5) : picks;
+    if (isKeno && randomKeno) setPicks(sendPicks);
     setError('');
     setLoading(true);
     try {
       soundFX.click();
       const res = await apiRequest<PlayResult>(`/api/games/originals/${kitId}/play`, {
         method: 'POST',
-        body: JSON.stringify({ walletType, betAmount: numericBet, params: buildParams(kitId, values, picks) }),
+        body: JSON.stringify({ walletType, betAmount: numericBet, params: buildParams(kitId, values, sendPicks) }),
       });
       let finished = false;
       const finish = () => {
@@ -888,6 +900,28 @@ export function OriginalsSingleShotGame({
             disabled={loading || animating}
             onToggle={togglePick}
           />
+          <div className="mx-auto flex max-w-[520px] flex-wrap items-center justify-center gap-2 text-xs" data-testid="keno-random">
+            <button
+              type="button"
+              disabled={loading || animating}
+              onClick={() => setPicks(randomKenoPicks(picks.length || 5))}
+              className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 font-bold text-amber-700 dark:text-amber-300 disabled:opacity-50"
+            >
+              🎲 Random picks
+            </button>
+            <button
+              type="button"
+              disabled={loading || animating || picks.length === 0}
+              onClick={() => setPicks([])}
+              className="rounded-lg border border-slate-300 dark:border-white/10 px-3 py-1.5 font-bold text-slate-600 dark:text-slate-300 disabled:opacity-50"
+            >
+              Clear
+            </button>
+            <label className="flex cursor-pointer items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <input type="checkbox" checked={randomKeno} onChange={(e) => setRandomKeno(e.target.checked)} className="accent-amber-500" />
+              New random picks every bet (auto bet)
+            </label>
+          </div>
           {result && same && (
             <div className={`text-center text-sm font-mono ${result.won ? 'text-emerald-500' : 'text-amber-500'}`} aria-live="polite">
               {result.summary} · {fmtX(result.multiplier)} · {result.payout > 0 ? `Payout ${formatCryptoAmount(result.payout, 'USDT')} USDT` : 'No payout'}
@@ -1087,7 +1121,7 @@ export function OriginalsSingleShotGame({
             type="button"
             data-auto-bet-play="true"
             onClick={() => void play()}
-            disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0)}
+            disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0 && !(isKeno && randomKeno))}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
             {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
