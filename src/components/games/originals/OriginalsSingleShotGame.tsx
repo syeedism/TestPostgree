@@ -29,6 +29,7 @@ import { SliceStage, sliceDurationMs } from './kit/SliceStage';
 import { BlackjackTable, blackjackDurationMs } from './kit/BlackjackTable';
 import { HoldWinPaytable, HoldWinStage, holdWinDurationMs, type HoldWinRound } from './kit/HoldWinStage';
 import { SlotCabinet } from './kit/SlotCabinet';
+import { FloatingBetDock } from './kit/FloatingBetDock';
 import { SlotPaytable, SlotStage, slotDurationMs, type SlotRound } from './kit/SlotStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 
@@ -361,6 +362,7 @@ export function OriginalsSingleShotGame({
   const [picks, setPicks] = useState<number[]>(kitId === 'keno' ? [3, 9, 14, 22, 31] : [0]);
   /** Keno: draw a fresh random set of numbers (same count) for every bet, so auto bet never repeats picks. */
   const [randomKeno, setRandomKeno] = useState(false);
+  const betBtnRef = useRef<HTMLButtonElement | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<PlayResult | null>(null);
@@ -1118,6 +1120,7 @@ export function OriginalsSingleShotGame({
           />
           <div className="space-y-2.5">{controls.map(renderControl)}</div>
           <button
+            ref={betBtnRef}
             type="button"
             data-auto-bet-play="true"
             onClick={() => void play()}
@@ -1127,6 +1130,17 @@ export function OriginalsSingleShotGame({
             {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
             {user ? 'Bet' : 'Sign in to play'}
           </button>
+          <FloatingBetDock anchorRef={betBtnRef}>
+            <button
+              type="button"
+              onClick={() => void play()}
+              disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0 && !(isKeno && randomKeno))}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 text-sm font-black shadow-[0_8px_24px_rgba(0,0,0,0.45)] disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            >
+              {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
+              {user ? `Bet ${numericBet || ''}` : 'Sign in to play'}
+            </button>
+          </FloatingBetDock>
         </div>
         {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </div>

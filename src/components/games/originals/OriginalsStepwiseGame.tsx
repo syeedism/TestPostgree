@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FloatingBetDock } from './kit/FloatingBetDock';
 import { Loader2 } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
 import { soundFX } from '../../../lib/sound';
@@ -82,6 +83,7 @@ export function OriginalsStepwiseGame({
   const [autoTarget, setAutoTarget] = useState<number | null>(null);
   const [autoSteps, setAutoSteps] = useState(3);
   const [autoCash, setAutoCash] = useState(true);
+  const actionBtnRef = useRef<HTMLButtonElement | null>(null);
 
   // Resume a round that is already in progress (page reload, other device, server restart).
   useEffect(() => {
@@ -374,6 +376,7 @@ export function OriginalsStepwiseGame({
         )}
         {live ? (
           <button
+            ref={actionBtnRef}
             type="button"
             data-auto-bet-play="true"
             disabled={!canCash || busy}
@@ -428,6 +431,7 @@ export function OriginalsStepwiseGame({
                 {kitId === 'hilo' && <p className="text-[11px] text-slate-500">Call higher or lower; ties win. Skipping a card is free.</p>}
               </div>
               <button
+                ref={actionBtnRef}
                 type="button"
                 data-auto-bet-play="true"
                 disabled={busy || numericBet <= 0 || Boolean(otherGame)}
@@ -442,6 +446,29 @@ export function OriginalsStepwiseGame({
         )}
         {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </div>
+      <FloatingBetDock anchorRef={actionBtnRef}>
+        {live ? (
+          <button
+            type="button"
+            disabled={!canCash || busy}
+            onClick={() => void cashOut()}
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-stone-950 text-sm font-black shadow-[0_8px_24px_rgba(0,0,0,0.45)] disabled:opacity-60 inline-flex items-center justify-center gap-2"
+          >
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+            {canCash ? `Cash out ${formatCryptoAmount(session!.betAmount * mult, 'USDT')} USDT` : 'Pick a tile to continue'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={busy || numericBet <= 0 || Boolean(otherGame)}
+            onClick={() => void start()}
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 text-sm font-black shadow-[0_8px_24px_rgba(0,0,0,0.45)] disabled:opacity-60 inline-flex items-center justify-center gap-2"
+          >
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}
+            {user ? `Bet ${numericBet || ''}` : 'Sign in to play'}
+          </button>
+        )}
+      </FloatingBetDock>
     </div>
   );
 }
