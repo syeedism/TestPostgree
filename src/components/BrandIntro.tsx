@@ -14,6 +14,8 @@ import { createPortal } from 'react-dom';
  * To change the animation for the whole site, replace public/assets/startup-animation.mp4.
  */
 export const BRAND_INTRO_SRC = '/assets/startup-animation.mp4?v=2';
+/** HourDrop Studio logo reveal, played when a Studio slot opens (replace public/assets/studio-intro.mp4 to change it). */
+export const STUDIO_INTRO_SRC = '/assets/studio-intro.mp4?v=1';
 
 interface BrandIntroProps {
   /** Called once when the intro ends, is skipped, or cannot play. */
@@ -25,6 +27,8 @@ interface BrandIntroProps {
   /** Show the Skip button (default true). */
   skippable?: boolean;
   label?: string;
+  /** Video to play (default: the site startup animation). */
+  src?: string;
 }
 
 function wasSeen(key?: string) {
@@ -45,7 +49,7 @@ function markSeen(key?: string) {
   }
 }
 
-export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = true, label = 'HourDrop' }: BrandIntroProps) {
+export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = true, label = 'HourDrop', src = BRAND_INTRO_SRC }: BrandIntroProps) {
   const [dismissed, setDismissed] = useState(() => wasSeen(seenKey));
   const [exiting, setExiting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -93,10 +97,10 @@ export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = tr
       {!failed && !reduced && variant === 'cover' ? (
         <>
           {/* Blurred copy fills the whole screen; the sharp video sits on top without cropping. */}
-          <video src={BRAND_INTRO_SRC} autoPlay muted playsInline loop aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" />
+          <video src={src} autoPlay muted playsInline loop aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-2xl" />
           <video
             ref={vref}
-            src={BRAND_INTRO_SRC}
+            src={src}
             autoPlay
             muted
             playsInline
@@ -120,7 +124,7 @@ export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = tr
         </>
       ) : !failed && !reduced ? (
         <video
-          src={BRAND_INTRO_SRC}
+          src={src}
           autoPlay
           muted
           playsInline
