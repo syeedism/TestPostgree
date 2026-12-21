@@ -127,6 +127,17 @@ function buildUserNotificationsFromTxs(txs: TransactionRecord[]): TxNotification
     });
 }
 
+/** Password-reset link token (?reset=...), read once at load and removed from the address bar. */
+const INITIAL_RESET_TOKEN: string | null = (() => {
+  try {
+    const t = new URLSearchParams(window.location.search).get('reset');
+    if (t) window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+    return t && t.length < 600 ? t : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default function App() {
   const [section, setSection] = useState<SectionId>('home');
   const [cashierModal, setCashierModal] = useState<{
@@ -178,7 +189,8 @@ export default function App() {
   const [onlineCount, setOnlineCount] = useState<number>(1);
 
   const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [resetToken, setResetToken] = useState<string | null>(INITIAL_RESET_TOKEN);
+  const [authModalOpen, setAuthModalOpen] = useState(() => Boolean(resetToken));
   const [fairnessModalOpen, setFairnessModalOpen] = useState(false);
   const [inspectBet, setInspectBet] = useState<BetRecord | null>(null);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
@@ -1794,8 +1806,13 @@ export default function App() {
 
       <AuthModal
         open={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={() => {
+          setAuthModalOpen(false);
+          setResetToken(null);
+        }}
         onAuthenticated={handleAuthenticated}
+        resetToken={resetToken}
+        onResetFinished={() => setResetToken(null)}
         registrationsOpen={siteSettings.registrationsOpen}
         siteName={siteSettings.siteName}
       />

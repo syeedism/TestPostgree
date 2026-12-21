@@ -874,3 +874,47 @@ export async function sendTestEmail(recipientEmail: string): Promise<{
     error: res.error,
   };
 }
+
+/** "Forgot password" email: a 30 minute reset link, or a Google sign-in hint for Google accounts. */
+export async function sendPasswordResetEmail(
+  user: UserRecord,
+  resetUrl: string | null,
+  ttlMinutes = 30
+): Promise<void> {
+  const { siteName, appUrl, telegramUrl } = getSiteMeta();
+  const isLink = Boolean(resetUrl);
+  const html = buildEmailLayout({
+    badge: 'Account Security',
+    accentHex: '#F6C445',
+    status: 'info',
+    heroLabel: isLink ? 'Password reset' : 'Sign in with Google',
+    heroAmount: isLink ? `Link valid for ${ttlMinutes} minutes` : 'No password needed',
+    heroSub: isLink ? 'Use it once, then choose a new password' : 'Your account signs in with Google',
+    headline: isLink ? 'Reset your password' : 'How to get back into your account',
+    greeting: `Hi ${user.username},`,
+    bodyHtml: isLink
+      ? `<p>We got a request to reset the password for your ${escapeHtml(siteName)} account. Tap the button below to choose a new password. The link works once and expires in <strong>${ttlMinutes} minutes</strong>.</p>
+         <p>If you did not ask for this, you can ignore this email. Your password stays the same and nobody can change it without this link. Never share this email with anyone, and ${escapeHtml(siteName)} staff will never ask you for your password.</p>`
+      : `<p>Someone asked to reset the password for this ${escapeHtml(siteName)} account, but it was created with <strong>Google sign-in</strong>, so it has no password. Open the site and press <strong>Continue with Google</strong>, using this same Google account.</p>
+         <p>If you did not ask for this, you can ignore this email.</p>`,
+    ctaLabel: isLink ? 'Choose a new password' : appUrl ? `Open ${siteName}` : undefined,
+    ctaUrl: isLink ? resetUrl! : appUrl || undefined,
+  });
+  const text = isLink
+    ? `Hi ${user.username},\n\nReset your ${siteName} password (valid ${ttlMinutes} minutes, one use):\n${resetUrl}\n\nIf you did not ask for this, ignore this email.\nNeed help? ${telegramUrl}`
+    : `Hi ${user.username},\n\nThis ${siteName} account signs in with Google. Use "Continue with Google" on the sign-in screen.\nIf you did not ask for this, ignore this email.`;
+
+  await dispatchEmail({
+    userId: user.id,
+    to: user.email,
+    category: 'password_reset',
+    subject: isLink ? `${siteName}: reset your password` : `${siteName}: sign in with Google`,
+    html,
+    text,
+    idempotencyKey: `password-reset/${user.id}/${Date.now()}`,
+  });
+}
+
+export function getPasswordResetAppUrl(): string {
+  return getSafeAppUrl();
+}
