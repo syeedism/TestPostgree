@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
  *
  * To change the animation for the whole site, replace public/assets/startup-animation.mp4.
  */
-export const BRAND_INTRO_SRC = '/assets/startup-animation.mp4';
+export const BRAND_INTRO_SRC = '/assets/startup-animation.mp4?v=2';
 
 interface BrandIntroProps {
   /** Called once when the intro ends, is skipped, or cannot play. */

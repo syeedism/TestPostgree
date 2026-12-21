@@ -470,7 +470,7 @@ export function HomeView({
             <div className="home-main-logo w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-[1.75rem] overflow-hidden border border-amber-400/35 dark:border-amber-400/45 bg-[#161618] shrink-0 flex items-center justify-center">
               {!heroImgFailed ? (
                 <video
-                  src="/assets/startup-animation.mp4"
+                  src="/assets/startup-animation.mp4?v=2"
                   poster="/assets/aistudio/1797083378671_bf045f2e.jpg"
                   aria-label={`${brandName} animated emblem`}
                   autoPlay

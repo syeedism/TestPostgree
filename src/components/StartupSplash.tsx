@@ -59,7 +59,7 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
       <div className="relative max-h-[78dvh] h-[min(78dvh,720px)] aspect-[9/16] max-w-[90vw] rounded-[2rem] overflow-hidden border border-amber-400/35 bg-[#19191B] shadow-[0_24px_70px_-12px_rgba(245,158,11,0.42)] animate-hourdrop-emblem-reveal">
         {!videoFailed && !prefersReducedMotion ? (
           <video
-            src="/assets/startup-animation.mp4"
+            src="/assets/startup-animation.mp4?v=2"
             autoPlay
             muted
             playsInline
