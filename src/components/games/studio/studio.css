@@ -478,3 +478,39 @@
     animation: none !important;
   }
 }
+
+/* Ludo Arena effects */
+@keyframes ludoSpark {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); opacity: 0; }
+}
+@keyframes ludoDiceIn {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-200deg); opacity: 0; }
+  35% { transform: translate(-50%, -50%) scale(1.25) rotate(20deg); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes ludoDiceOut {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -70%) scale(0.7); }
+}
+@keyframes ludoTrail {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.85; }
+  100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+}
+@keyframes ludoDest {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.55; }
+  50% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+}
+@keyframes ludoRing {
+  0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+}
+.anim-ludo-spark { animation: ludoSpark 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.anim-ludo-dice-in { animation: ludoDiceIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.anim-ludo-dice-out { animation: ludoDiceOut 0.4s ease-in forwards; }
+.anim-ludo-trail { animation: ludoTrail 0.5s ease-out forwards; }
+.anim-ludo-dest { animation: ludoDest 0.9s ease-in-out infinite; }
+.anim-ludo-ring { animation: ludoRing 0.7s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-ludo-spark, .anim-ludo-dice-in, .anim-ludo-dice-out, .anim-ludo-trail, .anim-ludo-dest, .anim-ludo-ring { animation: none !important; }
+}

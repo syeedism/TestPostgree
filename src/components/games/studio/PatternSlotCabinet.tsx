@@ -33,6 +33,7 @@ import {
 } from '../../../games/studio/types';
 import { BrandIntro, STUDIO_INTRO_SRC } from '../../BrandIntro';
 import { slotAudio } from '../../../lib/studioAudio';
+import { gameMusic } from '../../../lib/gameMusic';
 import { HourDropLogo } from './HourDropLogo';
 import { ParticleCanvas, ParticleCanvasHandle } from './ParticleCanvas';
 import { AutoplayModal, PaytableModal } from './SlotModals';
@@ -666,6 +667,12 @@ export const PatternSlotCabinet: React.FC<PatternSlotCabinetProps> = ({
     ro.observe(content);
     return () => ro.disconnect();
   }, []);
+
+  // Bonus / hold-and-win rounds get a more driving version of the music.
+  useEffect(() => {
+    gameMusic.setIntensity(bonusMode || vaultHold ? 1 : 0);
+    return () => gameMusic.setIntensity(0);
+  }, [bonusMode, vaultHold]);
 
   const boardMaxWidthClass =
     slot.patternTag === 'megaways'

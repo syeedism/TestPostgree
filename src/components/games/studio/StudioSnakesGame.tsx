@@ -46,7 +46,7 @@ export function StudioSnakesGame({ user, walletType: controlledWallet, onWalletT
   const setWalletType = onWalletTypeChange ?? setOwnWallet;
   const [bet, setBet] = useState(session?.betAmount ?? 1);
   const [turbo, setTurbo] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => slotAudio.isMuted());
   /** The finished-round response waits here until the animation is over. */
   const pending = useRef<StepRes | null>(null);
   /** Wallet shown while a round is open (the stake already left the server-side balance). */
