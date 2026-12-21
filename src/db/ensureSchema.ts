@@ -127,6 +127,15 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
     "read_by_user" boolean NOT NULL DEFAULT false,
     "created_at_ms" bigint NOT NULL
   )`,
+  `ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "media_id" text`,
+  `ALTER TABLE "support_messages" ADD COLUMN IF NOT EXISTS "media_mime" text`,
+  `CREATE TABLE IF NOT EXISTS "support_media" (
+    "id" text PRIMARY KEY NOT NULL,
+    "user_id" text NOT NULL,
+    "mime" text NOT NULL,
+    "data_b64" text NOT NULL,
+    "created_at_ms" bigint NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS "bots" (
     "id" text PRIMARY KEY NOT NULL,
     "username" text NOT NULL,

@@ -3,7 +3,7 @@ import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 import { Resend } from 'resend';
 import { insertEmailLogDb } from '../src/db/repository.ts';
-import { DEFAULT_SITE_SETTINGS, isDbLoaded, store } from './store.ts';
+import { ADMIN_EMAIL, DEFAULT_SITE_SETTINGS, isDbLoaded, store } from './store.ts';
 import { buildEmailLayout as renderEmailLayout, buildInfoTable, escapeHtml, type EmailLayoutParams } from './emailTemplates.ts';
 import type {
   EmailLogCategory,
@@ -601,6 +601,136 @@ export async function sendWithdrawRejectedEmail(
     html,
     text,
     idempotencyKey: `withdraw-rejected/${tx.id}`,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// VIP transfer emails (player confirmation + admin alert)
+// ---------------------------------------------------------------------------
+export interface VipTransferEmailInfo {
+  id: string;
+  platformName?: string;
+  platformUsername?: string;
+  claimedWagerUsd?: number;
+  tierWagerUsd?: number;
+  tierRewardUsd?: number;
+  minOdd?: number;
+  adminNote?: string;
+}
+
+export async function sendVipTransferEmail(
+  user: UserRecord,
+  kind: 'submitted' | 'approved' | 'rejected',
+  info: VipTransferEmailInfo
+): Promise<void> {
+  const { siteName, appUrl, telegramUrl } = getSiteMeta();
+  const platform = [info.platformName, info.platformUsername].filter(Boolean).join(' / ') || '—';
+  const rows: Array<[string, string]> = [
+    ['Old platform account', platform],
+    ['Wager you reported', info.claimedWagerUsd != null ? `$${info.claimedWagerUsd.toLocaleString('en-US')}` : '—'],
+    ['Request ID', info.id],
+  ];
+  if (kind === 'approved' && info.tierWagerUsd != null && info.tierRewardUsd != null) {
+    rows.push(['Your goal', `Wager $${info.tierWagerUsd.toLocaleString('en-US')} (bets at ${info.minOdd ?? 1.2}x or higher)`]);
+    rows.push(['Cash reward', `$${info.tierRewardUsd} USDT, paid to your Main Wallet automatically`]);
+  }
+  if (info.adminNote) rows.push([kind === 'rejected' ? 'Reason' : 'Note', info.adminNote]);
+
+  const cfg =
+    kind === 'submitted'
+      ? {
+          badge: 'VIP Transfer',
+          accent: '#F6C445',
+          status: 'info' as const,
+          heroLabel: 'Request received',
+          heroAmount: 'Under review',
+          heroSub: 'Our team usually replies within 24 hours',
+          headline: 'We got your VIP transfer request',
+          body: 'Thank you! Your VIP transfer form and betslip screenshot were received. A team member will check them and you will get another email as soon as there is a decision.',
+          subject: `${siteName}: VIP transfer request received`,
+          cta: appUrl ? { label: 'Open HourDrop', url: appUrl } : undefined,
+        }
+      : kind === 'approved'
+        ? {
+            badge: 'VIP Transfer',
+            accent: '#34D399',
+            status: 'success' as const,
+            heroLabel: 'Transfer approved',
+            heroAmount: info.tierRewardUsd != null ? `$${info.tierRewardUsd} reward unlocked` : 'Approved',
+            heroSub: 'Complete your wager goal to receive the cash',
+            headline: 'Your VIP transfer was approved',
+            body: 'Great news! Your VIP transfer was approved. Play on HourDrop to complete your wager goal, and the cash reward is paid to your Main Wallet automatically. You can follow your progress in Wager Progress.',
+            subject: `${siteName}: VIP transfer approved`,
+            cta: appUrl ? { label: 'Open Wager Progress', url: appUrl } : undefined,
+          }
+        : {
+            badge: 'VIP Transfer',
+            accent: '#FB7185',
+            status: 'danger' as const,
+            heroLabel: 'Transfer not approved',
+            heroAmount: 'Request declined',
+            heroSub: 'You can read the reason below',
+            headline: 'We could not approve your VIP transfer',
+            body: `Your VIP transfer request could not be approved.${info.adminNote ? ` Reason: <strong>${escapeHtml(info.adminNote)}</strong>.` : ''} If something was missing or unclear, contact Live Support and we will help you resubmit.`,
+            subject: `${siteName}: VIP transfer update`,
+            cta: { label: 'Contact Live Support', url: telegramUrl },
+          };
+
+  const html = buildEmailLayout({
+    badge: cfg.badge,
+    accentHex: cfg.accent,
+    status: cfg.status,
+    heroLabel: cfg.heroLabel,
+    heroAmount: cfg.heroAmount,
+    heroSub: cfg.heroSub,
+    headline: cfg.headline,
+    greeting: `Hi ${user.username},`,
+    bodyHtml: `<p>${cfg.body}</p>${buildInfoTable(rows)}`,
+    ctaLabel: cfg.cta?.label,
+    ctaUrl: cfg.cta?.url,
+  });
+  const text = `Hi ${user.username},\n\n${cfg.headline}.\nOld platform account: ${platform}\nRequest ID: ${info.id}${info.adminNote ? `\nNote: ${info.adminNote}` : ''}`;
+
+  await dispatchEmail({
+    userId: user.id,
+    to: user.email,
+    category: 'vip_transfer',
+    subject: cfg.subject,
+    html,
+    text,
+    idempotencyKey: `vip-transfer-${kind}/${info.id}`,
+  });
+}
+
+/** Tells the admin that a new VIP transfer form is waiting in Admin Console, VIP tab. */
+export async function sendVipTransferAdminAlert(username: string, info: VipTransferEmailInfo): Promise<void> {
+  const { siteName, appUrl } = getSiteMeta();
+  const rows: Array<[string, string]> = [
+    ['Player', username],
+    ['Old platform account', [info.platformName, info.platformUsername].filter(Boolean).join(' / ') || '—'],
+    ['Wager reported', info.claimedWagerUsd != null ? `$${info.claimedWagerUsd.toLocaleString('en-US')}` : '—'],
+    ['Request ID', info.id],
+  ];
+  const html = buildEmailLayout({
+    badge: 'Admin alert',
+    accentHex: '#F6C445',
+    status: 'info',
+    heroLabel: 'New VIP transfer form',
+    heroAmount: username,
+    heroSub: 'Waiting for your review',
+    headline: 'A player submitted a VIP transfer',
+    greeting: 'Hi Admin,',
+    bodyHtml: `<p>Open <strong>Admin Console → VIP</strong> to see the betslip screenshot and approve or reject it.</p>${buildInfoTable(rows)}`,
+    ctaLabel: appUrl ? 'Open Admin Console' : undefined,
+    ctaUrl: appUrl || undefined,
+  });
+  await dispatchEmail({
+    to: ADMIN_EMAIL,
+    category: 'vip_transfer',
+    subject: `${siteName} admin: new VIP transfer from ${username}`,
+    html,
+    text: `New VIP transfer from ${username} (${info.id}). Open Admin Console > VIP to review.`,
+    idempotencyKey: `vip-transfer-admin/${info.id}`,
   });
 }
 

@@ -44,6 +44,7 @@ interface LocalDbFilePayload {
   bets: Record<string, BetRecord>;
   chatMessages: Record<string, ChatMessage>;
   supportMessages: Record<string, SupportMessage>;
+  supportMedia: Record<string, { id: string; userId: string; mime: string; dataB64: string; createdAtMs: number }>;
   adminLogs: AdminAuditLog[];
   emailLogs: EmailLogRecord[];
   kycDocumentHashes: Record<string, string>;
@@ -68,6 +69,7 @@ function createEmptyPayload(): LocalDbFilePayload {
     bets: {},
     chatMessages: {},
     supportMessages: {},
+    supportMedia: {},
     adminLogs: [],
     emailLogs: [],
     kycDocumentHashes: {},
@@ -122,6 +124,7 @@ function ensureLoaded(): LocalDbFilePayload {
         bets: parsed.bets || {},
         chatMessages: parsed.chatMessages || {},
         supportMessages: parsed.supportMessages || {},
+        supportMedia: parsed.supportMedia || {},
         adminLogs: Array.isArray(parsed.adminLogs) ? parsed.adminLogs : [],
         emailLogs: Array.isArray(parsed.emailLogs) ? parsed.emailLogs : [],
         kycDocumentHashes: parsed.kycDocumentHashes || {},
@@ -362,6 +365,17 @@ export const localDb = {
     const db = ensureLoaded();
     db.supportMessages[msg.id] = structuredClone(msg);
     scheduleFlush();
+  },
+
+  insertSupportMedia(media: { id: string; userId: string; mime: string; dataB64: string; createdAtMs: number }): void {
+    const db = ensureLoaded();
+    db.supportMedia[media.id] = { ...media };
+    scheduleFlush();
+  },
+
+  getSupportMedia(id: string): { id: string; userId: string; mime: string; dataB64: string; createdAtMs: number } | null {
+    const db = ensureLoaded();
+    return db.supportMedia[id] ? { ...db.supportMedia[id] } : null;
   },
 
   markSupportReadByUser(userId: string): void {

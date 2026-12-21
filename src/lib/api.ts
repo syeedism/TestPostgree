@@ -83,3 +83,14 @@ export async function apiRequest<T>(
   }
   return data as T;
 }
+
+/** Fetches a protected file (for example a chat picture) as a Blob, sending the same login headers as apiRequest. */
+export async function fetchAuthedBlob(path: string): Promise<Blob> {
+  const headers = new Headers();
+  if (authTokenMemory) headers.set('Authorization', `Bearer ${authTokenMemory}`);
+  const fbToken = await getCurrentFirebaseIdToken(false).catch(() => null);
+  if (fbToken) headers.set('X-Firebase-Id-Token', fbToken);
+  const res = await fetch(path, { credentials: 'include', headers });
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  return res.blob();
+}

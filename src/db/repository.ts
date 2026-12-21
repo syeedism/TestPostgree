@@ -20,6 +20,7 @@ import {
   promoBanners,
   rainRounds,
   sessions,
+  supportMedia,
   supportMessages,
   transactions,
   triviaDrops,
@@ -692,6 +693,8 @@ export async function upsertSupportMessageDb(msg: SupportMessage): Promise<void>
         senderRole: msg.senderRole,
         senderName: msg.senderName,
         text: msg.text,
+        mediaId: msg.mediaId ?? null,
+        mediaMime: msg.mediaMime ?? null,
         readByAdmin: Boolean(msg.readByAdmin),
         readByUser: Boolean(msg.readByUser),
         createdAtMs: Number(msg.createdAt),
@@ -705,6 +708,36 @@ export async function upsertSupportMessageDb(msg: SupportMessage): Promise<void>
       });
   } catch (error) {
     throw wrapDbError('upsertSupportMessageDb', error);
+  }
+}
+
+export interface SupportMediaRow {
+  id: string;
+  userId: string;
+  mime: string;
+  dataB64: string;
+  createdAtMs: number;
+}
+
+export async function insertSupportMediaDb(media: SupportMediaRow): Promise<void> {
+  if (!isPostgresConfigured()) {
+    localDb.insertSupportMedia(media);
+    return;
+  }
+  try {
+    await db.insert(supportMedia).values(media).onConflictDoNothing();
+  } catch (error) {
+    throw wrapDbError('insertSupportMediaDb', error);
+  }
+}
+
+export async function getSupportMediaDb(id: string): Promise<SupportMediaRow | null> {
+  if (!isPostgresConfigured()) return localDb.getSupportMedia(id);
+  try {
+    const rows = await db.select().from(supportMedia).where(eq(supportMedia.id, id)).limit(1);
+    return rows[0] ?? null;
+  } catch (error) {
+    throw wrapDbError('getSupportMediaDb', error);
   }
 }
 
@@ -1478,6 +1511,8 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
           senderRole: m.senderRole === 'admin' ? ('admin' as const) : ('user' as const),
           senderName: m.senderName,
           text: m.text,
+          mediaId: m.mediaId ?? undefined,
+          mediaMime: m.mediaMime ?? undefined,
           readByAdmin: Boolean(m.readByAdmin),
           readByUser: Boolean(m.readByUser),
           createdAt: Number(m.createdAtMs),

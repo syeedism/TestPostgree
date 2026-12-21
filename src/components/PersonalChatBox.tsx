@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Headphones, Minimize2, Send, Shield, X } from 'lucide-react';
+import { ExternalLink, Headphones, ImagePlus, Minimize2, Send, Shield, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useChatImage } from '../lib/chatImage';
+import { SupportImage } from './SupportImage';
 import type { ClientUser, SupportMessage } from '../types';
 
 interface PersonalChatBoxProps {
@@ -26,6 +28,7 @@ export function PersonalChatBox({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const endRef = useRef<HTMLDivElement | null>(null);
+  const pic = useChatImage();
 
   const loadMessages = useCallback(async () => {
     if (!user || user.isAdmin) {
@@ -91,18 +94,19 @@ export function PersonalChatBox({
       return;
     }
     const clean = input.trim();
-    if (!clean || sending) return;
+    if ((!clean && !pic.image) || sending) return;
     setError('');
     setSending(true);
     try {
       const res = await apiRequest<{ message: SupportMessage }>('/api/support/send', {
         method: 'POST',
-        body: JSON.stringify({ text: clean }),
+        body: JSON.stringify({ text: clean, image: pic.image || undefined }),
       });
       setMessages((prev) =>
         prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]
       );
       setInput('');
+      pic.clear();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send message.');
     } finally {
@@ -195,7 +199,12 @@ export function PersonalChatBox({
                           })}
                         </span>
                       </div>
-                      <p className="break-words whitespace-pre-wrap">{m.text}</p>
+                      {m.mediaId && (
+                        <div className={m.text ? 'mb-1.5' : ''}>
+                          <SupportImage mediaId={m.mediaId} />
+                        </div>
+                      )}
+                      {m.text && <p className="break-words whitespace-pre-wrap">{m.text}</p>}
                     </div>
                   </div>
                 );
@@ -208,8 +217,27 @@ export function PersonalChatBox({
             onSubmit={handleSend}
             className="p-3 border-t border-stone-200 dark:border-amber-500/[0.12] bg-white dark:bg-[#1A1815] shrink-0 space-y-1.5"
           >
-            {error && <p className="text-[11px] text-red-600 dark:text-red-400">{error}</p>}
+            {(error || pic.error) && <p className="text-[11px] text-red-600 dark:text-red-400">{error || pic.error}</p>}
+            {pic.image && (
+              <div className="relative inline-block">
+                <img src={pic.image} alt="Selected" className="h-16 rounded-lg border border-amber-400/40 object-cover" />
+                <button type="button" onClick={pic.clear} aria-label="Remove picture" className="absolute -right-2 -top-2 rounded-full bg-stone-900 p-0.5 text-white">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
             <div className="flex items-center gap-2">
+              <input ref={pic.inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void pic.pick(e.target.files?.[0])} />
+              <button
+                type="button"
+                onClick={() => pic.inputRef.current?.click()}
+                disabled={pic.busy || sending}
+                className="p-2 rounded-lg border border-stone-300 dark:border-amber-500/[0.2] text-stone-600 dark:text-amber-300 hover:bg-stone-100 dark:hover:bg-white/[0.06] disabled:opacity-40 cursor-pointer shrink-0"
+                aria-label="Attach a picture"
+                title="Attach a picture"
+              >
+                <ImagePlus className="w-4 h-4" />
+              </button>
               <input
                 type="text"
                 maxLength={500}
@@ -220,7 +248,7 @@ export function PersonalChatBox({
               />
               <button
                 type="submit"
-                disabled={sending || !input.trim()}
+                disabled={sending || pic.busy || (!input.trim() && !pic.image)}
                 className="p-2 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 text-stone-950 disabled:opacity-40 cursor-pointer shrink-0"
                 aria-label="Send personal message"
               >

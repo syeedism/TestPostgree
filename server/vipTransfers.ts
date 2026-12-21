@@ -9,6 +9,7 @@ import { db, isPostgresConfigured } from '../src/db/index.ts';
 import { vipTransfers } from '../src/db/schema.ts';
 import { insertAdminLogDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserTransactionEvent, notifyUserWalletUpdated } from './rainEngine.ts';
+import { sendVipTransferAdminAlert, sendVipTransferEmail } from './emailService.ts';
 import { roundCrypto, saveNow, store } from './store.ts';
 import type { AdminAuditLog, UserRecord, UserWagerMilestone } from './types.ts';
 import {
@@ -256,6 +257,14 @@ async function submit(user: UserRecord, body: Record<string, unknown>) {
     submittedAt: Date.now(),
   };
   await save(t);
+  const info = {
+    id: t.id,
+    platformName: t.platformName,
+    platformUsername: t.platformUsername,
+    claimedWagerUsd: t.claimedWagerUsd,
+  };
+  void sendVipTransferEmail(user, 'submitted', info).catch(() => {});
+  void sendVipTransferAdminAlert(user.username, info).catch(() => {});
   return toPlayerView(t);
 }
 
@@ -303,7 +312,16 @@ async function review(
       targetUsername: t.username,
       reason: `${t.platformName}/${t.platformUsername}: ${note}`.slice(0, 200),
     });
-    if (user) notifyPlayer(user, 'rejected', `Your VIP transfer was not approved. ${note}`);
+    if (user) {
+      notifyPlayer(user, 'rejected', `Your VIP transfer was not approved. ${note}`);
+      void sendVipTransferEmail(user, 'rejected', {
+        id: t.id,
+        platformName: t.platformName,
+        platformUsername: t.platformUsername,
+        claimedWagerUsd: t.claimedWagerUsd,
+        adminNote: note,
+      }).catch(() => {});
+    }
     return adminView(t);
   }
 
@@ -359,6 +377,16 @@ async function review(
     'approved',
     `VIP transfer approved! Wager $${tier.wagerUsd.toLocaleString('en-US')} (bets at ${VIP_TRANSFER_MIN_ODD}x or higher) on HourDrop to claim $${tier.rewardUsd} cash, paid to your Main Wallet automatically. Follow your progress in Wager Progress.`
   );
+  void sendVipTransferEmail(user, 'approved', {
+    id: t.id,
+    platformName: t.platformName,
+    platformUsername: t.platformUsername,
+    claimedWagerUsd: t.claimedWagerUsd,
+    tierWagerUsd: tier.wagerUsd,
+    tierRewardUsd: tier.rewardUsd,
+    minOdd: VIP_TRANSFER_MIN_ODD,
+    adminNote: note || undefined,
+  }).catch(() => {});
   return adminView(t);
 }
 

@@ -1048,12 +1048,9 @@ export function OriginalsSingleShotGame({
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">{spec.name}</h2>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 max-w-xl">{spec.description}</p>
-          </div>
+      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">{spec.name}</h2>
           <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">RTP {rtp}%</span>
         </div>
 
@@ -1077,9 +1074,30 @@ export function OriginalsSingleShotGame({
             ))}
           </div>
         )}
-      </div>
 
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+        <button
+          ref={betBtnRef}
+          type="button"
+          data-auto-bet-play="true"
+          onClick={() => void play()}
+          disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0 && !(isKeno && randomKeno))}
+          className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
+        >
+          {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
+          {user ? 'Bet' : 'Sign in to play'}
+        </button>
+        <FloatingBetDock anchorRef={betBtnRef}>
+          <button
+            type="button"
+            onClick={() => void play()}
+            disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0 && !(isKeno && randomKeno))}
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 text-sm font-black shadow-[0_8px_24px_rgba(0,0,0,0.45)] disabled:opacity-60 inline-flex items-center justify-center gap-2"
+          >
+            {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
+            {user ? `Bet ${numericBet || ''}` : 'Sign in to play'}
+          </button>
+        </FloatingBetDock>
+
         {grid && kitId !== 'moles' && kitId !== 'cash-hunt' && (
           <div>
             <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">
@@ -1107,7 +1125,7 @@ export function OriginalsSingleShotGame({
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3.5 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
           <BetControls
             user={user}
             rates={rates}
@@ -1119,28 +1137,6 @@ export function OriginalsSingleShotGame({
             layout="horizontal"
           />
           <div className="space-y-2.5">{controls.map(renderControl)}</div>
-          <button
-            ref={betBtnRef}
-            type="button"
-            data-auto-bet-play="true"
-            onClick={() => void play()}
-            disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0 && !(isKeno && randomKeno))}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2"
-          >
-            {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
-            {user ? 'Bet' : 'Sign in to play'}
-          </button>
-          <FloatingBetDock anchorRef={betBtnRef}>
-            <button
-              type="button"
-              onClick={() => void play()}
-              disabled={loading || animating || numericBet <= 0 || ((isKeno || kitId === 'moles') && picks.length === 0 && !(isKeno && randomKeno))}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 text-sm font-black shadow-[0_8px_24px_rgba(0,0,0,0.45)] disabled:opacity-60 inline-flex items-center justify-center gap-2"
-            >
-              {(loading || animating) && <Loader2 className="w-4 h-4 animate-spin" />}
-              {user ? `Bet ${numericBet || ''}` : 'Sign in to play'}
-            </button>
-          </FloatingBetDock>
         </div>
         {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </div>

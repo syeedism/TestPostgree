@@ -173,8 +173,19 @@ export const supportMessages = pgTable('support_messages', {
   senderRole: text('sender_role').notNull(),
   senderName: text('sender_name').notNull(),
   text: text('text').notNull(),
+  mediaId: text('media_id'),
+  mediaMime: text('media_mime'),
   readByAdmin: boolean('read_by_admin').notNull().default(false),
   readByUser: boolean('read_by_user').notNull().default(false),
+  createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
+});
+
+export const supportMedia = pgTable('support_media', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  mime: text('mime').notNull(),
+  /** Base64 of the (already compressed) image. */
+  dataB64: text('data_b64').notNull(),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
 });
 
