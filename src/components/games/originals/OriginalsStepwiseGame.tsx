@@ -68,6 +68,8 @@ export function OriginalsStepwiseGame({
   const spec = useMemo(() => ORIGINALS_CATALOG.find((g) => g.id === kitId), [kitId]);
   const [internalWalletType, setInternalWalletType] = useState<WalletType>('main');
   const walletType = controlledWalletType ?? internalWalletType;
+  /** Briefly locks the settings after a round ends so spam-taps on the Bet button cannot change the wallet or bet. */
+  const [settleLock, setSettleLock] = useState(false);
   const setWalletType = onWalletTypeChange ?? setInternalWalletType;
 
   const [betAmount, setBetAmount] = useState('10.0000');
@@ -75,6 +77,12 @@ export function OriginalsStepwiseGame({
   const [difficulty, setDifficulty] = useState(kitId === 'chicken' ? 'medium' : kitId === 'snakes' ? 'medium' : 'medium');
   const [session, setSession] = useState<Session | null>(null);
   const [finished, setFinished] = useState<Finished | null>(null);
+  useEffect(() => {
+    if (!finished) return;
+    setSettleLock(true);
+    const t = window.setTimeout(() => setSettleLock(false), 900);
+    return () => window.clearTimeout(t);
+  }, [finished]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [lastTile, setLastTile] = useState<number | null>(null);
@@ -351,6 +359,20 @@ export function OriginalsStepwiseGame({
           </button>
         )}
 
+        {(kitId === 'mines' || kitId === 'dragon-tower') && (
+          <button
+            type="button"
+            data-testid="pick-random"
+            disabled={!live || busy || autoTarget !== null}
+            onClick={autoPickOne}
+            className="w-full min-h-[52px] rounded-xl border-2 border-amber-400/70 bg-amber-500/15 text-amber-700 dark:text-amber-200 text-base font-black inline-flex items-center justify-center gap-2 disabled:opacity-40 active:scale-[0.99] transition"
+          >
+            <span aria-hidden="true">🎲</span> Pick a random tile
+          </button>
+        )}
+
+        {/* Reserved height: the panels below must not jump when a round starts or ends (taps would land on the wrong control). */}
+        <div className="min-h-[7.25rem]">
         {(live || finished) && (
           <div className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] divide-y divide-slate-200 dark:divide-white/[0.06]">
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
@@ -376,14 +398,59 @@ export function OriginalsStepwiseGame({
             )}
           </div>
         )}
+        </div>
 
+        {(
+          <div className="space-y-3">
+            {otherGame && (
+              <p className="text-xs text-amber-600 dark:text-amber-400">
+                You have an unfinished {otherGame} round. Finish it before starting another.
+              </p>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <BetControls
+                user={user}
+                rates={rates}
+                walletType={walletType}
+                setWalletType={setWalletType}
+                betAmount={betAmount}
+                setBetAmount={setBetAmount}
+                disabled={busy || live || settleLock}
+                layout="horizontal"
+              />
+              <div className="space-y-2.5">
+                {kitId === 'mines' && (
+                  <div>
+                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                      <span>Mines</span>
+                      <span className="font-mono">{mines}</span>
+                    </div>
+                    <input type="range" min={1} max={24} value={mines} disabled={busy || live} onChange={(e) => setMines(Number(e.target.value))} className="w-full accent-amber-500" />
+                  </div>
+                )}
+                {(kitId === 'chicken' || kitId === 'dragon-tower' || kitId === 'snakes') && (
+                  <div>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                      {kitId === 'chicken' ? 'Traffic risk' : kitId === 'snakes' ? 'Board risk' : 'Difficulty'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(spec.controls.find((c) => c.key === 'difficulty')?.options ?? []).map((o) => (
+                        <button key={o} type="button" disabled={busy || live} onClick={() => setDifficulty(o)} className={chip(difficulty === o)}>
+                          {o}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {kitId === 'hilo' && <p className="text-[11px] text-slate-500">Call higher or lower; ties win. Skipping a card is free.</p>}
+              </div>
+            </div>
+          </div>
+        )}
         {live && (kitId === 'mines' || kitId === 'dragon-tower') && (
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 space-y-2" data-testid="auto-pick">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">Auto pick</span>
-              <button type="button" disabled={busy || autoTarget !== null} onClick={autoPickOne} className={chip(false)}>
-                🎲 Pick one for me
-              </button>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">Auto run</span>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
               <label className="flex items-center gap-1.5">
@@ -412,53 +479,6 @@ export function OriginalsStepwiseGame({
                   ■ Stop
                 </button>
               )}
-            </div>
-          </div>
-        )}
-        {!live && (
-          <div className="space-y-3">
-            {otherGame && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                You have an unfinished {otherGame} round. Finish it before starting another.
-              </p>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <BetControls
-                user={user}
-                rates={rates}
-                walletType={walletType}
-                setWalletType={setWalletType}
-                betAmount={betAmount}
-                setBetAmount={setBetAmount}
-                disabled={busy}
-                layout="horizontal"
-              />
-              <div className="space-y-2.5">
-                {kitId === 'mines' && (
-                  <div>
-                    <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-400 mb-1">
-                      <span>Mines</span>
-                      <span className="font-mono">{mines}</span>
-                    </div>
-                    <input type="range" min={1} max={24} value={mines} disabled={busy} onChange={(e) => setMines(Number(e.target.value))} className="w-full accent-amber-500" />
-                  </div>
-                )}
-                {(kitId === 'chicken' || kitId === 'dragon-tower' || kitId === 'snakes') && (
-                  <div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1">
-                      {kitId === 'chicken' ? 'Traffic risk' : kitId === 'snakes' ? 'Board risk' : 'Difficulty'}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(spec.controls.find((c) => c.key === 'difficulty')?.options ?? []).map((o) => (
-                        <button key={o} type="button" disabled={busy} onClick={() => setDifficulty(o)} className={chip(difficulty === o)}>
-                          {o}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {kitId === 'hilo' && <p className="text-[11px] text-slate-500">Call higher or lower; ties win. Skipping a card is free.</p>}
-              </div>
             </div>
           </div>
         )}
