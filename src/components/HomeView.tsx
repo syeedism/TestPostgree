@@ -706,9 +706,6 @@ export function HomeView({
           <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
             {ORIGINAL_CASINO_GAMES.map((g, idx) => {
               const Icon = g.icon;
-              const edge =
-                rainConfig.gameHouseEdges?.[g.id] ?? DEFAULT_HOME_HOUSE_EDGES[g.id];
-              const rtpLabel = `${(100 - edge).toFixed(1)}% RTP`;
               const isPaused = Boolean(siteSettings?.disabledGames?.includes(g.id));
 
               return (
@@ -735,7 +732,7 @@ export function HomeView({
                           : 'text-stone-500 dark:text-stone-400'
                       }`}
                     >
-                      {isPaused ? 'Paused' : rtpLabel}
+                      {isPaused ? 'Paused' : ''}
                     </span>
                   </div>
 
@@ -791,8 +788,6 @@ export function HomeView({
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-4">
             {SKILL_ZONE_GAMES.map((g, idx) => {
               const Icon = g.icon;
-              const edge = rainConfig.gameHouseEdges?.[g.id] ?? DEFAULT_HOME_HOUSE_EDGES[g.id];
-              const potPct = (100 - edge).toFixed(1);
               const isPaused = Boolean(siteSettings?.disabledGames?.includes(g.id));
 
               return (
@@ -830,7 +825,7 @@ export function HomeView({
                           : 'text-emerald-600 dark:text-emerald-400'
                       }`}
                     >
-                      {isPaused ? 'Paused' : `${potPct}% Pot Payout`}
+                      {isPaused ? 'Paused' : ''}
                     </span>
                   </div>
 
