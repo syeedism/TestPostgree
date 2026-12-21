@@ -4,6 +4,7 @@ import { ArrowLeft, Info, Zap, Repeat, X } from 'lucide-react';
 import type { ClientUser, WalletType } from '../../../../types';
 import { formatCryptoAmount } from '../../../CryptoIcon';
 import { SLOT_FX_CSS } from './SlotFx';
+import { BrandIntro, STUDIO_INTRO_SRC } from '../../../BrandIntro';
 
 /**
  * Full-screen slot "cabinet": themed backdrop, ornate reel frame, a Pragmatic-style bottom control bar
@@ -259,6 +260,7 @@ export function SlotCabinet(p: SlotCabinetProps) {
   const node = (
     <div className="cab" data-accent={accent} role="dialog" aria-modal="true" aria-label={`${p.title} slot`}>
       <style>{CSS}</style>
+      <BrandIntro variant="cover" src={STUDIO_INTRO_SRC} seenKey={`slot:${p.title}`} label="HourDrop Studio" />
       <div className="cab-bg" aria-hidden="true">
         <div className="cab-orb a" />
         <div className="cab-orb b" />
