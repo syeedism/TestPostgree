@@ -39,7 +39,8 @@ export type PlayableGameId =
   | 'rock-paper-scissors'
   | 'trenball'
   | 'dragon-tiger'
-  | 'studio-slot';
+  | 'studio-slot'
+  | 'hourglass-vault';
 
 export interface GameControlField {
   key: string;
@@ -83,6 +84,22 @@ export const ORIGINALS_CATALOG: OriginalGameSpec[] = [
     description: 'HourDrop Studio flagship: 6x5 scatter-pays slot with tumbling wins, gold multiplier orbs and free spins.',
     payoutFormula: '8+ matching symbols pay anywhere; wins tumble; orb multipliers; payout scaled to (1 - edge)',
     fairnessAlgo: 'HMAC-SHA256 stream seeded by serverSeed, clientSeed:nonce:0 drives every cell and orb',
+    controls: [{ key: 'turbo', label: 'Animation speed', type: 'select', defaultValue: 'normal', options: ['normal', 'turbo'] }],
+  },
+  {
+    id: 'hourglass-vault',
+    name: 'Hourglass Vault',
+    category: 'Studio',
+    rtp: 94.0,
+    houseEdge: 6.0,
+    maxMultiplier: 3000,
+    minBet: 0.1,
+    maxBet: 1000,
+    volatility: 'High',
+    playable: true,
+    description: 'HourDrop Studio Hold & Win slot: 5x3 reels, 10 lines, gold coins, 3 respins, MINI / MINOR / MAJOR / GRAND jackpots.',
+    payoutFormula: '10 paylines 3-5 of a kind; 6+ coins start Hold & Win; coin values and jackpots add up; payout scaled to (1 - edge)',
+    fairnessAlgo: 'HMAC-SHA256 stream seeded by serverSeed, clientSeed:nonce:0 drives every cell, coin and respin',
     controls: [{ key: 'turbo', label: 'Animation speed', type: 'select', defaultValue: 'normal', options: ['normal', 'turbo'] }],
   },
   {

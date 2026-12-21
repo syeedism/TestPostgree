@@ -223,6 +223,19 @@ function SlotArt() {
 }
 
 
+function VaultArt() {
+  return (
+    <ArtFrame a="#E5A93C" b="#3a0c16" delay={0.15}>
+      <SlotDefs />
+      <div className="absolute inset-0 flex items-center justify-center gap-[2%]">
+        <SlotSymbolIcon symbol={105} className="h-[34%] w-[34%] -rotate-12 translate-y-[6%]" />
+        <SlotSymbolIcon symbol={150} className="h-[48%] w-[48%]" />
+        <SlotSymbolIcon symbol={110} className="h-[34%] w-[34%] rotate-12 translate-y-[6%]" />
+      </div>
+      <Sparks />
+    </ArtFrame>
+  );
+}
 
 /** Big animated category card shown on the homepage (three in one row). */
 function CategoryCard({
@@ -421,6 +434,14 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
               disabled={isPaused('originals_slot') && !user?.isAdmin}
               art={<SlotArt />}
               onClick={() => launch('originals_slot')}
+            />
+            <GameTile
+              name="Hourglass Vault"
+              meta="Hold & Win · 4 jackpots · up to 3000x"
+              badge={isPaused('originals_vault') ? 'PAUSED' : 'NEW'}
+              disabled={isPaused('originals_vault') && !user?.isAdmin}
+              art={<VaultArt />}
+              onClick={() => launch('originals_vault')}
             />
             <GameTile
               name="More from the Studio"
