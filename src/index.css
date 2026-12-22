@@ -1672,12 +1672,13 @@ html:not(.dark) [class~="bg-white/95"] {
 
 .mobile-brand-tab {
   display: flex;
-  width: 5.6rem;
-  height: 5.6rem;
-  align-items: center;
+  /* Sized to the marked box: about 98 x 110 px, rising about 35 px above the bar and ending at its bottom edge. */
+  width: 6.1rem;
+  height: 6.9rem;
+  align-items: flex-end;
   justify-content: center;
   justify-self: center;
-  margin-top: -2.2rem;
+  margin-top: -2.15rem;
   border: 0;
   border-radius: 50%;
   background: transparent;
