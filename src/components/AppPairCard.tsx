@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react';
+import { Smartphone } from 'lucide-react';
+import { apiRequest } from '../lib/api';
+
+/** "Pair Android app": a one-time secret code the player types into the HourDrop app (works for Google accounts too). */
+export function AppPairCard() {
+  const [pair, setPair] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!pair) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [pair]);
+  const left = pair ? Math.max(0, Math.round((pair.expiresAt - now) / 1000)) : 0;
+  const generate = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      setPair(await apiRequest<{ code: string; expiresAt: number }>('/api/auth/app-pairing', { method: 'POST', body: '{}' }));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not create a code.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-3">
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <Smartphone className="w-4 h-4" />
+        </div>
+        <div>
+          <h2 className="text-sm font-semibold text-stone-900 dark:text-white">Pair Android app</h2>
+          <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
+            Get a secret code and type it in the HourDrop app to sign in without a password. The code works once and expires in 5 minutes.
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void generate()}
+        className="px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+      >
+        {busy ? 'Creating…' : 'Generate secret code'}
+      </button>
+      {pair && left > 0 && (
+        <p className="font-mono text-2xl font-bold tracking-[0.3em] text-amber-600 dark:text-amber-300">
+          {pair.code} <span className="text-xs font-medium tracking-normal text-stone-500">({left}s)</span>
+        </p>
+      )}
+      {pair && left === 0 && <p className="text-xs text-stone-500">Code expired. Generate a new one.</p>}
+      {err && <p className="text-xs text-rose-500">{err}</p>}
+    </div>
+  );
+}

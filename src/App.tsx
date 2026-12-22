@@ -142,7 +142,9 @@ const INITIAL_RESET_TOKEN: string | null = (() => {
 })();
 
 export default function App() {
-  const [section, setSection] = useState<SectionId>('home');
+  const [section, setSection] = useState<SectionId>(() =>
+    new URLSearchParams(window.location.search).get('section') === 'games' ? 'games' : 'home'
+  );
   const [cashierModal, setCashierModal] = useState<{
     open: boolean;
     tab: 'deposit' | 'withdraw';
