@@ -18,6 +18,7 @@ test('tier thresholds match the spec', () => {
       ['platinum', 500_000],
       ['diamond', 1_000_000],
       ['partner', 10_000_000],
+      ['legend', 100_000_000],
     ]
   );
 });
@@ -34,7 +35,9 @@ test('earned tier is the highest threshold reached', () => {
   assert.equal(getEarnedVipTier(1_000_000)?.id, 'diamond');
   assert.equal(getEarnedVipTier(9_999_999)?.id, 'diamond');
   assert.equal(getEarnedVipTier(10_000_000)?.id, 'partner');
-  assert.equal(getEarnedVipTier(5e9)?.id, 'partner');
+  assert.equal(getEarnedVipTier(99_999_999)?.id, 'partner');
+  assert.equal(getEarnedVipTier(100_000_000)?.id, 'legend');
+  assert.equal(getEarnedVipTier(5e9)?.id, 'legend');
 });
 
 test('bad wager input is treated as zero', () => {
@@ -59,8 +62,8 @@ test('progress runs from the current tier to the next one', () => {
 });
 
 test('top tier shows a full bar and no next tier', () => {
-  const top = resolveVipStatus(25_000_000);
-  assert.equal(top.tier?.id, 'partner');
+  const top = resolveVipStatus(250_000_000);
+  assert.equal(top.tier?.id, 'legend');
   assert.equal(top.nextTier, null);
   assert.equal(top.progressPct, 100);
   assert.equal(top.remainingUsd, 0);

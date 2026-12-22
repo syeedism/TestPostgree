@@ -7,7 +7,7 @@
  * This module is pure (no imports) so the server and the client share it.
  */
 
-export type VipTierId = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'partner';
+export type VipTierId = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'partner' | 'legend';
 
 export interface VipTier {
   id: VipTierId;
@@ -22,7 +22,9 @@ export const VIP_TIERS: readonly VipTier[] = [
   { id: 'gold', label: 'Gold', thresholdUsd: 100_000 },
   { id: 'platinum', label: 'Platinum', thresholdUsd: 500_000 },
   { id: 'diamond', label: 'Diamond', thresholdUsd: 1_000_000 },
-  { id: 'partner', label: 'Partner', thresholdUsd: 10_000_000 },
+  // The id stays 'partner' so saved badges and bonus records keep working; it is shown as Obsidian.
+  { id: 'partner', label: 'Obsidian', thresholdUsd: 10_000_000 },
+  { id: 'legend', label: 'Legend', thresholdUsd: 100_000_000 },
 ];
 
 export function isVipTierId(value: unknown): value is VipTierId {

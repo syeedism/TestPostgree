@@ -5723,9 +5723,9 @@ export function AdminConsoleView({
                     <span>VIP upgrade cash bonus (Main Wallet, no wager). Paid once per tier, only for tiers earned by wagering. A tier granted by badge (VIP Transfer) pays nothing, and neither do tiers below it; the next tiers up pay normally.</span>
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl">
-                    {(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner'] as const).map((tid) => (
+                    {(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner', 'legend'] as const).map((tid) => (
                       <div key={tid}>
-                        <label className="block text-[11px] capitalize text-slate-600 dark:text-slate-400 mb-1">{tid} (USD)</label>
+                        <label className="block text-[11px] capitalize text-slate-600 dark:text-slate-400 mb-1">{tid === 'partner' ? 'obsidian' : tid} (USD)</label>
                         <input
                           type="number"
                           min="0"
