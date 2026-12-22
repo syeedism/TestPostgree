@@ -5,6 +5,7 @@
  * Firebase service account in the Render environment variable FCM_SERVICE_ACCOUNT_JSON; without it every send
  * is a harmless no-op, so the rest of the site is unaffected.
  */
+import { telegramAdminAlert } from './telegramAdminBot.ts';
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
@@ -98,6 +99,7 @@ function messagingApp(): App | null {
 
 /** Fire-and-forget: never throws, never blocks the request that caused the alert. */
 export function pushToAdmin(category: PushCategory, title: string, body: string, data: Record<string, string> = {}): void {
+  telegramAdminAlert(category, title, body);
   void (async () => {
     try {
       const a = messagingApp();

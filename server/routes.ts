@@ -110,6 +110,7 @@ import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vip
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerTelegramRoutes } from './telegramInbox.ts';
+import { adminBotInternalKey, registerTelegramAdminRoutes } from './telegramAdminBot.ts';
 import {
   cancelAdminAiAction,
   chatWithAdminAi,
@@ -701,6 +702,7 @@ export function createApiRouter() {
         p.startsWith('/admin/support/') ||
         p.startsWith('/admin/telegram/') ||
         p.startsWith('/telegram/') ||
+        p.startsWith('/telegram-admin/') ||
         (p.startsWith('/admin/bots/') && p.endsWith('/chat')) ||
         p === '/admin/chat/notice' ||
         p.includes('/pin');
@@ -742,6 +744,22 @@ export function createApiRouter() {
   }
 
   async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+    // The Telegram admin bot calls this server's own API from localhost with a private key derived from its token.
+    const botKey = adminBotInternalKey();
+    const raw = req as unknown as { headers: Record<string, string | string[] | undefined>; socket: { remoteAddress?: string } };
+    const given = String(raw.headers['x-hd-admin-bot'] || '');
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(raw.socket.remoteAddress || '');
+    if (botKey && local && given.length === botKey.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(botKey))) {
+      const adminId = store.emailIndex[ADMIN_EMAIL];
+      const adminUser = adminId ? store.users[adminId] : undefined;
+      if (adminUser && adminUser.isAdmin) {
+        req.authUser = adminUser;
+        req.sessionToken = '';
+        next();
+        return;
+      }
+    }
+
     try {
       const token = extractSessionToken(req);
       if (!token) {
@@ -797,6 +815,7 @@ export function createApiRouter() {
   registerAppReleaseRoutes(router, requireAdmin);
   registerUserNotificationRoutes(router, requireAuth);
   registerTelegramRoutes(router, requireAdmin);
+  registerTelegramAdminRoutes(router);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();
@@ -4623,7 +4642,7 @@ export function createApiRouter() {
   router.post('/admin/ai/chat', requireAdmin, async (req: AuthedRequest, res: Response) => {
     if (!isAdminAiConfigured()) {
       res.status(503).json({
-        error: 'The AI is not set up yet. Add ANTHROPIC_API_KEY in Render > Environment, then redeploy.',
+        error: 'The AI is not set up yet. Add GEMINI_API_KEY (or ANTHROPIC_API_KEY) in Render > Environment, then redeploy.',
       });
       return;
     }
