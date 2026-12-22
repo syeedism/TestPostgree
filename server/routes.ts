@@ -748,14 +748,18 @@ export function createApiRouter() {
         res.status(401).json({ error: 'Authentication required.' });
         return;
       }
-      let resolved: Awaited<ReturnType<typeof resolveUserFromToken>>;
-      try {
-        resolved = await resolveUserFromToken(token);
-      } catch (firstErr) {
-        // A dropped database connection (for example mid-way through a big upload) fails once, then works: retry before giving up.
-        console.warn('[auth] session lookup failed, retrying once:', firstErr instanceof Error ? firstErr.message : firstErr);
-        await new Promise((r) => setTimeout(r, 400));
-        resolved = await resolveUserFromToken(token);
+      // The database can be briefly unavailable (restarting, recovering, a dropped connection). Retry with a growing wait
+      // for a few seconds before giving up, so a short outage does not fail logins and long uploads.
+      let resolved: Awaited<ReturnType<typeof resolveUserFromToken>> = null;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          resolved = await resolveUserFromToken(token);
+          break;
+        } catch (lookupErr) {
+          if (attempt >= 5) throw lookupErr;
+          console.warn(`[auth] session lookup failed (try ${attempt + 1}/6), retrying:`, lookupErr instanceof Error ? lookupErr.message : lookupErr);
+          await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+        }
       }
       if (!resolved) {
         res.status(401).json({ error: 'Invalid or expired session.' });
