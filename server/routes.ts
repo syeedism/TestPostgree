@@ -1290,6 +1290,64 @@ export function createApiRouter() {
     }
   });
 
+  // ---- Native admin app pairing ------------------------------------------------------------------
+  // The admin account signs in with Google only, which cannot run inside an app. The admin presses "Pair app"
+  // in the website console (already Google-verified), gets a one-time code valid for 5 minutes, and types it
+  // into the HourDrop Admin app. The code is single-use and never stored on disk.
+  const PAIR_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const PAIR_TTL_MS = 5 * 60_000;
+  const adminPairCodes = new Map<string, { userId: string; expiresAt: number }>();
+  const pairAttempts = new Map<string, { n: number; resetAt: number }>();
+  const allowPairAttempt = (key: string): boolean => {
+    const now = Date.now();
+    const cur = pairAttempts.get(key);
+    if (!cur || cur.resetAt < now) {
+      pairAttempts.set(key, { n: 1, resetAt: now + 15 * 60_000 });
+      return true;
+    }
+    cur.n += 1;
+    return cur.n <= 10;
+  };
+
+  router.post('/admin/app-pairing', requireAdmin, (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    if (user.email.toLowerCase() !== ADMIN_EMAIL || user.authMethod !== 'google') {
+      res.status(403).json({ error: 'Only the verified admin account can pair the admin app.' });
+      return;
+    }
+    for (const [code, v] of adminPairCodes) {
+      if (v.userId === user.id || v.expiresAt < Date.now()) adminPairCodes.delete(code);
+    }
+    let code = '';
+    for (let i = 0; i < 8; i++) code += PAIR_ALPHABET[crypto.randomInt(0, PAIR_ALPHABET.length)];
+    const expiresAt = Date.now() + PAIR_TTL_MS;
+    adminPairCodes.set(code, { userId: user.id, expiresAt });
+    res.json({ code, expiresAt });
+  });
+
+  router.post('/auth/admin-app-pair', async (req: Request, res: Response) => {
+    if (!allowPairAttempt(`pair:${req.ip}`)) {
+      res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
+      return;
+    }
+    const code = String((req.body as { code?: unknown })?.code ?? '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '');
+    const entry = adminPairCodes.get(code);
+    adminPairCodes.delete(code); // single use, even when expired
+    if (!entry || entry.expiresAt < Date.now()) {
+      res.status(401).json({ error: 'That code is wrong or has expired. Generate a new one in the website admin console.' });
+      return;
+    }
+    const user = store.users[entry.userId];
+    if (!user || user.suspended || user.email.toLowerCase() !== ADMIN_EMAIL || user.authMethod !== 'google') {
+      res.status(403).json({ error: 'Admin account unavailable.' });
+      return;
+    }
+    const token = await issueSessionForUser(req, res, user, 'full');
+    res.json({ token, user: sanitizeUserForClient(user) });
+  });
+
   router.post('/auth/verify-2fa', async (req: Request, res: Response) => {
     try {
       const { tempToken, code } = req.body as { tempToken?: string; code?: string };

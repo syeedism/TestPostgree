@@ -1,3 +1,4 @@
+import { isAdminApp, wantsLoginOnLoad } from './lib/appMode';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
@@ -229,6 +230,18 @@ export default function App() {
   const resumePromiseRef = useRef<Promise<ClientUser | null> | null>(null);
   const explicitSignOutRef = useRef<boolean>(false);
   const userRef = useRef<ClientUser | null>(null);
+  // The separate HourDrop Admin app opens the site with ?app=admin: land in the admin console once signed in.
+  useEffect(() => {
+    if (user?.isAdmin && isAdminApp()) setSection('admin');
+  }, [user?.id, user?.isAdmin]);
+  // The mobile app's Sign in buttons open the site with ?login=1: show the email/password form right away.
+  useEffect(() => {
+    if (!wantsLoginOnLoad()) return;
+    const t = window.setTimeout(() => {
+      if (!userRef.current) setAuthModalOpen(true);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, []);
   const themeRef = useRef<ThemeMode>(theme);
   const lastBootstrapAtRef = useRef<number>(0);
   const lastRainRoundSigRef = useRef<string>('');

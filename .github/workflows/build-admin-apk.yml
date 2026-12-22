@@ -1,0 +1,78 @@
+name: Build Admin APK
+
+# Builds the HourDrop Admin Android app and publishes it to the website at /downloads/hourdrop-admin.apk.
+# Run it from the Actions tab ("Run workflow"), or it runs automatically when android-admin/ changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android-admin/**'
+      - '.github/workflows/build-admin-apk.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: admin-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Keep the same signing key between builds so players can update the app without reinstalling.
+      - name: Restore signing key
+        id: key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: admin-apk-signing-key-v1
+
+      - name: Create signing key (first run only)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
+            -keypass android -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=HourDrop Admin,O=HourDrop,C=US"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        working-directory: android-admin
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Save the signing key for later builds
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: admin-apk-signing-key-v1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hourdrop-admin-apk
+          path: android-admin/app/build/outputs/apk/release/*.apk
+
+      - name: Publish to the website
+        run: |
+          mkdir -p public/downloads
+          cp android-admin/app/build/outputs/apk/release/*.apk public/downloads/hourdrop-admin.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/downloads/hourdrop-admin.apk
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Update HourDrop Admin APK (build ${{ github.run_number }}) [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
