@@ -204,7 +204,7 @@ export function PersonalChatBox({
                           <SupportImage mediaId={m.mediaId} mime={m.mediaMime} />
                         </div>
                       )}
-                      {m.text && <p className="break-words whitespace-pre-wrap">{m.text}</p>}
+                      {m.text && <p className={`break-words whitespace-pre-wrap ${isAdminMsg ? 'font-bold italic' : ''}`}>{m.text}</p>}
                     </div>
                   </div>
                 );

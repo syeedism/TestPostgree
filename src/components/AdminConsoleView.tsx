@@ -4745,7 +4745,7 @@ export function AdminConsoleView({
                                   </div>
                                 )}
                                 {m.text && (
-                                  <p className="whitespace-pre-wrap break-words leading-relaxed">
+                                  <p className={`whitespace-pre-wrap break-words leading-relaxed ${isAdminMsg ? 'font-bold italic' : ''}`}>
                                     {m.text}
                                   </p>
                                 )}

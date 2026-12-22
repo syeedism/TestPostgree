@@ -1834,7 +1834,7 @@ export function ChatSidebar({
                     <p
                       className={`mt-1 break-words leading-relaxed text-slate-800 dark:text-slate-100 ${
                         isPinned ? 'text-sm font-semibold' : ''
-                      }`}
+                      } ${isAdminChat ? 'font-bold italic' : ''}`}
                     >
                       {m.text}
                     </p>
