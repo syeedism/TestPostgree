@@ -99,6 +99,7 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import {
   cancelAdminAiAction,
@@ -1350,6 +1351,27 @@ export function createApiRouter() {
     res.json({ token, user: sanitizeUserForClient(user), transactions: await getUserTransactionsForClient(user.id) });
   });
 
+  // ---- Admin app phone notifications (choose which alerts you want) ----------------------------------
+  router.get('/admin/push/status', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const token = String(req.query.token || '');
+    res.json({ configured: isPushConfigured(), prefs: token ? await getAdminDevicePrefs(token) : null });
+  });
+  router.post('/admin/push/register', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const { token, prefs } = req.body as { token?: unknown; prefs?: unknown };
+    if (typeof token !== 'string' || token.length < 20 || token.length > 4096) {
+      res.status(400).json({ error: 'Invalid device token.' });
+      return;
+    }
+    const clean = sanitizePrefs(prefs);
+    await registerAdminDevice(token, clean);
+    res.json({ ok: true, configured: isPushConfigured(), prefs: clean });
+  });
+  router.post('/admin/push/unregister', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const token = (req.body as { token?: unknown })?.token;
+    if (typeof token === 'string') await unregisterAdminDevice(token);
+    res.json({ ok: true });
+  });
+
   // ---- Native admin app pairing ------------------------------------------------------------------
   // The admin account signs in with Google only, which cannot run inside an app. The admin presses "Pair app"
   // in the website console (already Google-verified), gets a one-time code valid for 5 minutes, and types it
@@ -1657,6 +1679,7 @@ export function createApiRouter() {
         createdAt: tx.createdAt,
       });
       void sendDepositRequestedEmail(user, tx);
+      pushToAdmin('approvals', 'Deposit request', `${user.username}: ${creditUsdt.toFixed(2)} USDT`, { screen: 'requests' });
     }
 
     res.json({
@@ -1926,6 +1949,7 @@ export function createApiRouter() {
     saveNow();
     await upsertUserDb(user);
     await upsertTransactionDb(tx);
+    pushToAdmin('approvals', 'Withdrawal request', `${user.username}: ${cleanAmount.toFixed(2)} USDT (${cleanNetwork})`, { screen: 'requests' });
     notifyAdminWalletQueueChanged();
     notifyUserTransactionEvent(user.id, {
       id: `ntf_${crypto.randomUUID().slice(0, 10)}`,
@@ -2086,6 +2110,7 @@ export function createApiRouter() {
     await upsertKycHashDb(docHash, user.id);
     await upsertUserDb(user);
 
+    pushToAdmin('kyc', 'KYC submitted', `${user.username} sent identity documents for review.`, { screen: 'users' });
     res.json({ user: sanitizeUserForClient(user), status: 'pending' });
   });
 
@@ -3255,6 +3280,7 @@ export function createApiRouter() {
     }
     saveNow();
     await upsertSupportMessageDb(msg);
+    pushToAdmin('messages', `Message from ${user.username}`, clean || '(picture)', { screen: 'chats', userId: user.id });
     sendSupportMessageWs(user.id, msg);
     res.json({ message: msg });
   });
