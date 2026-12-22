@@ -988,6 +988,17 @@ export default function App() {
     handleLaunchGame(wanted as GameType);
   }, [user, handleLaunchGame]);
 
+  // The native app can also open a lobby with ?open=original|pvp|studio.
+  const deepLinkedZoneRef = useRef(false);
+  useEffect(() => {
+    if (!user || deepLinkedZoneRef.current) return;
+    const zone = new URLSearchParams(window.location.search).get('open');
+    if (zone !== 'original' && zone !== 'pvp' && zone !== 'studio') return;
+    deepLinkedZoneRef.current = true;
+    setSection('home');
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: zone })), 600);
+  }, [user]);
+
   const focusGameWindow = useCallback((game: GameType) => {
     setOpenedGames((prev) =>
       prev[prev.length - 1] === game ? prev : [...prev.filter((g) => g !== game), game]
