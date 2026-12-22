@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Building2,
+  ChevronDown,
   CloudRain,
   Crown,
   Dices,
@@ -24,6 +25,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Spade,
+  Smartphone,
   Sparkles,
   Sun,
   Swords,
@@ -36,6 +38,7 @@ import type { ClientUser, GameType, SiteSettings } from '../types';
 import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
 import { HOURGINALS_GAMES } from '../data/hourginals';
+import { requestProfileTab } from './ProfileView';
 
 export type AppSectionId =
   | 'home'
@@ -92,6 +95,7 @@ export function AppSidebar({
   onOpenSupport,
   onRequireAuth,
 }: AppSidebarProps) {
+  const [showAllGames, setShowAllGames] = useState(false);
   const [mobileMounted, setMobileMounted] = useState(mobileOpen);
   const [mobileClosing, setMobileClosing] = useState(false);
 
@@ -211,19 +215,24 @@ export function AppSidebar({
           } py-3 border-b border-[var(--wallet-border)] transition-colors duration-250`}
         >
           {!isMini && (
-            <div className="flex items-center gap-2 min-w-0 animate-sidebar-enter">
-              <span className="w-7 h-7 rounded-lg bg-[#19191B] border border-amber-400/45 overflow-hidden flex items-center justify-center shadow-sm shrink-0">
-                <img
-                  src="/assets/aistudio/1797083378671_bf045f2e.jpg"
-                  alt={`${siteSettings?.siteName || 'HourDrop'} Hub`}
-                  className="w-full h-full object-cover scale-[1.12]"
+            <div className="holo-card home-profile-dark relative flex min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 mr-2 animate-sidebar-enter">
+              <span className="relative z-[1] h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-amber-300/60 bg-[#19191B] shadow-[0_0_18px_-2px_rgba(255,190,60,0.6)]">
+                <video
+                  src="/assets/startup-animation.mp4?v=2"
+                  poster="/assets/aistudio/1797083378671_bf045f2e.jpg"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  aria-label={`${siteSettings?.siteName || 'HourDrop'} animated logo`}
+                  className="h-full w-full object-cover"
                 />
               </span>
-              <div className="min-w-0">
-                <div className="font-display font-bold text-xs tracking-wide text-stone-900 dark:text-white truncate">
-                  {siteSettings?.siteName || 'HourDrop'} Hub
+              <div className="relative z-[1] min-w-0">
+                <div className="truncate bg-gradient-to-r from-amber-100 via-amber-300 to-amber-100 bg-clip-text font-display text-lg font-extrabold leading-tight tracking-wide text-transparent">
+                  {siteSettings?.siteName || 'HourDrop'}
                 </div>
-                <div className="text-[10px] text-stone-500 dark:text-stone-400 truncate">
+                <div className="truncate text-[10.5px] font-medium uppercase tracking-[0.14em] text-amber-200/80">
                   Games &amp; Controls
                 </div>
               </div>
@@ -302,6 +311,71 @@ export function AppSidebar({
             })}
           </div>
 
+          {/* Big feature tiles */}
+          <div className={isMini ? 'space-y-2' : 'space-y-2.5'}>
+            {[
+              {
+                key: 'vip',
+                cls: 'side-tile-vip',
+                Icon: Crown,
+                title: 'VIP Club',
+                sub: 'Tiers, rewards & rakeback',
+                run: () => {
+                  requestProfileTab('more');
+                  onSelectSection('profile');
+                  window.setTimeout(() => document.getElementById('hd-vip-club')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+                },
+              },
+              {
+                key: 'poker',
+                cls: 'side-tile-poker',
+                Icon: Spade,
+                title: 'Poker',
+                sub: siteSettings?.disabledGames?.includes('poker') ? 'Paused for now' : "Live PvP Hold'em tables",
+                run: () => onSelectGame('poker'),
+              },
+              {
+                key: 'app',
+                cls: 'side-tile-app',
+                Icon: Smartphone,
+                title: 'Connect App',
+                sub: 'Pair the Android app',
+                run: () => {
+                  requestProfileTab('more');
+                  onSelectSection('profile');
+                  window.setTimeout(() => document.getElementById('hd-connect-app')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+                },
+              },
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                title={isMini ? t.title : undefined}
+                onClick={() => {
+                  if (t.key === 'app' && !user) {
+                    onRequireAuth();
+                    return;
+                  }
+                  t.run();
+                  if (isMobileDrawer) onCloseMobile();
+                }}
+                className={`side-tile ${t.cls} group relative flex w-full cursor-pointer items-center overflow-hidden rounded-2xl text-left ${
+                  isMini ? 'justify-center p-2.5' : 'gap-3.5 px-3.5 py-4'
+                }`}
+              >
+                <span className="relative z-[1] flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-black/25 text-white shadow-inner backdrop-blur-[2px] transition-transform duration-200 group-hover:scale-105">
+                  <t.Icon className="h-6 w-6" />
+                </span>
+                {!isMini && (
+                  <span className="relative z-[1] min-w-0">
+                    <span className="block truncate font-display text-[15px] font-extrabold tracking-wide text-white">{t.title}</span>
+                    <span className="block truncate text-[11px] text-white/75">{t.sub}</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
           {/* Direct Game Shortcuts */}
           <div className="space-y-1">
             {!isMini && (
@@ -310,7 +384,7 @@ export function AppSidebar({
                 <span className="text-[#E5A93C] font-bold">{GAME_SHORTCUTS.length}</span>
               </div>
             )}
-            {GAME_SHORTCUTS.map((game, gameIdx) => {
+            {(showAllGames ? GAME_SHORTCUTS : GAME_SHORTCUTS.slice(0, 6)).map((game, gameIdx) => {
               const Icon = game.icon;
               const hue = gameIconColor(gameIdx);
               const target = game.appGame;
@@ -353,6 +427,18 @@ export function AppSidebar({
                 </button>
               );
             })}
+            {GAME_SHORTCUTS.length > 6 && (
+              <button
+                type="button"
+                onClick={() => setShowAllGames((v) => !v)}
+                aria-expanded={showAllGames}
+                title={isMini ? (showAllGames ? 'Show fewer games' : 'View more games') : undefined}
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-500/[0.07] py-2 text-xs font-semibold text-[#F4C364] transition-colors hover:bg-amber-500/15"
+              >
+                {!isMini && <span>{showAllGames ? 'Show less' : `View more (${GAME_SHORTCUTS.length - 6})`}</span>}
+                <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${showAllGames ? 'rotate-180' : ''}`} />
+              </button>
+            )}
           </div>
 
           {/* Skill Game Zone */}
