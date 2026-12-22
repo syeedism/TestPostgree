@@ -54,6 +54,7 @@ import type {
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { HomeProfileCard } from './HomeProfileCard';
+import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { VipTransferBanner } from './VipTransferBanner';
@@ -462,7 +463,11 @@ export function HomeView({
     <div className="space-y-8 pb-10 max-w-6xl mx-auto">
       {/* Signed-in players see their profile overview; guests see the brand hero. */}
       {category === 'studio' ? null : user ? (
-        <HomeProfileCard user={user} onNavigateSection={onNavigateSection} />
+        <HomeProfileCard
+          user={user}
+          onNavigateSection={onNavigateSection}
+          onOpenTournament={(code) => { if (code) openTournament(code); else { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } } onLaunchGame('poker'); }}
+        />
       ) : (
       <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-6 sm:p-8 animate-fade-up">
         <div
@@ -545,6 +550,17 @@ export function HomeView({
           </div>
         </div>
       </section>
+      )}
+
+      {/* Guests have no profile card, so they get the same short list as its own card. */}
+      {!user && category === null && openFolder === null && (
+        <section className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 sm:p-5 animate-fade-up">
+          <UpcomingTournaments
+            limit={3}
+            onOpen={(code) => { openTournament(code); onLaunchGame('poker'); }}
+            onSeeAll={() => { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } onLaunchGame('poker'); }}
+          />
+        </section>
       )}
 
       {openFolder === null && category === null && (
