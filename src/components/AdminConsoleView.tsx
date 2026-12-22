@@ -1,6 +1,6 @@
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
@@ -265,7 +265,30 @@ export function AdminConsoleView({
     supportUnreadCount: 0,
   });
   const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [walletRequests, setWalletRequests] = useState<AdminWalletRequestRow[]>([]);
+  const [walletRequestsBase, setWalletRequests] = useState<AdminWalletRequestRow[]>([]);
+  const [olderRequests, setOlderRequests] = useState<AdminWalletRequestRow[]>([]);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const [olderDone, setOlderDone] = useState(false);
+  const walletRequests = useMemo(() => {
+    const byId = new Map<string, AdminWalletRequestRow>();
+    for (const t of [...walletRequestsBase, ...olderRequests]) if (!byId.has(t.id)) byId.set(t.id, t);
+    return [...byId.values()].sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.createdAt - a.createdAt);
+  }, [walletRequestsBase, olderRequests]);
+  const loadOlderRequests = async () => {
+    if (olderLoading) return;
+    setOlderLoading(true);
+    try {
+      const oldest = walletRequests.reduce((m, t) => Math.min(m, t.createdAt), Date.now());
+      const res = await apiRequest<{ requests: AdminWalletRequestRow[] }>(`/api/admin/wallet-requests?before=${oldest}&limit=200`);
+      const rows = res.requests || [];
+      setOlderRequests((prev) => [...prev, ...rows]);
+      if (rows.length < 200) setOlderDone(true);
+    } catch {
+      // keep what is shown; the admin can press the button again
+    } finally {
+      setOlderLoading(false);
+    }
+  };
   const [allTransactions, setAllTransactions] = useState<AdminAllTxRow[]>([]);
   const [requestFilter, setRequestFilter] = useState<
     'pending' | 'pending_deposits' | 'pending_withdrawals' | 'all'
@@ -2971,6 +2994,19 @@ export function AdminConsoleView({
               </div>
             )}
 
+            {requestFilter === 'all' && (
+              <div className="px-4 py-2 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+                <span>Showing {walletRequests.length} requests, newest first.</span>
+                <button
+                  type="button"
+                  disabled={olderLoading || olderDone}
+                  onClick={() => void loadOlderRequests()}
+                  className="px-3 py-1 rounded-md border border-slate-300 dark:border-slate-700 font-medium cursor-pointer disabled:opacity-50"
+                >
+                  {olderDone ? 'No older requests' : olderLoading ? 'Loading…' : 'Load older'}
+                </button>
+              </div>
+            )}
             {visibleRequests.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400">
                 {requestFilter === 'pending'

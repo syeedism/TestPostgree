@@ -120,6 +120,8 @@ export const transactions = pgTable('transactions', {
   index('idx_transactions_user_created').on(t.userId, t.createdAtMs.desc()),
   // Priority history: deposits / withdrawals per user, newest first.
   index('idx_transactions_user_type_created').on(t.userId, t.type, t.createdAtMs.desc()),
+  // Admin deposit / withdrawal history across all players.
+  index('idx_transactions_type_created').on(t.type, t.createdAtMs.desc()),
 ]);
 
 export const bets = pgTable('bets', {

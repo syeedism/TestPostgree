@@ -85,6 +85,7 @@ import {
   getSupportMediaDb,
   upsertTransactionDb,
   getUserTransactionsDb,
+  getWalletRequestsDb,
   getUserBetsDb,
   getBetsFeedDb,
   getBetByIdDb,
@@ -3178,7 +3179,28 @@ export function createApiRouter() {
   // =======================
   // ADMIN OPERATIONS CONSOLE (syeedly@gmail.com Google Sign-In ONLY)
   // =======================
-  router.get('/admin/overview', requireAdmin, (_req: AuthedRequest, res: Response) => {
+  // Older deposit / withdrawal requests, straight from the database (admin "Load older").
+  router.get('/admin/wallet-requests', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const before = Number(req.query.before);
+    const type = req.query.type === 'deposit' || req.query.type === 'withdrawal' ? req.query.type : null;
+    const rows =
+      (await getWalletRequestsDb({
+        limit: Math.min(500, Math.max(1, Number(req.query.limit) || 200)),
+        beforeMs: Number.isFinite(before) && before > 0 ? before : undefined,
+        types: type ? [type] : undefined,
+      })) ??
+      store.transactions
+        .filter((t) => (t.type === 'deposit' || t.type === 'withdrawal') && (!type || t.type === type) && (!(before > 0) || t.createdAt < before))
+        .slice(0, 200);
+    res.json({
+      requests: rows.map((t) => {
+        const owner = store.users[t.userId];
+        return { ...t, status: t.status || 'approved', username: owner?.username || 'Unknown', email: owner?.email || '' };
+      }),
+    });
+  });
+
+  router.get('/admin/overview', requireAdmin, async (_req: AuthedRequest, res: Response) => {
     const usersList = Object.values(store.users).map((u) => {
       const totalBalanceUsd = getUsdValue(u.balances);
       const rainBalanceUsdt = Math.max(0, roundCrypto('USDT', u.rainBalanceUsdt || 0));
@@ -3246,11 +3268,26 @@ export function createApiRouter() {
     const kycVerifiedCount = usersList.filter((u) => u.kycStatus === 'verified').length;
     const twoFactorCount = usersList.filter((u) => u.twoFactorEnabled).length;
 
-    const allDepWd = store.transactions.filter(
-      (t) => t.type === 'deposit' || t.type === 'withdrawal'
-    );
+    // Memory only holds the latest 2,500 transactions, so older deposit/withdrawal requests (still visible
+    // to players, who read from Postgres) would vanish here. Merge in the database copy.
+    const depWdById = new Map<string, TransactionRecord>();
+    for (const t of store.transactions) {
+      if (t.type === 'deposit' || t.type === 'withdrawal') depWdById.set(t.id, t);
+    }
+    try {
+      const [dbPending, dbRecent] = await Promise.all([
+        getWalletRequestsDb({ limit: 1000, pendingOnly: true }),
+        getWalletRequestsDb({ limit: 400 }),
+      ]);
+      for (const t of [...(dbPending || []), ...(dbRecent || [])]) {
+        if (!depWdById.has(t.id)) depWdById.set(t.id, t);
+      }
+    } catch (err) {
+      console.error('[admin] wallet request history from database failed, using memory:', (err as Error)?.message);
+    }
+    const allDepWd = [...depWdById.values()].sort((a, b) => b.createdAt - a.createdAt);
     const pendingDepWd = allDepWd.filter((t) => t.status === 'pending');
-    const reviewedDepWd = allDepWd.filter((t) => t.status !== 'pending').slice(0, 150);
+    const reviewedDepWd = allDepWd.filter((t) => t.status !== 'pending').slice(0, 400);
     const walletRequests = [...pendingDepWd, ...reviewedDepWd].map((t) => {
       const owner = store.users[t.userId];
       return {
