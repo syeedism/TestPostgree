@@ -1,4 +1,4 @@
-import { Award, Crown, Gem, Handshake, Medal } from 'lucide-react';
+import { Award, Crown, Gem, Hexagon, Star, Medal } from 'lucide-react';
 import type { ComponentType } from 'react';
 import {
   VIP_TIERS,
@@ -51,10 +51,16 @@ export const VIP_TIER_STYLES: Record<VipTierId, TierStyle> = {
     text: 'text-sky-600 dark:text-sky-400',
   },
   partner: {
-    Icon: Handshake,
-    chip: 'bg-fuchsia-500/15 border-fuchsia-500/50 text-fuchsia-700 dark:text-fuchsia-300',
-    solid: 'bg-fuchsia-500',
-    text: 'text-fuchsia-600 dark:text-fuchsia-400',
+    Icon: Hexagon,
+    chip: 'bg-zinc-900/80 border-violet-400/55 text-violet-200 dark:bg-zinc-900 dark:text-violet-200',
+    solid: 'bg-violet-500',
+    text: 'text-violet-600 dark:text-violet-300',
+  },
+  legend: {
+    Icon: Star,
+    chip: 'bg-gradient-to-r from-amber-400/25 to-rose-500/25 border-amber-400/70 text-amber-700 dark:text-amber-200',
+    solid: 'bg-amber-400',
+    text: 'text-amber-600 dark:text-amber-300',
   },
 };
 

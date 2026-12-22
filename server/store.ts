@@ -153,7 +153,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusWagerMult: 3,
   appBonusEnabled: false,
   vipUpgradeBonusEnabled: true,
-  vipUpgradeBonusUsd: { bronze: 20, silver: 30, gold: 50, platinum: 500, diamond: 2000, partner: 20000 },
+  vipUpgradeBonusUsd: { bronze: 20, silver: 30, gold: 50, platinum: 500, diamond: 2000, partner: 20000, legend: 200000 },
   appBonusUsdt: 5,
   appBonusWagerMult: 5,
   adminAiMaxBonusUsd: 100,
@@ -481,7 +481,7 @@ export function sanitizeSiteSettings(
     appBonusUsdt: appBonusAmt,
     vipUpgradeBonusEnabled: typeof r.vipUpgradeBonusEnabled === 'boolean' ? r.vipUpgradeBonusEnabled : prev.vipUpgradeBonusEnabled ?? true,
     vipUpgradeBonusUsd: Object.fromEntries(
-      ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner'].map((id) => {
+      ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner', 'legend'].map((id) => {
         const v = Number((r.vipUpgradeBonusUsd as Record<string, unknown> | undefined)?.[id]);
         const old = Number(prev.vipUpgradeBonusUsd?.[id]);
         return [id, Number.isFinite(v) ? Math.max(0, Math.min(1_000_000, Number(v.toFixed(2)))) : Number.isFinite(old) ? old : 0];

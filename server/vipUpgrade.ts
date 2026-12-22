@@ -19,6 +19,7 @@ export const DEFAULT_VIP_UPGRADE_BONUS_USD: Record<string, number> = {
   platinum: 500,
   diamond: 2000,
   partner: 20000,
+  legend: 200000,
 };
 
 /** Index of the tier an admin granted this player (e.g. after a VIP transfer), or -1. */
