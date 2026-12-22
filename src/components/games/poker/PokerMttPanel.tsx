@@ -90,8 +90,14 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
     try {
       const d = await apiRequest<{ tournament: PokerMttDetail }>(`/api/poker/mtt/${encodeURIComponent(id)}`);
       setDetail(d.tournament);
-    } catch { /* ignore transient errors */ }
-  }, []);
+    } catch (e) {
+      // A bad or expired link: go back to the list instead of staying on a blank screen.
+      if (e instanceof Error && /not found/i.test(e.message)) {
+        setOpenId(null);
+        onNotify('That tournament was not found. It may have been removed.');
+      }
+    }
+  }, [onNotify]);
 
   useEffect(() => { void loadList(); }, [loadList, pokerRefreshTick]);
   useEffect(() => {
@@ -139,6 +145,10 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
     if (m.isPasscodeProtected) { setPasscodeFor(m); return; }
     void act(m, 'register');
   };
+
+  if (openId && !detail) {
+    return <p className="py-10 text-center text-sm text-stone-600 dark:text-slate-400">Opening tournament…</p>;
+  }
 
   if (openId && detail) {
     return (

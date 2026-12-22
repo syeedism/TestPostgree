@@ -126,10 +126,23 @@ export function PokerGame({
   }, [activeTable?.id, enterTableByIdOrCode]);
 
   useEffect(() => {
-    if (initialJoinCode) {
-      void enterTableByIdOrCode(initialJoinCode);
-    }
-  }, [initialJoinCode, enterTableByIdOrCode]);
+    if (!initialJoinCode) return;
+    // A ?poker=CODE link may be a table or a multi-table tournament: try the table, then the tournament.
+    void (async () => {
+      try {
+        const data = await apiRequest<{ table: PokerTableDetail }>(`/api/poker/tables/${encodeURIComponent(initialJoinCode)}`);
+        setActiveTable(data.table);
+      } catch {
+        try {
+          await apiRequest(`/api/poker/mtt/${encodeURIComponent(initialJoinCode)}`);
+          setActiveTab('mtt');
+          setMttInviteCode(initialJoinCode);
+        } catch {
+          notify('Poker room or tournament not found.');
+        }
+      }
+    })();
+  }, [initialJoinCode, notify]);
 
   // In a multi-table tournament the server moves players between tables and breaks tables:
   // keep the view on the table the player is actually seated at.
