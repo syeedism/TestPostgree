@@ -163,7 +163,7 @@ export function LudoArenaMatch(p: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] overflow-hidden flex flex-col select-none"
+      className="fixed inset-0 z-[120] overflow-hidden flex flex-col select-none"
       style={{
         backgroundColor: '#090c12',
         backgroundImage: 'radial-gradient(circle at 50% 42%, rgba(56,189,248,0.16) 0%, #0e131b 46%, #07090d 86%)',

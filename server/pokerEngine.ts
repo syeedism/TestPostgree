@@ -1,3 +1,4 @@
+import { savePokerSnapshot } from './pokerStore.ts';
 import { computePayouts, defaultPayoutSplits, sanitizePayoutSplits } from '../src/lib/pokerPayouts.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -237,6 +238,22 @@ function createInitialTables(): InternalPokerTable[] {
   ];
 }
 
+function normalizeLoadedPokerTables(parsed: InternalPokerTable[]): void {
+  for (const table of parsed) {
+    if (table.status === 'running' && table.stage !== 'waiting' && table.currentTurnSeat !== null) {
+      table.turnDeadlineMs = Date.now() + TURN_DURATION_MS;
+    }
+    table.pendingRunout = false;
+    table.isPasscodeProtected = Boolean(table.passcodeHash);
+  }
+}
+
+/** Replace the in-memory tables with a snapshot restored from the database. */
+export function replacePokerTables(restored: InternalPokerTable[]): void {
+  normalizeLoadedPokerTables(restored);
+  pokerTables.splice(0, pokerTables.length, ...restored);
+}
+
 function loadPokerTables(): InternalPokerTable[] {
   try {
     if (!fs.existsSync(DATA_DIR)) {
@@ -250,13 +267,7 @@ function loadPokerTables(): InternalPokerTable[] {
     const raw = fs.readFileSync(POKER_DB_FILE, 'utf8');
     const parsed = JSON.parse(raw) as InternalPokerTable[];
     if (!Array.isArray(parsed)) return createInitialTables();
-    for (const table of parsed) {
-      if (table.status === 'running' && table.stage !== 'waiting' && table.currentTurnSeat !== null) {
-        table.turnDeadlineMs = Date.now() + TURN_DURATION_MS;
-      }
-      table.pendingRunout = false;
-      table.isPasscodeProtected = Boolean(table.passcodeHash);
-    }
+    normalizeLoadedPokerTables(parsed);
     return parsed;
   } catch {
     return createInitialTables();
@@ -293,6 +304,11 @@ export function persistPokerTables(): void {
       const tmp = `${POKER_DB_FILE}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(pokerTables, null, 2), 'utf8');
       fs.renameSync(tmp, POKER_DB_FILE);
+    } catch {
+      // file copy is only a local fallback
+    }
+    try {
+      savePokerSnapshot('tables', pokerTables);
     } catch {
       // Ignore transient disk write failures
     }
