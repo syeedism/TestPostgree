@@ -1,25 +1,8 @@
+import { VaultPanel } from './VaultPanel';
 import { useEffect, useState } from 'react';
 import { AffiliateCard } from './AffiliateCard';
 import { RakebackCard } from './RakebackCard';
-import {
-  ArrowDownToLine,
-  ArrowRight,
-  ArrowUpFromLine,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  CloudRain,
-  Copy,
-  ExternalLink,
-  Gift,
-  Headphones,
-  Palette,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Ticket,
-  Wallet,
-} from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Check, CheckCircle2, ChevronDown, CloudRain, Copy, ExternalLink, Gift, Headphones, Palette, RefreshCw, Search, ShieldCheck, Ticket, Wallet, ArrowRightLeft, Vault } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { WALLET_THEME_SPECS } from '../lib/walletTheme';
 import type {
@@ -462,6 +445,7 @@ export function WalletView({
   const bonusPct =
     bonusTarget > 0 ? Math.min(100, (bonusDone / bonusTarget) * 100) : bonusUsdt > 0.0001 ? 100 : 0;
 
+  const [showVault, setShowVault] = useState(false);
   const canTransferRain = rainUsdt > 0.0001 && rainWagerLeft <= 0.005;
   const canTransferBonus = bonusUsdt > 0.0001 && bonusWagerLeft <= 0.005;
   const activeWalletBalance =
@@ -599,45 +583,86 @@ export function WalletView({
           <span className="font-display text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white">
             {formatUsd(activeWalletBalance)}
           </span>
-          {selectedWallet !== 'main' && (
-            <div className="mt-2 w-full max-w-xs">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
-                <div
-                  className="h-full rounded-full bg-[var(--wallet-accent)] transition-all"
-                  style={{ width: `${selectedWallet === 'rain' ? rainPct : bonusPct}%` }}
-                />
+          {selectedWallet !== 'main' && (() => {
+            const rain = selectedWallet === 'rain';
+            const pct = rain ? rainPct : bonusPct;
+            const done = rain ? rainDone : bonusDone;
+            const target = rain ? rainTarget : bonusTarget;
+            const left = rain ? rainWagerLeft : bonusWagerLeft;
+            const bal = rain ? rainUsdt : bonusUsdt;
+            const unlocked = left <= 0.005;
+            return (
+              <div className="mt-2 w-full max-w-xs" data-testid="wallet-wager-status">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                  <div className="h-full rounded-full bg-[var(--wallet-accent)] transition-all" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-400">
+                  <span>{target > 0 ? `${formatUsd(done)} / ${formatUsd(target)} wagered` : 'No wager required'}</span>
+                  <span className="font-bold text-[var(--wallet-accent)]">{Math.round(pct)}%</span>
+                </div>
+                <span className={`mt-0.5 block text-center text-[11px] font-semibold ${unlocked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}`}>
+                  {bal <= 0.0001 ? 'Empty' : unlocked ? 'Wager done · ready to transfer to Main' : `${formatUsd(left)} left to wager before you can transfer`}
+                </span>
               </div>
-              <span className="mt-1 block text-[11px] text-slate-600 dark:text-slate-400">
-                {(selectedWallet === 'rain' ? rainPct : bonusPct) >= 100
-                  ? 'Unlocked'
-                  : `${Math.round(selectedWallet === 'rain' ? rainPct : bonusPct)}% wagered`}
-              </span>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Round action buttons */}
         <div className="mt-5 flex items-start justify-center gap-5 sm:gap-8">
           {[
-            { label: 'Deposit', Icon: ArrowDownToLine, onClick: () => jumpToCashier('deposit') },
-            { label: 'Withdraw', Icon: ArrowUpFromLine, onClick: () => jumpToCashier('withdraw') },
+            ...(selectedWallet === 'main'
+              ? [
+                  { label: 'Deposit', Icon: ArrowDownToLine, onClick: () => jumpToCashier('deposit'), dim: false },
+                  { label: 'Withdraw', Icon: ArrowUpFromLine, onClick: () => jumpToCashier('withdraw'), dim: false },
+                  {
+                    label: 'Vault',
+                    Icon: Vault,
+                    onClick: () => {
+                      setShowVault((v) => !v);
+                      window.setTimeout(() => document.getElementById('wallet-vault')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+                    },
+                    dim: false,
+                  },
+                ]
+              : [
+                  {
+                    label: 'Transfer',
+                    Icon: ArrowRightLeft,
+                    dim: !(selectedWallet === 'rain' ? canTransferRain : canTransferBonus),
+                    onClick: () => {
+                      const rain = selectedWallet === 'rain';
+                      if (!(rain ? canTransferRain : canTransferBonus)) {
+                        const left = rain ? rainWagerLeft : bonusWagerLeft;
+                        (rain ? setRainMsg : setBonusMsg)({
+                          ok: false,
+                          text: activeWalletBalance <= 0.0001 ? 'Nothing to transfer yet.' : `Finish wagering ${formatUsd(left)} to unlock the transfer.`,
+                        });
+                        return;
+                      }
+                      void (rain ? handleTransferRain(rainUsdt) : handleTransferBonus(bonusUsdt));
+                    },
+                  },
+                ]),
             {
               label: 'Cash code',
               Icon: Ticket,
               onClick: () => document.getElementById('wallet-cash-codes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+              dim: false,
             },
             {
               label: detailExpanded && activeDetailWallet === selectedWallet ? 'Hide' : 'Details',
               Icon: ChevronDown,
               onClick: () =>
                 handleWalletCardClick(activeDetailWallet === selectedWallet ? activeDetailWallet : selectedWallet),
+              dim: false,
             },
-          ].map(({ label, Icon, onClick }) => (
+          ].map(({ label, Icon, onClick, dim }) => (
             <button
               key={label}
               type="button"
               onClick={onClick}
-              className="group flex flex-col items-center gap-1.5 cursor-pointer"
+              className={`group flex flex-col items-center gap-1.5 cursor-pointer ${dim ? 'opacity-50' : ''}`}
             >
               <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--wallet-border)] bg-[var(--wallet-accent-soft)] text-[var(--wallet-accent)] transition-transform group-hover:scale-105 group-active:scale-95">
                 <Icon className="h-5 w-5" strokeWidth={2.4} />
@@ -646,6 +671,14 @@ export function WalletView({
             </button>
           ))}
         </div>
+
+        {selectedWallet !== 'main' && (selectedWallet === 'rain' ? rainMsg : bonusMsg) && (
+          <p className={`mt-3 text-center text-xs font-mono ${(selectedWallet === 'rain' ? rainMsg : bonusMsg)!.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+            {(selectedWallet === 'rain' ? rainMsg : bonusMsg)!.text}
+          </p>
+        )}
+
+        {selectedWallet === 'main' && showVault && <VaultPanel mainBalance={mainUsdt} onUserUpdate={onUserUpdate} />}
 
         {siteSettings?.depositMatchEnabled && !user?.depositMatchClaimed && siteSettings.depositsEnabled !== false && (
           <div className="mt-4 rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 to-orange-500/10 px-3.5 py-2.5" data-testid="deposit-match-note">
