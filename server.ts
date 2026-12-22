@@ -65,6 +65,12 @@ async function resolveWsTokenUserId(token: string | null | undefined): Promise<s
   return store.users[dbSess.userId] ? dbSess.userId : undefined;
 }
 
+process.on('unhandledRejection', (reason) => {
+  const e = reason as { message?: string; cause?: { message?: string } };
+  // short message only: database errors embed the full query parameters (private user data)
+  console.error('[unhandledRejection]', String(e?.cause?.message || e?.message || reason).split('\n')[0].slice(0, 200));
+});
+
 async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
