@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bot,
   CheckCircle2,
@@ -1057,7 +1058,9 @@ export function LudoGame({
         : user.balances.USDT || 0
     : 0;
 
-  return (
+  // Portal to <body>: the game window's content wrapper is animated (transformed), which would
+  // otherwise turn this full-screen layer into a zero-height box and leave the screen blank.
+  const arena = (
     <LudoArenaMatch
       match={activeMatch}
       userId={user?.id}
@@ -1091,4 +1094,5 @@ export function LudoGame({
       onExit={onExit}
     />
   );
+  return typeof document === 'undefined' ? arena : createPortal(arena, document.body);
 }

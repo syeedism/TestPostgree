@@ -358,3 +358,9 @@ export const vipTransfers = pgTable('vip_transfers', {
   index('idx_vip_transfers_user').on(t.userId, t.challengeIssuedAtMs.desc()),
   index('idx_vip_transfers_status').on(t.status, t.submittedAtMs.desc()),
 ]);
+
+export const pokerSnapshots = pgTable('poker_snapshots', {
+  key: text('key').primaryKey(),
+  data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});

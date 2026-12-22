@@ -3,6 +3,7 @@
  * Each table runs on the normal poker engine; this module owns registration, seating,
  * table balancing/breaking, the shared blind clock, finishing places and prize payouts.
  */
+import { loadPokerSnapshot, markPokerStoreReady, savePokerSnapshot, retryPokerSnapshots } from './pokerStore.ts';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +29,7 @@ import {
   hasScheduledPokerTimeout,
   makeShareCode,
   persistPokerTables,
+  replacePokerTables,
   pokerTables,
   pushLog,
   roundUsdt,
@@ -111,8 +113,9 @@ function persistMtts(): void {
       fs.writeFileSync(tmp, JSON.stringify(mtts, null, 2), 'utf8');
       fs.renameSync(tmp, MTT_FILE);
     } catch {
-      // transient disk errors are ignored; the next change writes again
+      // file copy is only a local fallback
     }
+    savePokerSnapshot('mtts', mtts);
   }, 80);
 }
 
@@ -709,6 +712,7 @@ export function startPokerMttWatchdog(): void {
     },
   });
   setInterval(() => {
+    retryPokerSnapshots();
     const now = Date.now();
     for (const m of mtts) {
       if (m.status === 'registering' && m.startsAt && now >= Date.parse(m.startsAt)) {
@@ -724,4 +728,20 @@ export function startPokerMttWatchdog(): void {
       }
     }
   }, 2000);
+}
+
+/**
+ * Restore poker tables and tournaments from Postgres before the server starts serving.
+ * First run after this feature ships: the database is empty, so whatever the local files hold is
+ * uploaded instead. Throws if the database is configured but unreachable (boot is retried by Render).
+ */
+export async function hydratePokerState(): Promise<void> {
+  const tables = await loadPokerSnapshot<InternalPokerTable[]>('tables');
+  if (Array.isArray(tables)) replacePokerTables(tables);
+  const saved = await loadPokerSnapshot<Mtt[]>('mtts');
+  if (Array.isArray(saved)) mtts.splice(0, mtts.length, ...saved);
+  markPokerStoreReady();
+  savePokerSnapshot('tables', pokerTables);
+  savePokerSnapshot('mtts', mtts);
+  console.log(`[poker] state restored: ${pokerTables.length} tables, ${mtts.length} tournaments`);
 }
