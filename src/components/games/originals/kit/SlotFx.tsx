@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { gRaf, gNow } from '../../../../lib/gameSpeed';
 
 /** Collapsible paytable: closed by default, remembers nothing, animates open/closed. Use for every game's paytable. */
 export function PaytablePanel({ title = 'Paytable', children, defaultOpen = false }: { title?: string; children: ReactNode; defaultOpen?: boolean }) {
@@ -40,7 +41,7 @@ export function useCountUp(value: number, ms = 600): number {
       setShown(value);
       return;
     }
-    const start = performance.now();
+    const start = gNow();
     const a = from.current;
     let raf = 0;
     const tick = (t: number) => {
@@ -49,9 +50,9 @@ export function useCountUp(value: number, ms = 600): number {
       const v = a + (value - a) * e;
       from.current = v;
       setShown(v);
-      if (p < 1) raf = requestAnimationFrame(tick);
+      if (p < 1) raf = gRaf(tick);
     };
-    raf = requestAnimationFrame(tick);
+    raf = gRaf(tick);
     return () => cancelAnimationFrame(raf);
   }, [value, ms]);
   return shown;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 export interface LinesRound {
   key: number;
@@ -54,13 +55,13 @@ export function LinesStage({ round, lanes, chance }: { round: LinesRound | null;
     const timers: number[] = [];
     for (let i = 0; i < n; i++) {
       timers.push(
-        window.setTimeout(() => {
+        gTimeout(() => {
           setMoving(i);
           soundFX.diceRattle();
         }, 150 + i * LANE_MS)
       );
       timers.push(
-        window.setTimeout(() => {
+        gTimeout(() => {
           setSettled(i + 1);
           setMoving(-1);
           if (round.rolls[i].hit) soundFX.safeTile(i + 1);
@@ -68,7 +69,7 @@ export function LinesStage({ round, lanes, chance }: { round: LinesRound | null;
         }, 150 + i * LANE_MS + 640)
       );
     }
-    timers.push(window.setTimeout(() => (round.won ? soundFX.cashOut() : undefined), 150 + n * LANE_MS + 100));
+    timers.push(gTimeout(() => (round.won ? soundFX.cashOut() : undefined), 150 + n * LANE_MS + 100));
     return () => timers.forEach(window.clearTimeout);
   }, [round?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 

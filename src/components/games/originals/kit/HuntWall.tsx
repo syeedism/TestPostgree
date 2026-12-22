@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export function huntDurationMs(cells: number): number {
@@ -65,15 +66,15 @@ export function HuntWall({ dim, pick, wall, animate, roundKey, disabled, onPick 
     keyRef.current = roundKey;
     setCount(0);
     let n = 0;
-    let timer = window.setTimeout(function first() {
+    let timer = gTimeout(function first() {
       n = 1;
       setCount(1);
       soundFX.plinkoLand(wall[pick]);
-      timer = window.setTimeout(function wave() {
+      timer = gTimeout(function wave() {
         n += 1;
         setCount(n);
         if (n % 3 === 0) soundFX.pegTick(n);
-        if (n < total) timer = window.setTimeout(wave, 32);
+        if (n < total) timer = gTimeout(wave, 32);
       }, 650);
     }, 350);
     return () => window.clearTimeout(timer);

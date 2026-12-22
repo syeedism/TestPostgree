@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayingCard } from '../../../utils/extendedGameEngines';
 import { PlayingCardView } from './kit/PlayingCardView';
+import { gRaf, gNow } from '../../../lib/gameSpeed';
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -38,19 +39,19 @@ export function MultiplierTicker({
       return;
     }
     setDone(false);
-    const t0 = performance.now();
+    const t0 = gNow();
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / durationMs);
       const eased = 1 - Math.pow(1 - p, 3);
       // Log-space interpolation so huge multipliers still sweep smoothly.
       setValue(Math.exp(Math.log(Math.max(1, target)) * eased));
-      if (p < 1) raf.current = requestAnimationFrame(step);
+      if (p < 1) raf.current = gRaf(step);
       else {
         setValue(target);
         setDone(true);
       }
     };
-    raf.current = requestAnimationFrame(step);
+    raf.current = gRaf(step);
     return () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
     };

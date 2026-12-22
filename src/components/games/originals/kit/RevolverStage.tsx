@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout, gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export interface RevolverRound {
   key: number;
@@ -53,7 +54,7 @@ export function RevolverStage({ round, bullets }: { round: RevolverRound | null;
     }
     setPhase('spin');
     const from = rot.current;
-    const t0 = performance.now();
+    const t0 = gNow();
     let lastSeg = -1;
     let raf = 0;
     const step = (now: number) => {
@@ -67,24 +68,24 @@ export function RevolverStage({ round, bullets }: { round: RevolverRound | null;
         if (lastSeg !== -1) soundFX.pegTick(seg);
         lastSeg = seg;
       }
-      if (p < 1) raf = requestAnimationFrame(step);
+      if (p < 1) raf = gRaf(step);
       else {
         rot.current = to;
         const h = hammerRef.current;
         if (h) {
           h.style.transform = 'rotate(-28deg)';
-          window.setTimeout(() => {
+          gTimeout(() => {
             if (h) h.style.transform = 'rotate(0)';
           }, 110);
         }
-        window.setTimeout(() => {
+        gTimeout(() => {
           setPhase('done');
           if (round.survived) soundFX.cashOut();
           else soundFX.explode();
         }, 130);
       }
     };
-    raf = requestAnimationFrame(step);
+    raf = gRaf(step);
     return () => cancelAnimationFrame(raf);
   }, [round?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 

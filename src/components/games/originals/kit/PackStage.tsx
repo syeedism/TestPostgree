@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 export interface PackRound {
   key: number;
@@ -98,13 +99,13 @@ export function PackStage({ round, tier }: { round: PackRound | null; tier: stri
     }
     setPhase('shake');
     soundFX.launch();
-    const ticks = [150, 350, 520, 680, 820, 940, 1040, 1110].map((ms, i) => window.setTimeout(() => soundFX.pegTick(i * 2), ms));
-    const t1 = window.setTimeout(() => {
+    const ticks = [150, 350, 520, 680, 820, 940, 1040, 1110].map((ms, i) => gTimeout(() => soundFX.pegTick(i * 2), ms));
+    const t1 = gTimeout(() => {
       setPhase('open');
       soundFX.pop();
       soundFX.plinkoLand(round.multiplier >= 3 ? 12 : round.multiplier);
     }, SHAKE_MS);
-    const t2 = window.setTimeout(() => {
+    const t2 = gTimeout(() => {
       setPhase('done');
       if (round.multiplier >= 1) soundFX.cashOut();
     }, REVEAL_MS - 500);

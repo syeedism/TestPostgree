@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import { tickerMs } from '../RevealStage';
+import { gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export interface LimboRound {
   key: number;
@@ -69,7 +70,7 @@ export function LimboStage({ round, target }: { round: LimboRound | null; target
     setDone(false);
     setValue(1);
     soundFX.launch();
-    const t0 = performance.now();
+    const t0 = gNow();
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - p, 3);
@@ -80,7 +81,7 @@ export function LimboStage({ round, target }: { round: LimboRound | null; target
         lastBucket.current = b;
         soundFX.climbTick(v);
       }
-      if (p < 1) raf.current = requestAnimationFrame(step);
+      if (p < 1) raf.current = gRaf(step);
       else {
         setValue(round.result);
         setDone(true);
@@ -88,7 +89,7 @@ export function LimboStage({ round, target }: { round: LimboRound | null; target
         else soundFX.bust();
       }
     };
-    raf.current = requestAnimationFrame(step);
+    raf.current = gRaf(step);
     return () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
     };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 export interface CoinRound {
   key: number;
@@ -76,8 +77,8 @@ export function CoinStage({ round, side }: { round: CoinRound | null; side: 'hea
     }
     setPhase('toss');
     soundFX.diceRattle();
-    const ticks = [350, 650, 900, 1100, 1270, 1400].map((ms, i) => window.setTimeout(() => soundFX.pegTick(i + 3), ms));
-    const end = window.setTimeout(() => {
+    const ticks = [350, 650, 900, 1100, 1270, 1400].map((ms, i) => gTimeout(() => soundFX.pegTick(i + 3), ms));
+    const end = gTimeout(() => {
       setPhase('done');
       if (round.won) soundFX.cashOut();
       else soundFX.bust();

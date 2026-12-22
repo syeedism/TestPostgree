@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import { DARTS_RINGS } from '../../../../utils/extendedGameEngines';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 export interface DartRound {
   key: number;
@@ -69,7 +70,7 @@ export function DartBoard({ round, difficulty }: { round: DartRound | null; diff
     }
     setPhase('fly');
     soundFX.launch();
-    const id = window.setTimeout(() => {
+    const id = gTimeout(() => {
       setPhase('stuck');
       soundFX.pegTick(9);
       soundFX.plinkoLand(round.multiplier);

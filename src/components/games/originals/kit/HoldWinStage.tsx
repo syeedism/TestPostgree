@@ -4,6 +4,7 @@ import {
 } from '../../../../lib/holdWinConfig';
 import { SlotDefs, SlotSymbolIcon } from './SlotSymbols';
 import { FxBurst, PaytablePanel, SLOT_FX_CSS, useCountUp } from './SlotFx';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 export interface HoldWinReplay {
   scale: number;
@@ -124,7 +125,7 @@ ${SLOT_FX_CSS}
 @media (prefers-reduced-motion: reduce){.hw-cell,.hw-cell svg,.hw-jp.on{animation:none!important}}
 `;
 
-const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => gTimeout(r, ms));
 const fmt = (n: number) => (n >= 100 ? n.toFixed(2) : n.toFixed(3).replace(/0$/, ''));
 
 export function HoldWinStage({
@@ -187,7 +188,7 @@ export function HoldWinStage({
     const popAt = (idx: number, text: string) => {
       const id = popId.current++;
       setPops((p) => [...p, { id, text, left: ((idx % HW_COLS) + 0.5) * (100 / HW_COLS), top: (Math.floor(idx / HW_COLS) + 0.5) * (100 / HW_ROWS) }]);
-      window.setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1200);
+      gTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1200);
     };
     (async () => {
       const r = round.replay;
@@ -226,7 +227,7 @@ export function HoldWinStage({
           for (const l of rs.landed) {
             const rid = popId.current++;
             setRings((rr) => [...rr, { id: rid, left: ((l.idx % HW_COLS) + 0.5) * (100 / HW_COLS), top: (Math.floor(l.idx / HW_COLS) + 0.5) * (100 / HW_ROWS) }]);
-            window.setTimeout(() => setRings((rr) => rr.filter((x) => x.id !== rid)), 800);
+            gTimeout(() => setRings((rr) => rr.filter((x) => x.id !== rid)), 800);
             if (l.code >= HW_JP_BASE) {
               setBurst((b) => b + 1);
               setJpOn(l.code - HW_JP_BASE);
@@ -244,7 +245,7 @@ export function HoldWinStage({
         setJpOn(0);
         setBurst((b) => b + 1);
         setShake(true);
-        window.setTimeout(() => setShake(false), 600);
+        gTimeout(() => setShake(false), 600);
         setBanner({ title: 'GRAND JACKPOT', sub: `Vault full · ${HW_GRAND_X}x` });
         await wait(T.grand);
       }

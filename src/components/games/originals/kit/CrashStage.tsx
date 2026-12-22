@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import { createCrashScene, planCrashRound, renderCrash, resetCrashScene, type CrashRound, type CrashScene } from './crashEngine';
+import { gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export interface CrashStageRound {
   /** Changes every round; restarts the animation. */
@@ -35,7 +36,7 @@ export function CrashStage({ round, cashout }: { round: CrashStageRound | null; 
   if (round && keyRef.current !== round.key) {
     keyRef.current = round.key;
     planRef.current = planCrashRound({ won: round.won, cashout: round.cashout, crashPoint: round.crashPoint, reducedMotion: reducedMotion() });
-    startRef.current = typeof performance !== 'undefined' ? performance.now() : 0;
+    startRef.current = typeof performance !== 'undefined' ? gNow() : 0;
     resetCrashScene(sceneRef.current);
     wasPhase.current = 'idle';
     soundFX.launch();
@@ -52,7 +53,7 @@ export function CrashStage({ round, cashout }: { round: CrashStageRound | null; 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     let raf = 0;
-    let last = performance.now();
+    let last = gNow();
     let w = 0;
     let h = 0;
     let visible = true;
@@ -75,7 +76,7 @@ export function CrashStage({ round, cashout }: { round: CrashStageRound | null; 
     io?.observe(wrap);
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
+      raf = gRaf(frame);
       if (!visible || document.hidden) {
         last = now;
         return;
@@ -90,7 +91,7 @@ export function CrashStage({ round, cashout }: { round: CrashStageRound | null; 
         else if (ev === 'crash') soundFX.explode();
       }
     };
-    raf = requestAnimationFrame(frame);
+    raf = gRaf(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();

@@ -5,6 +5,7 @@ import type { ClientUser, WalletType } from '../../../../types';
 import { formatCryptoAmount } from '../../../CryptoIcon';
 import { SLOT_FX_CSS } from './SlotFx';
 import { BrandIntro, STUDIO_INTRO_SRC } from '../../../BrandIntro';
+import { gTimeout, gRaf, gNow } from '../../../../lib/gameSpeed';
 
 /**
  * Full-screen slot "cabinet": themed backdrop, ornate reel frame, a Pragmatic-style bottom control bar
@@ -151,21 +152,21 @@ function CabinetCelebration({ label, payout, multiplier, onClose }: { label: str
     if (reduce) {
       setShown(payout);
     } else {
-      const start = performance.now();
+      const start = gNow();
       let raf = 0;
       const tick = (t: number) => {
         const p = Math.min(1, (t - start) / 2200);
         setShown(payout * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) raf = requestAnimationFrame(tick);
+        if (p < 1) raf = gRaf(tick);
       };
-      raf = requestAnimationFrame(tick);
-      const done = window.setTimeout(onClose, 4800);
+      raf = gRaf(tick);
+      const done = gTimeout(onClose, 4800);
       return () => {
         cancelAnimationFrame(raf);
         window.clearTimeout(done);
       };
     }
-    const done = window.setTimeout(onClose, 2500);
+    const done = gTimeout(onClose, 2500);
     return () => window.clearTimeout(done);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -224,7 +225,7 @@ export function SlotCabinet(p: SlotCabinetProps) {
       return;
     }
     if (busy || celebrate) return;
-    const t = window.setTimeout(() => {
+    const t = gTimeout(() => {
       setAutoLeft((n) => (n === null ? null : n - 1));
       p.onSpin();
     }, p.turbo ? 250 : 700);
