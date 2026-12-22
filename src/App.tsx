@@ -160,7 +160,15 @@ export default function App() {
     // The Android poker app opens https://hourdrop.online/?app=poker straight into the poker lobby.
     return (code && code.trim()) || qs.get('app') === 'poker' ? ['poker'] : [];
   });
-  const [selectedWallet, setSelectedWallet] = useState<WalletType>('main');
+  const [selectedWallet, setSelectedWallet] = useState<WalletType>(() => {
+    // The Android app passes the wallet the player chose for gameplay: ?wallet=main|rain|bonus.
+    try {
+      const w = new URLSearchParams(window.location.search).get('wallet');
+      return w === 'rain' || w === 'bonus' ? w : 'main';
+    } catch {
+      return 'main';
+    }
+  });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 1280
   );
