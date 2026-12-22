@@ -2157,7 +2157,7 @@ export function ChatSidebar({
     <>
       {/* Desktop docked sidebar with smooth opening animation */}
       {desktopMounted && (
-        <div className={`hidden lg:block w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-[calc(100dvh-59px)] sticky top-[59px] ${desktopClosing ? 'animate-chat-close-right' : 'animate-chat-open-right'}`}>
+        <div className={`hidden lg:block w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-[calc(100dvh-var(--hd-header-h,59px))] sticky top-[var(--hd-header-h,59px)] ${desktopClosing ? 'animate-chat-close-right' : 'animate-chat-open-right'}`}>
           {content}
         </div>
       )}

@@ -680,7 +680,7 @@ export function AppSidebar({
     <>
       {/* Desktop Docked Collapsible Rail */}
       <aside
-        className={`panel-animated-bg hidden md:flex flex-col shrink-0 sticky top-[59px] h-[calc(100dvh-59px)] bg-[var(--valence-surface)]/95 backdrop-blur border-r border-[var(--wallet-border)] transition-[width,background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] animate-sidebar-enter z-30 ${
+        className={`panel-animated-bg hidden md:flex flex-col shrink-0 sticky top-[var(--hd-header-h,59px)] h-[calc(100dvh-var(--hd-header-h,59px))] bg-[var(--valence-surface)]/95 backdrop-blur border-r border-[var(--wallet-border)] transition-[width,background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] animate-sidebar-enter z-30 ${
           collapsed ? 'w-[64px]' : 'w-[216px] xl:w-[232px]'
         }`}
       >
