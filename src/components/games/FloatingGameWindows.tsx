@@ -46,7 +46,7 @@ const HANDLES: { dir: Dir; className: string; cursor: string }[] = [
   { dir: 'w', className: 'left-0 top-3 bottom-3 w-1.5', cursor: 'ew-resize' },
   { dir: 'ne', className: 'top-0 right-0 w-3.5 h-3.5', cursor: 'nesw-resize' },
   { dir: 'nw', className: 'top-0 left-0 w-3.5 h-3.5', cursor: 'nwse-resize' },
-  { dir: 'se', className: 'bottom-0 right-0 w-4 h-4', cursor: 'nwse-resize' },
+  { dir: 'se', className: 'bottom-0 right-0 w-8 h-8', cursor: 'nwse-resize' },
   { dir: 'sw', className: 'bottom-0 left-0 w-3.5 h-3.5', cursor: 'nesw-resize' },
 ];
 
@@ -236,7 +236,13 @@ function FloatingFrameBase({ game, index, z, isTop, minimized, onFocus, onClose,
             style={{ cursor: h.cursor, touchAction: 'none' }}
             className={`absolute z-[70] ${h.className}`}
             aria-hidden="true"
-          />
+          >
+            {h.dir === 'se' && (
+              <svg viewBox="0 0 32 32" className="absolute bottom-0.5 right-0.5 h-6 w-6 text-amber-500 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                <path d="M27 11 11 27M27 19 19 27M27 3 3 27" opacity="0.95" />
+              </svg>
+            )}
+          </div>
         ))}
     </div>
   );
