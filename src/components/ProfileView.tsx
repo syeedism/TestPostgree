@@ -6,6 +6,7 @@ import type { ThemeMode } from '../lib/theme';
 import type { ClientUser } from '../types';
 import { formatUsd } from './CryptoIcon';
 import { AppPairCard } from './AppPairCard';
+import { SecurityView } from './SecurityView';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PWAInstallCard } from './PWAInstallPrompt';
 import { VipBadge, VipProgressCard, getUserVipTierId } from './VipBadge';
@@ -19,6 +20,23 @@ interface ProfileViewProps {
   onThemeChange?: (next: ThemeMode) => void;
   onUserUpdate: (u: ClientUser) => void;
   onRequireAuth: () => void;
+  /** Opens the provably-fair inspector (used by the Security tab). */
+  onOpenFairness?: () => void;
+}
+
+type ProfileTab = 'profile' | 'security' | 'kyc' | 'more';
+const PROFILE_TABS: { id: ProfileTab; label: string }[] = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'security', label: 'Security' },
+  { id: 'kyc', label: 'KYC' },
+  { id: 'more', label: 'More' },
+];
+
+let pendingProfileTab: ProfileTab | null = null;
+/** Jump to a Profile tab from another screen. Works before the Profile page has mounted. */
+export function requestProfileTab(tab: ProfileTab) {
+  pendingProfileTab = tab;
+  window.dispatchEvent(new CustomEvent('profile-tab', { detail: tab }));
 }
 
 const ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
@@ -91,7 +109,24 @@ export function ProfileView({
   onThemeChange,
   onUserUpdate,
   onRequireAuth,
+  onOpenFairness,
 }: ProfileViewProps) {
+  const [profileTab, setProfileTab] = useState<ProfileTab>(() => {
+    const t = pendingProfileTab ?? 'profile';
+    pendingProfileTab = null;
+    return t;
+  });
+  useEffect(() => {
+    const on = (e: Event) => {
+      const d = (e as CustomEvent).detail;
+      if (d === 'profile' || d === 'security' || d === 'kyc' || d === 'more') {
+        pendingProfileTab = null;
+        setProfileTab(d);
+      }
+    };
+    window.addEventListener('profile-tab', on);
+    return () => window.removeEventListener('profile-tab', on);
+  }, []);
   const [username, setUsername] = useState(user?.username || '');
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(user?.avatarUrl);
   const [avatarTouched, setAvatarTouched] = useState(false);
@@ -408,10 +443,32 @@ export function ProfileView({
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Player Profile</h1>
         <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-          Set your public display username, switch light/dark mode, and install the Android mobile app.
+          Your profile, security and identity verification, plus the app, rewards and appearance.
         </p>
       </div>
 
+      {/* Profile sections */}
+      <div role="tablist" aria-label="Profile sections" className="flex gap-1 overflow-x-auto rounded-full border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#1A1815] p-1">
+        {PROFILE_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={profileTab === t.id}
+            onClick={() => setProfileTab(t.id)}
+            className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-colors ${
+              profileTab === t.id
+                ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-white'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {profileTab === 'profile' && (
+        <div className="space-y-6">
       {/* Avatar & Identity Card */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-6 space-y-6">
         <div className="flex flex-wrap items-center gap-5">
@@ -536,8 +593,6 @@ export function ProfileView({
         </form>
       </div>
 
-      <AppPairCard bonus={appBonus ?? null} />
-
       {/* Password Change */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
         <div className="flex items-start gap-3">
@@ -612,6 +667,20 @@ export function ProfileView({
         )}
       </div>
 
+        </div>
+      )}
+
+      {profileTab === 'security' && (
+        <SecurityView
+          user={user}
+          onUserUpdate={onUserUpdate}
+          onRequireAuth={onRequireAuth}
+          onOpenFairness={onOpenFairness ?? (() => {})}
+        />
+      )}
+
+      {profileTab === 'kyc' && (
+        <div className="space-y-6">
       {/* KYC Submission */}
       <div id="identity-verification" className="scroll-mt-24 bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -763,6 +832,13 @@ export function ProfileView({
         )}
       </div>
 
+        </div>
+      )}
+
+      {profileTab === 'more' && (
+        <div className="space-y-6">
+      <AppPairCard bonus={appBonus ?? null} />
+
       {/* Email Notifications & Promotions */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -857,6 +933,8 @@ export function ProfileView({
           </div>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 }
