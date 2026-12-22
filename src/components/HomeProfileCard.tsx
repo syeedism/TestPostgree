@@ -1,4 +1,4 @@
-import { Crown, UserRound, Wallet } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { resolveVipStatus } from '../lib/vip';
 import type { ClientUser } from '../types';
 import type { AppSectionId } from './AppSidebar';
@@ -7,37 +7,23 @@ import { VIP_TIER_STYLES, VipBadge } from './VipBadge';
 
 interface HomeProfileCardProps {
   user: ClientUser;
-  onNavigateSection: (s: AppSectionId) => void;
+  onNavigateSection?: (s: AppSectionId) => void;
 }
 
 const money = (n: number) =>
   `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
-/** Fits a narrow tile: cents under $1,000, whole dollars up to $1M, then compact ($1.25M). */
-function statMoney(n: number): string {
-  const v = Number.isFinite(n) ? n : 0;
-  if (v >= 1_000_000) return `$${Number((v / 1_000_000).toFixed(2))}M`;
-  if (v >= 1_000) return `$${Math.round(v).toLocaleString('en-US')}`;
-  return `$${v.toFixed(2)}`;
-}
-
 /** Home page hero for signed-in players: avatar, username, VIP level with progress, and key account stats. */
-export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProps) {
+export function HomeProfileCard({ user }: HomeProfileCardProps) {
   const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
   const nextStyle = vip.nextTier ? VIP_TIER_STYLES[vip.nextTier.id] : null;
   const barColor = (nextStyle ?? (vip.tier ? VIP_TIER_STYLES[vip.tier.id] : null))?.solid ?? 'bg-amber-500';
   const pct = Math.round(vip.progressPct);
 
-  const stats = [
-    { label: 'Main Balance', value: statMoney(user.totalBalanceUsd), tone: 'text-amber-700' },
-    { label: 'Total Wagered', value: statMoney(user.wagerCompletedUsd || 0), tone: 'text-orange-700' },
-    { label: 'Total Deposited', value: statMoney(user.totalDepositedUsd || 0), tone: 'text-emerald-700' },
-  ];
-
   return (
     <section
       aria-label="Profile overview"
-      className="holo-card relative overflow-hidden rounded-2xl p-5 sm:p-7 animate-fade-up"
+      className="holo-card relative flex min-h-[190px] flex-col justify-center overflow-hidden rounded-2xl p-5 sm:p-7 animate-fade-up"
     >
       <div
         aria-hidden="true"
@@ -109,39 +95,6 @@ export function HomeProfileCard({ user, onNavigateSection }: HomeProfileCardProp
               Wager {money(vip.remainingUsd)} more to reach {vip.nextTier.label}.
             </p>
           )}
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className="holo-glass rounded-xl px-3 py-2.5 min-w-0"
-            >
-              <div className="text-[10px] sm:text-[11px] text-stone-600 truncate">{s.label}</div>
-              <div className={`mt-0.5 font-mono tabular-nums font-bold text-sm sm:text-base truncate ${s.tone}`}>
-                {s.value}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onNavigateSection('profile')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/70 hover:bg-white/90 border border-white/80 shadow-sm text-stone-900 font-semibold text-xs whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <UserRound className="w-4 h-4 text-amber-500" />
-            <span>View Profile &amp; VIP</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateSection('wallet')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs whitespace-nowrap cursor-pointer transition-all"
-          >
-            <Wallet className="w-4 h-4" />
-            <span>Open Wallets</span>
-          </button>
         </div>
       </div>
     </section>
