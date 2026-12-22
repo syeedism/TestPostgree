@@ -1574,6 +1574,8 @@ export function createCoinDrop(params: {
   minOdd: number;
   wagerMultiplier: number;
   createdBy: string;
+  /** Set when a player (not the admin) starts the drop and funds the pot. */
+  owner?: { userId: string; username: string; avatarUrl?: string };
 }): CoinDropRecord {
   const now = Date.now();
   if (!Array.isArray(store.coinDrops)) store.coinDrops = [];
@@ -1595,7 +1597,7 @@ export function createCoinDrop(params: {
     participants: [],
     claims: [],
     totalDistributedUsd: 0,
-    createdBy: params.createdBy,
+    createdBy: params.owner ? `user:${params.owner.userId}` : params.createdBy,
   };
 
   store.coinDrops.unshift(drop);
@@ -1608,12 +1610,13 @@ export function createCoinDrop(params: {
 
   broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
-    userId: 'rainbot',
-    username: 'ADMIN Coin Drop',
-    isAdmin: true,
+    userId: params.owner ? params.owner.userId : 'rainbot',
+    username: params.owner ? params.owner.username : 'ADMIN Coin Drop',
+    avatarUrl: params.owner?.avatarUrl,
+    isAdmin: !params.owner,
     type: 'coindrop_live',
     text: `${drop.title} (${drop.id}) — $${drop.potUsdt.toFixed(2)} USDT pot for up to ${drop.maxParticipants} joiners (${durationMin}m). ${reqSummary}`,
-    meta: { coinDropId: drop.id },
+    meta: { coinDropId: drop.id, ...(params.owner ? { ownerUserId: params.owner.userId } : {}) },
     createdAt: now,
   });
 
@@ -1636,6 +1639,9 @@ export function joinCoinDropForUser(user: UserRecord, dropId: string): {
   const drop = store.coinDrops.find((d) => d.id === dropId);
   if (!drop || drop.status !== 'LIVE' || Date.now() >= drop.endsAt) {
     throw new Error('This coin drop has already ended.');
+  }
+  if (drop.createdBy === `user:${user.id}`) {
+    throw new Error('You cannot join your own coin drop.');
   }
   if (drop.participants.some((p) => p.userId === user.id)) {
     throw new Error('You have already joined this coin drop.');
@@ -1737,6 +1743,28 @@ export function settleCoinDrop(dropId: string): CoinDropRecord | null {
   }
 
   drop.status = 'ENDED';
+
+  // A player's drop: whatever of their pot was not paid out (no joiners, or a joiner was suspended) goes back to them.
+  let refundedUsd = 0;
+  if (drop.createdBy.startsWith('user:')) {
+    const owner = store.users[drop.createdBy.slice(5)];
+    const left = roundCrypto('USDT', drop.potUsdt - drop.totalDistributedUsd);
+    if (owner && left > 0) {
+      owner.balances.USDT = roundCrypto('USDT', (owner.balances.USDT || 0) + left);
+      const refundTx = recordTransaction(
+        owner.id,
+        'tip',
+        'USDT',
+        left,
+        `Coin Drop "${drop.title}" refund of the unclaimed part of your pot`,
+        { walletType: 'main', status: 'approved' }
+      );
+      refundedUsd = left;
+      void upsertUserDb(owner).catch((err) => console.error('[DB] coinDrop refund user failed:', err));
+      void upsertTransactionDb(refundTx).catch((err) => console.error('[DB] coinDrop refund tx failed:', err));
+      notifyUserWalletUpdated(owner.id);
+    }
+  }
   broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
     userId: 'rainbot',
@@ -1744,9 +1772,10 @@ export function settleCoinDrop(dropId: string): CoinDropRecord | null {
     isAdmin: true,
     type: 'coindrop_report',
     text:
-      drop.claims.length > 0
+      (drop.claims.length > 0
         ? `Coin Drop "${drop.title}" settled! ${drop.claims.length} player${drop.claims.length === 1 ? '' : 's'} received $${share.toFixed(4)} USDT each ($${drop.totalDistributedUsd.toFixed(2)} distributed).`
-        : `Coin Drop "${drop.title}" ended with 0 participants.`,
+        : `Coin Drop "${drop.title}" ended with 0 participants.`) +
+      (refundedUsd > 0 ? ` $${refundedUsd.toFixed(2)} unclaimed was returned to the host.` : ''),
     meta: {
       coinDropId: drop.id,
       title: drop.title,

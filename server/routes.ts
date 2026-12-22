@@ -6,7 +6,7 @@ import {
   sanitizePromoTarget,
 } from '../src/lib/promoLinks.ts';
 import type { AureliaRisk } from '../src/lib/aureliaKeno.ts';
-import { getVipTier, isVipTierId, resolveVipStatus } from '../src/lib/vip.ts';
+import { getVipTier, isVipTierId, resolveVipStatus, VIP_TIERS } from '../src/lib/vip.ts';
 import {
   formatMultiplier,
   gameDisplayName,
@@ -99,7 +99,14 @@ import {
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
+import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
+import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
+import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
+import { renderReferralBannerSvg } from './referralBanner.ts';
+import { startPlayerCoinDrop } from './playerCoinDrop.ts';
+import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vipUpgrade.ts';
+import { registerAppReleaseRoutes } from './appRelease.ts';
 import {
   cancelAdminAiAction,
   chatWithAdminAi,
@@ -393,6 +400,34 @@ async function appendAdminLog(params: {
   return entry;
 }
 
+/** One-time bonus the first time a player links the Android app. Goes to the Bonus Wallet with a wager requirement. */
+async function grantAppBonusIfEligible(user: UserRecord): Promise<{ amountUsdt: number; wagerRequiredUsd: number; wagerMult: number } | null> {
+  const settings = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+  if (!settings.appBonusEnabled) return null;
+  const amt = roundCrypto('USDT', Number(settings.appBonusUsdt) || 0);
+  if (amt <= 0) return null;
+  if (!(await claimAppBonus(user.id, amt))) return null;
+  try {
+    const mult = Math.max(0, Number(settings.appBonusWagerMult) || 0);
+    const reqWager = Number((amt * mult).toFixed(4));
+    user.bonusBalanceUsdt = roundCrypto('USDT', (user.bonusBalanceUsdt || 0) + amt);
+    if (reqWager > 0) addWalletWagerRequirement(user, 'bonus', reqWager);
+    const tx = recordTransaction(
+      user.id,
+      'airdrop',
+      'USDT',
+      amt,
+      `Android App Bonus -> Bonus Wallet (+$${amt.toFixed(2)} USDT · ${mult}x wager $${reqWager.toFixed(2)})`,
+      { walletType: 'bonus', status: 'approved' }
+    );
+    await upsertTransactionDb(tx);
+    return { amountUsdt: amt, wagerRequiredUsd: reqWager, wagerMult: mult };
+  } catch (e) {
+    await releaseAppBonus(user.id);
+    throw e;
+  }
+}
+
 async function applyWelcomeBonusIfEnabled(user: UserRecord): Promise<void> {
   const settings = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
   if (!settings.welcomeBonusEnabled) return;
@@ -517,7 +552,7 @@ function parseKycDocument(dataUrl: unknown): { buffer: Buffer; mimeType: string 
   return isJpeg || isPng || isWebp ? { buffer, mimeType } : null;
 }
 
-const SUPPORT_IMAGE_MAX_BYTES = 450 * 1024;
+const SUPPORT_IMAGE_MAX_BYTES = 1536 * 1024;
 
 /** Validates a chat picture sent as a data URL (the client compresses it first). Checks type, magic bytes and size. */
 function parseSupportImage(dataUrl: unknown): { buffer: Buffer; mimeType: string; base64: string } | null {
@@ -533,6 +568,45 @@ function parseSupportImage(dataUrl: unknown): { buffer: Buffer; mimeType: string
     (mimeType === 'image/png' && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
     (mimeType === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
   return ok ? { buffer, mimeType, base64: encoded } : null;
+}
+
+const SUPPORT_FILE_MAX_BYTES = 3 * 1024 * 1024;
+const SUPPORT_FILE_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  zip: 'application/zip',
+};
+
+/**
+ * Validates a document sent in personal chat: { name, dataUrl }. Only a short allow-list of types, 3 MB max.
+ * The file name travels inside mediaMime as "type;name=<encoded>" so no database column is needed.
+ */
+function parseSupportFile(raw: unknown): { buffer: Buffer; mimeTag: string; base64: string } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { name, dataUrl } = raw as { name?: unknown; dataUrl?: unknown };
+  if (typeof name !== 'string' || typeof dataUrl !== 'string') return null;
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const mime = SUPPORT_FILE_TYPES[ext];
+  if (!mime) return null;
+  const m = /^data:[^;,]*;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!m) return null;
+  const buffer = Buffer.from(m[1], 'base64');
+  if (buffer.length === 0 || buffer.length > SUPPORT_FILE_MAX_BYTES) return null;
+  if (ext === 'pdf' && buffer.toString('ascii', 0, 4) !== '%PDF') return null;
+  if ((ext === 'zip' || ext === 'docx' || ext === 'xlsx') && !(buffer[0] === 0x50 && buffer[1] === 0x4b)) return null;
+  const safeName = name.replace(/[^\w.\- ]+/g, '_').slice(0, 80) || `file.${ext}`;
+  return { buffer, mimeTag: `${mime};name=${encodeURIComponent(safeName)}`, base64: m[1] };
+}
+
+/** Splits a stored mediaMime into its content type and (for documents) file name. */
+function splitMediaMime(stored: string): { mime: string; name: string | null } {
+  const [mime, rest] = stored.split(';name=');
+  return { mime, name: rest ? decodeURIComponent(rest) : null };
 }
 
 function computeAgeYears(dobStr: string): number | null {
@@ -701,6 +775,7 @@ export function createApiRouter() {
   }
 
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
+  registerAppReleaseRoutes(router, requireAdmin);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();
@@ -1347,7 +1422,35 @@ export function createApiRouter() {
       return;
     }
     const token = await issueSessionForUser(req, res, user, 'full');
-    res.json({ token, user: sanitizeUserForClient(user), transactions: await getUserTransactionsForClient(user.id) });
+    let appBonus: Awaited<ReturnType<typeof grantAppBonusIfEligible>> = null;
+    try {
+      appBonus = await grantAppBonusIfEligible(user);
+      if (appBonus) await upsertUserDb(user);
+    } catch (e) {
+      console.error('[APP BONUS] grant failed', e);
+    }
+    res.json({ token, appBonus, user: sanitizeUserForClient(user), transactions: await getUserTransactionsForClient(user.id) });
+  });
+
+  // ---- Admin app phone notifications (choose which alerts you want) ----------------------------------
+  router.get('/admin/push/status', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const token = String(req.query.token || '');
+    res.json({ configured: isPushConfigured(), prefs: token ? await getAdminDevicePrefs(token) : null });
+  });
+  router.post('/admin/push/register', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const { token, prefs } = req.body as { token?: unknown; prefs?: unknown };
+    if (typeof token !== 'string' || token.length < 20 || token.length > 4096) {
+      res.status(400).json({ error: 'Invalid device token.' });
+      return;
+    }
+    const clean = sanitizePrefs(prefs);
+    await registerAdminDevice(token, clean);
+    res.json({ ok: true, configured: isPushConfigured(), prefs: clean });
+  });
+  router.post('/admin/push/unregister', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const token = (req.body as { token?: unknown })?.token;
+    if (typeof token === 'string') await unregisterAdminDevice(token);
+    res.json({ ok: true });
   });
 
   // ---- Native admin app pairing ------------------------------------------------------------------
@@ -1657,6 +1760,7 @@ export function createApiRouter() {
         createdAt: tx.createdAt,
       });
       void sendDepositRequestedEmail(user, tx);
+      pushToAdmin('approvals', 'Deposit request', `${user.username}: ${creditUsdt.toFixed(2)} USDT`, { screen: 'requests' });
     }
 
     res.json({
@@ -1926,6 +2030,7 @@ export function createApiRouter() {
     saveNow();
     await upsertUserDb(user);
     await upsertTransactionDb(tx);
+    pushToAdmin('approvals', 'Withdrawal request', `${user.username}: ${cleanAmount.toFixed(2)} USDT (${cleanNetwork})`, { screen: 'requests' });
     notifyAdminWalletQueueChanged();
     notifyUserTransactionEvent(user.id, {
       id: `ntf_${crypto.randomUUID().slice(0, 10)}`,
@@ -2086,6 +2191,7 @@ export function createApiRouter() {
     await upsertKycHashDb(docHash, user.id);
     await upsertUserDb(user);
 
+    pushToAdmin('kyc', 'KYC submitted', `${user.username} sent identity documents for review.`, { screen: 'users' });
     res.json({ user: sanitizeUserForClient(user), status: 'pending' });
   });
 
@@ -2760,6 +2866,23 @@ export function createApiRouter() {
     }
   });
 
+  // Any funded player can start their own coin drop in chat; they pay the pot and the joiners share it.
+  router.post('/chat/coindrops/create', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as { potUsdt?: unknown; maxParticipants?: unknown; durationMinutes?: unknown; title?: unknown };
+      const drop = await startPlayerCoinDrop(user, {
+        potUsdt: Number(body.potUsdt),
+        maxParticipants: Number(body.maxParticipants),
+        durationMinutes: Number(body.durationMinutes),
+        title: typeof body.title === 'string' ? body.title : undefined,
+      });
+      res.json({ drop, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not start the coin drop.' });
+    }
+  });
+
   router.get('/affiliate/status', requireAuth, (req: AuthedRequest, res: Response) => {
     res.json(getAffiliateStatus(req.authUser!));
   });
@@ -2782,6 +2905,143 @@ export function createApiRouter() {
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Could not claim affiliate earnings.' });
     }
+  });
+
+  // ---- VIP page: tier progress, weekly/monthly rakeback and any reload the admin gave ----------------
+  router.get('/vip/status', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
+      const reloads = await listReloadsForUser(user.id);
+      res.json({
+        tier: vip.tier ? { id: vip.tier.id, label: vip.tier.label } : null,
+        nextTier: vip.nextTier ? { id: vip.nextTier.id, label: vip.nextTier.label, thresholdUsd: vip.nextTier.thresholdUsd } : null,
+        wagerUsd: vip.wagerUsd,
+        progressPct: vip.progressPct,
+        remainingUsd: vip.remainingUsd,
+        isGranted: vip.isGranted,
+        rakeback: getRakebackStatus(user),
+        reloads,
+        upgradeBonuses: await (async () => {
+          const cfg = getVipUpgradeSettings();
+          const paid = await paidUpgradeTiers(user.id);
+          const gIdx = grantedTierIndex(user);
+          return {
+            enabled: cfg.enabled,
+            grantedLabel: gIdx >= 0 ? VIP_TIERS[gIdx].label : null,
+            tiers: VIP_TIERS.map((t) => ({ id: t.id, label: t.label, thresholdUsd: t.thresholdUsd, amountUsd: cfg.amounts[t.id] ?? 0, paid: paid.has(t.id), included: VIP_TIERS.findIndex((x) => x.id === t.id) > gIdx })),
+          };
+        })(),
+      });
+    } catch (e) {
+      console.error('[vip/status]', e);
+      res.status(500).json({ error: 'Could not load VIP status.' });
+    }
+  });
+
+  router.post('/vip/reloads/:id/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const result = await claimVipReload(user, String(req.params.id));
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not claim reload.' });
+    }
+  });
+
+  router.get('/admin/vip-reloads', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    res.json({ reloads: await listRecentReloads(100) });
+  });
+
+  // Give a reload to one player, or to everyone currently in a VIP tier.
+  router.post('/admin/vip-reloads', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    try {
+      const b = (req.body || {}) as { userId?: unknown; tier?: unknown; amountUsd?: unknown; wagerMult?: unknown; note?: unknown; expiresInDays?: unknown };
+      const amountUsd = Number(Number(b.amountUsd).toFixed(2));
+      const wagerMult = Math.max(0, Math.min(100, Number(b.wagerMult) || 0));
+      const expiresInDays = Math.max(0, Math.min(365, Math.floor(Number(b.expiresInDays) || 0)));
+      if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 10_000) {
+        res.status(400).json({ error: 'Amount must be between $0.01 and $10,000.' });
+        return;
+      }
+      let ids: string[] = [];
+      let target = '';
+      if (typeof b.userId === 'string' && b.userId) {
+        const u = store.users[b.userId];
+        if (!u || u.isAdmin) {
+          res.status(404).json({ error: 'Player not found.' });
+          return;
+        }
+        ids = [u.id];
+        target = u.username;
+      } else if (isVipTierId(b.tier)) {
+        ids = Object.values(store.users)
+          .filter((u) => !u.isAdmin && !u.suspended && resolveVipStatus(u.wagerCompletedUsd, u.vipBadgeOverride).tier?.id === b.tier)
+          .map((u) => u.id);
+        target = `all ${String(b.tier)} VIPs`;
+      }
+      if (ids.length === 0) {
+        res.status(400).json({ error: 'Pick a player, or a VIP tier that has players in it.' });
+        return;
+      }
+      if (ids.length > 2000) {
+        res.status(400).json({ error: 'Too many players in that tier for one send.' });
+        return;
+      }
+      const note = typeof b.note === 'string' ? b.note.trim().slice(0, 140) : '';
+      const count = await grantVipReloads(ids, { amountUsd, wagerMult, note, expiresInDays });
+      await appendAdminLog({
+        adminEmail: req.authUser!.email,
+        action: 'vip_reload_grant',
+        reason: `VIP reload $${amountUsd.toFixed(2)} (${wagerMult}x wager) to ${target} (${count} player${count === 1 ? '' : 's'})`,
+      });
+      res.json({ ok: true, count });
+    } catch (error) {
+      console.error('[admin/vip-reloads]', error);
+      res.status(500).json({ error: 'Could not send the reload.' });
+    }
+  });
+
+  // ---- Referral leaderboard and shareable banner -------------------------------------------------
+  router.get('/affiliate/leaderboard', requireAuth, (req: AuthedRequest, res: Response) => {
+    const me = req.authUser!;
+    const refs = new Map<string, { referrals: number; deposited: number; earnedUsd: number }>();
+    for (const u of Object.values(store.users)) {
+      const by = u.affiliate?.referredBy;
+      if (!by) continue;
+      const row = refs.get(by) ?? { referrals: 0, deposited: 0, earnedUsd: 0 };
+      row.referrals += 1;
+      if (u.affiliate?.firstDepositPaid) row.deposited += 1;
+      row.earnedUsd += u.affiliate?.earnedForReferrerUsd ?? 0;
+      refs.set(by, row);
+    }
+    const ranked = [...refs.entries()]
+      .map(([id, r]) => ({ id, ...r, username: store.users[id]?.username ?? 'unknown', code: store.users[id]?.affiliate?.code ?? '' }))
+      .filter((r) => r.username !== 'unknown')
+      .sort((a, b) => b.deposited - a.deposited || b.referrals - a.referrals || b.earnedUsd - a.earnedUsd);
+    const top = ranked.slice(0, 20).map((r, i) => ({
+      rank: i + 1,
+      username: r.username,
+      code: r.code,
+      referrals: r.referrals,
+      deposited: r.deposited,
+      earnedUsd: Number(r.earnedUsd.toFixed(2)),
+      isMe: r.id === me.id,
+    }));
+    const myIdx = ranked.findIndex((r) => r.id === me.id);
+    res.json({ top, myRank: myIdx >= 0 ? myIdx + 1 : null, total: ranked.length });
+  });
+
+  // Public share banner (an image with the HourDrop logo and the player's code).
+  router.get('/affiliate/banner/:code', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').replace(/\.svg$/i, '').toUpperCase();
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(renderReferralBannerSvg(code));
   });
 
   router.get('/rakeback/status', requireAuth, (req: AuthedRequest, res: Response) => {
@@ -2975,7 +3235,7 @@ export function createApiRouter() {
     });
   });
 
-  router.post('/chat/send', requireAuth, (req: AuthedRequest, res: Response) => {
+  router.post('/chat/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     const isVerifiedAdmin =
       user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google';
@@ -3004,11 +3264,37 @@ export function createApiRouter() {
       });
       return;
     }
-    const { text } = req.body as { text?: string };
+    const { text, image } = req.body as { text?: string; image?: string };
     const clean = (text || '').trim();
-    if (!clean || clean.length > 280) {
+    // Pictures in live chat are an admin-only feature.
+    let chatImageId: string | undefined;
+    if (image) {
+      if (!isVerifiedAdmin) {
+        res.status(403).json({ error: 'Only the admin can send pictures in live chat.' });
+        return;
+      }
+      const pic = parseSupportImage(image);
+      if (!pic) {
+        res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 1.5 MB.' });
+        return;
+      }
+      chatImageId = `chat_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: chatImageId, userId: user.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
+    }
+    if ((!clean && !chatImageId) || clean.length > 280) {
       res.status(400).json({ error: 'Message must be 1–280 characters.' });
       return;
+    }
+
+    // @name tags: only real players count (up to 5), and each tagged player gets a pop-up.
+    const mentions: Array<{ userId: string; username: string }> = [];
+    for (const m of clean.matchAll(/@([A-Za-z0-9_]{3,20})/g)) {
+      const id = store.usernameIndex[m[1].toLowerCase()];
+      const target = id ? store.users[id] : undefined;
+      if (target && target.id !== user.id && !target.isAdmin && !mentions.some((x) => x.userId === target.id)) {
+        mentions.push({ userId: target.id, username: target.username });
+        if (mentions.length >= 5) break;
+      }
     }
 
     // Stamp the sender's VIP tier on the message (stored in meta, so it persists without a schema change).
@@ -3023,10 +3309,30 @@ export function createApiRouter() {
       isAdmin: isVerifiedAdmin,
       type: 'user' as const,
       text: clean,
-      ...(senderVip ? { meta: { vipTier: senderVip.id } } : {}),
+      ...(senderVip || chatImageId || mentions.length > 0
+        ? {
+            meta: {
+              ...(senderVip ? { vipTier: senderVip.id } : {}),
+              ...(chatImageId ? { imageId: chatImageId } : {}),
+              ...(mentions.length > 0 ? { mentions } : {}),
+            },
+          }
+        : {}),
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
+    for (const t of mentions) {
+      notifyUserTransactionEvent(t.userId, {
+        id: `notif_${crypto.randomUUID().slice(0, 12)}`,
+        txId: msg.id,
+        type: 'admin',
+        status: 'approved',
+        amount: 0,
+        title: `@${isVerifiedAdmin ? 'ADMIN' : user.username} tagged you in chat`,
+        message: clean.slice(0, 120),
+        createdAt: Date.now(),
+      });
+    }
 
     // Check if the message solves any live trivia round
     let triviaWon: { amountUsdt: number; walletType: 'main' | 'bonus' } | null = null;
@@ -3219,19 +3525,27 @@ export function createApiRouter() {
 
   router.post('/support/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    const { text, image } = req.body as { text?: string; image?: string };
+    const { text, image, file } = req.body as { text?: string; image?: string; file?: unknown };
     const clean = (text || '').trim();
-    const pic = image ? parseSupportImage(image) : null;
-    if (image && !pic) {
-      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 450 KB.' });
+    const doc = file ? parseSupportFile(file) : null;
+    if (file && !doc) {
+      res.status(400).json({ error: 'File must be a PDF, TXT, CSV, DOC(X), XLS(X) or ZIP under 3 MB.' });
       return;
     }
-    if ((!clean && !pic) || clean.length > 500) {
-      res.status(400).json({ error: 'Send a message of 1–500 characters or a picture.' });
+    const pic = !doc && image ? parseSupportImage(image) : null;
+    if (image && !doc && !pic) {
+      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 1.5 MB.' });
+      return;
+    }
+    if ((!clean && !pic && !doc) || clean.length > 500) {
+      res.status(400).json({ error: 'Send a message of 1–500 characters, a picture or a file.' });
       return;
     }
     let mediaId: string | undefined;
-    if (pic) {
+    if (doc) {
+      mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: mediaId, userId: user.id, mime: doc.mimeTag, dataB64: doc.base64, createdAtMs: Date.now() });
+    } else if (pic) {
       mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
       await insertSupportMediaDb({ id: mediaId, userId: user.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
     }
@@ -3244,7 +3558,7 @@ export function createApiRouter() {
       senderName: user.username,
       text: clean,
       mediaId,
-      mediaMime: pic?.mimeType,
+      mediaMime: doc?.mimeTag ?? pic?.mimeType,
       readByAdmin: false,
       readByUser: true,
       createdAt: Date.now(),
@@ -3255,6 +3569,7 @@ export function createApiRouter() {
     }
     saveNow();
     await upsertSupportMessageDb(msg);
+    pushToAdmin('messages', `Message from ${user.username}`, clean || '(picture)', { screen: 'chats', userId: user.id });
     sendSupportMessageWs(user.id, msg);
     res.json({ message: msg });
   });
@@ -3266,6 +3581,30 @@ export function createApiRouter() {
       const media = await getSupportMediaDb(String(req.params.id || ''));
       const isAdmin = Boolean(user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google');
       if (!media || (media.userId !== user.id && !isAdmin)) {
+        res.status(404).json({ error: 'Picture not found.' });
+        return;
+      }
+      const { mime, name } = splitMediaMime(media.mime);
+      res.setHeader('Content-Type', mime);
+      if (name) res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(Buffer.from(media.dataB64, 'base64'));
+    } catch {
+      res.status(500).json({ error: 'Could not load the picture.' });
+    }
+  });
+
+  // Pictures the admin posts in live chat are visible to every signed-in player (ids start with chat_).
+  router.get('/chat/media/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const id = String(req.params.id || '');
+    if (!id.startsWith('chat_')) {
+      res.status(404).json({ error: 'Picture not found.' });
+      return;
+    }
+    try {
+      const media = await getSupportMediaDb(id);
+      if (!media) {
         res.status(404).json({ error: 'Picture not found.' });
         return;
       }
@@ -5906,19 +6245,27 @@ export function createApiRouter() {
       res.status(404).json({ error: 'Player account not found.' });
       return;
     }
-    const { text, image } = req.body as { text?: string; image?: string };
+    const { text, image, file } = req.body as { text?: string; image?: string; file?: unknown };
     const clean = (text || '').trim();
-    const pic = image ? parseSupportImage(image) : null;
-    if (image && !pic) {
-      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 450 KB.' });
+    const doc = file ? parseSupportFile(file) : null;
+    if (file && !doc) {
+      res.status(400).json({ error: 'File must be a PDF, TXT, CSV, DOC(X), XLS(X) or ZIP under 3 MB.' });
       return;
     }
-    if ((!clean && !pic) || clean.length > 500) {
-      res.status(400).json({ error: 'Reply must be 1–500 characters or a picture.' });
+    const pic = !doc && image ? parseSupportImage(image) : null;
+    if (image && !doc && !pic) {
+      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 1.5 MB.' });
+      return;
+    }
+    if ((!clean && !pic && !doc) || clean.length > 500) {
+      res.status(400).json({ error: 'Reply must be 1–500 characters, a picture or a file.' });
       return;
     }
     let mediaId: string | undefined;
-    if (pic) {
+    if (doc) {
+      mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: mediaId, userId: target.id, mime: doc.mimeTag, dataB64: doc.base64, createdAtMs: Date.now() });
+    } else if (pic) {
       mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
       await insertSupportMediaDb({ id: mediaId, userId: target.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
     }
@@ -5938,7 +6285,7 @@ export function createApiRouter() {
       senderName: 'ADMIN Support',
       text: clean,
       mediaId,
-      mediaMime: pic?.mimeType,
+      mediaMime: doc?.mimeTag ?? pic?.mimeType,
       readByAdmin: true,
       readByUser: false,
       createdAt: Date.now(),

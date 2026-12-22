@@ -201,7 +201,7 @@ export function PersonalChatBox({
                       </div>
                       {m.mediaId && (
                         <div className={m.text ? 'mb-1.5' : ''}>
-                          <SupportImage mediaId={m.mediaId} />
+                          <SupportImage mediaId={m.mediaId} mime={m.mediaMime} />
                         </div>
                       )}
                       {m.text && <p className="break-words whitespace-pre-wrap">{m.text}</p>}

@@ -196,6 +196,13 @@ export default function App() {
   const [onlineCount, setOnlineCount] = useState<number>(1);
 
   const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
+  const [appDownloadable, setAppDownloadable] = useState(false);
+  useEffect(() => {
+    fetch('/api/app/release')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setAppDownloadable(!!d?.available))
+      .catch(() => {});
+  }, []);
   const [resetToken, setResetToken] = useState<string | null>(INITIAL_RESET_TOKEN);
   const [authModalOpen, setAuthModalOpen] = useState(() => Boolean(resetToken));
   const [fairnessModalOpen, setFairnessModalOpen] = useState(false);
@@ -977,6 +984,28 @@ export default function App() {
     });
   }, []);
 
+  // The native app opens one game with ?game=<id> (e.g. originals_crash, poker, ludo) once the player is signed in.
+  const deepLinkedGameRef = useRef(false);
+  useEffect(() => {
+    if (!user || deepLinkedGameRef.current) return;
+    const wanted = new URLSearchParams(window.location.search).get('game');
+    if (!wanted || !/^(ludo|poker|originals_[a-z_]+)$/.test(wanted)) return;
+    deepLinkedGameRef.current = true;
+    setSection('games');
+    handleLaunchGame(wanted as GameType);
+  }, [user, handleLaunchGame]);
+
+  // The native app can also open a lobby with ?open=original|pvp|studio.
+  const deepLinkedZoneRef = useRef(false);
+  useEffect(() => {
+    if (!user || deepLinkedZoneRef.current) return;
+    const zone = new URLSearchParams(window.location.search).get('open');
+    if (zone !== 'original' && zone !== 'pvp' && zone !== 'studio') return;
+    deepLinkedZoneRef.current = true;
+    setSection('home');
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: zone })), 600);
+  }, [user]);
+
   const focusGameWindow = useCallback((game: GameType) => {
     setOpenedGames((prev) =>
       prev[prev.length - 1] === game ? prev : [...prev.filter((g) => g !== game), game]
@@ -1474,6 +1503,7 @@ export default function App() {
                 onThemeChange={handleSetTheme}
                 onUserUpdate={handleUserUpdate}
                 onRequireAuth={() => setAuthModalOpen(true)}
+                appBonus={siteSettings.appBonusEnabled ? { amount: siteSettings.appBonusUsdt, mult: siteSettings.appBonusWagerMult } : null}
               />
             )}
 
@@ -1526,6 +1556,9 @@ export default function App() {
                 <button type="button" onClick={() => setFooterPage('fair')}>Provably Fair</button>
                 <button type="button" onClick={() => setFooterPage('safezone')}>SafeZone</button>
                 <button type="button" onClick={() => setFooterPage('blog')}>Blog</button>
+                {appDownloadable && (
+                  <a href="/api/app/download/player" className="casino-footer-download">Download Android app</a>
+                )}
               </div>
               <div>
                 <h2>Legal</h2>

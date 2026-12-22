@@ -1,3 +1,4 @@
+import { AdminAppRelease } from './AdminAppRelease';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,6 +22,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Smartphone,
   Gift,
   Globe,
   HelpCircle,
@@ -172,6 +174,7 @@ type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
   | 'email_alerts'
+  | 'app_release'
   | 'data_recovery'
   | 'balance_rain'
   | 'wager_rain'
@@ -2924,6 +2927,29 @@ export function AdminConsoleView({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('platform');
+            setPlatformSubTab('email_alerts');
+          }}
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            activeTab === 'platform' && platformSubTab === 'email_alerts'
+              ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Mail className="w-3.5 h-3.5 shrink-0" />
+          <span>Promo Email</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('vip')}
+          className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+        >
+          <FileText className="w-3.5 h-3.5 shrink-0" />
+          <span>VIP Transfers</span>
+        </button>
       </div>
       </div>
 
@@ -4611,7 +4637,7 @@ export function AdminConsoleView({
                             <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
                               {t.lastMessage
                                 ? `${t.lastMessage.senderRole === 'admin' ? 'You: ' : ''}${
-                                    (t.lastMessage.text || (t.lastMessage.mediaId ? "📷 Picture" : ""))
+                                    (t.lastMessage.text || (t.lastMessage.mediaId ? (t.lastMessage.mediaMime && !t.lastMessage.mediaMime.startsWith('image/') ? '📎 File' : '📷 Picture') : ''))
                                   }`
                                 : 'No messages yet — start personal chat'}
                             </div>
@@ -4711,7 +4737,7 @@ export function AdminConsoleView({
                                 </div>
                                 {m.mediaId && (
                                   <div className={m.text ? 'mb-1.5' : ''}>
-                                    <SupportImage mediaId={m.mediaId} />
+                                    <SupportImage mediaId={m.mediaId} mime={m.mediaMime} />
                                   </div>
                                 )}
                                 {m.text && (
@@ -4804,6 +4830,7 @@ export function AdminConsoleView({
               [
                 { id: 'site_cms', label: 'Site & CMS', icon: Globe },
                 { id: 'email_alerts', label: 'Email Alerts', icon: Mail },
+                { id: 'app_release', label: 'Android App', icon: Smartphone },
                 { id: 'data_recovery', label: 'Data Recovery', icon: Database },
                 { id: 'balance_rain', label: 'Balance Rain', icon: CloudRain },
                 { id: 'wager_rain', label: 'Wager Rain', icon: Trophy },
@@ -5649,6 +5676,74 @@ export function AdminConsoleView({
                   </div>
                 </div>
 
+                <div className="space-y-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!!siteDraft.appBonusEnabled}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusEnabled: e.target.checked }))}
+                      className="accent-emerald-500"
+                    />
+                    <span>Android app bonus: pay once to a player who links the app (Bonus Wallet)</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-3 max-w-md">
+                    <div>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Bonus Amount (USDT, e.g. 5 or 10)</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={siteDraft.appBonusUsdt ?? 5}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusUsdt: Math.max(0, Number(e.target.value) || 0) }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Wager Multiplier (x)</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={siteDraft.appBonusWagerMult ?? 5}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusWagerMult: Math.max(0, Number(e.target.value) || 0) }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={siteDraft.vipUpgradeBonusEnabled !== false}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, vipUpgradeBonusEnabled: e.target.checked }))}
+                      className="accent-amber-500"
+                    />
+                    <span>VIP upgrade cash bonus (Main Wallet, no wager). Paid once per tier, only for tiers earned by wagering. A tier granted by badge (VIP Transfer) pays nothing, and neither do tiers below it; the next tiers up pay normally.</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl">
+                    {(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner'] as const).map((tid) => (
+                      <div key={tid}>
+                        <label className="block text-[11px] capitalize text-slate-600 dark:text-slate-400 mb-1">{tid} (USD)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={siteDraft.vipUpgradeBonusUsd?.[tid] ?? 0}
+                          onChange={(e) =>
+                            setSiteDraft((p) => ({
+                              ...p,
+                              vipUpgradeBonusUsd: { ...(p.vipUpgradeBonusUsd ?? {}), [tid]: Math.max(0, Number(e.target.value) || 0) },
+                            }))
+                          }
+                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="max-w-xs">
                   <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     AI Bot name (shown on chat posts and player messages)
@@ -5799,6 +5894,8 @@ export function AdminConsoleView({
               </div>
             </form>
           )}
+
+          {platformSubTab === 'app_release' && <AdminAppRelease />}
 
           {/* Automated Email Alerts & Promotional Campaigns */}
           {platformSubTab === 'email_alerts' && (

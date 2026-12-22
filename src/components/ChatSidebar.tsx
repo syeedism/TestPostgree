@@ -39,6 +39,7 @@ import { formatCryptoAmount, formatUsd } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
 import { isSharedBetMeta } from '../lib/betDisplay';
 import { SharedBetCard } from './SharedBetCard';
+import { SupportImage } from './SupportImage';
 import { VipBadge } from './VipBadge';
 
 function canAdminTipUserBase(m: { userId: string }, selfId?: string): boolean {
@@ -223,6 +224,11 @@ export function ChatSidebar({
   const [tipAmount, setTipAmount] = useState('5.00');
   const [tipNote, setTipNote] = useState('');
   const [tipBusy, setTipBusy] = useState(false);
+  const [dropOpen, setDropOpen] = useState(false);
+  const [dropPot, setDropPot] = useState('5');
+  const [dropMax, setDropMax] = useState('5');
+  const [dropMins, setDropMins] = useState('2');
+  const [dropBusy, setDropBusy] = useState(false);
   const [modFeedback, setModFeedback] = useState('');
 
   // Private support chat state
@@ -562,6 +568,24 @@ export function ChatSidebar({
       }));
     } finally {
       setTriviaBusyId(null);
+    }
+  };
+
+  const handleStartDrop = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setChatError('');
+    setDropBusy(true);
+    try {
+      const res = await apiRequest<{ user?: ClientUser }>('/api/chat/coindrops/create', {
+        method: 'POST',
+        body: JSON.stringify({ potUsdt: Number(dropPot), maxParticipants: Number(dropMax), durationMinutes: Number(dropMins) }),
+      });
+      if (res.user) onUserUpdate(res.user);
+      setDropOpen(false);
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Could not start the coin drop.');
+    } finally {
+      setDropBusy(false);
     }
   };
 
@@ -1750,6 +1774,10 @@ export function ChatSidebar({
                       : isAdminChat
                       ? 'px-2.5 py-2 bg-gradient-to-r from-amber-400/12 to-red-500/8 border-amber-400/35 text-xs'
                       : `px-2.5 py-2 text-xs ${getUserBubbleTint(m.username)}`
+                  } ${
+                    user && Array.isArray(m.meta?.mentions) && (m.meta.mentions as Array<{ userId: string }>).some((x) => x.userId === user.id)
+                      ? 'ring-2 ring-amber-400/80'
+                      : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -1769,6 +1797,17 @@ export function ChatSidebar({
                       {!isAdminChat && <VipBadge tier={m.meta?.vipTier as string | undefined} size="xs" />}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
+                      {user && !isAdminChat && m.userId !== user.id && (
+                        <button
+                          type="button"
+                          onClick={() => setText((t) => (t.includes(`@${m.username} `) ? t : `${t}@${m.username} `))}
+                          className="px-0.5 text-[11px] font-bold text-amber-600 hover:text-amber-500 dark:text-amber-400 cursor-pointer"
+                          title={`Tag ${m.username}`}
+                          aria-label={`Tag ${m.username}`}
+                        >
+                          @
+                        </button>
+                      )}
                       {canPlayerTip && (
                         <button
                           type="button"
@@ -1799,6 +1838,11 @@ export function ChatSidebar({
                     >
                       {m.text}
                     </p>
+                  )}
+                  {typeof m.meta?.imageId === 'string' && (
+                    <div className="mt-1.5">
+                      <SupportImage mediaId={m.meta.imageId} base="chat" />
+                    </div>
                   )}
 
                   {sharedCashCode && (
@@ -1856,7 +1900,36 @@ export function ChatSidebar({
               </div>
             ) : user ? (
               user.canChat ? (
+                <>
+                {dropOpen && (
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-2.5 space-y-2">
+                    <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Start a coin drop. You pay the pot from your Main Wallet and the joiners share it. Unclaimed money comes back to you.</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <label className="text-[10px] text-slate-600 dark:text-slate-400">Pot (USDT)
+                        <input type="number" min="1" step="0.5" value={dropPot} onChange={(e) => setDropPot(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A1815] px-2 py-1 text-xs text-slate-900 dark:text-white" />
+                      </label>
+                      <label className="text-[10px] text-slate-600 dark:text-slate-400">Max winners
+                        <input type="number" min="1" max="50" value={dropMax} onChange={(e) => setDropMax(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A1815] px-2 py-1 text-xs text-slate-900 dark:text-white" />
+                      </label>
+                      <label className="text-[10px] text-slate-600 dark:text-slate-400">Minutes
+                        <input type="number" min="1" max="30" value={dropMins} onChange={(e) => setDropMins(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A1815] px-2 py-1 text-xs text-slate-900 dark:text-white" />
+                      </label>
+                    </div>
+                    <button type="button" disabled={dropBusy} onClick={(e) => void handleStartDrop(e as unknown as React.FormEvent)} className="w-full rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 py-1.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50">
+                      {dropBusy ? 'Starting…' : `Start drop · pay $${Number(dropPot || 0).toFixed(2)}`}
+                    </button>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDropOpen((v) => !v)}
+                    className="p-2 rounded-lg border border-amber-500/40 text-amber-600 dark:text-amber-400 cursor-pointer shrink-0 text-xs font-bold"
+                    aria-label="Start a coin drop"
+                    title="Start a coin drop"
+                  >
+                    Drop
+                  </button>
                   <input
                     type="text"
                     maxLength={280}
@@ -1874,6 +1947,7 @@ export function ChatSidebar({
                     <Send className="w-4 h-4" />
                   </button>
                 </div>
+                </>
               ) : (
                 <button
                   type="button"

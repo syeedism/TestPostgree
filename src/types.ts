@@ -331,6 +331,11 @@ export interface SiteSettings {
   welcomeBonusUsdt: number;
   welcomeBonusWallet: 'bonus' | 'main';
   welcomeBonusWagerMult: number;
+  appBonusEnabled: boolean;
+  vipUpgradeBonusEnabled?: boolean;
+  vipUpgradeBonusUsd?: Record<string, number>;
+  appBonusUsdt: number;
+  appBonusWagerMult: number;
   uiTheme?: import('./lib/uiTheme').UiTheme;
   depositMatchEnabled?: boolean;
   depositMatchPercent?: number;

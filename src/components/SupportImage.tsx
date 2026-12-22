@@ -1,11 +1,49 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { FileText, X } from 'lucide-react';
 import { fetchAuthedBlob } from '../lib/api';
 
 const cache = new Map<string, string>();
 
 /** A picture inside a private support chat. Loads with the player's login, tap to enlarge. */
-export function SupportImage({ mediaId }: { mediaId: string }) {
+export function SupportImage({ mediaId, base = 'support', mime }: { mediaId: string; base?: 'support' | 'chat'; mime?: string }) {
+  // Documents (PDF, Word, ...) are sent as "type;name=<file name>": show a download button instead of a picture.
+  if (mime && !mime.startsWith('image/')) return <SupportFile mediaId={mediaId} mime={mime} />;
+  return <SupportPicture mediaId={mediaId} base={base} />;
+}
+
+function SupportFile({ mediaId, mime }: { mediaId: string; mime: string }) {
+  const [busy, setBusy] = useState(false);
+  const name = (() => {
+    const part = mime.split(';name=')[1];
+    try {
+      return part ? decodeURIComponent(part) : 'file';
+    } catch {
+      return 'file';
+    }
+  })();
+  const download = async () => {
+    setBusy(true);
+    try {
+      const blob = await fetchAuthedBlob(`/api/support/media/${encodeURIComponent(mediaId)}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={() => void download()} disabled={busy} className="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-lg border border-black/10 bg-black/5 px-2.5 py-1.5 text-left text-xs font-semibold dark:border-white/10 dark:bg-white/10">
+      <FileText className="h-4 w-4 shrink-0" />
+      <span className="truncate">{busy ? 'Downloading…' : name}</span>
+    </button>
+  );
+}
+
+function SupportPicture({ mediaId, base }: { mediaId: string; base: 'support' | 'chat' }) {
   const [src, setSrc] = useState<string | null>(cache.get(mediaId) ?? null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -16,7 +54,7 @@ export function SupportImage({ mediaId }: { mediaId: string }) {
       return;
     }
     let alive = true;
-    fetchAuthedBlob(`/api/support/media/${encodeURIComponent(mediaId)}`)
+    fetchAuthedBlob(`/api/${base}/media/${encodeURIComponent(mediaId)}`)
       .then((blob) => {
         const url = URL.createObjectURL(blob);
         cache.set(mediaId, url);

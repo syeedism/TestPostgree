@@ -522,6 +522,13 @@ export interface SiteSettings {
   welcomeBonusUsdt: number;
   welcomeBonusWallet: 'bonus' | 'main';
   welcomeBonusWagerMult: number;
+  /** One-time bonus for linking the Android app (Bonus Wallet, with a wager requirement). */
+  appBonusEnabled: boolean;
+  /** Cash paid to the Main Wallet when a player reaches a VIP tier by wagering (once per tier). */
+  vipUpgradeBonusEnabled?: boolean;
+  vipUpgradeBonusUsd?: Record<string, number>;
+  appBonusUsdt: number;
+  appBonusWagerMult: number;
   /** Largest single bonus the admin AI assistant may propose (0 = AI bonuses disabled). */
   adminAiMaxBonusUsd: number;
   /** Deposit match promo: one matched deposit per player. */

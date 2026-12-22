@@ -1,4 +1,5 @@
 import { accrueAffiliateWager } from './affiliate.ts';
+import { maybePayVipUpgrade } from './vipUpgrade.ts';
 import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
 import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
@@ -172,7 +173,9 @@ function applyWagerCredit(user: UserRecord, betUsd: number, walletType: WalletTy
   // toward lifetime/VIP wager, Wager Rain, milestones or races.
   if (walletType === 'bonus') return;
   // Deposited funds in Main Wallet carry 0x wagering requirement
-  user.wagerCompletedUsd = (user.wagerCompletedUsd || 0) + betUsd;
+  const wagerBefore = user.wagerCompletedUsd || 0;
+  user.wagerCompletedUsd = wagerBefore + betUsd;
+  void maybePayVipUpgrade(user, wagerBefore, user.wagerCompletedUsd);
 }
 
 function finalizeBetRecord(params: {
