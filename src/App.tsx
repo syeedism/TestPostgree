@@ -208,6 +208,19 @@ export default function App() {
   const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
   const [appDownloadable, setAppDownloadable] = useState(false);
   const studioOpen = useStudioOpen();
+  // The side panels stick under the header, so they must use the header's real height (it changes with the
+  // ticker, the wallet row and window size). A fixed number left a gap, or hid the top of the panel.
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>('[data-hd="header"]');
+    if (!header) return;
+    const apply = () => document.documentElement.style.setProperty('--hd-header-h', `${Math.round(header.getBoundingClientRect().height)}px`);
+    apply();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
+    ro?.observe(header);
+    window.addEventListener('resize', apply);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', apply); };
+  }, [user, section]);
+
   useEffect(() => {
     fetch('/api/app/release')
       .then((r) => (r.ok ? r.json() : null))
