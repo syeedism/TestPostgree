@@ -15,6 +15,7 @@ import type {
 import { PokerCreateModal } from './PokerCreateModal';
 import { PokerTableView } from './PokerTableView';
 import { PokerMttPanel } from './PokerMttPanel';
+import { UpcomingTournaments } from '../../UpcomingTournaments';
 
 interface PokerGameProps {
   user: ClientUser | null;
@@ -35,12 +36,21 @@ export function PokerGame({
 }: PokerGameProps) {
   const [tables, setTables] = useState<PokerTableSummary[]>([]);
   const [activeTable, setActiveTable] = useState<PokerTableDetail | null>(null);
-  const [mttInviteCode] = useState<string | null>(() => {
+  // A tournament to open: from an invite link (?mtt=CODE) or from the home page list (sessionStorage / event).
+  const [mttInviteCode, setMttInviteCode] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const c = new URLSearchParams(window.location.search).get('mtt');
-    return c && c.trim() ? c.trim() : null;
+    if (c && c.trim()) return c.trim();
+    try {
+      const v = sessionStorage.getItem('hd-open-mtt');
+      if (v && v !== '*') { sessionStorage.removeItem('hd-open-mtt'); return v; }
+    } catch { /* ignore */ }
+    return null;
   });
-  const [activeTab, setActiveTab] = useState<LobbyTab>(mttInviteCode ? 'mtt' : 'all');
+  const [openMttTab] = useState(() => {
+    try { return sessionStorage.getItem('hd-open-mtt') === '*'; } catch { return false; }
+  });
+  const [activeTab, setActiveTab] = useState<LobbyTab>(mttInviteCode || openMttTab ? 'mtt' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [createKind, setCreateKind] = useState<PokerTableKind | null>(null);
 
@@ -53,6 +63,20 @@ export function PokerGame({
   const [toast, setToast] = useState<string | null>(null);
 
   const notify = useCallback((msg: string) => setToast(msg), []);
+
+  useEffect(() => {
+    try { if (sessionStorage.getItem('hd-open-mtt') === '*') sessionStorage.removeItem('hd-open-mtt'); } catch { /* ignore */ }
+    const onOpen = (e: Event) => {
+      const code = String((e as CustomEvent).detail ?? '').trim();
+      if (!code) return;
+      try { sessionStorage.removeItem('hd-open-mtt'); } catch { /* ignore */ }
+      setActiveTable(null);
+      setActiveTab('mtt');
+      setMttInviteCode(code);
+    };
+    window.addEventListener('hourdrop:open-mtt', onOpen);
+    return () => window.removeEventListener('hourdrop:open-mtt', onOpen);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -270,7 +294,7 @@ export function PokerGame({
               if (!user) onRequireAuth();
               else setCreateKind('tournament');
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-3 text-sm font-bold rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 transition-colors cursor-pointer"
           >
             <Trophy className="w-4 h-4" />
             <span>Create Tournament / Freeroll</span>
@@ -281,7 +305,7 @@ export function PokerGame({
               if (!user) onRequireAuth();
               else setCreateKind('cash');
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border border-stone-300 dark:border-slate-700 bg-stone-100 dark:bg-slate-950 text-stone-800 dark:text-slate-200 hover:bg-stone-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold rounded-xl border border-stone-300 dark:border-slate-700 bg-stone-100 dark:bg-slate-950 text-stone-800 dark:text-slate-200 hover:bg-stone-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Open Cash Table</span>
@@ -299,6 +323,16 @@ export function PokerGame({
         </div>
       </section>
 
+      {activeTab === 'all' && (
+        <section className="rounded-xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-3 sm:p-4">
+          <UpcomingTournaments
+            limit={5}
+            onOpen={(code) => { setMttInviteCode(code); setActiveTab('mtt'); }}
+            onSeeAll={() => setActiveTab('mtt')}
+          />
+        </section>
+      )}
+
       <section className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg">
           {(
@@ -315,7 +349,7 @@ export function PokerGame({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              className={`px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-stone-900 dark:bg-slate-800 text-amber-400'
                   : 'text-stone-600 dark:text-slate-400 hover:text-stone-950 dark:hover:text-slate-200'

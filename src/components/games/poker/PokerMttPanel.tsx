@@ -73,6 +73,7 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
   const [detail, setDetail] = useState<PokerMttDetail | null>(null);
   const [openId, setOpenId] = useState<string | null>(initialMttId);
   const [creating, setCreating] = useState(false);
+  useEffect(() => { if (initialMttId) setOpenId(initialMttId); }, [initialMttId]);
   const [busy, setBusy] = useState(false);
   const [passcodeFor, setPasscodeFor] = useState<PokerMttSummary | null>(null);
   const [passcode, setPasscode] = useState('');
@@ -167,7 +168,7 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
         <button
           type="button"
           onClick={() => (user ? setCreating(true) : onRequireAuth())}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-3 text-sm font-bold rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Create MTT
         </button>
@@ -202,14 +203,14 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
                 <button
                   type="button"
                   onClick={() => void shareMttLink(m, onNotify)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-stone-700 dark:text-slate-300 hover:bg-slate-500/10 cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 text-stone-700 dark:text-slate-300 hover:bg-slate-500/10 cursor-pointer"
                 >
                   <Link2 className="w-3.5 h-3.5" /> Share link
                 </button>
                 <button
                   type="button"
                   onClick={() => setOpenId(m.id)}
-                  className="mt-auto px-3 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"
+                  className="mt-auto px-4 py-3 text-sm font-bold rounded-xl border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"
                 >
                   {m.status === 'registering' ? 'View / Register' : 'View'}
                 </button>
@@ -285,7 +286,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTa
             <p className="text-[11px] text-stone-500 dark:text-slate-400">Hosted by {d.createdByUsername} · code {d.shareCode} · 6-max tables</p>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => void shareMttLink(d, onNotify)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"><Link2 className="w-3.5 h-3.5" /> Share link</button>
+            <button type="button" onClick={() => void shareMttLink(d, onNotify)} className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-xl border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"><Link2 className="w-3.5 h-3.5" /> Share link</button>
             {statusBadge(d.status)}
           </div>
         </div>

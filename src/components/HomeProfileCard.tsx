@@ -3,18 +3,20 @@ import { resolveVipStatus } from '../lib/vip';
 import type { ClientUser } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { PlayerAvatar } from './PlayerAvatar';
+import { UpcomingTournaments } from './UpcomingTournaments';
 import { VIP_TIER_STYLES, VipBadge } from './VipBadge';
 
 interface HomeProfileCardProps {
   user: ClientUser;
   onNavigateSection?: (s: AppSectionId) => void;
+  onOpenTournament?: (code: string | null) => void;
 }
 
 const money = (n: number) =>
   `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 /** Home page hero for signed-in players: avatar, username, VIP level with progress, and key account stats. */
-export function HomeProfileCard({ user }: HomeProfileCardProps) {
+export function HomeProfileCard({ user, onOpenTournament }: HomeProfileCardProps) {
   const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
   const nextStyle = vip.nextTier ? VIP_TIER_STYLES[vip.nextTier.id] : null;
   const barColor = (nextStyle ?? (vip.tier ? VIP_TIER_STYLES[vip.tier.id] : null))?.solid ?? 'bg-amber-500';
@@ -96,6 +98,17 @@ export function HomeProfileCard({ user }: HomeProfileCardProps) {
             </p>
           )}
         </div>
+
+        {onOpenTournament && (
+          <div className="holo-glass rounded-xl p-3.5">
+            <UpcomingTournaments
+              limit={3}
+              onDark
+              onOpen={(code) => onOpenTournament(code)}
+              onSeeAll={() => onOpenTournament(null)}
+            />
+          </div>
+        )}
       </div>
     </section>
   );
