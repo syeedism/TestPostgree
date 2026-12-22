@@ -566,7 +566,7 @@ export function HomeView({
             return (
               <div
                 key={activePromo.id}
-                className={`${promoAnimClass} relative overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#1A1815] p-3 sm:p-4 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
+                className={`${promoAnimClass} relative flex min-h-[182px] flex-col justify-center overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#1A1815] p-4 sm:p-5 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
               >
                 <div
                   aria-hidden="true"
