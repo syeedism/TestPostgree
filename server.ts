@@ -6,6 +6,7 @@ import { WebSocketServer } from 'ws';
 import { createServer as createViteServer } from 'vite';
 import { verifySessionToken } from './server/cryptoUtils.ts';
 import { createApiRouter } from './server/routes.ts';
+import { registerTelegramWebhook } from './server/telegramInbox.ts';
 import { acquireLeaderLock, releaseLeaderLock } from './server/leaderLock.ts';
 import { flushTrackedDbWrites } from './src/db/writeTracker.ts';
 import {
@@ -246,6 +247,7 @@ async function bootstrap() {
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Valence server listening on http://0.0.0.0:${PORT}`);
+    void registerTelegramWebhook();
   });
 
   // Hand over cleanly on a new deploy: finish writes, give up the writer lock, then exit.
