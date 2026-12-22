@@ -2699,3 +2699,24 @@ html {
     animation: none !important;
   }
 }
+
+
+/* Home profile banner: a dark take on the holo card (amber glow on near-black). */
+.holo-card.home-profile-dark {
+  background: linear-gradient(135deg, #14100b 0%, #231708 38%, #2a1a0c 62%, #17100a 100%);
+  background-size: 240% 240%;
+  border: 1px solid rgba(245, 166, 35, 0.35);
+  box-shadow: 0 0 0 1px rgba(245, 166, 35, 0.35), 0 20px 50px -22px rgba(245, 120, 20, 0.45);
+  color: #f5f0e6;
+}
+.holo-card.home-profile-dark::before { opacity: 0.35; }
+.holo-card.home-profile-dark .text-stone-950,
+.holo-card.home-profile-dark .text-stone-900 { color: #fff7e6; }
+.holo-card.home-profile-dark .text-stone-700,
+.holo-card.home-profile-dark .text-stone-600 { color: #d8cdb8; }
+.holo-card.home-profile-dark .holo-glass {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(245, 166, 35, 0.22);
+  box-shadow: none;
+}
+.holo-card.home-profile-dark [role='progressbar'] { background: rgba(255, 255, 255, 0.14); }
