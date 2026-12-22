@@ -24,12 +24,14 @@ interface ProfileViewProps {
   onOpenFairness?: () => void;
 }
 
-type ProfileTab = 'profile' | 'security' | 'kyc' | 'more';
+type ProfileTab = 'profile' | 'vip' | 'app' | 'security' | 'kyc' | 'more';
 const PROFILE_TABS: { id: ProfileTab; label: string }[] = [
   { id: 'profile', label: 'Profile' },
+  { id: 'vip', label: 'VIP' },
+  { id: 'app', label: 'App' },
   { id: 'security', label: 'Security' },
   { id: 'kyc', label: 'KYC' },
-  { id: 'more', label: 'More' },
+  { id: 'more', label: 'Alerts & Look' },
 ];
 
 let pendingProfileTab: ProfileTab | null = null;
@@ -119,7 +121,7 @@ export function ProfileView({
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent).detail;
-      if (d === 'profile' || d === 'security' || d === 'kyc' || d === 'more') {
+      if (PROFILE_TABS.some((t) => t.id === d)) {
         pendingProfileTab = null;
         setProfileTab(d);
       }
@@ -127,6 +129,12 @@ export function ProfileView({
     window.addEventListener('profile-tab', on);
     return () => window.removeEventListener('profile-tab', on);
   }, []);
+  const tabIdx = PROFILE_TABS.findIndex((t) => t.id === profileTab);
+  const prevTabIdx = useRef(tabIdx);
+  const tabDir = tabIdx >= prevTabIdx.current ? 'tab-pane-in-r' : 'tab-pane-in-l';
+  useEffect(() => {
+    prevTabIdx.current = tabIdx;
+  }, [tabIdx]);
   const [username, setUsername] = useState(user?.username || '');
   const [avatarPreview, setAvatarPreview] = useState<string | undefined>(user?.avatarUrl);
   const [avatarTouched, setAvatarTouched] = useState(false);
@@ -455,10 +463,13 @@ export function ProfileView({
             type="button"
             role="tab"
             aria-selected={profileTab === t.id}
-            onClick={() => setProfileTab(t.id)}
-            className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-colors ${
+            onClick={(e) => {
+              setProfileTab(t.id);
+              e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+            }}
+            className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-all duration-300 ${
               profileTab === t.id
-                ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                ? 'scale-[1.04] bg-amber-500/25 text-amber-700 shadow-[0_0_14px_-4px_rgba(245,184,28,0.7)] dark:text-amber-300'
                 : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-white'
             }`}
           >
@@ -467,6 +478,7 @@ export function ProfileView({
         ))}
       </div>
 
+      <div key={profileTab} className={tabDir}>
       {profileTab === 'profile' && (
         <div className="space-y-6">
       {/* Avatar & Identity Card */}
@@ -593,6 +605,34 @@ export function ProfileView({
         </form>
       </div>
 
+
+      {/* Account Snapshot */}
+      <div id="account-statistics" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+          <div className="text-xs text-stone-600 dark:text-stone-400">Main USDT Balance</div>
+          <div className="text-lg font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-1">
+            {formatUsd(user.totalBalanceUsd)}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+          <div className="text-xs text-stone-600 dark:text-stone-400">Total Wagered</div>
+          <div className="text-lg font-mono tabular-nums font-bold text-orange-600 dark:text-orange-400 mt-1">
+            {formatUsd(user.wagerCompletedUsd || 0)}
+          </div>
+        </div>
+        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+          <div className="text-xs text-stone-600 dark:text-stone-400">Member Since</div>
+          <div className="text-lg font-mono tabular-nums font-bold text-stone-800 dark:text-stone-200 mt-1">
+            {new Date(user.createdAt).toLocaleDateString()}
+          </div>
+        </div>
+      </div>
+
+        </div>
+      )}
+
+      {profileTab === 'security' && (
+        <div className="space-y-6">
       {/* Password Change */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
         <div className="flex items-start gap-3">
@@ -667,16 +707,13 @@ export function ProfileView({
         )}
       </div>
 
+          <SecurityView
+            user={user}
+            onUserUpdate={onUserUpdate}
+            onRequireAuth={onRequireAuth}
+            onOpenFairness={onOpenFairness ?? (() => {})}
+          />
         </div>
-      )}
-
-      {profileTab === 'security' && (
-        <SecurityView
-          user={user}
-          onUserUpdate={onUserUpdate}
-          onRequireAuth={onRequireAuth}
-          onOpenFairness={onOpenFairness ?? (() => {})}
-        />
       )}
 
       {profileTab === 'kyc' && (
@@ -835,12 +872,31 @@ export function ProfileView({
         </div>
       )}
 
-      {profileTab === 'more' && (
+      {profileTab === 'vip' && (
+        <div className="space-y-6">
+      <div id="hd-vip-club">
+        <VipProgressCard user={user} />
+      </div>
+
+      <WagerMilestonesCard user={user} />
+
+        </div>
+      )}
+
+      {profileTab === 'app' && (
         <div className="space-y-6">
       <div id="hd-connect-app">
         <AppPairCard bonus={appBonus ?? null} />
       </div>
 
+      {/* Android & Mobile App Install */}
+      <PWAInstallCard />
+
+        </div>
+      )}
+
+      {profileTab === 'more' && (
+        <div className="space-y-6">
       {/* Email Notifications & Promotions */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -904,41 +960,12 @@ export function ProfileView({
         )}
       </div>
 
-      <div id="hd-vip-club">
-        <VipProgressCard user={user} />
-      </div>
-
-      <WagerMilestonesCard user={user} />
-
       {/* Theme Switcher */}
       {onThemeChange && appearanceCard}
 
-      {/* Android & Mobile App Install */}
-      <PWAInstallCard />
-
-      {/* Account Snapshot */}
-      <div id="account-statistics" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
-          <div className="text-xs text-stone-600 dark:text-stone-400">Main USDT Balance</div>
-          <div className="text-lg font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-1">
-            {formatUsd(user.totalBalanceUsd)}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
-          <div className="text-xs text-stone-600 dark:text-stone-400">Total Wagered</div>
-          <div className="text-lg font-mono tabular-nums font-bold text-orange-600 dark:text-orange-400 mt-1">
-            {formatUsd(user.wagerCompletedUsd || 0)}
-          </div>
-        </div>
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
-          <div className="text-xs text-stone-600 dark:text-stone-400">Member Since</div>
-          <div className="text-lg font-mono tabular-nums font-bold text-stone-800 dark:text-stone-200 mt-1">
-            {new Date(user.createdAt).toLocaleDateString()}
-          </div>
-        </div>
-      </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -2809,3 +2809,12 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .side-tile, .side-tile::before, .side-tile::after { animation: none; }
 }
+
+/* Profile tab panels slide in from the side you are moving towards */
+.tab-pane-in-r { animation: tab-in-r 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.tab-pane-in-l { animation: tab-in-l 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes tab-in-r { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes tab-in-l { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tab-pane-in-r, .tab-pane-in-l { animation: none; }
+}

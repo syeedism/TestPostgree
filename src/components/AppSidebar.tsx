@@ -321,9 +321,8 @@ export function AppSidebar({
                 title: 'VIP Club',
                 sub: 'Tiers, rewards & rakeback',
                 run: () => {
-                  requestProfileTab('more');
+                  requestProfileTab('vip');
                   onSelectSection('profile');
-                  window.setTimeout(() => document.getElementById('hd-vip-club')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
                 },
               },
               {
@@ -341,9 +340,8 @@ export function AppSidebar({
                 title: 'Connect App',
                 sub: 'Pair the Android app',
                 run: () => {
-                  requestProfileTab('more');
+                  requestProfileTab('app');
                   onSelectSection('profile');
-                  window.setTimeout(() => document.getElementById('hd-connect-app')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
                 },
               },
             ].map((t) => (
