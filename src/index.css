@@ -2753,3 +2753,59 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .holo-card.home-profile-dark, .holo-card.home-profile-dark::before, .holo-card.home-profile-dark::after { animation: none !important; }
 }
+
+/* ---------- Sidebar feature tiles: three different holographic themes ---------- */
+.side-tile {
+  background-size: 260% 260%;
+  animation: holo-shift 10s ease-in-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  isolation: isolate;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.side-tile:hover { transform: translateY(-1px); }
+.side-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: 0.45;
+  animation: holo-hue 8s ease-in-out infinite;
+}
+.side-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.35) 50%, transparent 64%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  mix-blend-mode: soft-light;
+  animation: holo-sheen 6s ease-in-out infinite;
+}
+.side-tile-vip {
+  background-image: linear-gradient(135deg, #2a0f45 0%, #6a1b9a 30%, #b0368a 52%, #7a4a12 76%, #25103a 100%);
+  box-shadow: 0 10px 26px -14px rgba(190, 80, 220, 0.8), 0 0 0 1px rgba(230, 150, 255, 0.25);
+}
+.side-tile-vip::before {
+  background: radial-gradient(60% 90% at 15% 20%, rgba(255, 200, 90, 0.4), transparent 70%), radial-gradient(55% 80% at 85% 80%, rgba(255, 110, 200, 0.3), transparent 70%);
+}
+.side-tile-poker {
+  background-image: linear-gradient(135deg, #03251a 0%, #0b5a3c 32%, #14805a 52%, #0a3d2a 74%, #021a12 100%);
+  box-shadow: 0 10px 26px -14px rgba(30, 200, 130, 0.75), 0 0 0 1px rgba(110, 240, 180, 0.25);
+}
+.side-tile-poker::before {
+  background: radial-gradient(60% 90% at 80% 15%, rgba(255, 215, 110, 0.38), transparent 70%), radial-gradient(55% 80% at 15% 85%, rgba(90, 255, 200, 0.28), transparent 70%);
+}
+.side-tile-app {
+  background-image: linear-gradient(135deg, #04182e 0%, #0a4a7c 30%, #0e76a8 52%, #0a3556 74%, #031222 100%);
+  box-shadow: 0 10px 26px -14px rgba(40, 160, 255, 0.75), 0 0 0 1px rgba(120, 210, 255, 0.25);
+}
+.side-tile-app::before {
+  background: radial-gradient(60% 90% at 20% 15%, rgba(120, 230, 255, 0.4), transparent 70%), radial-gradient(55% 80% at 85% 85%, rgba(160, 130, 255, 0.3), transparent 70%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-tile, .side-tile::before, .side-tile::after { animation: none; }
+}

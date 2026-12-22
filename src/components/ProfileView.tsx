@@ -837,7 +837,9 @@ export function ProfileView({
 
       {profileTab === 'more' && (
         <div className="space-y-6">
-      <AppPairCard bonus={appBonus ?? null} />
+      <div id="hd-connect-app">
+        <AppPairCard bonus={appBonus ?? null} />
+      </div>
 
       {/* Email Notifications & Promotions */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
@@ -902,7 +904,9 @@ export function ProfileView({
         )}
       </div>
 
-      <VipProgressCard user={user} />
+      <div id="hd-vip-club">
+        <VipProgressCard user={user} />
+      </div>
 
       <WagerMilestonesCard user={user} />
 
