@@ -977,6 +977,17 @@ export default function App() {
     });
   }, []);
 
+  // The native app opens one game with ?game=<id> (e.g. originals_crash, poker, ludo) once the player is signed in.
+  const deepLinkedGameRef = useRef(false);
+  useEffect(() => {
+    if (!user || deepLinkedGameRef.current) return;
+    const wanted = new URLSearchParams(window.location.search).get('game');
+    if (!wanted || !/^(ludo|poker|originals_[a-z_]+)$/.test(wanted)) return;
+    deepLinkedGameRef.current = true;
+    setSection('games');
+    handleLaunchGame(wanted as GameType);
+  }, [user, handleLaunchGame]);
+
   const focusGameWindow = useCallback((game: GameType) => {
     setOpenedGames((prev) =>
       prev[prev.length - 1] === game ? prev : [...prev.filter((g) => g !== game), game]
