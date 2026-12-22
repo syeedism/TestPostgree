@@ -5,6 +5,7 @@ import { linkEmailPasswordToCurrentUser } from '../lib/firebase';
 import type { ThemeMode } from '../lib/theme';
 import type { ClientUser } from '../types';
 import { formatUsd } from './CryptoIcon';
+import { AppPairCard } from './AppPairCard';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PWAInstallCard } from './PWAInstallPrompt';
 import { VipBadge, VipProgressCard, getUserVipTierId } from './VipBadge';
@@ -531,6 +532,8 @@ export function ProfileView({
           </div>
         </form>
       </div>
+
+      <AppPairCard />
 
       {/* Password Change */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">

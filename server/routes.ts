@@ -1290,6 +1290,66 @@ export function createApiRouter() {
     }
   });
 
+  // ---- Native player app: pairing code + game handoff ---------------------------------------------
+  // A signed-in player presses "Pair Android app" on the website and types the code into the app (works for
+  // Google accounts too). The app also asks for a 60-second handoff code to open the web games already signed in.
+  const appCodes = new Map<string, { userId: string; expiresAt: number }>();
+  const appCodeAttempts = new Map<string, { n: number; resetAt: number }>();
+  const makeAppCode = (userId: string, ttlMs: number): { code: string; expiresAt: number } => {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    for (const [c, v] of appCodes) {
+      if (v.expiresAt < Date.now() || v.userId === userId) appCodes.delete(c);
+    }
+    let code = '';
+    for (let i = 0; i < 8; i++) code += alphabet[crypto.randomInt(0, alphabet.length)];
+    const expiresAt = Date.now() + ttlMs;
+    appCodes.set(code, { userId, expiresAt });
+    return { code, expiresAt };
+  };
+
+  router.post('/auth/app-pairing', requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    if (user.isAdmin) {
+      res.status(403).json({ error: 'Admin accounts use the HourDrop Admin app.' });
+      return;
+    }
+    res.json(makeAppCode(user.id, 5 * 60_000));
+  });
+
+  router.post('/auth/app-handoff', requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    if (user.isAdmin) {
+      res.status(403).json({ error: 'Admin accounts use the HourDrop Admin app.' });
+      return;
+    }
+    res.json(makeAppCode(user.id, 60_000));
+  });
+
+  router.post('/auth/app-pair', async (req: Request, res: Response) => {
+    const now = Date.now();
+    const key = `app:${req.ip}`;
+    const att = appCodeAttempts.get(key);
+    if (!att || att.resetAt < now) appCodeAttempts.set(key, { n: 1, resetAt: now + 15 * 60_000 });
+    else if (++att.n > 15) {
+      res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
+      return;
+    }
+    const code = String((req.body as { code?: unknown })?.code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const entry = appCodes.get(code);
+    appCodes.delete(code); // single use
+    if (!entry || entry.expiresAt < now) {
+      res.status(401).json({ error: 'That code is wrong or has expired. Generate a new one.' });
+      return;
+    }
+    const user = store.users[entry.userId];
+    if (!user || user.suspended || user.isAdmin) {
+      res.status(403).json({ error: 'This account cannot be paired.' });
+      return;
+    }
+    const token = await issueSessionForUser(req, res, user, 'full');
+    res.json({ token, user: sanitizeUserForClient(user), transactions: await getUserTransactionsForClient(user.id) });
+  });
+
   // ---- Native admin app pairing ------------------------------------------------------------------
   // The admin account signs in with Google only, which cannot run inside an app. The admin presses "Pair app"
   // in the website console (already Google-verified), gets a one-time code valid for 5 minutes, and types it
