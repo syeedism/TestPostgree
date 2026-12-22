@@ -1,4 +1,5 @@
 import { accrueAffiliateWager } from './affiliate.ts';
+import { maybePayVipUpgrade } from './vipUpgrade.ts';
 import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
 import {
@@ -406,7 +407,9 @@ async function settleLudoMatchWinner(match: LudoMatch, winnerSeat: LudoSeat, rea
     accrueAffiliateWager(player, betUsd, match.walletType);
     // Bonus Wallet stakes never count toward lifetime/VIP wager or Wager Rain.
     if (match.walletType !== 'bonus') {
-      player.wagerCompletedUsd = (player.wagerCompletedUsd || 0) + betUsd;
+      const wagerBefore = player.wagerCompletedUsd || 0;
+      player.wagerCompletedUsd = wagerBefore + betUsd;
+      void maybePayVipUpgrade(player, wagerBefore, player.wagerCompletedUsd);
       if (!Array.isArray(player.wagerLedger)) player.wagerLedger = [];
       player.wagerLedger.push({ amountUsd: betUsd, odd: potMultiplier, at: now });
       applyWagerProgression(player, betUsd, potMultiplier, now);

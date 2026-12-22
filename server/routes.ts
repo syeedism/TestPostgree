@@ -6,7 +6,7 @@ import {
   sanitizePromoTarget,
 } from '../src/lib/promoLinks.ts';
 import type { AureliaRisk } from '../src/lib/aureliaKeno.ts';
-import { getVipTier, isVipTierId, resolveVipStatus } from '../src/lib/vip.ts';
+import { getVipTier, isVipTierId, resolveVipStatus, VIP_TIERS } from '../src/lib/vip.ts';
 import {
   formatMultiplier,
   gameDisplayName,
@@ -105,6 +105,8 @@ import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
 import { startPlayerCoinDrop } from './playerCoinDrop.ts';
+import { getVipUpgradeSettings, paidUpgradeTiers } from './vipUpgrade.ts';
+import { userHasVipTransfer } from './vipTransfers.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import {
   cancelAdminAiAction,
@@ -2921,6 +2923,16 @@ export function createApiRouter() {
         isGranted: vip.isGranted,
         rakeback: getRakebackStatus(user),
         reloads,
+        upgradeBonuses: await (async () => {
+          const cfg = getVipUpgradeSettings();
+          const paid = await paidUpgradeTiers(user.id);
+          const excluded = await userHasVipTransfer(user.id);
+          return {
+            enabled: cfg.enabled,
+            excluded,
+            tiers: VIP_TIERS.map((t) => ({ id: t.id, label: t.label, thresholdUsd: t.thresholdUsd, amountUsd: cfg.amounts[t.id] ?? 0, paid: paid.has(t.id) })),
+          };
+        })(),
       });
     } catch (e) {
       console.error('[vip/status]', e);

@@ -72,6 +72,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusWallet: 'bonus',
   welcomeBonusWagerMult: 3,
   appBonusEnabled: false,
+  vipUpgradeBonusEnabled: true,
+  vipUpgradeBonusUsd: { bronze: 20, silver: 30, gold: 50, platinum: 500, diamond: 2000, partner: 20000 },
   appBonusUsdt: 5,
   appBonusWagerMult: 5,
   adminAiMaxBonusUsd: 100,

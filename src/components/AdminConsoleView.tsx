@@ -5712,6 +5712,38 @@ export function AdminConsoleView({
                   </div>
                 </div>
 
+                <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={siteDraft.vipUpgradeBonusEnabled !== false}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, vipUpgradeBonusEnabled: e.target.checked }))}
+                      className="accent-amber-500"
+                    />
+                    <span>VIP upgrade cash bonus (Main Wallet, no wager). Paid once per tier, only for tiers earned by wagering. Players who used VIP Transfer get none.</span>
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl">
+                    {(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner'] as const).map((tid) => (
+                      <div key={tid}>
+                        <label className="block text-[11px] capitalize text-slate-600 dark:text-slate-400 mb-1">{tid} (USD)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={siteDraft.vipUpgradeBonusUsd?.[tid] ?? 0}
+                          onChange={(e) =>
+                            setSiteDraft((p) => ({
+                              ...p,
+                              vipUpgradeBonusUsd: { ...(p.vipUpgradeBonusUsd ?? {}), [tid]: Math.max(0, Number(e.target.value) || 0) },
+                            }))
+                          }
+                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="max-w-xs">
                   <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     AI Bot name (shown on chat posts and player messages)
