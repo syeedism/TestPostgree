@@ -1,6 +1,7 @@
 import { placeLabel } from '../../../lib/pokerPayouts';
 import { ModalPortal } from '../../ModalPortal';
 import { PokerStartTime } from './PokerStartTime';
+import { PokerTerms } from './PokerTerms';
 import { Copy, Download, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
@@ -403,6 +404,7 @@ export function PokerGame({
                     <p className="mt-2 text-xs text-amber-600 dark:text-amber-300/90">{table.promoNote}</p>
                   )}
 
+                  {table.kind === 'tournament' && <PokerTerms t={table} className="mt-3" />}
                   <div className="mt-4 pt-3 border-t border-stone-200/80 dark:border-slate-800/80 grid grid-cols-2 gap-3 text-xs">
                     <div>
                       <span className="text-stone-500 dark:text-slate-500 block">

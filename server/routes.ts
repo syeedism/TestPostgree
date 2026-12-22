@@ -7651,6 +7651,9 @@ export function createApiRouter() {
       payoutSplits: b.payoutSplits,
       passcode: typeof b.passcode === 'string' ? b.passcode : undefined,
       startsAt: typeof b.startsAt === 'string' ? b.startsAt : null,
+      reqMinDepositUsd: b.reqMinDepositUsd !== undefined ? Number(b.reqMinDepositUsd) : undefined,
+      reqMinWagerUsd: b.reqMinWagerUsd !== undefined ? Number(b.reqMinWagerUsd) : undefined,
+      reqWagerWindowHours: b.reqWagerWindowHours !== undefined ? Number(b.reqWagerWindowHours) : undefined,
     });
     if (!result.ok || !result.mtt) {
       res.status(400).json({ error: result.error ?? 'Could not create tournament.' });
@@ -7894,6 +7897,9 @@ export function createApiRouter() {
       passcode?: string;
       payoutSplits?: number[];
       startsAt?: string;
+      reqMinDepositUsd?: number;
+      reqMinWagerUsd?: number;
+      reqWagerWindowHours?: number;
     };
     const kind: PokerTableKind = body.kind === 'tournament' ? 'tournament' : 'cash';
     const result = await createPokerTableForUser({
@@ -7918,6 +7924,9 @@ export function createApiRouter() {
       hostFundedPrize: false,
       payoutSplits: body.payoutSplits,
       startsAt: typeof body.startsAt === 'string' && body.startsAt ? body.startsAt : null,
+      reqMinDepositUsd: body.reqMinDepositUsd !== undefined ? Number(body.reqMinDepositUsd) : undefined,
+      reqMinWagerUsd: body.reqMinWagerUsd !== undefined ? Number(body.reqMinWagerUsd) : undefined,
+      reqWagerWindowHours: body.reqWagerWindowHours !== undefined ? Number(body.reqWagerWindowHours) : undefined,
     });
     if (!result.ok || !result.table) {
       res.status(400).json({ error: result.error ?? 'Failed to publish poker table.' });
