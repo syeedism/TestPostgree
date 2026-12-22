@@ -1,5 +1,5 @@
 import { PokerTerms } from './PokerTerms';
-import { ArrowLeft, Layers, Lock, Plus, Trophy, Users, X } from 'lucide-react';
+import { ArrowLeft, Layers, Link2, Lock, Plus, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ModalPortal } from '../../ModalPortal';
 import { apiRequest } from '../../../lib/api';
@@ -24,6 +24,38 @@ interface Props {
 }
 
 const usd = (n: number) => `$${(Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+/** Copies (or shares, on phones) the invite link of a multi-table tournament. */
+async function shareMttLink(m: { name: string; shareCode: string }, notify: (msg: string) => void) {
+  const url = `${window.location.origin}/?mtt=${encodeURIComponent(m.shareCode)}`;
+  let copied = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      copied = true;
+    }
+  } catch { /* fall through */ }
+  if (!copied) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch { /* ignore */ }
+  }
+  if (copied) {
+    notify(`Tournament link copied (code ${m.shareCode}).`);
+    return;
+  }
+  if (navigator.share) {
+    try { await navigator.share({ title: m.name, url }); return; } catch { /* cancelled */ }
+  }
+  notify(`Share this link: ${url}`);
+}
 
 function statusBadge(s: PokerMttSummary['status']) {
   const map = {
@@ -119,6 +151,7 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
           onRegister={() => clickRegister(detail)}
           onAct={(a) => void act(detail, a)}
           onOpenTable={onOpenTable}
+          onNotify={onNotify}
         />
         {passcodeFor && <PasscodeModal m={passcodeFor} code={passcode} setCode={setPasscode} busy={busy} onClose={() => setPasscodeFor(null)} onSubmit={() => void act(passcodeFor, 'register', passcode)} />}
       </>
@@ -168,6 +201,13 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
                 {m.status === 'running' && <p className="text-[11px] text-stone-500 dark:text-slate-400">Blinds {m.smallBlind}/{m.bigBlind} · {m.tablesCount} table{m.tablesCount === 1 ? '' : 's'}</p>}
                 <button
                   type="button"
+                  onClick={() => void shareMttLink(m, onNotify)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-stone-700 dark:text-slate-300 hover:bg-slate-500/10 cursor-pointer"
+                >
+                  <Link2 className="w-3.5 h-3.5" /> Share link
+                </button>
+                <button
+                  type="button"
                   onClick={() => setOpenId(m.id)}
                   className="mt-auto px-3 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"
                 >
@@ -213,9 +253,9 @@ function PasscodeModal({ m, code, setCode, busy, onClose, onSubmit }: { m: Poker
   );
 }
 
-function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTable }: {
+function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTable, onNotify }: {
   d: PokerMttDetail; user: ClientUser | null; busy: boolean; err: string | null;
-  onBack: () => void; onRegister: () => void; onAct: (a: 'unregister' | 'start' | 'cancel') => void; onOpenTable: (id: string) => void;
+  onBack: () => void; onRegister: () => void; onAct: (a: 'unregister' | 'start' | 'cancel') => void; onOpenTable: (id: string) => void; onNotify: (msg: string) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, []);
@@ -244,7 +284,10 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTa
             <h2 className="text-lg font-bold text-stone-950 dark:text-white flex items-center gap-2"><Layers className="w-5 h-5 text-amber-500" />{d.name}</h2>
             <p className="text-[11px] text-stone-500 dark:text-slate-400">Hosted by {d.createdByUsername} · code {d.shareCode} · 6-max tables</p>
           </div>
-          {statusBadge(d.status)}
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => void shareMttLink(d, onNotify)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-amber-500/50 text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer"><Link2 className="w-3.5 h-3.5" /> Share link</button>
+            {statusBadge(d.status)}
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">

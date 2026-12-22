@@ -35,7 +35,12 @@ export function PokerGame({
 }: PokerGameProps) {
   const [tables, setTables] = useState<PokerTableSummary[]>([]);
   const [activeTable, setActiveTable] = useState<PokerTableDetail | null>(null);
-  const [activeTab, setActiveTab] = useState<LobbyTab>('all');
+  const [mttInviteCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const c = new URLSearchParams(window.location.search).get('mtt');
+    return c && c.trim() ? c.trim() : null;
+  });
+  const [activeTab, setActiveTab] = useState<LobbyTab>(mttInviteCode ? 'mtt' : 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [createKind, setCreateKind] = useState<PokerTableKind | null>(null);
 
@@ -341,6 +346,7 @@ export function PokerGame({
           onRequireAuth={onRequireAuth}
           onNotify={notify}
           onOpenTable={(id) => void enterTableByIdOrCode(id)}
+          initialMttId={mttInviteCode}
         />
       ) : filteredTables.length === 0 ? (
         <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] py-12 px-6 text-center">
