@@ -394,6 +394,10 @@ function StudioPage({
         <span className="orb o1" />
         <span className="orb o2" />
         <span className="orb o3" />
+        <span className="aurora" />
+        <span className="gridfloor" />
+        <span className="beam" />
+        <span className="scan" />
         {Array.from({ length: 14 }, (_, i) => (
           <span key={i} className="spark" style={{ left: `${(i * 37 + 8) % 96}%`, animationDuration: `${7 + (i % 5) * 2.3}s`, animationDelay: `${-(i * 1.7) % 9}s` }} />
         ))}
