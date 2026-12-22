@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, Smartphone } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { makeQr } from '../lib/qr';
 
 /** "Pair Android app": a one-time secret code the player types into the HourDrop app (works for Google accounts too). */
 export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number } | null }) {
@@ -19,6 +20,14 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
       .then((d) => setRel(d.available ? d.release : null))
       .catch(() => setRel(null));
   }, []);
+  const qr = useMemo(() => {
+    if (!pair) return null;
+    try {
+      return makeQr(`HOURDROP-PAIR:${pair.code}`);
+    } catch {
+      return null;
+    }
+  }, [pair]);
   const left = pair ? Math.max(0, Math.round((pair.expiresAt - now) / 1000)) : 0;
   const generate = async () => {
     setBusy(true);
@@ -40,7 +49,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
         <div>
           <h2 className="text-sm font-semibold text-stone-900 dark:text-white">Pair Android app</h2>
           <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-            Get a secret code and type it in the HourDrop app to sign in without a password. The code works once and expires in 5 minutes.
+            Get a secret code and QR, then scan it (or type the code) in the HourDrop app to sign in without a password. The code works once and expires in 5 minutes.
           </p>
           {bonus && bonus.amount > 0 && (
             <p className="mt-1.5 inline-block rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
@@ -70,12 +79,33 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
         onClick={() => void generate()}
         className="px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
       >
-        {busy ? 'Creating…' : 'Generate secret code'}
+        {busy ? 'Creating…' : 'Generate code & QR'}
       </button>
       {pair && left > 0 && (
-        <p className="font-mono text-2xl font-bold tracking-[0.3em] text-amber-600 dark:text-amber-300">
-          {pair.code} <span className="text-xs font-medium tracking-normal text-stone-500">({left}s)</span>
-        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          {qr && (
+            <svg
+              role="img"
+              aria-label="QR code to connect the HourDrop app"
+              viewBox={`0 0 ${qr.length + 8} ${qr.length + 8}`}
+              className="w-40 h-40 rounded-lg bg-white shadow"
+              shapeRendering="crispEdges"
+            >
+              <rect width="100%" height="100%" fill="#fff" />
+              {qr.map((row, y) =>
+                row.map((dark, x) => (dark ? <rect key={`${x}-${y}`} x={x + 4} y={y + 4} width="1" height="1" fill="#111" /> : null))
+              )}
+            </svg>
+          )}
+          <div>
+            <p className="font-mono text-2xl font-bold tracking-[0.3em] text-amber-600 dark:text-amber-300">
+              {pair.code} <span className="text-xs font-medium tracking-normal text-stone-500">({left}s)</span>
+            </p>
+            <p className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+              In the app tap <b>Scan QR</b> and point the camera here, or type the code.
+            </p>
+          </div>
+        </div>
       )}
       {pair && left === 0 && <p className="text-xs text-stone-500">Code expired. Generate a new one.</p>}
       {err && <p className="text-xs text-rose-500">{err}</p>}
