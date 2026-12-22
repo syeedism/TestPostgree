@@ -194,6 +194,8 @@ function finalizeBetRecord(params: {
   clientSeed: string;
   nonce: number;
   gameData: Record<string, unknown>;
+  /** Batch bets: do not push each round into the live bet list (a summary record is added instead). */
+  silent?: boolean;
 }): BetRecord {
   const now = Date.now();
   const betRounded = roundCrypto(params.currency, params.betAmount);
@@ -256,9 +258,11 @@ function finalizeBetRecord(params: {
     createdAt: now,
   };
 
-  store.bets.unshift(record);
-  if (store.bets.length > 200) {
-    store.bets.length = 200;
+  if (!params.silent) {
+    store.bets.unshift(record);
+    if (store.bets.length > 200) {
+      store.bets.length = 200;
+    }
   }
   return record;
 }
@@ -440,6 +444,168 @@ function requireActiveRound(user: UserRecord, kitId: string) {
   if (!session) throw new Error('No active round. Place a bet to start.');
   if (session.kitId !== kitId) throw new Error(`Finish your active ${stepwiseDef(session.kitId).label} round first.`);
   return session;
+}
+
+// ===================================================
+// 2d. BATCH BETS — many bets of one game in a single request (100 up to 100,000)
+// ===================================================
+export const BATCH_MIN = 2;
+export const BATCH_MAX = 100_000;
+const batchRunning = new Set<string>();
+
+export interface BatchResult {
+  requested: number;
+  played: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  totalStake: number;
+  totalPayout: number;
+  profit: number;
+  biggestMultiplier: number;
+  stoppedReason: 'done' | 'balance' | 'stop_loss' | 'stop_profit' | 'suspended';
+  firstNonce: number;
+  lastNonce: number;
+  bet: BetRecord;
+}
+
+/**
+ * Plays `count` identical bets one after another on the server, each with its own provably fair nonce, wager credit,
+ * rakeback and balance change exactly like single bets. Only two wallet transactions and one summary bet record are
+ * stored (instead of up to 200,000 rows). `kitId` is a single-shot game id or "dice" (params: { mode, target }).
+ */
+export async function playOriginalsBatch(
+  user: UserRecord,
+  kitId: string,
+  betAmount: number,
+  params: unknown,
+  walletType: WalletType,
+  count: number,
+  opts: { stopLossUsd?: number; stopProfitUsd?: number } = {}
+): Promise<BatchResult> {
+  const isDice = kitId === 'dice';
+  const def = isDice ? null : SINGLE_SHOT_BY_KIT_ID[kitId];
+  if (!isDice && !def) throw new Error('Batch bets are not available for this game.');
+  if (!Number.isInteger(count) || count < BATCH_MIN || count > BATCH_MAX) {
+    throw new Error(`Batch size must be a whole number from ${BATCH_MIN} to ${BATCH_MAX.toLocaleString('en-US')}.`);
+  }
+  const game = (isDice ? 'originals_dice' : def!.appGame) as GameType;
+  const label = isDice ? 'Dice' : def!.label;
+  const currency: Currency = 'USDT';
+  const err = validateBetParams(user, currency, betAmount, walletType, game);
+  if (err) throw new Error(err);
+  if (batchRunning.has(user.id)) throw new Error('A batch is already running. Wait for it to finish.');
+
+  const houseEdge = getGameHouseEdgePercent(game);
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+  const stopLoss = opts.stopLossUsd && opts.stopLossUsd > 0 ? opts.stopLossUsd : 0;
+  const stopProfit = opts.stopProfitUsd && opts.stopProfitUsd > 0 ? opts.stopProfitUsd : 0;
+
+  // One round, resolved from the nonce. Throws on bad params before any money moves.
+  let diceCfg: { mode: 'over' | 'under'; target: number; multiplier: number } | null = null;
+  if (isDice) {
+    const p = (params && typeof params === 'object' ? params : {}) as { mode?: string; target?: number };
+    const target = Math.round(Number(p.target) * 100) / 100;
+    if (p.mode !== 'over' && p.mode !== 'under') throw new Error('Mode must be over or under.');
+    if (!Number.isFinite(target) || target < 2 || target > 98) throw new Error('Target must be between 2.00 and 98.00.');
+    diceCfg = { mode: p.mode, target, multiplier: calcDiceMultiplier(calcDiceWinChance(target, p.mode), houseEdge) };
+  }
+  const resolve = (nonce: number): { multiplier: number; odds: number } => {
+    const hex = hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:0`);
+    if (diceCfg) {
+      const roll = deriveDiceRoll(hex);
+      const won = diceCfg.mode === 'under' ? roll < diceCfg.target : roll > diceCfg.target;
+      return { multiplier: won ? diceCfg.multiplier : 0, odds: diceCfg.multiplier };
+    }
+    const o = resolveSingleShot(kitId, hex, params, houseEdge);
+    return { multiplier: o.multiplier, odds: o.odds };
+  };
+  resolve(user.fairness.nonce); // validates the params (throws) without consuming the nonce
+
+  batchRunning.add(user.id);
+  const firstNonce = user.fairness.nonce;
+  let played = 0, wins = 0, losses = 0, pushes = 0;
+  let stake = 0, paid = 0, biggest = 0, credited = 0, stakeUsd = 0;
+  let stopped: BatchResult['stoppedReason'] = 'done';
+  try {
+    for (let i = 0; i < count; i++) {
+      if (i > 0 && i % 2000 === 0) {
+        await new Promise<void>((r) => setTimeout(r, 0)); // let other requests through during long batches
+        if (user.suspended) { stopped = 'suspended'; break; }
+      }
+      if (getWalletBalance(user, walletType) + 1e-12 < betAmount) { stopped = 'balance'; break; }
+      const nonce = user.fairness.nonce;
+      const r = resolve(nonce);
+      user.fairness.nonce = nonce + 1;
+      addWalletBalance(user, walletType, -betAmount);
+      const payout = r.multiplier > 0 ? capGamePayout(currency, betAmount * r.multiplier) : 0;
+      if (payout > 0) addWalletBalance(user, walletType, payout);
+      const won = r.multiplier > 1;
+      const rec = finalizeBetRecord({
+        user, game, currency, walletType, betAmount,
+        multiplier: won ? r.multiplier : 0,
+        effectiveOdd: r.odds,
+        payoutAmount: payout,
+        won,
+        qualifiesForWager: r.odds >= 1.2,
+        summary: label,
+        serverSeedHash, clientSeed, nonce,
+        gameData: {},
+        silent: true,
+      });
+      played++;
+      stake += betAmount;
+      paid += payout;
+      stakeUsd += rec.betUsd;
+      credited += rec.wagerCreditedUsd ?? 0;
+      if (r.multiplier > biggest) biggest = r.multiplier;
+      if (won) wins++; else if (payout >= betAmount) pushes++; else losses++;
+      const netUsd = currencyToUsd(currency, paid - stake);
+      if (stopLoss && -netUsd >= stopLoss) { stopped = 'stop_loss'; break; }
+      if (stopProfit && netUsd >= stopProfit) { stopped = 'stop_profit'; break; }
+    }
+  } finally {
+    batchRunning.delete(user.id);
+  }
+  if (played === 0) throw new Error('Not enough balance for even one bet.');
+
+  stake = roundCrypto(currency, stake);
+  paid = roundCrypto(currency, paid);
+  const lastNonce = firstNonce + played - 1;
+  const walletTag = walletLabel(walletType);
+  await recordGameTx(user, 'bet', currency, -stake, `${label} batch x${played} (${walletTag})`, walletType);
+  if (paid > 0) await recordGameTx(user, 'payout', currency, paid, `${label} batch x${played} payouts (${walletTag})`, walletType);
+
+  const now = Date.now();
+  const profit = roundCrypto(currency, paid - stake);
+  const record: BetRecord = {
+    id: `bet_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`,
+    userId: user.id,
+    username: user.username,
+    avatarUrl: user.avatarUrl,
+    game,
+    currency,
+    walletType,
+    betAmount: stake,
+    betUsd: currencyToUsd(currency, stake),
+    multiplier: Number((stake > 0 ? paid / stake : 0).toFixed(4)),
+    payoutAmount: paid,
+    payoutUsd: currencyToUsd(currency, paid),
+    profitAmount: profit,
+    won: profit > 0,
+    qualifiesForWager: credited > 0,
+    wagerCreditedUsd: roundCrypto(currency, credited),
+    summary: `${label} batch x${played}: ${wins} wins, ${losses} losses${pushes ? `, ${pushes} pushes` : ''}`,
+    serverSeedHash,
+    clientSeed,
+    nonce: firstNonce,
+    gameData: { batch: true, count: played, wins, losses, pushes, perBet: betAmount, firstNonce, lastNonce, params, houseEdge, biggestMultiplier: biggest },
+    createdAt: now,
+  };
+  store.bets.unshift(record);
+  if (store.bets.length > 200) store.bets.length = 200;
+  await saveAndSyncPlayer(user, record);
+  return { requested: count, played, wins, losses, pushes, totalStake: stake, totalPayout: paid, profit, biggestMultiplier: biggest, stoppedReason: stopped, firstNonce, lastNonce, bet: record };
 }
 
 async function settleOriginalsRound(

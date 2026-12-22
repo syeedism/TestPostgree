@@ -121,6 +121,7 @@ import {
   normalizeWalletType,
   playOriginalsDice,
   playOriginalsSingleShot,
+  playOriginalsBatch,
   startOriginalsRound,
   stepOriginalsRound,
   cashOutOriginalsRound,
@@ -2487,6 +2488,40 @@ export function createApiRouter() {
       res.json({ ...result, user: sanitizeUserForClient(user) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Bet failed.' });
+    }
+  });
+
+  // Batch bets: many identical bets of one game in one request (single-shot games and Dice).
+  // POST /games/originals/<kit-id|dice>/batch { betAmount, walletType, params, count, stopLossUsd?, stopProfitUsd? }
+  router.post('/games/originals/:kitId/batch', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const kitId = String(req.params.kitId);
+    if (kitId !== 'dice' && !SINGLE_SHOT_BY_KIT_ID[kitId]) {
+      res.status(404).json({ error: 'Batch bets are not available for this game.' });
+      return;
+    }
+    try {
+      const user = req.authUser!;
+      const b = req.body as {
+        betAmount: number;
+        walletType?: WalletType;
+        params?: unknown;
+        count: number;
+        stopLossUsd?: number;
+        stopProfitUsd?: number;
+      };
+      const result = await playOriginalsBatch(
+        user,
+        kitId,
+        Number(b.betAmount),
+        b.params,
+        normalizeWalletType(b.walletType),
+        Math.floor(Number(b.count)),
+        { stopLossUsd: Number(b.stopLossUsd) || 0, stopProfitUsd: Number(b.stopProfitUsd) || 0 }
+      );
+      broadcastBet(result.bet);
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Batch failed.' });
     }
   });
 
