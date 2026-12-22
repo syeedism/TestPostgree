@@ -31,6 +31,7 @@ import type {
   WalletType,
 } from '../types';
 import { CurrencyBadge, formatCryptoAmount, formatUsd, NetworkLabel } from './CryptoIcon';
+import { UserCashCodesCard } from './UserCashCodesCard';
 import { SmartBalanceIcon, WalletCurrencyMark } from './SmartBalanceIcon';
 
 const DEFAULT_FALLBACK_USDT_ADDRESS = '0x9b2ebB098CF9dD0Cf0C461Ed50145864D960550c';
@@ -1173,6 +1174,9 @@ export function WalletView({
           )}
         </section>
       )}
+
+      {/* Create a shareable cash code from your own Main Wallet (shown when enabled by admin) */}
+      <UserCashCodesCard onUserUpdate={onUserUpdate} refreshTick={refreshTick} />
 
       {/* Redeem Admin Cash Code */}
       <div className="wallet-themed-surface border rounded-xl p-4 sm:p-5">
