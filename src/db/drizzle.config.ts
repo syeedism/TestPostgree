@@ -24,6 +24,17 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   schemaFilter: ['public'],
+  // These tables are created at runtime by the server (not in schema.ts). Without this filter `db:push`
+  // sees them as extra and DROPS them on every deploy, wiping uploaded APKs, vault deposits and the like.
+  tablesFilter: [
+    '!app_releases',
+    '!app_release_chunks',
+    '!vault_positions',
+    '!app_bonus_claims',
+    '!admin_push_devices',
+    '!vip_reloads',
+    '!vip_upgrade_bonuses',
+  ],
   dbCredentials: connectionUrl
     ? {
         url: connectionUrl,
