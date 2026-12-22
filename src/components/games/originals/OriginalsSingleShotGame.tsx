@@ -7,6 +7,7 @@ import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../typ
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { PayoutToast } from './kit/PayoutToast';
 import { BetControls } from '../BetControls';
+import { BatchBetPanel } from '../BatchBetPanel';
 import { calcPlinkoMultipliers, type RiskLevel } from '../../../utils/payoutMath';
 import { calibratedWheelSegments } from '../../../lib/originalsMath';
 import { PlinkoBoard, type PlinkoBoardHandle } from './kit/PlinkoBoard';
@@ -1082,6 +1083,17 @@ function OriginalsSingleShotInner({
           />
           <div className="space-y-2.5">{controls.map(renderControl)}</div>
         </div>
+        <BatchBetPanel
+          kitId={kitId}
+          user={user}
+          walletType={walletType}
+          betAmount={numericBet}
+          getParams={() => buildParams(kitId, values, isKeno && randomKeno ? randomKenoPicks(picks.length || 5) : picks)}
+          onRequireAuth={onRequireAuth}
+          onUserUpdate={onUserUpdate}
+          onBetCompleted={onBetCompleted}
+          disabled={loading}
+        />
         {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </div>
     </div>

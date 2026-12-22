@@ -6,6 +6,7 @@ import type { BetRecord, ClientUser, RainConfig, WalletType } from '../../../typ
 import { calcDiceMultiplier, calcDiceWinChance, type DiceMode } from '../../../utils/payoutMath';
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
+import { BatchBetPanel } from '../BatchBetPanel';
 import { PayoutToast } from './kit/PayoutToast';
 import { gTimeout, gRaf, gNow } from '../../../lib/gameSpeed';
 
@@ -447,6 +448,19 @@ export function OriginalsDiceGame({
               {busy ? 'Rolling...' : user ? 'Roll Dice' : 'Sign In to Play'}
             </button>
           </div>
+        </div>
+        <div className="mt-3">
+          <BatchBetPanel
+            kitId="dice"
+            user={user}
+            walletType={walletType}
+            betAmount={numericBet}
+            getParams={() => ({ mode, target: clampedTarget })}
+            onRequireAuth={onRequireAuth}
+            onUserUpdate={onUserUpdate}
+            onBetCompleted={onBetCompleted}
+            disabled={busy}
+          />
         </div>
       </div>
     </div>
