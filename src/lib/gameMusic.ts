@@ -157,6 +157,75 @@ function makeMotifs(t: NonNullable<Theme['lead']>) {
   return [mk(), mk()];
 }
 
+
+// ---- Acoustic mode: plucked strings (Karplus-Strong guitar) and a soft piano over the public-domain
+// Pachelbel's Canon chord loop (D A Bm F#m G D G A). Each game gets its own key and tempo. No audio files.
+const CANON: number[][] = [
+  [50, 54, 57, 62], [45, 49, 52, 57], [47, 50, 54, 59], [42, 45, 49, 54],
+  [43, 47, 50, 55], [50, 54, 57, 62], [43, 47, 50, 55], [45, 49, 52, 57],
+];
+const CANON_MELODY: [number, number][] = [[78, 76], [74, 73], [71, 69], [71, 73], [74, 73], [71, 69], [67, 71], [73, 76]];
+const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 2, 1];
+const KEYS = [0, -2, 2, 3, -5, 5, -3, 1];
+const MUSIC_GAIN = 0.34;
+const pluckCache = new Map<string, AudioBuffer>();
+
+function pluckBuffer(ctx: BaseAudioContext, freq: number): AudioBuffer {
+  const key = `${ctx.sampleRate}:${freq.toFixed(2)}`;
+  const hit = pluckCache.get(key);
+  if (hit) return hit;
+  const sr = ctx.sampleRate;
+  const len = Math.floor(sr * 2.4);
+  const buf = ctx.createBuffer(1, len, sr);
+  const d = buf.getChannelData(0);
+  const n = Math.max(2, Math.round(sr / freq));
+  const line = new Float32Array(n);
+  for (let i = 0; i < n; i++) line[i] = Math.random() * 2 - 1;
+  let p = 0;
+  for (let i = 0; i < len; i++) {
+    const a = line[p];
+    const b = line[(p + 1) % n];
+    d[i] = a;
+    line[p] = (a + b) * 0.5 * 0.997;
+    p = (p + 1) % n;
+  }
+  pluckCache.set(key, buf);
+  return buf;
+}
+
+function pluckNote(ctx: AudioContext, dest: AudioNode, midi: number, t: number, vol: number) {
+  const src = ctx.createBufferSource();
+  src.buffer = pluckBuffer(ctx, m2f(midi));
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + 2.2);
+  src.connect(g);
+  g.connect(dest);
+  src.start(t);
+  src.stop(t + 2.4);
+}
+
+function pianoNote(ctx: AudioContext, dest: AudioNode, midi: number, t: number, dur: number, vol: number) {
+  const f = m2f(midi);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.35);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.9);
+  g.connect(dest);
+  for (const [mul, amp] of [[1, 1], [2, 0.38], [3, 0.14], [4, 0.06]]) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = f * mul;
+    const og = ctx.createGain();
+    og.gain.value = amp;
+    o.connect(og);
+    og.connect(g);
+    o.start(t);
+    o.stop(t + dur + 1);
+  }
+}
+
 const at = (pat: string, i: number) => pat[i % pat.length] !== '.' && pat[i % pat.length] !== undefined;
 
 class GameMusic {
@@ -170,6 +239,8 @@ class GameMusic {
   private ducks = 0;
   private intensity = 0;
   private unlock: (() => void) | null = null;
+  private trans = 0;
+  private bpm = 66;
 
   get current() {
     return this.id;
@@ -185,6 +256,10 @@ class GameMusic {
     this.id = key;
     this.theme = THEMES[key];
     this.motifs = this.theme.lead ? makeMotifs(this.theme.lead) : [];
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    this.trans = KEYS[h % KEYS.length];
+    this.bpm = 58 + (h % 5) * 4;
     this.step = 0;
     this.nextT = 0;
     const g = ctx.createGain();
@@ -262,13 +337,25 @@ class GameMusic {
     }
     if (ctx.state !== 'running') return;
     if (!this.nextT) this.nextT = ctx.currentTime + 0.08;
-    const stepDur = 60 / this.theme.bpm / 4;
-    while (this.nextT < ctx.currentTime + 0.16) {
-      const swing = this.step % 2 === 1 ? (this.theme.swing ?? 0) * stepDur : 0;
-      this.schedule(this.step, this.nextT + swing, stepDur, sess);
+    const stepDur = 60 / (this.bpm * (this.intensity > 0 ? 1.18 : 1)) / 2; // one eighth note
+    while (this.nextT < ctx.currentTime + 0.4) {
+      this.acoustic(ctx, this.step, this.nextT, stepDur, sess);
       this.nextT += stepDur;
       this.step++;
     }
+  }
+
+  /** One eighth note of the acoustic arrangement: guitar arpeggio + bass, with a piano melody over it. */
+  private acoustic(ctx: AudioContext, step: number, t: number, stepDur: number, dest: AudioNode) {
+    const i = step % 8;
+    const bar = Math.floor(step / 8) % CANON.length;
+    const chord = CANON[bar];
+    const k = this.trans;
+    const hot = this.intensity > 0 ? 1.25 : 1;
+    if (i === 0) pluckNote(ctx, dest, chord[0] - 12 + k, t, 0.5 * MUSIC_GAIN);
+    pluckNote(ctx, dest, chord[ARP_PATTERN[i]] + 12 + k, t, (i === 0 ? 0.34 : 0.26) * MUSIC_GAIN * hot);
+    if (i === 0) pianoNote(ctx, dest, CANON_MELODY[bar][0] + k, t, stepDur * 4, 0.16 * MUSIC_GAIN);
+    if (i === 4) pianoNote(ctx, dest, CANON_MELODY[bar][1] + k, t, stepDur * 4, 0.15 * MUSIC_GAIN);
   }
 
   private schedule(step: number, t: number, stepDur: number, dest: AudioNode) {
