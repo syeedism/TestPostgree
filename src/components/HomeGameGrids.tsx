@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BrandIntro } from './BrandIntro';
 import { SlotPosterArt } from './games/studio/SlotPosterArt';
 import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
@@ -355,6 +356,77 @@ function CategoryPage({
   );
 }
 
+type StudioEntry = { name: string; meta: string; game: GameType; art: ReactNode; badge?: string };
+
+/**
+ * HourDrop Studio as its own page: the site's startup animation plays first, then a dedicated lobby opens
+ * with every Studio game as a small thumbnail.
+ */
+function StudioPage({
+  onBack,
+  isPaused,
+  isAdmin,
+  launch,
+}: {
+  onBack: () => void;
+  isPaused: (g: GameType) => boolean;
+  isAdmin: boolean;
+  launch: (g: GameType) => void;
+}) {
+  const [intro, setIntro] = useState(true);
+  const entries: StudioEntry[] = [
+    { name: 'Gilded Hourglass', meta: '6x5 scatter pays', game: 'originals_slot', art: <SlotArt /> },
+    { name: 'Hourglass Vault', meta: 'Hold & Win', game: 'originals_vault', art: <VaultArt /> },
+    { name: 'Hexforge', meta: '720 ways', game: 'originals_hexforge', art: <HexforgeArt /> },
+    { name: 'Iron Verdict', meta: 'Megaways', game: 'originals_iron_megaways', art: <StudioPoster slotId="iron-megaways" /> },
+    { name: 'Solar Hive', meta: 'Clusters', game: 'originals_solar_hive', art: <StudioPoster slotId="solar-hive" /> },
+    { name: 'Vault Breaker', meta: 'Hold & Win', game: 'originals_vault_breaker', art: <StudioPoster slotId="vault-breaker" /> },
+    { name: 'Forge Reactor', meta: '7x7 clusters', game: 'originals_forge_reactor', art: <StudioPoster slotId="forge-reactor" /> },
+    { name: 'Neon Drum', meta: '3x3 arcade', game: 'originals_neon_drum', art: <StudioPoster slotId="neon-drum" /> },
+    { name: 'Golden Keno', meta: 'Golden ball', game: 'originals_golden_keno', art: <StudioPoster slotId="golden-keno" /> },
+    { name: 'Snakes & Ladders', meta: 'Roll to 100', game: 'originals_snakes_ladders', art: <StudioPoster slotId="snakes-ladders" /> },
+    { name: 'Ludo Arena', meta: 'Live PvP', game: 'ludo', art: <StudioPoster slotId="ludo-arena" />, badge: 'LIVE' },
+  ];
+  if (intro) return <BrandIntro label="HourDrop Studio" onDone={() => setIntro(false)} />;
+  return (
+    <div className="animate-fade-up space-y-4 rounded-2xl border border-amber-500/[0.16] bg-[radial-gradient(circle_at_50%_0%,#2A241B_0%,#14120F_70%)] p-3 pb-6 sm:p-5">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to home"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-amber-500/[0.18] bg-[#1A1815] text-stone-200 transition hover:border-amber-500/55 hover:text-amber-400"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div className="flex min-w-0 items-center gap-2">
+          <Hourglass className="h-6 w-6 shrink-0 text-amber-400" strokeWidth={1.6} />
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-lg font-bold leading-tight text-white sm:text-2xl">HourDrop Studio</h1>
+            <p className="truncate text-[11px] text-stone-400 sm:text-xs">{entries.length} games built in-house</p>
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5 lg:grid-cols-8">
+        {entries.map((e) => {
+          const paused = isPaused(e.game);
+          return (
+            <GameTile
+              key={e.game}
+              name={e.name}
+              meta={paused ? 'Paused' : e.meta}
+              badge={paused ? 'PAUSED' : e.badge}
+              disabled={paused && !isAdmin}
+              art={e.art}
+              onClick={() => launch(e.game)}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, category: open, onCategoryChange }: Props) {
   const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
   const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6';
@@ -471,112 +543,12 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
       )}
 
       {open === 'studio' && (
-        <CategoryPage title="HourDrop Studio" hint="Original slots built in-house" onBack={closeCategory}>
-          <div className={grid}>
-            <GameTile
-              name="Gilded Hourglass"
-              meta="6x5 scatter pays · Tumbles · Free spins"
-              badge={isPaused('originals_slot') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_slot') && !user?.isAdmin}
-              art={<SlotArt />}
-              onClick={() => launch('originals_slot')}
-            />
-            <GameTile
-              name="Hourglass Vault"
-              meta="Hold & Win · 4 jackpots · up to 3000x"
-              badge={isPaused('originals_vault') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_vault') && !user?.isAdmin}
-              art={<VaultArt />}
-              onClick={() => launch('originals_vault')}
-            />
-            <GameTile
-              name="Hexforge"
-              meta="720 ways · Rotating rings · up to 5000x"
-              badge={isPaused('originals_hexforge') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_hexforge') && !user?.isAdmin}
-              art={<HexforgeArt />}
-              onClick={() => launch('originals_hexforge')}
-            />
-            <GameTile
-              name="Iron Verdict"
-              meta="Megaways tribunal · 117,649 ways · up to 20,000x"
-              badge={isPaused('originals_iron_megaways') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_iron_megaways') && !user?.isAdmin}
-              art={<StudioPoster slotId="iron-megaways" />}
-              onClick={() => launch('originals_iron_megaways')}
-            />
-            <GameTile
-              name="Solar Hive"
-              meta="Honeycomb clusters · hex bursts · up to 15,000x"
-              badge={isPaused('originals_solar_hive') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_solar_hive') && !user?.isAdmin}
-              art={<StudioPoster slotId="solar-hive" />}
-              onClick={() => launch('originals_solar_hive')}
-            />
-            <GameTile
-              name="Vault Breaker"
-              meta="Hold & Win · 4 jackpots · up to 5,000x"
-              badge={isPaused('originals_vault_breaker') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_vault_breaker') && !user?.isAdmin}
-              art={<StudioPoster slotId="vault-breaker" />}
-              onClick={() => launch('originals_vault_breaker')}
-            />
-            <GameTile
-              name="Forge Reactor"
-              meta="7x7 clusters · 4-stage charge meter · up to 12,000x"
-              badge={isPaused('originals_forge_reactor') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_forge_reactor') && !user?.isAdmin}
-              art={<StudioPoster slotId="forge-reactor" />}
-              onClick={() => launch('originals_forge_reactor')}
-            />
-            <GameTile
-              name="Neon Drum"
-              meta="3x3 arcade · multiplier drum x1-x100 · up to 10,000x"
-              badge={isPaused('originals_neon_drum') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_neon_drum') && !user?.isAdmin}
-              art={<StudioPoster slotId="neon-drum" />}
-              onClick={() => launch('originals_neon_drum')}
-            />
-            <GameTile
-              name="Golden Keno"
-              meta="20-70 tiles · Golden ball · up to 25,000x"
-              badge={isPaused('originals_golden_keno') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_golden_keno') && !user?.isAdmin}
-              art={<StudioPoster slotId="golden-keno" />}
-              onClick={() => launch('originals_golden_keno')}
-            />
-            <GameTile
-              name="Snakes & Ladders"
-              meta="Roll to 100 · Shields · Cash out any time"
-              badge={isPaused('originals_snakes_ladders') ? 'PAUSED' : 'NEW'}
-              disabled={isPaused('originals_snakes_ladders') && !user?.isAdmin}
-              art={<StudioPoster slotId="snakes-ladders" />}
-              onClick={() => launch('originals_snakes_ladders')}
-            />
-            <GameTile
-              name="Ludo Arena"
-              meta="Live PvP · 2-4 players · Real stakes"
-              badge="LIVE"
-              disabled={isPaused('ludo') && !user?.isAdmin}
-              art={<StudioPoster slotId="ludo-arena" />}
-              onClick={() => launch('ludo')}
-            />
-            <GameTile
-              name="More from the Studio"
-              meta="New titles on the way"
-              badge="SOON"
-              disabled
-              art={
-                <ArtFrame a="#E5A93C" b="#4d2f08" delay={0.3} soon>
-                  <div className="hg-icon">
-                    <Hourglass strokeWidth={1.6} />
-                  </div>
-                  <Sparks n={3} />
-                </ArtFrame>
-              }
-            />
-          </div>
-        </CategoryPage>
+        <StudioPage
+          onBack={closeCategory}
+          isPaused={isPaused}
+          isAdmin={Boolean(user?.isAdmin)}
+          launch={launch}
+        />
       )}
     </>
   );
