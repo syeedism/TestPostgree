@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { storeUserNotification } from './userNotifications.ts';
 import type { WebSocket } from 'ws';
 import { pickRainBotCount, pickRainBotShareUsd, resolveRainBotSettings } from '../src/lib/rainBots.ts';
 import { RAINBOT_DEFAULT_NAME, resolveRainbotMessage } from '../src/lib/rainbotMessages.ts';
@@ -297,6 +298,8 @@ export function notifyUserTransactionEvent(
       safeWsSend(client.ws, payload);
     }
   }
+  // Keep a copy for anyone who was not connected (the app, a closed tab, a restart).
+  if (data.status !== 'pending') void storeUserNotification(userId, data);
 }
 
 type UserNotificationData = Parameters<typeof notifyUserTransactionEvent>[1];
@@ -328,6 +331,7 @@ export function sendOrQueueUserNotification(
     notifyUserTransactionEvent(userId, data);
     return 'delivered';
   }
+  void storeUserNotification(userId, data);
   const list = offlineNotifications.get(userId) || [];
   list.push(data);
   if (list.length > OFFLINE_NOTIFICATION_MAX_PER_USER) {

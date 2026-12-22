@@ -108,6 +108,7 @@ import { renderReferralBannerSvg } from './referralBanner.ts';
 import { startPlayerCoinDrop } from './playerCoinDrop.ts';
 import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vipUpgrade.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
+import { registerUserNotificationRoutes } from './userNotifications.ts';
 import {
   cancelAdminAiAction,
   chatWithAdminAi,
@@ -778,6 +779,7 @@ export function createApiRouter() {
 
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
   registerAppReleaseRoutes(router, requireAdmin);
+  registerUserNotificationRoutes(router, requireAuth);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();
