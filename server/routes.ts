@@ -748,7 +748,15 @@ export function createApiRouter() {
         res.status(401).json({ error: 'Authentication required.' });
         return;
       }
-      const resolved = await resolveUserFromToken(token);
+      let resolved: Awaited<ReturnType<typeof resolveUserFromToken>>;
+      try {
+        resolved = await resolveUserFromToken(token);
+      } catch (firstErr) {
+        // A dropped database connection (for example mid-way through a big upload) fails once, then works: retry before giving up.
+        console.warn('[auth] session lookup failed, retrying once:', firstErr instanceof Error ? firstErr.message : firstErr);
+        await new Promise((r) => setTimeout(r, 400));
+        resolved = await resolveUserFromToken(token);
+      }
       if (!resolved) {
         res.status(401).json({ error: 'Invalid or expired session.' });
         return;
@@ -759,7 +767,8 @@ export function createApiRouter() {
       req.sessionToken = resolved.token;
       await ensureUserHdAddress(resolved.user).catch(() => null);
       next();
-    } catch {
+    } catch (err) {
+      console.error('[auth] verification failed:', err instanceof Error ? `${err.message}\n${err.stack ?? ''}` : err);
       res.status(500).json({ error: 'Authentication verification failed.' });
     }
   }
