@@ -102,6 +102,7 @@ import {
 import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
 import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
+import { registerAppReleaseRoutes } from './appRelease.ts';
 import {
   cancelAdminAiAction,
   chatWithAdminAi,
@@ -770,6 +771,7 @@ export function createApiRouter() {
   }
 
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
+  registerAppReleaseRoutes(router, requireAdmin);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();

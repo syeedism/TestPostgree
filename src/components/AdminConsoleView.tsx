@@ -1,3 +1,4 @@
+import { AdminAppRelease } from './AdminAppRelease';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,6 +22,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Smartphone,
   Gift,
   Globe,
   HelpCircle,
@@ -172,6 +174,7 @@ type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
   | 'email_alerts'
+  | 'app_release'
   | 'data_recovery'
   | 'balance_rain'
   | 'wager_rain'
@@ -4827,6 +4830,7 @@ export function AdminConsoleView({
               [
                 { id: 'site_cms', label: 'Site & CMS', icon: Globe },
                 { id: 'email_alerts', label: 'Email Alerts', icon: Mail },
+                { id: 'app_release', label: 'Android App', icon: Smartphone },
                 { id: 'data_recovery', label: 'Data Recovery', icon: Database },
                 { id: 'balance_rain', label: 'Balance Rain', icon: CloudRain },
                 { id: 'wager_rain', label: 'Wager Rain', icon: Trophy },
@@ -5858,6 +5862,8 @@ export function AdminConsoleView({
               </div>
             </form>
           )}
+
+          {platformSubTab === 'app_release' && <AdminAppRelease />}
 
           {/* Automated Email Alerts & Promotional Campaigns */}
           {platformSubTab === 'email_alerts' && (

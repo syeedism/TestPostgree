@@ -196,6 +196,13 @@ export default function App() {
   const [onlineCount, setOnlineCount] = useState<number>(1);
 
   const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
+  const [appDownloadable, setAppDownloadable] = useState(false);
+  useEffect(() => {
+    fetch('/api/app/release')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setAppDownloadable(!!d?.available))
+      .catch(() => {});
+  }, []);
   const [resetToken, setResetToken] = useState<string | null>(INITIAL_RESET_TOKEN);
   const [authModalOpen, setAuthModalOpen] = useState(() => Boolean(resetToken));
   const [fairnessModalOpen, setFairnessModalOpen] = useState(false);
@@ -1549,6 +1556,9 @@ export default function App() {
                 <button type="button" onClick={() => setFooterPage('fair')}>Provably Fair</button>
                 <button type="button" onClick={() => setFooterPage('safezone')}>SafeZone</button>
                 <button type="button" onClick={() => setFooterPage('blog')}>Blog</button>
+                {appDownloadable && (
+                  <a href="/api/app/download/player" className="casino-footer-download">Download Android app</a>
+                )}
               </div>
               <div>
                 <h2>Legal</h2>
