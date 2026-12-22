@@ -102,6 +102,8 @@ import {
 import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
 import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
+import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
+import { renderReferralBannerSvg } from './referralBanner.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import {
   cancelAdminAiAction,
@@ -2884,6 +2886,133 @@ export function createApiRouter() {
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Could not claim affiliate earnings.' });
     }
+  });
+
+  // ---- VIP page: tier progress, weekly/monthly rakeback and any reload the admin gave ----------------
+  router.get('/vip/status', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
+      const reloads = await listReloadsForUser(user.id);
+      res.json({
+        tier: vip.tier ? { id: vip.tier.id, label: vip.tier.label } : null,
+        nextTier: vip.nextTier ? { id: vip.nextTier.id, label: vip.nextTier.label, thresholdUsd: vip.nextTier.thresholdUsd } : null,
+        wagerUsd: vip.wagerUsd,
+        progressPct: vip.progressPct,
+        remainingUsd: vip.remainingUsd,
+        isGranted: vip.isGranted,
+        rakeback: getRakebackStatus(user),
+        reloads,
+      });
+    } catch (e) {
+      console.error('[vip/status]', e);
+      res.status(500).json({ error: 'Could not load VIP status.' });
+    }
+  });
+
+  router.post('/vip/reloads/:id/claim', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const result = await claimVipReload(user, String(req.params.id));
+      res.json({ ...result, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not claim reload.' });
+    }
+  });
+
+  router.get('/admin/vip-reloads', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    res.json({ reloads: await listRecentReloads(100) });
+  });
+
+  // Give a reload to one player, or to everyone currently in a VIP tier.
+  router.post('/admin/vip-reloads', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    try {
+      const b = (req.body || {}) as { userId?: unknown; tier?: unknown; amountUsd?: unknown; wagerMult?: unknown; note?: unknown; expiresInDays?: unknown };
+      const amountUsd = Number(Number(b.amountUsd).toFixed(2));
+      const wagerMult = Math.max(0, Math.min(100, Number(b.wagerMult) || 0));
+      const expiresInDays = Math.max(0, Math.min(365, Math.floor(Number(b.expiresInDays) || 0)));
+      if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 10_000) {
+        res.status(400).json({ error: 'Amount must be between $0.01 and $10,000.' });
+        return;
+      }
+      let ids: string[] = [];
+      let target = '';
+      if (typeof b.userId === 'string' && b.userId) {
+        const u = store.users[b.userId];
+        if (!u || u.isAdmin) {
+          res.status(404).json({ error: 'Player not found.' });
+          return;
+        }
+        ids = [u.id];
+        target = u.username;
+      } else if (isVipTierId(b.tier)) {
+        ids = Object.values(store.users)
+          .filter((u) => !u.isAdmin && !u.suspended && resolveVipStatus(u.wagerCompletedUsd, u.vipBadgeOverride).tier?.id === b.tier)
+          .map((u) => u.id);
+        target = `all ${String(b.tier)} VIPs`;
+      }
+      if (ids.length === 0) {
+        res.status(400).json({ error: 'Pick a player, or a VIP tier that has players in it.' });
+        return;
+      }
+      if (ids.length > 2000) {
+        res.status(400).json({ error: 'Too many players in that tier for one send.' });
+        return;
+      }
+      const note = typeof b.note === 'string' ? b.note.trim().slice(0, 140) : '';
+      const count = await grantVipReloads(ids, { amountUsd, wagerMult, note, expiresInDays });
+      await appendAdminLog({
+        adminEmail: req.authUser!.email,
+        action: 'vip_reload_grant',
+        reason: `VIP reload $${amountUsd.toFixed(2)} (${wagerMult}x wager) to ${target} (${count} player${count === 1 ? '' : 's'})`,
+      });
+      res.json({ ok: true, count });
+    } catch (error) {
+      console.error('[admin/vip-reloads]', error);
+      res.status(500).json({ error: 'Could not send the reload.' });
+    }
+  });
+
+  // ---- Referral leaderboard and shareable banner -------------------------------------------------
+  router.get('/affiliate/leaderboard', requireAuth, (req: AuthedRequest, res: Response) => {
+    const me = req.authUser!;
+    const refs = new Map<string, { referrals: number; deposited: number; earnedUsd: number }>();
+    for (const u of Object.values(store.users)) {
+      const by = u.affiliate?.referredBy;
+      if (!by) continue;
+      const row = refs.get(by) ?? { referrals: 0, deposited: 0, earnedUsd: 0 };
+      row.referrals += 1;
+      if (u.affiliate?.firstDepositPaid) row.deposited += 1;
+      row.earnedUsd += u.affiliate?.earnedForReferrerUsd ?? 0;
+      refs.set(by, row);
+    }
+    const ranked = [...refs.entries()]
+      .map(([id, r]) => ({ id, ...r, username: store.users[id]?.username ?? 'unknown', code: store.users[id]?.affiliate?.code ?? '' }))
+      .filter((r) => r.username !== 'unknown')
+      .sort((a, b) => b.deposited - a.deposited || b.referrals - a.referrals || b.earnedUsd - a.earnedUsd);
+    const top = ranked.slice(0, 20).map((r, i) => ({
+      rank: i + 1,
+      username: r.username,
+      code: r.code,
+      referrals: r.referrals,
+      deposited: r.deposited,
+      earnedUsd: Number(r.earnedUsd.toFixed(2)),
+      isMe: r.id === me.id,
+    }));
+    const myIdx = ranked.findIndex((r) => r.id === me.id);
+    res.json({ top, myRank: myIdx >= 0 ? myIdx + 1 : null, total: ranked.length });
+  });
+
+  // Public share banner (an image with the HourDrop logo and the player's code).
+  router.get('/affiliate/banner/:code', (req: Request, res: Response) => {
+    const code = String(req.params.code || '').replace(/\.svg$/i, '').toUpperCase();
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(renderReferralBannerSvg(code));
   });
 
   router.get('/rakeback/status', requireAuth, (req: AuthedRequest, res: Response) => {
