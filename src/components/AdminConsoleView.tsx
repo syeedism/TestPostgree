@@ -5672,6 +5672,42 @@ export function AdminConsoleView({
                   </div>
                 </div>
 
+                <div className="space-y-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!!siteDraft.appBonusEnabled}
+                      onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusEnabled: e.target.checked }))}
+                      className="accent-emerald-500"
+                    />
+                    <span>Android app bonus: pay once to a player who links the app (Bonus Wallet)</span>
+                  </label>
+                  <div className="grid grid-cols-2 gap-3 max-w-md">
+                    <div>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Bonus Amount (USDT, e.g. 5 or 10)</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={siteDraft.appBonusUsdt ?? 5}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusUsdt: Math.max(0, Number(e.target.value) || 0) }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Wager Multiplier (x)</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        value={siteDraft.appBonusWagerMult ?? 5}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusWagerMult: Math.max(0, Number(e.target.value) || 0) }))}
+                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="max-w-xs">
                   <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     AI Bot name (shown on chat posts and player messages)

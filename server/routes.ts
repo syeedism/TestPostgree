@@ -100,6 +100,7 @@ import {
   verifySinglePendingDepositOnchain,
 } from './onchainVerifier.ts';
 import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
+import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import {
   cancelAdminAiAction,
@@ -392,6 +393,34 @@ async function appendAdminLog(params: {
   if (store.adminLogs.length > 200) store.adminLogs.length = 200;
   await insertAdminLogDb(entry);
   return entry;
+}
+
+/** One-time bonus the first time a player links the Android app. Goes to the Bonus Wallet with a wager requirement. */
+async function grantAppBonusIfEligible(user: UserRecord): Promise<{ amountUsdt: number; wagerRequiredUsd: number; wagerMult: number } | null> {
+  const settings = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+  if (!settings.appBonusEnabled) return null;
+  const amt = roundCrypto('USDT', Number(settings.appBonusUsdt) || 0);
+  if (amt <= 0) return null;
+  if (!(await claimAppBonus(user.id, amt))) return null;
+  try {
+    const mult = Math.max(0, Number(settings.appBonusWagerMult) || 0);
+    const reqWager = Number((amt * mult).toFixed(4));
+    user.bonusBalanceUsdt = roundCrypto('USDT', (user.bonusBalanceUsdt || 0) + amt);
+    if (reqWager > 0) addWalletWagerRequirement(user, 'bonus', reqWager);
+    const tx = recordTransaction(
+      user.id,
+      'airdrop',
+      'USDT',
+      amt,
+      `Android App Bonus -> Bonus Wallet (+$${amt.toFixed(2)} USDT · ${mult}x wager $${reqWager.toFixed(2)})`,
+      { walletType: 'bonus', status: 'approved' }
+    );
+    await upsertTransactionDb(tx);
+    return { amountUsdt: amt, wagerRequiredUsd: reqWager, wagerMult: mult };
+  } catch (e) {
+    await releaseAppBonus(user.id);
+    throw e;
+  }
 }
 
 async function applyWelcomeBonusIfEnabled(user: UserRecord): Promise<void> {
@@ -1387,7 +1416,14 @@ export function createApiRouter() {
       return;
     }
     const token = await issueSessionForUser(req, res, user, 'full');
-    res.json({ token, user: sanitizeUserForClient(user), transactions: await getUserTransactionsForClient(user.id) });
+    let appBonus: Awaited<ReturnType<typeof grantAppBonusIfEligible>> = null;
+    try {
+      appBonus = await grantAppBonusIfEligible(user);
+      if (appBonus) await upsertUserDb(user);
+    } catch (e) {
+      console.error('[APP BONUS] grant failed', e);
+    }
+    res.json({ token, appBonus, user: sanitizeUserForClient(user), transactions: await getUserTransactionsForClient(user.id) });
   });
 
   // ---- Admin app phone notifications (choose which alerts you want) ----------------------------------

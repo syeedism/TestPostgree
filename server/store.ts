@@ -151,6 +151,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   welcomeBonusUsdt: 5,
   welcomeBonusWallet: 'bonus',
   welcomeBonusWagerMult: 3,
+  appBonusEnabled: false,
+  appBonusUsdt: 5,
+  appBonusWagerMult: 5,
   adminAiMaxBonusUsd: 100,
   depositMatchEnabled: false,
   depositMatchPercent: 200,
@@ -227,6 +230,15 @@ export function sanitizeSiteSettings(
     typeof r.welcomeBonusWagerMult === 'number' && Number.isFinite(r.welcomeBonusWagerMult)
       ? Math.max(0, Math.min(100, Number(r.welcomeBonusWagerMult.toFixed(2))))
       : prev.welcomeBonusWagerMult;
+
+  const appBonusAmt =
+    typeof r.appBonusUsdt === 'number' && Number.isFinite(r.appBonusUsdt)
+      ? Math.max(0, Math.min(1000, Number(r.appBonusUsdt.toFixed(2))))
+      : prev.appBonusUsdt ?? 5;
+  const appBonusMult =
+    typeof r.appBonusWagerMult === 'number' && Number.isFinite(r.appBonusWagerMult)
+      ? Math.max(0, Math.min(100, Number(r.appBonusWagerMult.toFixed(2))))
+      : prev.appBonusWagerMult ?? 5;
 
   const aiBonusCap =
     typeof r.adminAiMaxBonusUsd === 'number' && Number.isFinite(r.adminAiMaxBonusUsd)
@@ -463,6 +475,9 @@ export function sanitizeSiteSettings(
     welcomeBonusUsdt: welcomeAmt,
     welcomeBonusWallet: r.welcomeBonusWallet === 'main' ? 'main' : prev.welcomeBonusWallet,
     welcomeBonusWagerMult: welcomeMult,
+    appBonusEnabled: typeof r.appBonusEnabled === 'boolean' ? r.appBonusEnabled : prev.appBonusEnabled ?? false,
+    appBonusUsdt: appBonusAmt,
+    appBonusWagerMult: appBonusMult,
     adminAiMaxBonusUsd: aiBonusCap,
     uiTheme: r.uiTheme !== undefined ? sanitizeUiTheme(r.uiTheme) : prev.uiTheme,
     depositMatchEnabled:

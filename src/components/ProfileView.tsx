@@ -12,6 +12,8 @@ import { VipBadge, VipProgressCard, getUserVipTierId } from './VipBadge';
 import { WagerMilestonesCard } from './WagerProgress';
 
 interface ProfileViewProps {
+  /** Android app link bonus, when the admin has turned it on. */
+  appBonus?: { amount: number; mult: number } | null;
   user: ClientUser | null;
   theme?: ThemeMode;
   onThemeChange?: (next: ThemeMode) => void;
@@ -83,6 +85,7 @@ async function compressAvatarFile(file: File): Promise<string> {
 }
 
 export function ProfileView({
+  appBonus,
   user,
   theme = 'dark',
   onThemeChange,
@@ -533,7 +536,7 @@ export function ProfileView({
         </form>
       </div>
 
-      <AppPairCard />
+      <AppPairCard bonus={appBonus ?? null} />
 
       {/* Password Change */}
       <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">

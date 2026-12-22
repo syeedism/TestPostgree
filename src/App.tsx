@@ -1496,6 +1496,7 @@ export default function App() {
                 onThemeChange={handleSetTheme}
                 onUserUpdate={handleUserUpdate}
                 onRequireAuth={() => setAuthModalOpen(true)}
+                appBonus={siteSettings.appBonusEnabled ? { amount: siteSettings.appBonusUsdt, mult: siteSettings.appBonusWagerMult } : null}
               />
             )}
 

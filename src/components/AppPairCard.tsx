@@ -3,7 +3,7 @@ import { Smartphone } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 
 /** "Pair Android app": a one-time secret code the player types into the HourDrop app (works for Google accounts too). */
-export function AppPairCard() {
+export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number } | null }) {
   const [pair, setPair] = useState<{ code: string; expiresAt: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -36,6 +36,12 @@ export function AppPairCard() {
           <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
             Get a secret code and type it in the HourDrop app to sign in without a password. The code works once and expires in 5 minutes.
           </p>
+          {bonus && bonus.amount > 0 && (
+            <p className="mt-1.5 inline-block rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              🎁 Link the app once and get ${bonus.amount.toFixed(2)} in your Bonus Wallet
+              {bonus.mult > 0 ? ` (${bonus.mult}x wager to unlock)` : ''}.
+            </p>
+          )}
         </div>
       </div>
       <button
