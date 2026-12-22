@@ -6,6 +6,7 @@
  * it from hourdrop.online, never from another site.
  */
 import crypto from 'node:crypto';
+import { Readable } from 'node:stream';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 
@@ -44,6 +45,61 @@ async function pool() {
   return p;
 }
 
+/**
+ * Optional second source: the APKs that the "Build Android APKs" GitHub workflow attaches to the "apps" release.
+ * The repository is private, so the server downloads them with a read-only token (Render env GITHUB_DOWNLOAD_TOKEN) and
+ * streams them to players from hourdrop.online. Players never see GitHub.
+ */
+const GH_REPO = () => process.env.GITHUB_DOWNLOAD_REPO || 'syeedism/hourdrop-online';
+const GH_TOKEN = () => process.env.GITHUB_DOWNLOAD_TOKEN || '';
+type GhAsset = { id: number; size: number; updatedAt: number };
+let ghCache: { at: number; assets: Partial<Record<AppKind, GhAsset>> } | null = null;
+
+async function githubAssets(): Promise<Partial<Record<AppKind, GhAsset>>> {
+  if (!GH_TOKEN()) return {};
+  if (ghCache && Date.now() - ghCache.at < 60_000) return ghCache.assets;
+  const assets: Partial<Record<AppKind, GhAsset>> = {};
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO()}/releases/tags/apps`, {
+      headers: { Authorization: `Bearer ${GH_TOKEN()}`, Accept: 'application/vnd.github+json', 'User-Agent': 'hourdrop-server' },
+    });
+    if (r.ok) {
+      const j = (await r.json()) as { assets?: { id: number; name: string; size: number; updated_at: string }[] };
+      for (const k of KINDS) {
+        const a = (j.assets ?? []).find((x) => x.name === FILE_NAMES[k]);
+        if (a && a.size > 1_000_000) assets[k] = { id: a.id, size: a.size, updatedAt: Date.parse(a.updated_at) };
+      }
+    } else {
+      console.warn('[app-release] GitHub release lookup failed:', r.status);
+    }
+  } catch (e) {
+    console.warn('[app-release] GitHub release lookup error:', e instanceof Error ? e.message : e);
+  }
+  ghCache = { at: Date.now(), assets };
+  return assets;
+}
+
+async function streamGithubApk(kind: AppKind, asset: GhAsset, res: Response): Promise<boolean> {
+  const r = await fetch(`https://api.github.com/repos/${GH_REPO()}/releases/assets/${asset.id}`, {
+    headers: { Authorization: `Bearer ${GH_TOKEN()}`, Accept: 'application/octet-stream', 'User-Agent': 'hourdrop-server' },
+    redirect: 'follow',
+  });
+  if (!r.ok || !r.body) {
+    console.warn('[app-release] GitHub download failed:', r.status);
+    return false;
+  }
+  res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+  res.setHeader('Content-Length', String(asset.size));
+  res.setHeader('Content-Disposition', `attachment; filename="${FILE_NAMES[kind]}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  const body = Readable.fromWeb(r.body as never);
+  res.on('close', () => body.destroy());
+  body.on('error', () => res.destroy());
+  body.pipe(res);
+  return true;
+}
+
 type Mw = (req: any, res: Response, next: NextFunction) => void;
 type Pending = { app: AppKind; version: string; notes: string; size: number; next: number; bytes: number; hash: crypto.Hash; startedAt: number };
 const pending = new Map<string, Pending>();
@@ -64,6 +120,11 @@ export function registerAppReleaseRoutes(router: Router, requireAdmin: Mw) {
   router.get(
     '/app/release',
     wrap(async (_req, res) => {
+      const gh = (await githubAssets()).player;
+      if (gh) {
+        res.json({ available: true, release: { version: `build ${new Date(gh.updatedAt).toISOString().slice(0, 10)}`, notes: '', size: gh.size, uploadedAt: gh.updatedAt } });
+        return;
+      }
       const p = await pool();
       const row = p ? (await p.query(`SELECT version, notes, size, uploaded_at FROM app_releases WHERE app = 'player'`)).rows[0] : null;
       res.json({
@@ -78,8 +139,14 @@ export function registerAppReleaseRoutes(router: Router, requireAdmin: Mw) {
     '/app/download/:app',
     wrap(async (req, res) => {
       const kind = asKind(req.params.app);
+      if (!kind) {
+        res.status(404).json({ error: 'Not available.' });
+        return;
+      }
+      const gh = (await githubAssets())[kind];
+      if (gh && (await streamGithubApk(kind, gh, res))) return;
       const p = await pool();
-      if (!kind || !p) {
+      if (!p) {
         res.status(404).json({ error: 'Not available.' });
         return;
       }

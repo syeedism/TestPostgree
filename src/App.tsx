@@ -1616,7 +1616,7 @@ export default function App() {
                 <button type="button" onClick={() => setFooterPage('safezone')}>SafeZone</button>
                 <button type="button" onClick={() => setFooterPage('blog')}>Blog</button>
                 {appDownloadable && (
-                  <a href="/api/app/download/player" className="casino-footer-download">Download Android app</a>
+                  <a href="/download/hourdrop.apk" className="casino-footer-download">Download Android app</a>
                 )}
               </div>
               <div>
