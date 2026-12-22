@@ -102,6 +102,7 @@ import {
 import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
 import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
+import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
 import { startPlayerCoinDrop } from './playerCoinDrop.ts';
@@ -2936,6 +2937,36 @@ export function createApiRouter() {
     } catch (e) {
       console.error('[vip/status]', e);
       res.status(500).json({ error: 'Could not load VIP status.' });
+    }
+  });
+
+  // Vault: park Main Wallet money flexibly or locked for a chosen number of days.
+  router.get('/vault', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const v = await listVault(req.authUser!.id);
+      res.json({ ...v, totalUsd: v.open.reduce((s, p) => s + p.amountUsd, 0), minUsd: 1, maxLockDays: 365 });
+    } catch (e) {
+      console.error('[vault]', e);
+      res.status(500).json({ error: 'Could not load the Vault.' });
+    }
+  });
+  router.post('/vault/deposit', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const b = (req.body || {}) as { amount?: unknown; lockDays?: unknown };
+      const position = await depositToVault(user, b.amount, b.lockDays);
+      res.json({ position, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not deposit to the Vault.' });
+    }
+  });
+  router.post('/vault/:id/withdraw', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const r = await withdrawFromVault(user, String(req.params.id));
+      res.json({ ...r, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not withdraw from the Vault.' });
     }
   });
 

@@ -120,6 +120,7 @@ export interface TransactionRecord {
     | 'withdrawal'
     | 'swap'
     | 'airdrop'
+    | 'vault'
     | 'bet'
     | 'payout'
     | 'tip'
