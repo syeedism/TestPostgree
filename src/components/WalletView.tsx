@@ -445,7 +445,22 @@ export function WalletView({
   const bonusPct =
     bonusTarget > 0 ? Math.min(100, (bonusDone / bonusTarget) * 100) : bonusUsdt > 0.0001 ? 100 : 0;
 
-  const [showVault, setShowVault] = useState(false);
+  const [showVault, setShowVault] = useState(() => {
+    try {
+      if (sessionStorage.getItem('hd-open-vault') === '1') {
+        sessionStorage.removeItem('hd-open-vault');
+        return true;
+      }
+    } catch {
+      /* ignore */
+    }
+    return false;
+  });
+  useEffect(() => {
+    const open = () => setShowVault(true);
+    window.addEventListener('hourdrop:open-vault', open);
+    return () => window.removeEventListener('hourdrop:open-vault', open);
+  }, []);
   const canTransferRain = rainUsdt > 0.0001 && rainWagerLeft <= 0.005;
   const canTransferBonus = bonusUsdt > 0.0001 && bonusWagerLeft <= 0.005;
   const activeWalletBalance =

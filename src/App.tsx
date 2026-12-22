@@ -1097,7 +1097,7 @@ export default function App() {
       )}
       <div className="h-[3px] w-full valence-spectrum-bar shrink-0" />
       <header data-hd="header" className="sticky top-0 z-40 bg-white dark:bg-[#141210] border-b border-stone-200 dark:border-amber-500/[0.14]">
-        <div className="h-12 sm:h-14 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="h-16 sm:h-[4.5rem] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
               type="button"
@@ -1112,7 +1112,7 @@ export default function App() {
               onClick={() => setSection('home')}
               className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
             >
-              <span className="w-8 h-8 rounded-xl bg-[#19191B] border border-amber-400/50 flex items-center justify-center shadow-[0_0_16px_-4px_rgba(245,158,11,0.45)] transition-transform duration-200 group-hover:scale-105 relative overflow-hidden shrink-0">
+              <span className="w-10 h-10 rounded-xl bg-[#19191B] border border-amber-400/50 flex items-center justify-center shadow-[0_0_16px_-4px_rgba(245,158,11,0.45)] transition-transform duration-200 group-hover:scale-105 relative overflow-hidden shrink-0">
                 <video
                   src="/assets/startup-animation.mp4?v=2"
                   autoPlay
@@ -1136,6 +1136,7 @@ export default function App() {
                 selectedWallet={selectedWallet}
                 onSelectWallet={setSelectedWallet}
                 onOpenWallet={handleOpenWalletCashier}
+                onGoToWallet={() => setSection('wallet')}
               />
             </div>
           )}
@@ -1177,7 +1178,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((open) => !open)}
-                    className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-1.5 sm:px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
                     title="Open profile menu"
                     aria-label="Open profile menu"
                     aria-expanded={profileMenuOpen}
@@ -1186,7 +1187,7 @@ export default function App() {
                     <PlayerAvatar
                       username={user.username}
                       avatarUrl={user.avatarUrl}
-                      size="xs"
+                      size="lg"
                       isAdmin={user.isAdmin}
                     />
                     <span className="hidden sm:inline max-w-[96px] truncate">{user.username}</span>
@@ -1296,6 +1297,7 @@ export default function App() {
               selectedWallet={selectedWallet}
               onSelectWallet={setSelectedWallet}
               onOpenWallet={handleOpenWalletCashier}
+                onGoToWallet={() => setSection('wallet')}
               compact
             />
           </div>
@@ -1325,7 +1327,7 @@ export default function App() {
         />
       )}
 
-      {!studioOpen && siteSettings.announcementEnabled && siteSettings.announcementText.trim() && (
+      {!studioOpen && section === 'home' && siteSettings.announcementEnabled && siteSettings.announcementText.trim() && (
         <div className="px-3 py-2 sm:px-5">
           <div
             className={`mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3 rounded-xl border px-3.5 py-2.5 text-xs shadow-sm ${

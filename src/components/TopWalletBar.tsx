@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, Plus } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronDown, Copy, Vault, Wallet } from 'lucide-react';
+import QRCode from 'qrcode';
 import type { ClientUser, WalletType } from '../types';
 import { SmartBalanceIcon } from './SmartBalanceIcon';
 
@@ -8,6 +9,7 @@ interface TopWalletBarProps {
   selectedWallet: WalletType;
   onSelectWallet: (wallet: WalletType) => void;
   onOpenWallet: (tab?: 'deposit' | 'withdraw') => void;
+  onGoToWallet?: () => void;
   compact?: boolean;
 }
 
@@ -27,9 +29,14 @@ export function TopWalletBar({
   selectedWallet,
   onSelectWallet,
   onOpenWallet,
+  onGoToWallet,
   compact = false,
 }: TopWalletBarProps) {
   const [open, setOpen] = useState(false);
+  const [quick, setQuick] = useState<'deposit' | 'withdraw' | null>(null);
+  const [net, setNet] = useState<'ERC20' | 'BEP20'>('BEP20');
+  const [qr, setQr] = useState('');
+  const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const panelId = useId();
 
@@ -131,6 +138,37 @@ export function TopWalletBar({
     };
   }, [open]);
 
+  const addrs = (user.depositAddresses || {}) as unknown as Record<string, string | undefined>;
+  const quickAddr = addrs[net] || addrs.ERC20 || addrs.BEP20 || '';
+  useEffect(() => {
+    if (!open) setQuick(null);
+  }, [open]);
+  useEffect(() => {
+    if (quick !== 'deposit' || !quickAddr) return;
+    let live = true;
+    QRCode.toDataURL(quickAddr, { margin: 1, width: 160 }).then((u) => live && setQr(u)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [quick, quickAddr]);
+  const copyAddr = () => {
+    if (!quickAddr) return;
+    void navigator.clipboard?.writeText(quickAddr).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  const openVault = () => {
+    setOpen(false);
+    try {
+      sessionStorage.setItem('hd-open-vault', '1');
+    } catch {
+      /* ignore */
+    }
+    onGoToWallet?.();
+    window.dispatchEvent(new CustomEvent('hourdrop:open-vault'));
+  };
+
   const openCashier = (tab: 'deposit' | 'withdraw') => {
     setOpen(false);
     onOpenWallet(tab);
@@ -187,12 +225,16 @@ export function TopWalletBar({
 
         <button
           type="button"
-          onClick={() => openCashier('deposit')}
-          title="Deposit"
-          aria-label="Deposit"
-          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-500 text-stone-950 shadow-[0_0_14px_-2px_rgba(245,184,28,0.65)] transition-all duration-200 hover:scale-105 hover:brightness-110 active:scale-95 motion-reduce:transition-none"
+          onClick={() => {
+            setOpen(false);
+            if (onGoToWallet) onGoToWallet();
+            else onOpenWallet();
+          }}
+          title="Open Wallet"
+          aria-label="Open Wallet"
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-500 text-stone-950 shadow-[0_0_14px_-2px_rgba(245,184,28,0.65)] transition-all duration-200 hover:scale-105 hover:brightness-110 active:scale-95 motion-reduce:transition-none"
         >
-          <Plus className="h-5 w-5" strokeWidth={3.2} aria-hidden="true" />
+          <Wallet className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
         </button>
       </div>
 
@@ -285,27 +327,96 @@ export function TopWalletBar({
           </ul>
 
           <div
-            className={`grid grid-cols-2 gap-2 border-t border-stone-100 p-2.5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none dark:border-white/[0.06] ${
+            className={`border-t border-stone-100 p-2.5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none dark:border-white/[0.06] ${
               open ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
             }`}
             style={{ transitionDelay: open ? `${80 + wallets.length * 60}ms` : '0ms' }}
           >
-            <button
-              type="button"
-              onClick={() => openCashier('deposit')}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-3 py-2.5 text-xs font-bold text-stone-950 transition-all hover:brightness-105"
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                aria-expanded={quick === 'deposit'}
+                onClick={() => setQuick((q) => (q === 'deposit' ? null : 'deposit'))}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-2 py-2.5 text-xs font-bold text-stone-950 transition-all hover:brightness-105 ${quick === 'deposit' ? 'ring-2 ring-amber-300' : ''}`}
+              >
+                <ArrowDownToLine className="h-4 w-4" />
+                Deposit
+              </button>
+              <button
+                type="button"
+                aria-expanded={quick === 'withdraw'}
+                onClick={() => setQuick((q) => (q === 'withdraw' ? null : 'withdraw'))}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823] ${quick === 'withdraw' ? 'ring-2 ring-rose-400/70' : ''}`}
+              >
+                <ArrowUpFromLine className="h-4 w-4 text-rose-500" />
+                Withdraw
+              </button>
+              <button
+                type="button"
+                onClick={openVault}
+                className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 px-2 py-2.5 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
+              >
+                <Vault className="h-4 w-4" />
+                Vault
+              </button>
+            </div>
+
+            {/* Hidden bar that slides out from under the buttons */}
+            <div
+              className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                quick ? 'mt-2.5 grid-rows-[1fr] opacity-100' : 'mt-0 grid-rows-[0fr] opacity-0'
+              }`}
             >
-              <ArrowDownToLine className="h-4 w-4" />
-              Deposit
-            </button>
-            <button
-              type="button"
-              onClick={() => openCashier('withdraw')}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-100 px-3 py-2.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823]"
-            >
-              <ArrowUpFromLine className="h-4 w-4 text-rose-500" />
-              Withdraw
-            </button>
+              <div className="min-h-0 overflow-hidden">
+                {quick === 'deposit' && (
+                  <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-white/[0.08] dark:bg-black/25">
+                    <div className="mb-2 flex gap-1.5">
+                      {(['BEP20', 'ERC20'] as const).map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setNet(n)}
+                          className={`cursor-pointer rounded-full px-2.5 py-1 text-[10.5px] font-bold ${net === n ? 'bg-amber-400 text-stone-950' : 'bg-stone-200 text-stone-600 dark:bg-white/[0.08] dark:text-stone-300'}`}
+                        >
+                          USDT {n}
+                        </button>
+                      ))}
+                    </div>
+                    {quickAddr ? (
+                      <div className="flex items-center gap-3">
+                        {qr && <img src={qr} alt="Deposit address QR code" className="h-20 w-20 shrink-0 rounded-lg bg-white p-1" />}
+                        <div className="min-w-0 flex-1">
+                          <p className="break-all font-mono text-[10.5px] leading-snug text-stone-700 dark:text-stone-200">{quickAddr}</p>
+                          <button
+                            type="button"
+                            onClick={copyAddr}
+                            className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-stone-950"
+                          >
+                            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                            {copied ? 'Copied' : 'Copy address'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => openCashier('deposit')} className="w-full cursor-pointer rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-stone-950">
+                        Open deposit
+                      </button>
+                    )}
+                    <p className="mt-2 text-[10px] text-stone-500 dark:text-stone-400">Send only USDT on the selected network.</p>
+                  </div>
+                )}
+                {quick === 'withdraw' && (
+                  <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 dark:border-white/[0.08] dark:bg-black/25">
+                    <p className="text-[11px] text-stone-600 dark:text-stone-300">
+                      Available to withdraw: <span className="font-mono font-bold">{formatWalletUsd(mainBal)}</span> (Main wallet)
+                    </p>
+                    <button type="button" onClick={() => openCashier('withdraw')} className="mt-2 w-full cursor-pointer rounded-lg bg-rose-500 px-3 py-2 text-xs font-bold text-white">
+                      Continue to withdraw
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
