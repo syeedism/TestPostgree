@@ -343,6 +343,8 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
   );
 }
 
+let deepLinkConsumed = false;
+
 export function HomeView({
   user,
   siteSettings,
@@ -356,7 +358,13 @@ export function HomeView({
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [failedZoneImgs, setFailedZoneImgs] = useState<Partial<Record<HomeFolderId, boolean>>>({});
   const [openFolder, setOpenFolder] = useState<HomeFolderId | null>(null);
-  const [category, setCategory] = useState<CategoryId | null>(null);
+  // The app opens ?open=studio: start inside that page (its intro animation) right away, once, with no Home flash.
+  const [category, setCategory] = useState<CategoryId | null>(() => {
+    if (deepLinkConsumed || typeof window === 'undefined') return null;
+    deepLinkConsumed = true;
+    const z = new URLSearchParams(window.location.search).get('open');
+    return z === 'original' || z === 'pvp' || z === 'studio' ? z : null;
+  });
   useEffect(() => {
     const open = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
