@@ -2924,6 +2924,21 @@ export function AdminConsoleView({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('platform');
+            setPlatformSubTab('email_alerts');
+          }}
+          className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+            activeTab === 'platform' && platformSubTab === 'email_alerts'
+              ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <Mail className="w-3.5 h-3.5 shrink-0" />
+          <span>Promo Email</span>
+        </button>
       </div>
       </div>
 
