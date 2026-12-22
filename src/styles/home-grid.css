@@ -96,6 +96,17 @@
 @keyframes studio-drift { from { transform: translate3d(-4%, -3%, 0) scale(1); } to { transform: translate3d(6%, 5%, 0) scale(1.15); } }
 @keyframes studio-rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(-110vh) scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .studio-bg .orb, .studio-bg .spark { animation: none; } .studio-bg .spark { display: none; } }
+/* Neon grid floor rolling toward the viewer, a slow colour-shifting aurora, a light beam and a scan line. */
+.studio-bg .aurora { position: absolute; inset: -40%; background: conic-gradient(from 0deg at 50% 50%, rgba(34,211,238,0) 0deg, rgba(34,211,238,.16) 70deg, rgba(168,85,247,.16) 150deg, rgba(245,200,90,.14) 230deg, rgba(34,211,238,0) 310deg); filter: blur(40px); animation: studio-spin 38s linear infinite; mix-blend-mode: screen; }
+.studio-bg .gridfloor { position: absolute; left: -50%; right: -50%; bottom: 0; height: 58%; transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%; background-image: linear-gradient(rgba(245,200,90,.38) 1px, transparent 1px), linear-gradient(90deg, rgba(245,200,90,.38) 1px, transparent 1px); background-size: 46px 46px; animation: studio-grid 2.4s linear infinite; -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 92%); mask-image: linear-gradient(to top, #000 0%, transparent 92%); opacity: .55; }
+.studio-bg .beam { position: absolute; top: -20%; bottom: -20%; width: 22%; left: -30%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), rgba(34,211,238,.10), transparent); animation: studio-beam 9s ease-in-out infinite; }
+.studio-bg .scan { position: absolute; left: 0; right: 0; height: 90px; top: -90px; background: linear-gradient(to bottom, transparent, rgba(245,200,90,.10), transparent); animation: studio-scan 7s linear infinite; }
+@keyframes studio-spin { to { transform: rotate(360deg); } }
+@keyframes studio-grid { from { background-position: 0 0; } to { background-position: 0 46px; } }
+@keyframes studio-beam { 0% { left: -30%; } 55%, 100% { left: 125%; } }
+@keyframes studio-scan { from { transform: translateY(0); } to { transform: translateY(calc(100vh + 180px)); } }
+@media (prefers-reduced-motion: reduce) { .studio-bg .aurora, .studio-bg .gridfloor, .studio-bg .beam, .studio-bg .scan { animation: none; } .studio-bg .beam, .studio-bg .scan { display: none; } }
+
 
 .casino-footer-download {
   display: block;
