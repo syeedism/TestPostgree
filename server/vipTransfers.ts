@@ -473,9 +473,3 @@ export function registerVipTransferRoutes(router: Router, requireAuth: Mw, requi
     })
   );
 }
-
-/** True if this player has ever sent a VIP transfer that was not rejected. Such players do not get VIP upgrade cash bonuses. */
-export async function userHasVipTransfer(userId: string): Promise<boolean> {
-  const rows = await listForUser(userId);
-  return rows.some((r) => r.status !== 'rejected');
-}

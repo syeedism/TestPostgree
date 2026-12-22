@@ -5720,7 +5720,7 @@ export function AdminConsoleView({
                       onChange={(e) => setSiteDraft((p) => ({ ...p, vipUpgradeBonusEnabled: e.target.checked }))}
                       className="accent-amber-500"
                     />
-                    <span>VIP upgrade cash bonus (Main Wallet, no wager). Paid once per tier, only for tiers earned by wagering. Players who used VIP Transfer get none.</span>
+                    <span>VIP upgrade cash bonus (Main Wallet, no wager). Paid once per tier, only for tiers earned by wagering. A tier granted by badge (VIP Transfer) pays nothing, and neither do tiers below it; the next tiers up pay normally.</span>
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl">
                     {(['bronze', 'silver', 'gold', 'platinum', 'diamond', 'partner'] as const).map((tid) => (

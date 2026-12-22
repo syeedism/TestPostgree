@@ -1,17 +1,16 @@
 /**
  * Cash bonus for reaching a new VIP tier by wagering. Paid once per tier to the Main Wallet (real cash, no wager).
  * It is paid only for the moment a bet carries the player across a tier threshold, so turning it on never pays
- * retroactively. Tiers that come from an admin badge, a wager adjustment or a VIP transfer never pay, and players
- * who used VIP transfer are excluded altogether.
+ * retroactively. A tier that was granted by an admin badge (what a VIP transfer gets) never pays, nor does any tier
+ * below it; the player gets the bonuses for the tiers above it as they earn them.
  */
 import crypto from 'node:crypto';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
-import { VIP_TIERS } from '../src/lib/vip.ts';
+import { getVipTier, VIP_TIERS } from '../src/lib/vip.ts';
 import { notifyUserTransactionEvent, notifyUserWalletUpdated } from './rainEngine.ts';
 import { recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { UserRecord } from './types.ts';
-import { userHasVipTransfer } from './vipTransfers.ts';
 
 export const DEFAULT_VIP_UPGRADE_BONUS_USD: Record<string, number> = {
   bronze: 20,
@@ -21,6 +20,12 @@ export const DEFAULT_VIP_UPGRADE_BONUS_USD: Record<string, number> = {
   diamond: 2000,
   partner: 20000,
 };
+
+/** Index of the tier an admin granted this player (e.g. after a VIP transfer), or -1. */
+export function grantedTierIndex(user: UserRecord): number {
+  const g = getVipTier(user.vipBadgeOverride);
+  return g ? VIP_TIERS.findIndex((t) => t.id === g.id) : -1;
+}
 
 export function getVipUpgradeSettings() {
   const s = store.rainConfig.siteSettings;
@@ -84,9 +89,9 @@ export async function maybePayVipUpgrade(user: UserRecord, before: number, after
     if (!(after > before) || user.suspended || user.isAdmin) return;
     const cfg = getVipUpgradeSettings();
     if (!cfg.enabled) return;
-    const crossed = VIP_TIERS.filter((t) => before < t.thresholdUsd && after >= t.thresholdUsd && (cfg.amounts[t.id] || 0) > 0);
+    const grantedIdx = grantedTierIndex(user);
+    const crossed = VIP_TIERS.filter((t, i) => i > grantedIdx && before < t.thresholdUsd && after >= t.thresholdUsd && (cfg.amounts[t.id] || 0) > 0);
     if (crossed.length === 0) return;
-    if (await userHasVipTransfer(user.id)) return;
     for (const tier of crossed) {
       const amount = roundCrypto('USDT', cfg.amounts[tier.id]);
       if (!(await claimTier(user.id, tier.id, amount))) continue;

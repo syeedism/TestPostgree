@@ -105,8 +105,7 @@ import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
 import { startPlayerCoinDrop } from './playerCoinDrop.ts';
-import { getVipUpgradeSettings, paidUpgradeTiers } from './vipUpgrade.ts';
-import { userHasVipTransfer } from './vipTransfers.ts';
+import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vipUpgrade.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import {
   cancelAdminAiAction,
@@ -2926,11 +2925,11 @@ export function createApiRouter() {
         upgradeBonuses: await (async () => {
           const cfg = getVipUpgradeSettings();
           const paid = await paidUpgradeTiers(user.id);
-          const excluded = await userHasVipTransfer(user.id);
+          const gIdx = grantedTierIndex(user);
           return {
             enabled: cfg.enabled,
-            excluded,
-            tiers: VIP_TIERS.map((t) => ({ id: t.id, label: t.label, thresholdUsd: t.thresholdUsd, amountUsd: cfg.amounts[t.id] ?? 0, paid: paid.has(t.id) })),
+            grantedLabel: gIdx >= 0 ? VIP_TIERS[gIdx].label : null,
+            tiers: VIP_TIERS.map((t) => ({ id: t.id, label: t.label, thresholdUsd: t.thresholdUsd, amountUsd: cfg.amounts[t.id] ?? 0, paid: paid.has(t.id), included: VIP_TIERS.findIndex((x) => x.id === t.id) > gIdx })),
           };
         })(),
       });
