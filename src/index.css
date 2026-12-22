@@ -1637,10 +1637,10 @@ html:not(.dark) [class~="bg-white/95"] {
 }
 
 .mobile-bottom-nav {
-  border: 1px solid rgba(245, 158, 11, 0.18);
+  border: 1px solid #e5b13a;
   border-radius: 1.2rem;
   background: rgba(25, 23, 24, 0.97);
-  box-shadow: 0 14px 38px -18px rgba(180, 83, 9, 0.42);
+  box-shadow: 0 0 10px -3px rgba(244, 195, 100, 0.55), 0 14px 38px -18px rgba(180, 83, 9, 0.42);
   color: #cbd5e1;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
