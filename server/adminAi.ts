@@ -88,11 +88,16 @@ function aiBotName(): string {
 
 const MODEL = () => (process.env.ADMIN_AI_MODEL || 'claude-sonnet-5-5').trim();
 const API_KEY = () => (process.env.ANTHROPIC_API_KEY || '').trim();
+// Optional: Google Gemini as the AI brain. Set GEMINI_API_KEY (and optionally GEMINI_MODEL). If both keys exist, Claude is used
+// unless ADMIN_AI_PROVIDER=gemini.
+const GEMINI_KEY = () => (process.env.GEMINI_API_KEY || '').trim();
+const GEMINI_MODEL = () => (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+const useGemini = () => GEMINI_KEY().length > 0 && (API_KEY().length === 0 || (process.env.ADMIN_AI_PROVIDER || '').toLowerCase() === 'gemini');
 
 const pending = createPendingStore();
 
 export function isAdminAiConfigured(): boolean {
-  return API_KEY().length > 0;
+  return API_KEY().length > 0 || GEMINI_KEY().length > 0;
 }
 
 function settings() {
@@ -594,6 +599,76 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
 // Claude API
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Gemini (same tools and safety rules; only the model call differs)
+// ---------------------------------------------------------------------------
+
+/** Gemini accepts a JSON-schema subset: keep type/description/properties/items/enum/required only. */
+function geminiSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(geminiSchema);
+  if (!node || typeof node !== 'object') return node;
+  const src = node as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of ['type', 'description', 'enum', 'required']) if (k in src) out[k] = src[k];
+  if (typeof out.type === 'string') out.type = (out.type as string).toLowerCase();
+  if (src.properties && typeof src.properties === 'object') {
+    out.properties = Object.fromEntries(Object.entries(src.properties as Record<string, unknown>).map(([k, v]) => [k, geminiSchema(v)]));
+  }
+  if (src.items) out.items = geminiSchema(src.items);
+  return out;
+}
+
+async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
+  const names = new Map<string, string>(); // tool_use id -> function name
+  const contents: unknown[] = [];
+  for (const m of messages) {
+    const parts: unknown[] = [];
+    if (typeof m.content === 'string') {
+      parts.push({ text: m.content });
+    } else {
+      for (const b of m.content) {
+        if (b.type === 'text') parts.push({ text: b.text });
+        else if (b.type === 'tool_use') {
+          names.set(b.id, b.name);
+          parts.push({ functionCall: { name: b.name, args: b.input ?? {} } });
+        } else if (b.type === 'tool_result') {
+          let response: unknown;
+          try { response = JSON.parse(b.content); } catch { response = { result: b.content }; }
+          if (!response || typeof response !== 'object' || Array.isArray(response)) response = { result: response };
+          parts.push({ functionResponse: { name: names.get(b.tool_use_id) || 'tool', response } });
+        }
+      }
+    }
+    if (parts.length) contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
+  }
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL())}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY() },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: ADMIN_AI_SYSTEM_PROMPT }] },
+      tools: [{ functionDeclarations: ADMIN_AI_TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: geminiSchema(t.input_schema) })) }],
+      contents,
+      generationConfig: { maxOutputTokens: 1500 },
+    }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    let detail = '';
+    try { detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message || ''; } catch { /* ignore */ }
+    if (res.status === 400 && /api key/i.test(detail)) throw new Error('The Gemini key was rejected. Check GEMINI_API_KEY in Render.');
+    if (res.status === 429) throw new Error('Gemini is busy or over its free limit (429). Try again shortly.');
+    throw new Error(`Gemini error ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`);
+  }
+  const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; functionCall?: { name: string; args?: Record<string, unknown> } }[] } }[] };
+  const out: ModelResponse['content'] = [];
+  for (const part of j.candidates?.[0]?.content?.parts ?? []) {
+    if (part.functionCall) out.push({ type: 'tool_use', id: `g_${crypto.randomUUID().slice(0, 10)}`, name: part.functionCall.name, input: part.functionCall.args ?? {} });
+    else if (typeof part.text === 'string' && part.text) out.push({ type: 'text', text: part.text });
+  }
+  return { content: out, stop_reason: out.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn' };
+}
+
 async function callClaude(messages: ModelMessage[]): Promise<ModelResponse> {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -637,7 +712,7 @@ export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
     const proposals: ReturnType<typeof describePending>[] = [];
     const out = await runAdminAiTurn({
       history,
-      callModel: callClaude,
+      callModel: useGemini() ? callGemini : callClaude,
       runTool: async (name, input) => {
         const result = await runTool(adminEmail, name, input);
         const p = (result as { proposal?: ReturnType<typeof describePending> }).proposal;
