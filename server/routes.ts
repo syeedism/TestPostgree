@@ -4630,7 +4630,22 @@ export function createApiRouter() {
     async (req: AuthedRequest, res: Response) => {
       const admin = req.authUser!;
       const { txId } = req.params;
-      const tx = store.transactions.find((t) => t.id === txId);
+      let tx = store.transactions.find((t) => t.id === txId);
+      if (!tx) {
+        // Memory keeps only the newest 2,500 transactions; an older request that is still pending lives only in
+        // the database. Load it back so it can be approved or rejected instead of staying stuck.
+        try {
+          const rows = await getWalletRequestsDb({ limit: 1000, pendingOnly: true });
+          const found = rows?.find((r) => r.id === txId);
+          if (found) {
+            store.transactions.push(found);
+            store.transactions.sort((a, b) => b.createdAt - a.createdAt);
+            tx = found;
+          }
+        } catch (err) {
+          console.error('[admin] could not load the request from the database:', (err as Error)?.message);
+        }
+      }
       if (!tx || (tx.type !== 'deposit' && tx.type !== 'withdrawal')) {
         res.status(404).json({ error: 'Deposit or withdrawal transaction not found.' });
         return;
