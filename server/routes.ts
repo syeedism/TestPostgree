@@ -104,6 +104,7 @@ import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
+import { startPlayerCoinDrop } from './playerCoinDrop.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import {
   cancelAdminAiAction,
@@ -2864,6 +2865,23 @@ export function createApiRouter() {
     }
   });
 
+  // Any funded player can start their own coin drop in chat; they pay the pot and the joiners share it.
+  router.post('/chat/coindrops/create', requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.authUser!;
+      const body = (req.body || {}) as { potUsdt?: unknown; maxParticipants?: unknown; durationMinutes?: unknown; title?: unknown };
+      const drop = await startPlayerCoinDrop(user, {
+        potUsdt: Number(body.potUsdt),
+        maxParticipants: Number(body.maxParticipants),
+        durationMinutes: Number(body.durationMinutes),
+        title: typeof body.title === 'string' ? body.title : undefined,
+      });
+      res.json({ drop, user: sanitizeUserForClient(user) });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Could not start the coin drop.' });
+    }
+  });
+
   router.get('/affiliate/status', requireAuth, (req: AuthedRequest, res: Response) => {
     res.json(getAffiliateStatus(req.authUser!));
   });
@@ -3257,6 +3275,17 @@ export function createApiRouter() {
       return;
     }
 
+    // @name tags: only real players count (up to 5), and each tagged player gets a pop-up.
+    const mentions: Array<{ userId: string; username: string }> = [];
+    for (const m of clean.matchAll(/@([A-Za-z0-9_]{3,20})/g)) {
+      const id = store.usernameIndex[m[1].toLowerCase()];
+      const target = id ? store.users[id] : undefined;
+      if (target && target.id !== user.id && !target.isAdmin && !mentions.some((x) => x.userId === target.id)) {
+        mentions.push({ userId: target.id, username: target.username });
+        if (mentions.length >= 5) break;
+      }
+    }
+
     // Stamp the sender's VIP tier on the message (stored in meta, so it persists without a schema change).
     const senderVip = isVerifiedAdmin
       ? null
@@ -3269,10 +3298,30 @@ export function createApiRouter() {
       isAdmin: isVerifiedAdmin,
       type: 'user' as const,
       text: clean,
-      ...(senderVip || chatImageId ? { meta: { ...(senderVip ? { vipTier: senderVip.id } : {}), ...(chatImageId ? { imageId: chatImageId } : {}) } } : {}),
+      ...(senderVip || chatImageId || mentions.length > 0
+        ? {
+            meta: {
+              ...(senderVip ? { vipTier: senderVip.id } : {}),
+              ...(chatImageId ? { imageId: chatImageId } : {}),
+              ...(mentions.length > 0 ? { mentions } : {}),
+            },
+          }
+        : {}),
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
+    for (const t of mentions) {
+      notifyUserTransactionEvent(t.userId, {
+        id: `notif_${crypto.randomUUID().slice(0, 12)}`,
+        txId: msg.id,
+        type: 'admin',
+        status: 'approved',
+        amount: 0,
+        title: `@${isVerifiedAdmin ? 'ADMIN' : user.username} tagged you in chat`,
+        message: clean.slice(0, 120),
+        createdAt: Date.now(),
+      });
+    }
 
     // Check if the message solves any live trivia round
     let triviaWon: { amountUsdt: number; walletType: 'main' | 'bonus' } | null = null;
