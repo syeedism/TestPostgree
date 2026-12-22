@@ -44,30 +44,32 @@ export function AdminAppRelease() {
     setMsg(null);
     setProgress(0);
     try {
-      const start = await apiRequest<{ uploadId: string; chunkBytes: number }>('/api/admin/app-release/start', {
+      // The server database can be briefly down (restart or recovery): keep retrying for up to about 2 minutes.
+      const withRetry = async <T,>(fn: () => Promise<T>): Promise<T> => {
+        for (let tries = 1; ; tries++) {
+          try { return await fn(); } catch (e) {
+            if (tries >= 10) throw e;
+            setMsg({ ok: false, text: 'Server is busy, retrying…' });
+            await new Promise((r) => setTimeout(r, Math.min(15000, 2000 * tries)));
+            setMsg(null);
+          }
+        }
+      };
+      const start = await withRetry(() => apiRequest<{ uploadId: string; chunkBytes: number }>('/api/admin/app-release/start', {
         method: 'POST',
         body: JSON.stringify({ app, version: version.trim(), notes: notes.trim(), size: file.size }),
-      });
+      }));
       const total = Math.ceil(file.size / start.chunkBytes);
       for (let i = 0; i < total; i++) {
         const piece = file.slice(i * start.chunkBytes, (i + 1) * start.chunkBytes);
-        let tries = 0;
-        for (;;) {
-          try {
-            await apiRequest(`/api/admin/app-release/chunk?uploadId=${encodeURIComponent(start.uploadId)}&index=${i}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/octet-stream' },
-              body: piece,
-            });
-            break;
-          } catch (e) {
-            if (++tries >= 4) throw e;
-            await new Promise((r) => setTimeout(r, 1500 * tries));
-          }
-        }
+        await withRetry(() => apiRequest(`/api/admin/app-release/chunk?uploadId=${encodeURIComponent(start.uploadId)}&index=${i}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: piece,
+        }));
         setProgress(Math.round(((i + 1) / total) * 100));
       }
-      await apiRequest('/api/admin/app-release/finish', { method: 'POST', body: JSON.stringify({ uploadId: start.uploadId }) });
+      await withRetry(() => apiRequest('/api/admin/app-release/finish', { method: 'POST', body: JSON.stringify({ uploadId: start.uploadId }) }));
       setMsg({ ok: true, text: `Published version ${version.trim()}. Players can download it now.` });
       setFile(null);
       setVersion('');
