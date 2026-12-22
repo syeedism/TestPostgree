@@ -158,7 +158,8 @@ export default function App() {
     const qs = new URLSearchParams(window.location.search);
     const code = qs.get('poker');
     // The Android poker app opens https://hourdrop.online/?app=poker straight into the poker lobby.
-    return (code && code.trim()) || qs.get('app') === 'poker' ? ['poker'] : [];
+    const mtt = qs.get('mtt');
+    return (code && code.trim()) || (mtt && mtt.trim()) || qs.get('app') === 'poker' ? ['poker'] : [];
   });
   const [selectedWallet, setSelectedWallet] = useState<WalletType>(() => {
     // The Android app passes the wallet the player chose for gameplay: ?wallet=main|rain|bonus.
