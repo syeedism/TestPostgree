@@ -23,7 +23,7 @@ export function HomeProfileCard({ user }: HomeProfileCardProps) {
   return (
     <section
       aria-label="Profile overview"
-      className="holo-card relative flex min-h-[190px] flex-col justify-center overflow-hidden rounded-2xl p-5 sm:p-7 animate-fade-up"
+      className="holo-card home-profile-dark relative flex min-h-[190px] flex-col justify-center overflow-hidden rounded-2xl p-5 sm:p-7 animate-fade-up"
     >
       <div
         aria-hidden="true"
