@@ -1672,12 +1672,12 @@ html:not(.dark) [class~="bg-white/95"] {
 
 .mobile-brand-tab {
   display: flex;
-  width: 4.75rem;
-  height: 4.75rem;
+  width: 5.6rem;
+  height: 5.6rem;
   align-items: center;
   justify-content: center;
   justify-self: center;
-  margin-top: -0.95rem;
+  margin-top: -2.2rem;
   border: 0;
   border-radius: 50%;
   background: transparent;

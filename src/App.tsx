@@ -1736,7 +1736,7 @@ export default function App() {
               playsInline
               aria-hidden="true"
               draggable={false}
-              className="mobile-brand-logo h-12 w-12 object-cover"
+              className="mobile-brand-logo h-[5.2rem] w-[5.2rem] object-cover"
             />
             <span className="sr-only">Quick navigation</span>
           </button>

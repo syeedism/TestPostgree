@@ -56,7 +56,6 @@ import type { AppSectionId } from './AppSidebar';
 import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { VipTransferBanner } from './VipTransferBanner';
-import { HomeProfileCard } from './HomeProfileCard';
 
 interface HomeViewProps {
   user: ClientUser | null;
@@ -344,6 +343,8 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
   );
 }
 
+// Home shows the game zones first: the signed-in profile card, VIP Transfer strip and promo banners are off.
+const SHOW_HOME_EXTRAS = false;
 let deepLinkConsumed = false;
 
 export function HomeView({
@@ -461,9 +462,7 @@ export function HomeView({
   return (
     <div className="space-y-8 pb-10 max-w-6xl mx-auto">
       {/* Signed-in players see their profile overview; guests see the brand hero. */}
-      {category === 'studio' ? null : user ? (
-        <HomeProfileCard user={user} onNavigateSection={onNavigateSection} />
-      ) : (
+      {user ? null : (
       <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-6 sm:p-8 animate-fade-up">
         <div
           aria-hidden="true"
@@ -547,12 +546,12 @@ export function HomeView({
       </section>
       )}
 
-      {openFolder === null && category === null && (
+      {SHOW_HOME_EXTRAS && openFolder === null && category === null && (
         <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
       )}
 
       {/* Promotional Banners Section */}
-      {openFolder === null && category === null && activePromo && (
+      {SHOW_HOME_EXTRAS && openFolder === null && category === null && activePromo && (
         <section
           aria-label="Promotional announcements"
           onMouseEnter={() => setPromoPaused(true)}
