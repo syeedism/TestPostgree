@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gInterval } from '../../../../lib/gameSpeed';
 
 export const KENO_STEP_MS = 120;
 /** Time the draw animation takes, so the parent can hold the balance update until it ends. */
@@ -65,7 +66,7 @@ export function KenoBoard({ picks, limit, drawn, animate, roundKey, disabled, on
     setCount(0);
     let n = 0;
     let hits = 0;
-    const id = window.setInterval(() => {
+    const id = gInterval(() => {
       const num = drawn[n];
       n += 1;
       if (picks.includes(num)) {

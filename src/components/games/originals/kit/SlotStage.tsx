@@ -3,6 +3,7 @@ import { soundFX } from '../../../../lib/sound';
 import { COLS, MAX_WIN_X, ORB_BASE, ROWS, SCATTER, SYMBOLS } from '../../../../lib/slotConfig';
 import { SlotDefs, SlotSymbolIcon } from './SlotSymbols';
 import { FxBurst, PaytablePanel, SLOT_FX_CSS, useCountUp } from './SlotFx';
+import { gTimeout, gRaf } from '../../../../lib/gameSpeed';
 
 export interface SlotReplayStep {
   grid: number[];
@@ -220,9 +221,9 @@ export function SlotStage({
     const wait = (ms: number) =>
       new Promise<boolean>((resolve) => {
         if (token.cancelled) return resolve(false);
-        timers.push(window.setTimeout(() => resolve(!token.cancelled), ms));
+        timers.push(gTimeout(() => resolve(!token.cancelled), ms));
       });
-    const frame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const frame = () => new Promise<void>((r) => gRaf(() => gRaf(() => r())));
     const { scale, spins } = round.replay;
 
     const run = async () => {
@@ -338,7 +339,7 @@ export function SlotStage({
       if (label) {
         setBurst((b) => b + 1);
         setShake(true);
-        window.setTimeout(() => setShake(false), 600);
+        gTimeout(() => setShake(false), 600);
         setBanner({ title: label, sub: `${fmtX(round.totalX)} · ${(round.totalX * round.bet).toFixed(2)} USDT` });
         if (!(await wait(1500))) return;
         setBanner(null);

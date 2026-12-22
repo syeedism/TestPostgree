@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import { PlayingCardView } from './PlayingCardView';
 import type { PlayingCard } from '../../../../utils/extendedGameEngines';
+import { gTimeout, gInterval } from '../../../../lib/gameSpeed';
 
 export interface BlackjackRound {
   key: number;
@@ -89,13 +90,13 @@ export function BlackjackTable({ round }: { round: BlackjackRound | null }) {
     }
     setStep(0);
     let i = 0;
-    const id = window.setInterval(() => {
+    const id = gInterval(() => {
       i += 1;
       setStep(i);
       soundFX.card();
       if (i >= seq.length) {
         window.clearInterval(id);
-        window.setTimeout(() => {
+        gTimeout(() => {
           if (round.won) soundFX.cashOut();
           else if (round.outcome !== 'push') soundFX.bust();
         }, 250);

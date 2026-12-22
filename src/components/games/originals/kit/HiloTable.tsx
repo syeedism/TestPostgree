@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import { PlayingCardView } from './PlayingCardView';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 interface Props {
   card?: { label: string; rank: number };
@@ -46,7 +47,7 @@ export function HiloTable({ card, cardKey, history, live, busy, higherMult, lowe
   useEffect(() => {
     if (cardKey !== prevKey.current) {
       soundFX.card();
-      if (!lost && history.length > prevLen.current) window.setTimeout(() => soundFX.safeTile(history.length), 180);
+      if (!lost && history.length > prevLen.current) gTimeout(() => soundFX.safeTile(history.length), 180);
     }
     prevKey.current = cardKey;
     prevLen.current = history.length;

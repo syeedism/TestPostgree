@@ -36,6 +36,7 @@ import { SlotCabinet } from './kit/SlotCabinet';
 import { FloatingBetDock } from './kit/FloatingBetDock';
 import { SlotPaytable, SlotStage, slotDurationMs, type SlotRound } from './kit/SlotStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
+import { gTimeout } from '../../../lib/gameSpeed';
 
 interface Props {
   kitId: string;
@@ -437,7 +438,7 @@ function OriginalsSingleShotInner({
         }
       };
       const later = (ms: number) => {
-        timers.current.push(window.setTimeout(finish, ms));
+        timers.current.push(gTimeout(finish, ms));
       };
       setResult(null);
       setPending(res);

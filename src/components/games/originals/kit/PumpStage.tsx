@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout, gInterval } from '../../../../lib/gameSpeed';
 
 export interface PumpRound {
   key: number;
@@ -77,13 +78,13 @@ export function PumpStage({ round, idleTarget }: { round: PumpRound | null; idle
     setN(0);
     setPhase('pump');
     let i = 0;
-    const id = window.setInterval(() => {
+    const id = gInterval(() => {
       i += 1;
       setN(i);
       soundFX.pumpTick(i, round.max);
       if (i >= total) {
         window.clearInterval(id);
-        window.setTimeout(finish, 260);
+        gTimeout(finish, 260);
       }
     }, STEP_MS);
     return () => window.clearInterval(id);

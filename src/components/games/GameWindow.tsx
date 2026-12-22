@@ -47,6 +47,7 @@ import { OriginalsStepwiseGame } from './originals/OriginalsStepwiseGame';
 import { LudoGame } from './LudoGame';
 import { PokerGame } from './poker/PokerGame';
 import { AutoBetPanel } from './AutoBetPanel';
+import { GameSpeedBar } from './GameSpeedBar';
 import { WagerMiniStrip } from '../WagerProgress';
 import { BrandIntro } from '../BrandIntro';
 import {
@@ -330,6 +331,12 @@ export function GameWindow({
           )}
         </div>
       </header>
+
+      {game !== 'poker' && game !== 'ludo' && (
+        <div className="px-3 pt-2 sm:px-6">
+          <GameSpeedBar />
+        </div>
+      )}
 
       {/* Focused Game Panel Container */}
       <main

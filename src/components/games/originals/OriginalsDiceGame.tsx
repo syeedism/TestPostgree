@@ -7,6 +7,7 @@ import { calcDiceMultiplier, calcDiceWinChance, type DiceMode } from '../../../u
 import { formatCryptoAmount } from '../../CryptoIcon';
 import { BetControls } from '../BetControls';
 import { PayoutToast } from './kit/PayoutToast';
+import { gTimeout, gRaf, gNow } from '../../../lib/gameSpeed';
 
 const ROLL_MS = 1150;
 
@@ -165,7 +166,7 @@ export function OriginalsDiceGame({
         if (res.won) soundFX.win();
         else soundFX.bust();
       } else {
-        const startedAt = performance.now();
+        const startedAt = gNow();
         let lastBucket = -1;
         const animate = (now: number) => {
           const t = Math.min(1, (now - startedAt) / ROLL_MS);
@@ -181,15 +182,15 @@ export function OriginalsDiceGame({
           }
           setDisplayRoll(Math.round(pos * 100) / 100);
           if (t < 1) {
-            rafRef.current = window.requestAnimationFrame(animate);
+            rafRef.current = gRaf(animate);
           } else {
             setDisplayRoll(res.roll);
           }
         };
         soundFX.diceRattle();
-        rafRef.current = window.requestAnimationFrame(animate);
+        rafRef.current = gRaf(animate);
         if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-        timerRef.current = window.setTimeout(() => {
+        timerRef.current = gTimeout(() => {
           setRevealing(false);
           setLastRound(round);
           setHistory((prev) => [round, ...prev].slice(0, 12));

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout, gInterval } from '../../../../lib/gameSpeed';
 
 export interface BlitzRound {
   key: number;
@@ -51,7 +52,7 @@ export function BlitzStage({ round, rounds, winChance }: { round: BlitzRound | n
     setCount(0);
     let i = 0;
     let streak = 0;
-    const id = window.setInterval(() => {
+    const id = gInterval(() => {
       const ok = round.results[i];
       i += 1;
       streak = ok ? streak + 1 : 0;
@@ -60,7 +61,7 @@ export function BlitzStage({ round, rounds, winChance }: { round: BlitzRound | n
       setCount(i);
       if (i >= n) {
         window.clearInterval(id);
-        window.setTimeout(() => (round.won ? soundFX.cashOut() : undefined), 200);
+        gTimeout(() => (round.won ? soundFX.cashOut() : undefined), 200);
       }
     }, STEP);
     return () => window.clearInterval(id);

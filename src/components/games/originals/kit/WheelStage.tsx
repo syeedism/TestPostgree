@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { soundFX } from '../../../../lib/sound';
 import type { WheelSegment } from '../../../../utils/payoutMath';
+import { gTimeout, gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export const WHEEL_SPIN_MS = 4200;
 
@@ -55,7 +56,7 @@ export function WheelStage({ angle, spinning, lastMult, segments, history }: Pro
       el.style.transform = `rotate(${to}deg)`;
       return;
     }
-    const t0 = performance.now();
+    const t0 = gNow();
     let lastSeg = -1;
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / WHEEL_SPIN_MS);
@@ -70,20 +71,20 @@ export function WheelStage({ angle, spinning, lastMult, segments, history }: Pro
           const pt = pointerRef.current;
           if (pt) {
             pt.style.transform = 'rotate(-26deg)';
-            window.setTimeout(() => {
+            gTimeout(() => {
               if (pt) pt.style.transform = 'rotate(0deg)';
             }, 60);
           }
         }
         lastSeg = under;
       }
-      if (p < 1) raf.current = requestAnimationFrame(step);
+      if (p < 1) raf.current = gRaf(step);
       else {
         rot.current = to;
         soundFX.plinkoLand(lastMult ?? 1);
       }
     };
-    raf.current = requestAnimationFrame(step);
+    raf.current = gRaf(step);
     return () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
     };

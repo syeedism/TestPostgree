@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gTimeout, gInterval } from '../../../../lib/gameSpeed';
 
 export interface SnakeRoll {
   d1: number;
@@ -88,8 +89,8 @@ export function SnakesBoard({ rolls, hazards, maxRolls, live, busy, lost, onRoll
     }
     setRolling(true);
     soundFX.diceRattle();
-    const flick = window.setInterval(() => setFaces([1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]), 90);
-    const id = window.setTimeout(() => {
+    const flick = gInterval(() => setFaces([1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]), 90);
+    const id = gTimeout(() => {
       window.clearInterval(flick);
       setRolling(false);
       setFaces([latest.d1, latest.d2]);

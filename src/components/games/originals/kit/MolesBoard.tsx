@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gInterval } from '../../../../lib/gameSpeed';
 
 const STEP = 190;
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -65,7 +66,7 @@ export function MolesBoard({ picks, traps, animate, roundKey, disabled, onToggle
     keyRef.current = roundKey;
     setCount(0);
     let n = 0;
-    const id = window.setInterval(() => {
+    const id = gInterval(() => {
       const idx = order[n];
       n += 1;
       if (traps.includes(idx)) (picks.includes(idx) ? soundFX.honk : soundFX.pop).call(soundFX);

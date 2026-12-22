@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export interface MarbleRound {
   key: number;
@@ -43,7 +44,7 @@ export function MarbleStage({ round, pick }: { round: MarbleRound | null; pick: 
 
   if (round && lastKey.current !== round.key) {
     lastKey.current = round.key;
-    roundRef.current = { r: round, t0: performance.now() };
+    roundRef.current = { r: round, t0: gNow() };
     flags.current = { count: -1, finished: new Set(), end: false, flash: 0 };
   }
   if (!round) roundRef.current = null;
@@ -103,7 +104,7 @@ export function MarbleStage({ round, pick }: { round: MarbleRound | null; pick: 
     };
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
+      raf = gRaf(frame);
       if (!visible || document.hidden) return;
       const R = roundRef.current;
       const F = flags.current;
@@ -219,7 +220,7 @@ export function MarbleStage({ round, pick }: { round: MarbleRound | null; pick: 
         ctx.fillText(`YOU BACK ${pickRef.current.toUpperCase()} — LAUNCH THE RACE`, w / 2, H - 12);
       }
     };
-    raf = requestAnimationFrame(frame);
+    raf = gRaf(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();

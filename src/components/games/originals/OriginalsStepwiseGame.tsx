@@ -17,6 +17,7 @@ import { ChickenRoad } from './kit/ChickenRoad';
 import { HiloTable } from './kit/HiloTable';
 import { SnakesBoard } from './kit/SnakesBoard';
 import { PayoutToast } from './kit/PayoutToast';
+import { gTimeout } from '../../../lib/gameSpeed';
 
 interface Props {
   kitId: string;
@@ -83,7 +84,7 @@ function OriginalsStepwiseInner({
   useEffect(() => {
     if (!finished) return;
     setSettleLock(true);
-    const t = window.setTimeout(() => setSettleLock(false), 900);
+    const t = gTimeout(() => setSettleLock(false), 900);
     return () => window.clearTimeout(t);
   }, [finished]);
   const [note, setNote] = useState('');
@@ -113,7 +114,7 @@ function OriginalsStepwiseInner({
     }
     if (busy) return;
     const step = Number(sess?.step ?? 0);
-    const t = window.setTimeout(() => {
+    const t = gTimeout(() => {
       if (step >= autoTarget) {
         setAutoTarget(null);
         if (autoCash && step >= 1) void cashOut();

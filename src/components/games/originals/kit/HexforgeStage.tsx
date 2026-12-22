@@ -3,6 +3,7 @@ import {
   HF_CELLS, HF_CELL_COL, HF_COL_SIZES, HF_COL_START, HF_PAY_SCALE, HF_RINGS, HF_SCATTER, HF_SCATTER_PAY, HF_SYMBOLS, HF_WILD,
 } from '../../../../lib/hexforgeConfig';
 import { FxBurst, PaytablePanel, SLOT_FX_CSS, useCountUp } from './SlotFx';
+import { gTimeout } from '../../../../lib/gameSpeed';
 
 /* ---------------------------------------------------------------- replay types (mirror server/hexforgeEngine.ts) */
 interface WayWinRec { symbol: number; len: number; ways: number; x: number; cells: number[] }
@@ -222,7 +223,7 @@ ${SLOT_FX_CSS}
 
 const SAMPLE = [4, 1, 5, 0, 2, 8, 3, 6, 7, 1, 9, 5, 2, 0, 4, 8, 3, 1, 6];
 const makeTiles = (grid: number[], flip: number, fx: Tile['fx'] = ''): Tile[] => grid.map((code, i) => ({ id: i, code, pos: i, fx, flip, rot: false }));
-const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => gTimeout(r, ms));
 const fmt = (n: number) => (n >= 100 ? n.toFixed(2) : n >= 1 ? n.toFixed(2) : n.toFixed(3).replace(/0$/, ''));
 
 export function HexforgeStage({
@@ -282,7 +283,7 @@ export function HexforgeStage({
     const popAt = (cell: number, text: string) => {
       const id = idRef.current++;
       setPops((p) => [...p, { id, text, left: POS[cell].cx, top: POS[cell].cy }]);
-      window.setTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1200);
+      gTimeout(() => setPops((p) => p.filter((x) => x.id !== id)), 1200);
     };
     const mark = (cells: Set<number>) =>
       setTiles((ts) => ts.map((t) => ({ ...t, flip: 0, fx: cells.has(t.pos) ? 'win' : '' })));
@@ -361,7 +362,7 @@ export function HexforgeStage({
       setMult(null);
       if (round.totalX >= 50) {
         setShake(true);
-        window.setTimeout(() => setShake(false), 600);
+        gTimeout(() => setShake(false), 600);
       }
       await wait(T.end);
     })();

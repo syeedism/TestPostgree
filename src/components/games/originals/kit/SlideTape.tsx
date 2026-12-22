@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export interface SlideRound {
   key: number;
@@ -84,7 +85,7 @@ export function SlideTape({ round, target }: { round: SlideRound | null; target:
     }
     setDone(false);
     soundFX.launch();
-    const t0 = performance.now();
+    const t0 = gNow();
     let lastIdx = -1;
     const step = (now: number) => {
       const p = Math.min(1, (now - t0) / DURATION);
@@ -96,14 +97,14 @@ export function SlideTape({ round, target }: { round: SlideRound | null; target:
         lastIdx = idx;
         soundFX.pegTick(idx);
       }
-      if (p < 1) rafRef.current = requestAnimationFrame(step);
+      if (p < 1) rafRef.current = gRaf(step);
       else {
         setDone(true);
         if (round.won) soundFX.cashOut();
         else soundFX.bust();
       }
     };
-    rafRef.current = requestAnimationFrame(step);
+    rafRef.current = gRaf(step);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };

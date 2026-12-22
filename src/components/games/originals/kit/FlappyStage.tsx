@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { soundFX } from '../../../../lib/sound';
+import { gRaf, gNow } from '../../../../lib/gameSpeed';
 
 export interface FlappyRound {
   key: number;
@@ -49,7 +50,7 @@ export function FlappyStage({ round, idleGates }: { round: FlappyRound | null; i
 
   if (round && lastKey.current !== round.key) {
     lastKey.current = round.key;
-    roundRef.current = { r: round, p: plan(round), t0: performance.now() };
+    roundRef.current = { r: round, p: plan(round), t0: gNow() };
     stateRef.current = { passed: 0, crashed: false, finished: false, parts: [], shake: 0 };
     soundFX.launch();
   }
@@ -62,7 +63,7 @@ export function FlappyStage({ round, idleGates }: { round: FlappyRound | null; i
     if (!canvas || !wrap || !ctx) return;
     let w = 300;
     let raf = 0;
-    let last = performance.now();
+    let last = gNow();
     let visible = true;
     const fit = () => {
       const rect = wrap.getBoundingClientRect();
@@ -142,7 +143,7 @@ export function FlappyStage({ round, idleGates }: { round: FlappyRound | null; i
     };
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
+      raf = gRaf(frame);
       if (!visible || document.hidden) {
         last = now;
         return;
@@ -305,7 +306,7 @@ export function FlappyStage({ round, idleGates }: { round: FlappyRound | null; i
       }
       ctx.restore();
     };
-    raf = requestAnimationFrame(frame);
+    raf = gRaf(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();
