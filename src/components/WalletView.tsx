@@ -548,84 +548,103 @@ export function WalletView({
         aria-label="Wallet overview"
         className="wallet-mobile-overview wallet-themed-surface border rounded-2xl p-4 sm:p-5 shadow-sm"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <SmartBalanceIcon
-              walletType={selectedWallet}
-              balance={
-                selectedWallet === 'rain'
-                  ? rainUsdt
-                  : selectedWallet === 'bonus'
-                    ? bonusUsdt
-                    : mainUsdt
-              }
-              progressPct={
-                selectedWallet === 'rain' ? rainPct : selectedWallet === 'bonus' ? bonusPct : 100
-              }
-              size="lg"
-              active
-            />
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-[0.14em] font-bold text-[var(--wallet-accent)]">
-                  Wallet overview
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[var(--wallet-accent-soft)] border border-[var(--wallet-border)] text-[var(--wallet-accent)]">
-                  <Palette className="w-3 h-3 shrink-0" />
-                  <span>{activeThemeSpec.tag}</span>
-                </span>
-              </div>
-              <h1 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                Your Wallets
-              </h1>
-              <button
-                type="button"
-                onClick={() =>
-                  handleWalletCardClick(
-                    activeDetailWallet === selectedWallet ? activeDetailWallet : selectedWallet
-                  )
-                }
-                aria-expanded={detailExpanded && activeDetailWallet === selectedWallet}
-                className="wallet-overview-balance group w-full text-left cursor-pointer rounded-xl -mx-1 px-1 py-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wallet-accent)]"
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">
-                  {WALLET_THEME_SPECS[selectedWallet].tag} balance
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 dark:text-white">
-                    {formatUsd(activeWalletBalance)}
-                  </span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${
-                      detailExpanded && activeDetailWallet === selectedWallet ? 'rotate-180' : ''
-                    }`}
-                  />
-                </span>
-                <span className="text-[11px] text-slate-600 dark:text-slate-400">
-                  Tap to {detailExpanded && activeDetailWallet === selectedWallet ? 'hide' : 'show'} wallet details, or switch wallets below.
-                </span>
-              </button>
-            </div>
+        {/* Top pill bar: Main / Rain / Bonus, tinted with the selected wallet's theme colour */}
+        <div className="flex items-center gap-2.5">
+          <div
+            role="tablist"
+            aria-label="Choose wallet"
+            className="flex flex-1 min-w-0 items-center gap-1 rounded-full border border-[var(--wallet-border)] bg-black/[0.03] dark:bg-white/[0.04] p-1"
+          >
+            {walletCards.map((card) => {
+              const on = selectedWallet === card.id;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => {
+                    setActiveDetailWallet(card.id);
+                    onSelectWallet?.(card.id);
+                  }}
+                  className={`flex-1 rounded-full px-3 py-2.5 text-sm font-bold cursor-pointer transition-colors whitespace-nowrap ${
+                    on
+                      ? 'bg-[var(--wallet-accent-soft)] text-[var(--wallet-accent)] shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  {card.id === 'main' ? 'Main' : card.id === 'rain' ? 'Rain' : 'Bonus'}
+                </button>
+              );
+            })}
           </div>
+          <span className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-mono font-semibold bg-[var(--wallet-accent-soft)] border border-[var(--wallet-border)] text-[var(--wallet-accent)] shrink-0">
+            <Palette className="w-3 h-3 shrink-0" />
+            <span>{activeThemeSpec.tag}</span>
+          </span>
+        </div>
 
-          <div className="grid w-full grid-cols-2 items-center gap-2 shrink-0 sm:flex sm:w-auto">
+        {/* Centred balance */}
+        <div className="mt-5 flex flex-col items-center text-center">
+          <SmartBalanceIcon
+            walletType={selectedWallet}
+            balance={activeWalletBalance}
+            progressPct={selectedWallet === 'rain' ? rainPct : selectedWallet === 'bonus' ? bonusPct : 100}
+            size="lg"
+            active
+          />
+          <span className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+            {WALLET_THEME_SPECS[selectedWallet].tag} wallet
+          </span>
+          <span className="font-display text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+            {formatUsd(activeWalletBalance)}
+          </span>
+          {selectedWallet !== 'main' && (
+            <div className="mt-2 w-full max-w-xs">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[var(--wallet-accent)] transition-all"
+                  style={{ width: `${selectedWallet === 'rain' ? rainPct : bonusPct}%` }}
+                />
+              </div>
+              <span className="mt-1 block text-[11px] text-slate-600 dark:text-slate-400">
+                {(selectedWallet === 'rain' ? rainPct : bonusPct) >= 100
+                  ? 'Unlocked'
+                  : `${Math.round(selectedWallet === 'rain' ? rainPct : bonusPct)}% wagered`}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Round action buttons */}
+        <div className="mt-5 flex items-start justify-center gap-5 sm:gap-8">
+          {[
+            { label: 'Deposit', Icon: ArrowDownToLine, onClick: () => jumpToCashier('deposit') },
+            { label: 'Withdraw', Icon: ArrowUpFromLine, onClick: () => jumpToCashier('withdraw') },
+            {
+              label: 'Cash code',
+              Icon: Ticket,
+              onClick: () => document.getElementById('wallet-cash-codes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            },
+            {
+              label: detailExpanded && activeDetailWallet === selectedWallet ? 'Hide' : 'Details',
+              Icon: ChevronDown,
+              onClick: () =>
+                handleWalletCardClick(activeDetailWallet === selectedWallet ? activeDetailWallet : selectedWallet),
+            },
+          ].map(({ label, Icon, onClick }) => (
             <button
+              key={label}
               type="button"
-              onClick={() => jumpToCashier('deposit')}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+              onClick={onClick}
+              className="group flex flex-col items-center gap-1.5 cursor-pointer"
             >
-              <ArrowDownToLine className="w-3.5 h-3.5 shrink-0" />
-              <span>Deposit</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--wallet-border)] bg-[var(--wallet-accent-soft)] text-[var(--wallet-accent)] transition-transform group-hover:scale-105 group-active:scale-95">
+                <Icon className="h-5 w-5" strokeWidth={2.4} />
+              </span>
+              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{label}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => jumpToCashier('withdraw')}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-[#11100E] dark:hover:bg-white/[0.08] border border-slate-200 dark:border-white/[0.1] text-slate-800 dark:text-slate-200 font-semibold text-xs cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <ArrowUpFromLine className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-              <span>Withdraw</span>
-            </button>
-          </div>
+          ))}
         </div>
 
         {siteSettings?.depositMatchEnabled && !user?.depositMatchClaimed && siteSettings.depositsEnabled !== false && (
@@ -696,84 +715,6 @@ export function WalletView({
           </div>
         )}
       </section>
-
-      {/* 2. 3 Clickable Currency Wallets (Smaller Wallet Icons + Bigger Smart Animated Balance Icon) */}
-      <div className="wallet-card-grid grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {walletCards.map((card) => {
-          const isInspected = detailExpanded && activeDetailWallet === card.id;
-          const isThemeActive = selectedWallet === card.id;
-
-          return (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => handleWalletCardClick(card.id)}
-              aria-pressed={isThemeActive}
-              aria-expanded={isInspected}
-              title={`Activate ${card.title} theme and view wallet details`}
-              className={`text-left wallet-themed-surface border rounded-2xl p-3.5 sm:p-5 flex flex-col justify-between gap-3 transition-all duration-200 cursor-pointer valence-card-hover ${
-                isInspected || isThemeActive
-                  ? card.cardBorderActive
-                  : 'border-slate-200 dark:border-white/[0.1] hover:border-slate-300 dark:hover:border-white/25'
-              }`}
-            >
-              {/* Header row with SMALLER wallet icon */}
-              <div className="flex items-center justify-between gap-2 w-full">
-                <span
-                  className={`inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-tight ${card.labelText}`}
-                >
-                  <WalletCurrencyMark walletType={card.id} />
-                  <span>{card.title}</span>
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-md border text-[10px] font-mono font-bold whitespace-nowrap shrink-0 ${card.pillClass}`}
-                >
-                  {card.tag}
-                </span>
-              </div>
-
-              {/* Main row with BIGGER Smart Animated Balance Icon + Balance */}
-              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 w-full">
-                <SmartBalanceIcon
-                  walletType={card.id}
-                  balance={card.balance}
-                  progressPct={card.progressPct}
-                  size="lg"
-                  active={isThemeActive || isInspected}
-                />
-                <div className="min-w-0 flex-1">
-                  <div
-                    className={`text-xl sm:text-[26px] font-mono tabular-nums font-extrabold truncate leading-tight ${card.balanceText}`}
-                  >
-                    {formatCryptoAmount(card.balance)}{' '}
-                    <span className="text-xs font-semibold opacity-75">USDT</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    ≈ {formatUsd(card.balance)} USD · {card.subtitle}
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer hint & click-to-inspect indicator */}
-              <div className="pt-2.5 border-t border-slate-200/75 dark:border-white/[0.08] flex items-center justify-between gap-2 w-full text-[11px]">
-                <span className="text-slate-600 dark:text-slate-400 truncate">
-                  {card.hintLine}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 font-mono font-semibold shrink-0 ${card.labelText}`}
-                >
-                  <span>{isInspected ? 'Inside Open' : 'View Details'}</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      isInspected ? 'rotate-180' : ''
-                    }`}
-                  />
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
 
       {/* 3. Expandable Wallet Inside-Detail Panel (Shown when user clicks any wallet) */}
       {detailExpanded && (
@@ -1176,7 +1117,9 @@ export function WalletView({
       )}
 
       {/* Create a shareable cash code from your own Main Wallet (shown when enabled by admin) */}
-      <UserCashCodesCard onUserUpdate={onUserUpdate} refreshTick={refreshTick} />
+      <div id="wallet-cash-codes" className="scroll-mt-24">
+        <UserCashCodesCard onUserUpdate={onUserUpdate} refreshTick={refreshTick} />
+      </div>
 
       {/* Redeem Admin Cash Code */}
       <div className="wallet-themed-surface border rounded-xl p-4 sm:p-5">

@@ -64,7 +64,7 @@ import { GameWindow } from './components/games/GameWindow';
 import { FloatingGameWindows, MAX_FLOATING_GAMES } from './components/games/FloatingGameWindows';
 import { RainView } from './components/RainView';
 import { WalletView } from './components/WalletView';
-import { ProfileView } from './components/ProfileView';
+import { ProfileView, requestProfileTab } from './components/ProfileView';
 import { SecurityView } from './components/SecurityView';
 import { AdminConsoleView } from './components/AdminConsoleView';
 import { PlayerAvatar } from './components/PlayerAvatar';
@@ -1243,6 +1243,7 @@ export default function App() {
                         onClick={() => {
                           setSection('profile');
                           setProfileMenuOpen(false);
+                          requestProfileTab('kyc');
                           window.setTimeout(() => document.getElementById('identity-verification')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
                         }}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
@@ -1255,6 +1256,7 @@ export default function App() {
                         onClick={() => {
                           setSection('profile');
                           setProfileMenuOpen(false);
+                          requestProfileTab('more');
                           window.setTimeout(() => document.getElementById('account-statistics')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
                         }}
                         className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
@@ -1512,6 +1514,10 @@ export default function App() {
                 onThemeChange={handleSetTheme}
                 onUserUpdate={handleUserUpdate}
                 onRequireAuth={() => setAuthModalOpen(true)}
+                onOpenFairness={() => {
+                  setInspectBet(null);
+                  setFairnessModalOpen(true);
+                }}
                 appBonus={siteSettings.appBonusEnabled ? { amount: siteSettings.appBonusUsdt, mult: siteSettings.appBonusWagerMult } : null}
               />
             )}
