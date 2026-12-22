@@ -6,6 +6,8 @@ import { WebSocketServer } from 'ws';
 import { createServer as createViteServer } from 'vite';
 import { verifySessionToken } from './server/cryptoUtils.ts';
 import { createApiRouter } from './server/routes.ts';
+import { acquireLeaderLock, releaseLeaderLock } from './server/leaderLock.ts';
+import { flushTrackedDbWrites } from './src/db/writeTracker.ts';
 import {
   getOnlineUserCount,
   getWagerRaceSummaries,
@@ -30,6 +32,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   ensureDbLoaded,
   getPinnedChatMessage,
+  persistPlatformStateNow,
   sanitizeTriviaForClient,
   SERVER_BOOT_ID,
   store,
@@ -74,6 +77,26 @@ process.on('unhandledRejection', (reason) => {
 async function bootstrap() {
   const app = express();
   app.set('trust proxy', 1);
+
+  // The port opens right away (so the host sees this server as healthy and stops the old one), but nothing is served
+  // until this server holds the writer lock and has loaded the latest data. See server/leaderLock.ts.
+  let ready = false;
+  app.use((req, res, next) => {
+    if (ready) return next();
+    if (req.path.startsWith('/api')) {
+      res.set('Retry-After', '3');
+      res.status(503).json({ error: 'HourDrop is updating. Please try again in a few seconds.' });
+      return;
+    }
+    res
+      .status(200)
+      .set('Cache-Control', 'no-store')
+      .type('html')
+      .send(
+        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="3"><title>HourDrop</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0b0a09;color:#f5b81c;font-family:system-ui,sans-serif;text-align:center"><div><h1>HourDrop is updating</h1><p style="color:#d6d3d1">Back in a few seconds…</p></div></body>'
+      );
+  });
+
   app.use(express.json({ limit: '10mb' }));
 
   app.use('/api', createApiRouter());
@@ -114,6 +137,10 @@ async function bootstrap() {
   const wsAliveMap = new WeakMap<object, boolean>();
 
   wss.on('connection', (ws, req) => {
+    if (!ready) {
+      ws.close(1013, 'updating');
+      return;
+    }
     wsAliveMap.set(ws, true);
     reconcileSchedulersNow();
     const client = registerWsClient(ws);
@@ -217,6 +244,35 @@ async function bootstrap() {
   }, 25_000);
   wss.on('close', () => clearInterval(wsHeartbeatTimer));
 
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log(`Valence server listening on http://0.0.0.0:${PORT}`);
+  });
+
+  // Hand over cleanly on a new deploy: finish writes, give up the writer lock, then exit.
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[shutdown] ${signal}: finishing writes`);
+    ready = false;
+    const hard = setTimeout(() => process.exit(0), 12_000);
+    hard.unref?.();
+    server.close();
+    void (async () => {
+      try {
+        await persistPlatformStateNow();
+        await flushTrackedDbWrites(8000);
+      } catch (err) {
+        console.error('[shutdown] flush failed', err);
+      }
+      await releaseLeaderLock();
+      process.exit(0);
+    })();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
+  await acquireLeaderLock();
   await ensureDbLoaded();
   await deleteExpiredSessionsDb();
   setInterval(() => {
@@ -232,9 +288,8 @@ async function bootstrap() {
   startOnchainDepositWatcher();
   startHdWalletWorker();
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Valence server listening on http://0.0.0.0:${PORT}`);
-  });
+  ready = true;
+  console.log('[boot] data loaded, serving players');
 }
 
 bootstrap().catch((err) => {
