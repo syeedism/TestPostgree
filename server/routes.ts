@@ -109,6 +109,7 @@ import { startPlayerCoinDrop } from './playerCoinDrop.ts';
 import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vipUpgrade.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
+import { registerTelegramRoutes } from './telegramInbox.ts';
 import {
   cancelAdminAiAction,
   chatWithAdminAi,
@@ -698,6 +699,8 @@ export function createApiRouter() {
         p === '/chat/share-bet' ||
         p.startsWith('/support/') ||
         p.startsWith('/admin/support/') ||
+        p.startsWith('/admin/telegram/') ||
+        p.startsWith('/telegram/') ||
         (p.startsWith('/admin/bots/') && p.endsWith('/chat')) ||
         p === '/admin/chat/notice' ||
         p.includes('/pin');
@@ -780,6 +783,7 @@ export function createApiRouter() {
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
   registerAppReleaseRoutes(router, requireAdmin);
   registerUserNotificationRoutes(router, requireAuth);
+  registerTelegramRoutes(router, requireAdmin);
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();

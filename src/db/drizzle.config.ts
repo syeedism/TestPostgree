@@ -35,6 +35,7 @@ export default defineConfig({
     '!vip_reloads',
     '!vip_upgrade_bonuses',
     '!user_notifications',
+    '!telegram_messages',
   ],
   dbCredentials: connectionUrl
     ? {
