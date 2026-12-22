@@ -4626,7 +4626,7 @@ export function AdminConsoleView({
                             <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
                               {t.lastMessage
                                 ? `${t.lastMessage.senderRole === 'admin' ? 'You: ' : ''}${
-                                    (t.lastMessage.text || (t.lastMessage.mediaId ? "📷 Picture" : ""))
+                                    (t.lastMessage.text || (t.lastMessage.mediaId ? (t.lastMessage.mediaMime && !t.lastMessage.mediaMime.startsWith('image/') ? '📎 File' : '📷 Picture') : ''))
                                   }`
                                 : 'No messages yet — start personal chat'}
                             </div>
@@ -4726,7 +4726,7 @@ export function AdminConsoleView({
                                 </div>
                                 {m.mediaId && (
                                   <div className={m.text ? 'mb-1.5' : ''}>
-                                    <SupportImage mediaId={m.mediaId} />
+                                    <SupportImage mediaId={m.mediaId} mime={m.mediaMime} />
                                   </div>
                                 )}
                                 {m.text && (

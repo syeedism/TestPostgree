@@ -518,7 +518,7 @@ function parseKycDocument(dataUrl: unknown): { buffer: Buffer; mimeType: string 
   return isJpeg || isPng || isWebp ? { buffer, mimeType } : null;
 }
 
-const SUPPORT_IMAGE_MAX_BYTES = 450 * 1024;
+const SUPPORT_IMAGE_MAX_BYTES = 1536 * 1024;
 
 /** Validates a chat picture sent as a data URL (the client compresses it first). Checks type, magic bytes and size. */
 function parseSupportImage(dataUrl: unknown): { buffer: Buffer; mimeType: string; base64: string } | null {
@@ -534,6 +534,45 @@ function parseSupportImage(dataUrl: unknown): { buffer: Buffer; mimeType: string
     (mimeType === 'image/png' && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
     (mimeType === 'image/webp' && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP');
   return ok ? { buffer, mimeType, base64: encoded } : null;
+}
+
+const SUPPORT_FILE_MAX_BYTES = 3 * 1024 * 1024;
+const SUPPORT_FILE_TYPES: Record<string, string> = {
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  zip: 'application/zip',
+};
+
+/**
+ * Validates a document sent in personal chat: { name, dataUrl }. Only a short allow-list of types, 3 MB max.
+ * The file name travels inside mediaMime as "type;name=<encoded>" so no database column is needed.
+ */
+function parseSupportFile(raw: unknown): { buffer: Buffer; mimeTag: string; base64: string } | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { name, dataUrl } = raw as { name?: unknown; dataUrl?: unknown };
+  if (typeof name !== 'string' || typeof dataUrl !== 'string') return null;
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const mime = SUPPORT_FILE_TYPES[ext];
+  if (!mime) return null;
+  const m = /^data:[^;,]*;base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!m) return null;
+  const buffer = Buffer.from(m[1], 'base64');
+  if (buffer.length === 0 || buffer.length > SUPPORT_FILE_MAX_BYTES) return null;
+  if (ext === 'pdf' && buffer.toString('ascii', 0, 4) !== '%PDF') return null;
+  if ((ext === 'zip' || ext === 'docx' || ext === 'xlsx') && !(buffer[0] === 0x50 && buffer[1] === 0x4b)) return null;
+  const safeName = name.replace(/[^\w.\- ]+/g, '_').slice(0, 80) || `file.${ext}`;
+  return { buffer, mimeTag: `${mime};name=${encodeURIComponent(safeName)}`, base64: m[1] };
+}
+
+/** Splits a stored mediaMime into its content type and (for documents) file name. */
+function splitMediaMime(stored: string): { mime: string; name: string | null } {
+  const [mime, rest] = stored.split(';name=');
+  return { mime, name: rest ? decodeURIComponent(rest) : null };
 }
 
 function computeAgeYears(dobStr: string): number | null {
@@ -3000,7 +3039,7 @@ export function createApiRouter() {
     });
   });
 
-  router.post('/chat/send', requireAuth, (req: AuthedRequest, res: Response) => {
+  router.post('/chat/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     const isVerifiedAdmin =
       user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google';
@@ -3029,9 +3068,24 @@ export function createApiRouter() {
       });
       return;
     }
-    const { text } = req.body as { text?: string };
+    const { text, image } = req.body as { text?: string; image?: string };
     const clean = (text || '').trim();
-    if (!clean || clean.length > 280) {
+    // Pictures in live chat are an admin-only feature.
+    let chatImageId: string | undefined;
+    if (image) {
+      if (!isVerifiedAdmin) {
+        res.status(403).json({ error: 'Only the admin can send pictures in live chat.' });
+        return;
+      }
+      const pic = parseSupportImage(image);
+      if (!pic) {
+        res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 1.5 MB.' });
+        return;
+      }
+      chatImageId = `chat_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: chatImageId, userId: user.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
+    }
+    if ((!clean && !chatImageId) || clean.length > 280) {
       res.status(400).json({ error: 'Message must be 1–280 characters.' });
       return;
     }
@@ -3048,7 +3102,7 @@ export function createApiRouter() {
       isAdmin: isVerifiedAdmin,
       type: 'user' as const,
       text: clean,
-      ...(senderVip ? { meta: { vipTier: senderVip.id } } : {}),
+      ...(senderVip || chatImageId ? { meta: { ...(senderVip ? { vipTier: senderVip.id } : {}), ...(chatImageId ? { imageId: chatImageId } : {}) } } : {}),
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
@@ -3244,19 +3298,27 @@ export function createApiRouter() {
 
   router.post('/support/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    const { text, image } = req.body as { text?: string; image?: string };
+    const { text, image, file } = req.body as { text?: string; image?: string; file?: unknown };
     const clean = (text || '').trim();
-    const pic = image ? parseSupportImage(image) : null;
-    if (image && !pic) {
-      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 450 KB.' });
+    const doc = file ? parseSupportFile(file) : null;
+    if (file && !doc) {
+      res.status(400).json({ error: 'File must be a PDF, TXT, CSV, DOC(X), XLS(X) or ZIP under 3 MB.' });
       return;
     }
-    if ((!clean && !pic) || clean.length > 500) {
-      res.status(400).json({ error: 'Send a message of 1–500 characters or a picture.' });
+    const pic = !doc && image ? parseSupportImage(image) : null;
+    if (image && !doc && !pic) {
+      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 1.5 MB.' });
+      return;
+    }
+    if ((!clean && !pic && !doc) || clean.length > 500) {
+      res.status(400).json({ error: 'Send a message of 1–500 characters, a picture or a file.' });
       return;
     }
     let mediaId: string | undefined;
-    if (pic) {
+    if (doc) {
+      mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: mediaId, userId: user.id, mime: doc.mimeTag, dataB64: doc.base64, createdAtMs: Date.now() });
+    } else if (pic) {
       mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
       await insertSupportMediaDb({ id: mediaId, userId: user.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
     }
@@ -3269,7 +3331,7 @@ export function createApiRouter() {
       senderName: user.username,
       text: clean,
       mediaId,
-      mediaMime: pic?.mimeType,
+      mediaMime: doc?.mimeTag ?? pic?.mimeType,
       readByAdmin: false,
       readByUser: true,
       createdAt: Date.now(),
@@ -3292,6 +3354,30 @@ export function createApiRouter() {
       const media = await getSupportMediaDb(String(req.params.id || ''));
       const isAdmin = Boolean(user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google');
       if (!media || (media.userId !== user.id && !isAdmin)) {
+        res.status(404).json({ error: 'Picture not found.' });
+        return;
+      }
+      const { mime, name } = splitMediaMime(media.mime);
+      res.setHeader('Content-Type', mime);
+      if (name) res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(Buffer.from(media.dataB64, 'base64'));
+    } catch {
+      res.status(500).json({ error: 'Could not load the picture.' });
+    }
+  });
+
+  // Pictures the admin posts in live chat are visible to every signed-in player (ids start with chat_).
+  router.get('/chat/media/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const id = String(req.params.id || '');
+    if (!id.startsWith('chat_')) {
+      res.status(404).json({ error: 'Picture not found.' });
+      return;
+    }
+    try {
+      const media = await getSupportMediaDb(id);
+      if (!media) {
         res.status(404).json({ error: 'Picture not found.' });
         return;
       }
@@ -5932,19 +6018,27 @@ export function createApiRouter() {
       res.status(404).json({ error: 'Player account not found.' });
       return;
     }
-    const { text, image } = req.body as { text?: string; image?: string };
+    const { text, image, file } = req.body as { text?: string; image?: string; file?: unknown };
     const clean = (text || '').trim();
-    const pic = image ? parseSupportImage(image) : null;
-    if (image && !pic) {
-      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 450 KB.' });
+    const doc = file ? parseSupportFile(file) : null;
+    if (file && !doc) {
+      res.status(400).json({ error: 'File must be a PDF, TXT, CSV, DOC(X), XLS(X) or ZIP under 3 MB.' });
       return;
     }
-    if ((!clean && !pic) || clean.length > 500) {
-      res.status(400).json({ error: 'Reply must be 1–500 characters or a picture.' });
+    const pic = !doc && image ? parseSupportImage(image) : null;
+    if (image && !doc && !pic) {
+      res.status(400).json({ error: 'Picture must be a PNG, JPEG or WebP image under 1.5 MB.' });
+      return;
+    }
+    if ((!clean && !pic && !doc) || clean.length > 500) {
+      res.status(400).json({ error: 'Reply must be 1–500 characters, a picture or a file.' });
       return;
     }
     let mediaId: string | undefined;
-    if (pic) {
+    if (doc) {
+      mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
+      await insertSupportMediaDb({ id: mediaId, userId: target.id, mime: doc.mimeTag, dataB64: doc.base64, createdAtMs: Date.now() });
+    } else if (pic) {
       mediaId = `med_${crypto.randomUUID().slice(0, 16)}`;
       await insertSupportMediaDb({ id: mediaId, userId: target.id, mime: pic.mimeType, dataB64: pic.base64, createdAtMs: Date.now() });
     }
@@ -5964,7 +6058,7 @@ export function createApiRouter() {
       senderName: 'ADMIN Support',
       text: clean,
       mediaId,
-      mediaMime: pic?.mimeType,
+      mediaMime: doc?.mimeTag ?? pic?.mimeType,
       readByAdmin: true,
       readByUser: false,
       createdAt: Date.now(),

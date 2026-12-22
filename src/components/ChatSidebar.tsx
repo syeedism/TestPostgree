@@ -39,6 +39,7 @@ import { formatCryptoAmount, formatUsd } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
 import { isSharedBetMeta } from '../lib/betDisplay';
 import { SharedBetCard } from './SharedBetCard';
+import { SupportImage } from './SupportImage';
 import { VipBadge } from './VipBadge';
 
 function canAdminTipUserBase(m: { userId: string }, selfId?: string): boolean {
@@ -1799,6 +1800,11 @@ export function ChatSidebar({
                     >
                       {m.text}
                     </p>
+                  )}
+                  {typeof m.meta?.imageId === 'string' && (
+                    <div className="mt-1.5">
+                      <SupportImage mediaId={m.meta.imageId} base="chat" />
+                    </div>
                   )}
 
                   {sharedCashCode && (
