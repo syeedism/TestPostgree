@@ -231,6 +231,47 @@ export default function App() {
   const [txPopups, setTxPopups] = useState<TxNotification[]>([]);
   const [adminAlerts, setAdminAlerts] = useState<AdminTxRequestAlert[]>([]);
 
+  // Pull in notifications that arrived while this device was not connected (deposit approved, withdrawal paid...).
+  const notifUserId = user?.id;
+  useEffect(() => {
+    if (!notifUserId) return;
+    let live = true;
+    const pull = async () => {
+      try {
+        const res = await apiRequest<{ notifications: (TxNotification & { read?: boolean })[] }>('/api/notifications?limit=30');
+        if (!live || !Array.isArray(res?.notifications)) return;
+        const list = res.notifications;
+        setUserNotifications((prev) => {
+          const known = new Set(prev.map((n) => n.id));
+          const fresh = list.filter((n) => !known.has(n.id)).map((n) => ({ ...n, read: Boolean(n.read) }));
+          return fresh.length ? [...prev, ...fresh].sort((a, b) => b.createdAt - a.createdAt).slice(0, 40) : prev;
+        });
+        const unseen = list.filter((n) => !n.read && n.status !== 'pending' && Date.now() - n.createdAt < 24 * 60 * 60 * 1000);
+        if (unseen.length) {
+          setTxPopups((prev) => {
+            const have = new Set(prev.map((n) => n.id));
+            return [...prev, ...unseen.filter((n) => !have.has(n.id))].slice(-5);
+          });
+          soundFX.win();
+          void apiRequest('/api/notifications/read', { method: 'POST', body: JSON.stringify({ ids: unseen.map((n) => n.id) }) }).catch(() => undefined);
+        }
+      } catch {
+        /* the live socket still works */
+      }
+    };
+    void pull();
+    const timer = window.setInterval(() => void pull(), 60000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void pull();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [notifUserId]);
+
   useEffect(() => {
     applyWalletTheme(selectedWallet, theme);
   }, [selectedWallet, theme]);

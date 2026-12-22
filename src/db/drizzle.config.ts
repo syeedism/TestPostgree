@@ -34,6 +34,7 @@ export default defineConfig({
     '!admin_push_devices',
     '!vip_reloads',
     '!vip_upgrade_bonuses',
+    '!user_notifications',
   ],
   dbCredentials: connectionUrl
     ? {
