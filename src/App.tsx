@@ -1003,7 +1003,6 @@ export default function App() {
     if (zone !== 'original' && zone !== 'pvp' && zone !== 'studio') return;
     deepLinkedZoneRef.current = true;
     setSection('home');
-    window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: zone })), 600);
   }, [user]);
 
   const focusGameWindow = useCallback((game: GameType) => {
