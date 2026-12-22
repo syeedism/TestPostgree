@@ -53,6 +53,7 @@ import type {
   WagerRaceRecord,
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
+import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { VipTransferBanner } from './VipTransferBanner';
 import { HomeProfileCard } from './HomeProfileCard';
@@ -365,6 +366,10 @@ export function HomeView({
     const z = new URLSearchParams(window.location.search).get('open');
     return z === 'original' || z === 'pvp' || z === 'studio' ? z : null;
   });
+  useEffect(() => {
+    setStudioOpen(category === 'studio');
+    return () => setStudioOpen(false);
+  }, [category]);
   useEffect(() => {
     const open = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;

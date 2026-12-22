@@ -1,4 +1,5 @@
 import { isAdminApp, wantsLoginOnLoad } from './lib/appMode';
+import { useStudioOpen } from './lib/studioOpen';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
@@ -197,6 +198,7 @@ export default function App() {
 
   const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
   const [appDownloadable, setAppDownloadable] = useState(false);
+  const studioOpen = useStudioOpen();
   useEffect(() => {
     fetch('/api/app/release')
       .then((r) => (r.ok ? r.json() : null))
@@ -1288,7 +1290,7 @@ export default function App() {
             />
           </div>
         )}
-        <BigWinTicker bets={recentBets} />
+        {!studioOpen && <BigWinTicker bets={recentBets} />}
       </header>
 
       {user && (
@@ -1313,7 +1315,7 @@ export default function App() {
         />
       )}
 
-      {siteSettings.announcementEnabled && siteSettings.announcementText.trim() && (
+      {!studioOpen && siteSettings.announcementEnabled && siteSettings.announcementText.trim() && (
         <div className="px-3 py-2 sm:px-5">
           <div
             className={`mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3 rounded-xl border px-3.5 py-2.5 text-xs shadow-sm ${
