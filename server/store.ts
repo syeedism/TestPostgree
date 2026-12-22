@@ -1218,10 +1218,13 @@ export function recordTransaction(
   };
   store.transactions.unshift(tx);
   if (store.transactions.length > 2500) {
-    const pending = store.transactions.filter((t) => t.status === 'pending');
-    const settled = store.transactions.filter((t) => t.status !== 'pending');
-    const keepSettled = Math.max(0, 2500 - pending.length);
-    store.transactions = [...pending, ...settled.slice(0, keepSettled)].sort(
+    // Deposits and withdrawals (and anything pending) are never trimmed, so heavy game play or batch bets can
+    // never push them out of memory. Only the bet / payout / other lines are capped.
+    const keep = (t: TransactionRecord) => t.status === 'pending' || t.type === 'deposit' || t.type === 'withdrawal';
+    const protectedTx = store.transactions.filter(keep);
+    const others = store.transactions.filter((t) => !keep(t));
+    const keepOthers = Math.max(0, 2500 - protectedTx.length);
+    store.transactions = [...protectedTx, ...others.slice(0, keepOthers)].sort(
       (a, b) => b.createdAt - a.createdAt
     );
   }
