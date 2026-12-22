@@ -51,6 +51,8 @@ export interface InternalPokerTable extends Omit<PokerTableDetail, 'seats'> {
   blindLevelStartedAtMs: number | null;
   pendingRunout: boolean;
   passcodeHash?: string;
+  /** Entry fees held for the host until the tournament starts (user-hosted buy-in tournaments). */
+  hostFeeEscrow?: number;
 }
 
 export const DATA_DIR = process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME ? path.join(os.tmpdir(), 'hourdrop-poker-data') : path.resolve(process.cwd(), '.data');
@@ -400,6 +402,10 @@ export function getPokerTableSummary(table: InternalPokerTable): PokerTableSumma
     registeredCount: table.registeredUserIds.length,
     isPasscodeProtected: Boolean(table.passcodeHash),
     hostFundedPrize: Boolean(table.hostFundedPrize),
+    hostEarnsFees: Boolean(table.hostEarnsFees),
+    reqMinDepositUsd: table.reqMinDepositUsd || undefined,
+    reqMinWagerUsd: table.reqMinWagerUsd || undefined,
+    reqWagerWindowHours: table.reqMinWagerUsd ? table.reqWagerWindowHours || 24 : undefined,
     payoutSplits: table.payoutSplits,
     startsAt: table.startsAt,
     mttId: table.mttId,
@@ -1210,6 +1216,47 @@ export async function leavePokerCashTable(
   return { ok: true };
 }
 
+/** Entry requirements an admin can put on a freeroll: total deposits and wagering in the last N hours. */
+export function checkTournamentRequirements(
+  user: UserRecord,
+  req: { reqMinDepositUsd?: number; reqMinWagerUsd?: number; reqWagerWindowHours?: number }
+): string | null {
+  if (user.isAdmin) return null;
+  const needDep = Math.max(0, Number(req.reqMinDepositUsd) || 0);
+  if (needDep > 0 && (user.totalDepositedUsd || 0) + 1e-9 < needDep) {
+    return `This tournament requires at least $${needDep.toFixed(2)} in total deposits (you have $${(user.totalDepositedUsd || 0).toFixed(2)}).`;
+  }
+  const needWager = Math.max(0, Number(req.reqMinWagerUsd) || 0);
+  if (needWager > 0) {
+    const hours = Math.min(720, Math.max(1, Number(req.reqWagerWindowHours) || 24));
+    const cutoff = Date.now() - hours * 3_600_000;
+    const minOdd = store.rainConfig.wagerRainMinOdd ?? 1.2;
+    const wagered = (Array.isArray(user.wagerLedger) ? user.wagerLedger : [])
+      .filter((e) => e && e.at >= cutoff && e.odd + 1e-9 >= minOdd)
+      .reduce((sum, e) => sum + Number(e.amountUsd || 0), 0);
+    if (wagered + 1e-9 < needWager) {
+      return `This tournament requires $${needWager.toFixed(2)} wagered in the last ${hours}h (bets at ${minOdd}x or higher). You have $${wagered.toFixed(2)}.`;
+    }
+  }
+  return null;
+}
+
+/** Pays the held entry fees to the host once the tournament starts. Safe to call more than once. */
+export async function releaseHostFees(table: InternalPokerTable): Promise<void> {
+  const amount = roundUsdt(table.hostFeeEscrow || 0);
+  if (!table.hostEarnsFees || amount <= 0) return;
+  table.hostFeeEscrow = 0;
+  const host = store.users[table.createdByUserId];
+  if (!host) return;
+  try {
+    await applyUserUsdtDelta(host, amount, 'payout', `Tournament entry fees: ${table.name}`);
+    pushLog(table, `Host ${host.username} received $${amount.toFixed(2)} USDT in entry fees.`);
+  } catch (err) {
+    table.hostFeeEscrow = amount;
+    console.error('[poker] host fee payout failed', err);
+  }
+}
+
 export async function registerForPokerTournament(
   tableId: string,
   user: UserRecord,
@@ -1237,6 +1284,8 @@ export async function registerForPokerTournament(
       return { ok: false, error: 'Incorrect tournament passcode.' };
     }
   }
+  const reqErr = checkTournamentRequirements(user, table);
+  if (reqErr) return { ok: false, error: reqErr };
   if (table.tournamentBuyIn > 0 && (user.balances.USDT || 0) + 1e-9 < table.tournamentBuyIn) {
     return { ok: false, error: 'Insufficient Main Wallet USDT balance for tournament entry.' };
   }
@@ -1258,7 +1307,8 @@ export async function registerForPokerTournament(
       'bet',
       `Poker tournament entry: ${table.name}`
     );
-    table.prizePool = roundUsdt(table.prizePool + table.tournamentBuyIn);
+    if (table.hostEarnsFees) table.hostFeeEscrow = roundUsdt((table.hostFeeEscrow || 0) + table.tournamentBuyIn);
+    else table.prizePool = roundUsdt(table.prizePool + table.tournamentBuyIn);
   }
   table.registeredUserIds.push(user.id);
 
@@ -1286,6 +1336,7 @@ export async function registerForPokerTournament(
     table.blindLevelStartedAtMs = Date.now();
     table.startsAt = undefined;
     pushLog(table, 'Table full — tournament starting automatically!');
+    void releaseHostFees(table);
     startPokerHand(table);
   } else {
     persistPokerTables();
@@ -1317,7 +1368,8 @@ export async function unregisterFromPokerTournament(
       'payout',
       `Poker tournament unregister refund: ${table.name}`
     );
-    table.prizePool = roundUsdt(Math.max(table.guaranteedPrize, table.prizePool - table.tournamentBuyIn));
+    if (table.hostEarnsFees) table.hostFeeEscrow = roundUsdt(Math.max(0, (table.hostFeeEscrow || 0) - table.tournamentBuyIn));
+    else table.prizePool = roundUsdt(Math.max(table.guaranteedPrize, table.prizePool - table.tournamentBuyIn));
   }
   table.registeredUserIds = table.registeredUserIds.filter((id) => id !== user.id);
   table.seats = table.seats.filter((s) => s.userId !== user.id);
@@ -1348,6 +1400,7 @@ export function startPokerTournamentNow(
   table.blindLevelStartedAtMs = Date.now();
   table.startsAt = undefined;
   pushLog(table, `Tournament started by ${actor.username}!`);
+  void releaseHostFees(table);
   startPokerHand(table);
   return { ok: true };
 }
@@ -1375,6 +1428,10 @@ export async function createPokerTableForUser(input: {
   payoutSplits?: unknown;
   /** ISO time a tournament should auto-start (optional). */
   startsAt?: string | null;
+  /** Admin freeroll entry requirements. */
+  reqMinDepositUsd?: number;
+  reqMinWagerUsd?: number;
+  reqWagerWindowHours?: number;
 }): Promise<{ ok: boolean; table?: InternalPokerTable; error?: string }> {
   if (!input.isOfficial) {
     const gateErr = validateUserCanPlayPoker(input.createdBy);
@@ -1415,6 +1472,12 @@ export async function createPokerTableForUser(input: {
 
   const guaranteed =
     input.kind === 'tournament' ? roundUsdt(Math.max(0, Number(input.guaranteedPrize ?? 0))) : 0;
+
+  const userHosted = !input.isOfficial && !input.createdBy.isAdmin;
+  const entryFee = input.kind === 'tournament' ? roundUsdt(Math.max(0, Number(input.tournamentBuyIn ?? 0))) : 0;
+  if (input.kind === 'tournament' && userHosted && entryFee > 0 && guaranteed < 1) {
+    return { ok: false, error: 'A buy-in tournament needs a prize pot of at least $1.00 funded from your Main Wallet. Entry fees are paid to you when it starts.' };
+  }
 
   if (input.hostFundedPrize && guaranteed > 0) {
     if ((input.createdBy.balances.USDT || 0) + 1e-9 < guaranteed) {
@@ -1470,6 +1533,11 @@ export async function createPokerTableForUser(input: {
     registeredCount: 0,
     isPasscodeProtected: Boolean(passcodeHash),
     hostFundedPrize: Boolean(input.hostFundedPrize && guaranteed > 0),
+    hostEarnsFees: Boolean(userHosted && input.kind === 'tournament' && input.hostFundedPrize && guaranteed > 0 && entryFee > 0),
+    hostFeeEscrow: 0,
+    reqMinDepositUsd: input.createdBy.isAdmin && input.kind === 'tournament' ? roundUsdt(Math.max(0, Number(input.reqMinDepositUsd) || 0)) : 0,
+    reqMinWagerUsd: input.createdBy.isAdmin && input.kind === 'tournament' ? roundUsdt(Math.max(0, Number(input.reqMinWagerUsd) || 0)) : 0,
+    reqWagerWindowHours: Math.min(720, Math.max(1, Math.floor(Number(input.reqWagerWindowHours) || 24))),
     payoutSplits,
     startsAt,
     status: 'open',
@@ -1565,6 +1633,7 @@ function autoStartScheduledTournament(table: InternalPokerTable, now: number): v
   table.status = 'running';
   table.blindLevelStartedAtMs = now;
   pushLog(table, 'Scheduled start time reached — tournament starting!');
+  void releaseHostFees(table);
   startPokerHand(table);
 }
 

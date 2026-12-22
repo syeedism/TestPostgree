@@ -48,6 +48,10 @@ export function PokerCreateModal({
   const [maxSeats, setMaxSeats] = useState(6);
   const [startsAtLocal, setStartsAtLocal] = useState('');
   const [passcode, setPasscode] = useState('');
+  // Admin freeroll entry requirements (total deposits, and wagering within a recent period).
+  const [reqDeposit, setReqDeposit] = useState(0);
+  const [reqWager, setReqWager] = useState(0);
+  const [reqHours, setReqHours] = useState(24);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -98,12 +102,13 @@ export function PokerCreateModal({
       setError('Name must be at least 3 characters.');
       return;
     }
-    if (kind === 'tournament' && tournamentMode === 'freeroll') {
+    const isAdminHost = Boolean(user?.isAdmin);
+    if (kind === 'tournament' && (tournamentMode === 'freeroll' || (!isAdminHost && tournamentBuyIn > 0))) {
       if (!Number.isFinite(freerollPrizePot) || freerollPrizePot < 1) {
-        setError('Freeroll total prize pot must be at least $1.00 USDT.');
+        setError('The prize pot must be at least $1.00 USDT.');
         return;
       }
-      if (freerollPrizePot > mainUsdt + 1e-9) {
+      if (!isAdminHost && freerollPrizePot > mainUsdt + 1e-9) {
         setError(
           `Insufficient Main Wallet balance ($${mainUsdt.toFixed(2)} USDT available) to fund $${freerollPrizePot.toFixed(2)} USDT.`
         );
@@ -122,7 +127,13 @@ export function PokerCreateModal({
     setSubmitting(true);
     setError(null);
     try {
-      const endpoint = kind === 'tournament' ? '/api/poker/tables/tournament' : '/api/poker/tables/cash';
+      // Admins publish official tournaments (free prize pot, entry requirements); everyone else hosts with their own funds.
+      const endpoint =
+        kind === 'tournament'
+          ? isAdminHost
+            ? '/api/poker/admin/tables'
+            : '/api/poker/tables/tournament'
+          : '/api/poker/tables/cash';
       const body =
         kind === 'tournament'
           ? {
@@ -131,8 +142,12 @@ export function PokerCreateModal({
               smallBlind,
               bigBlind,
               startingStack,
+              ...(isAdminHost ? { kind: 'tournament' as const } : {}),
               tournamentBuyIn: tournamentMode === 'freeroll' ? 0 : tournamentBuyIn,
-              guaranteedPrize: tournamentMode === 'freeroll' ? freerollPrizePot : 0,
+              guaranteedPrize: tournamentMode === 'freeroll' || (!isAdminHost && tournamentBuyIn > 0) ? freerollPrizePot : 0,
+              ...(isAdminHost && tournamentMode === 'freeroll'
+                ? { reqMinDepositUsd: reqDeposit, reqMinWagerUsd: reqWager, reqWagerWindowHours: reqHours }
+                : {}),
               payoutSplits,
               blindIntervalMinutes,
               maxSeats,
@@ -388,6 +403,48 @@ export function PokerCreateModal({
                 </div>
               </div>
 
+              {tournamentMode === 'buyin' && !user?.isAdmin && (
+                <div className="space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+                  <label htmlFor="pkr-create-pot2" className="block text-xs font-medium text-emerald-200">
+                    Prize Pot you fund (USDT)
+                  </label>
+                  <input
+                    id="pkr-create-pot2"
+                    type="number"
+                    step="1"
+                    min={1}
+                    value={freerollPrizePot}
+                    onChange={(e) => setFreerollPrizePot(Number(e.target.value))}
+                    className="w-full rounded-lg border border-emerald-500/50 bg-slate-950 px-3 py-2 text-sm font-mono tabular-nums text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                  <p className="text-[11px] text-emerald-100/80">
+                    ${freerollPrizePot.toFixed(2)} USDT is taken from your Main Wallet now (balance ${mainUsdt.toFixed(2)}) and paid out to the winners.
+                    Every entry fee ({tournamentBuyIn > 0 ? `$${tournamentBuyIn.toFixed(2)}` : 'set above'} each) goes to you when the tournament starts. If you cancel before it starts, everything is refunded.
+                  </p>
+                </div>
+              )}
+
+              {tournamentMode === 'freeroll' && user?.isAdmin && (
+                <div className="space-y-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-3">
+                  <div className="text-xs font-semibold text-sky-200">Entry requirements (leave 0 for none)</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="text-[11px] text-slate-300">
+                      Min total deposits ($)
+                      <input type="number" min={0} step="1" value={reqDeposit} onChange={(e) => setReqDeposit(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm font-mono text-white focus:border-sky-400 focus:outline-none" />
+                    </label>
+                    <label className="text-[11px] text-slate-300">
+                      Min wagered ($)
+                      <input type="number" min={0} step="1" value={reqWager} onChange={(e) => setReqWager(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm font-mono text-white focus:border-sky-400 focus:outline-none" />
+                    </label>
+                    <label className="text-[11px] text-slate-300">
+                      …within last (hours)
+                      <input type="number" min={1} max={720} value={reqHours} onChange={(e) => setReqHours(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm font-mono text-white focus:border-sky-400 focus:outline-none" />
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-sky-100/80">Deposits count all-time. Wagering counts only bets inside the period. The prize pot is paid by the platform (not taken from your wallet).</p>
+                </div>
+              )}
+
               <div>
                 <label htmlFor="pkr-create-start" className="block text-xs font-medium text-slate-300 mb-1.5">
                   Scheduled start (optional)
@@ -411,7 +468,7 @@ export function PokerCreateModal({
                     <span>
                       Free entry for players ·{' '}
                       <strong className="font-mono tabular-nums">${freerollPrizePot.toFixed(2)} USDT</strong>{' '}
-                      deducted from your Main Wallet
+                      {user?.isAdmin ? 'paid by the platform' : 'deducted from your Main Wallet'}
                     </span>
                   </span>
                   <span className="font-mono tabular-nums text-slate-300 shrink-0">
@@ -423,7 +480,7 @@ export function PokerCreateModal({
               <PrizeSplitEditor
                 splits={payoutSplits}
                 onChange={setPayoutSplits}
-                prizePot={tournamentMode === 'freeroll' ? freerollPrizePot : null}
+                prizePot={tournamentMode === 'freeroll' || (!user?.isAdmin && tournamentBuyIn > 0) ? freerollPrizePot : null}
               />
 
               <div>

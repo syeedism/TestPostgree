@@ -40,6 +40,7 @@ import {
   validateUserCanPlayPoker,
   type InternalPokerSeat,
   type InternalPokerTable,
+  checkTournamentRequirements,
 } from './pokerEngine.ts';
 import type {
   PokerMttDetail,
@@ -67,6 +68,12 @@ interface Mtt {
   startingStack: number;
   guaranteedPrize: number;
   hostFundedPrize: boolean;
+  /** User-hosted buy-in: entry fees are held in escrow and paid to the host when the tournament starts. */
+  hostEarnsFees?: boolean;
+  hostFeeEscrow?: number;
+  reqMinDepositUsd?: number;
+  reqMinWagerUsd?: number;
+  reqWagerWindowHours?: number;
   prizePool: number;
   blindIntervalMinutes: number;
   maxPlayers: number;
@@ -164,6 +171,10 @@ export function summarizeMtt(m: Mtt): PokerMttSummary {
     startingStack: m.startingStack,
     guaranteedPrize: m.guaranteedPrize,
     hostFundedPrize: m.hostFundedPrize,
+    hostEarnsFees: Boolean(m.hostEarnsFees),
+    reqMinDepositUsd: m.reqMinDepositUsd || undefined,
+    reqMinWagerUsd: m.reqMinWagerUsd || undefined,
+    reqWagerWindowHours: m.reqMinWagerUsd ? m.reqWagerWindowHours || 24 : undefined,
     prizePool: m.prizePool,
     blindIntervalMinutes: m.blindIntervalMinutes,
     blindLevel: b.level,
@@ -271,6 +282,10 @@ export function getMttDetail(m: Mtt, viewerId: string | null): PokerMttDetail {
 export interface CreateMttInput {
   name: string;
   buyIn?: number;
+  /** Admin only: entry requirements for a freeroll. */
+  reqMinDepositUsd?: number;
+  reqMinWagerUsd?: number;
+  reqWagerWindowHours?: number;
   startingStack?: number;
   guaranteedPrize?: number;
   blindIntervalMinutes?: number;
@@ -321,6 +336,10 @@ export async function createMtt(host: UserRecord, input: CreateMttInput): Promis
     payoutSplits = clean;
   }
 
+  if (!host.isAdmin && buyIn > 0 && guaranteed < 1) {
+    return { ok: false, error: 'A buy-in tournament needs a prize pot of at least $1.00 funded from your Main Wallet. Entry fees are paid to you when it starts.' };
+  }
+
   if (guaranteed > 0) {
     if ((host.balances.USDT || 0) + 1e-9 < guaranteed) {
       return {
@@ -341,6 +360,11 @@ export async function createMtt(host: UserRecord, input: CreateMttInput): Promis
     startingStack,
     guaranteedPrize: guaranteed,
     hostFundedPrize: guaranteed > 0,
+    hostEarnsFees: !host.isAdmin && buyIn > 0 && guaranteed > 0,
+    hostFeeEscrow: 0,
+    reqMinDepositUsd: host.isAdmin ? roundUsdt(Math.max(0, Number(input.reqMinDepositUsd) || 0)) : 0,
+    reqMinWagerUsd: host.isAdmin ? roundUsdt(Math.max(0, Number(input.reqMinWagerUsd) || 0)) : 0,
+    reqWagerWindowHours: Math.min(720, Math.max(1, Math.floor(Number(input.reqWagerWindowHours) || 24))),
     prizePool: guaranteed,
     blindIntervalMinutes: interval,
     maxPlayers,
@@ -370,6 +394,8 @@ export async function registerMtt(m: Mtt, user: UserRecord, passcode?: string): 
     const cand = String(passcode ?? '').trim();
     if (!cand || !verifyPassword(cand, m.passcodeHash)) return { ok: false, error: 'Incorrect tournament passcode.' };
   }
+  const reqErr = checkTournamentRequirements(user, m);
+  if (reqErr) return { ok: false, error: reqErr };
   if (m.buyIn > 0 && (user.balances.USDT || 0) + 1e-9 < m.buyIn) {
     return { ok: false, error: 'Insufficient Main Wallet USDT balance for tournament entry.' };
   }
@@ -382,7 +408,8 @@ export async function registerMtt(m: Mtt, user: UserRecord, passcode?: string): 
       m.registrations = m.registrations.filter((r) => r.userId !== user.id);
       throw err;
     }
-    m.prizePool = roundUsdt(m.prizePool + m.buyIn);
+    if (m.hostEarnsFees) m.hostFeeEscrow = roundUsdt((m.hostFeeEscrow || 0) + m.buyIn);
+    else m.prizePool = roundUsdt(m.prizePool + m.buyIn);
   }
   if (m.registrations.length >= m.maxPlayers) {
     changed();
@@ -398,7 +425,8 @@ export async function unregisterMtt(m: Mtt, user: UserRecord): Promise<{ ok: boo
   if (!m.registrations.some((r) => r.userId === user.id)) return { ok: false, error: 'You are not registered.' };
   m.registrations = m.registrations.filter((r) => r.userId !== user.id);
   if (m.buyIn > 0) {
-    m.prizePool = roundUsdt(Math.max(m.guaranteedPrize, m.prizePool - m.buyIn));
+    if (m.hostEarnsFees) m.hostFeeEscrow = roundUsdt(Math.max(0, (m.hostFeeEscrow || 0) - m.buyIn));
+    else m.prizePool = roundUsdt(Math.max(m.guaranteedPrize, m.prizePool - m.buyIn));
     await applyUserUsdtDelta(user, m.buyIn, 'payout', `Poker MTT unregister refund: ${m.name}`);
   }
   changed();
@@ -512,8 +540,25 @@ function createChildTable(m: Mtt, regs: Registration[], now: number): InternalPo
   return table;
 }
 
+/** Pays the held entry fees to the host when the tournament starts. */
+async function releaseMttHostFees(m: Mtt): Promise<void> {
+  const amount = roundUsdt(m.hostFeeEscrow || 0);
+  if (!m.hostEarnsFees || amount <= 0) return;
+  m.hostFeeEscrow = 0;
+  const host = store.users[m.createdByUserId];
+  if (!host) return;
+  try {
+    await applyUserUsdtDelta(host, amount, 'payout', `Tournament entry fees: ${m.name}`);
+  } catch (err) {
+    m.hostFeeEscrow = amount;
+    console.error('[poker] MTT host fee payout failed', err);
+  }
+  changed();
+}
+
 function startMtt(m: Mtt, note: string): void {
   const now = Date.now();
+  void releaseMttHostFees(m);
   m.status = 'running';
   m.startedAtMs = now;
   m.startsAt = undefined;

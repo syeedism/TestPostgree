@@ -987,6 +987,12 @@ export interface PokerTableSummary {
   registeredCount: number;
   isPasscodeProtected: boolean;
   hostFundedPrize: boolean;
+  /** User-hosted buy-in: entry fees are paid to the host when the tournament starts (the host funds the prize pot). */
+  hostEarnsFees?: boolean;
+  /** Admin freeroll entry requirements: total deposits, and wagering within the last N hours. */
+  reqMinDepositUsd?: number;
+  reqMinWagerUsd?: number;
+  reqWagerWindowHours?: number;
   /** Prize split by finishing place in percent (1st first). Absent on older tables = legacy default (70/30 from 4 entrants). */
   payoutSplits?: number[];
   /** ISO time a scheduled tournament auto-starts. */
@@ -1034,6 +1040,12 @@ export interface PokerMttSummary {
   startingStack: number;
   guaranteedPrize: number;
   hostFundedPrize: boolean;
+  /** User-hosted buy-in: entry fees are paid to the host when the tournament starts (the host funds the prize pot). */
+  hostEarnsFees?: boolean;
+  /** Admin freeroll entry requirements: total deposits, and wagering within the last N hours. */
+  reqMinDepositUsd?: number;
+  reqMinWagerUsd?: number;
+  reqWagerWindowHours?: number;
   prizePool: number;
   blindIntervalMinutes: number;
   blindLevel: number;

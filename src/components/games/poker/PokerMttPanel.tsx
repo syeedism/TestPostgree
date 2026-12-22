@@ -1,3 +1,4 @@
+import { PokerTerms } from './PokerTerms';
 import { ArrowLeft, Layers, Lock, Plus, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { ModalPortal } from '../../ModalPortal';
@@ -162,6 +163,7 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
                   <div><dt className="text-stone-500 dark:text-slate-400">Prize pool</dt><dd className="font-semibold text-amber-600 dark:text-amber-300">{usd(Math.max(m.prizePool, m.guaranteedPrize))}</dd></div>
                   <div><dt className="text-stone-500 dark:text-slate-400">Players</dt><dd className="font-semibold text-stone-900 dark:text-white">{m.status === 'running' ? `${m.aliveCount}/${m.registeredCount}` : `${m.registeredCount}/${m.maxPlayers}`}</dd></div>
                 </dl>
+                <PokerTerms t={m} />
                 {m.status === 'registering' && m.startsAt && <PokerStartTime startsAt={m.startsAt} className="text-[11px]" />}
                 {m.status === 'running' && <p className="text-[11px] text-stone-500 dark:text-slate-400">Blinds {m.smallBlind}/{m.bigBlind} · {m.tablesCount} table{m.tablesCount === 1 ? '' : 's'}</p>}
                 <button
@@ -259,6 +261,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTa
             <span>{d.tablesCount} table{d.tablesCount === 1 ? '' : 's'}</span>
           </div>
         )}
+        <PokerTerms t={d} />
         {d.status === 'registering' && d.startsAt && <PokerStartTime startsAt={d.startsAt} className="text-xs" />}
         {d.status === 'registering' && <p className="text-[11px] text-stone-500 dark:text-slate-400">Blinds start at {d.smallBlind}/{d.bigBlind} and rise every {d.blindIntervalMinutes} min. Minimum 2 players. Starts automatically when full or at the scheduled time.</p>}
         {d.status === 'finished' && d.winnersSummary && <p className="text-sm font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-2"><Trophy className="w-4 h-4" />{d.winnersSummary}</p>}
@@ -354,6 +357,9 @@ function CreateMttModal({ open, user, onClose, onCreated }: {
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [reqDeposit, setReqDeposit] = useState(0);
+  const [reqWager, setReqWager] = useState(0);
+  const [reqHours, setReqHours] = useState(24);
 
   useEffect(() => { if (open) { setError(null); setName(''); } }, [open]);
   if (!open) return null;
@@ -371,6 +377,7 @@ function CreateMttModal({ open, user, onClose, onCreated }: {
           name, buyIn, startingStack: stack, blindIntervalMinutes: interval, maxPlayers,
           guaranteedPrize: guarantee, payoutSplits: splits, passcode: passcode || undefined,
           startsAt: startsAt ? new Date(startsAt).toISOString() : undefined,
+          ...(user?.isAdmin ? { reqMinDepositUsd: reqDeposit, reqMinWagerUsd: reqWager, reqWagerWindowHours: reqHours } : {}),
         }),
       });
       onCreated(d.tournament, d.tournaments, d.user);
@@ -398,7 +405,7 @@ function CreateMttModal({ open, user, onClose, onCreated }: {
             <div><label className={lab}>Max players (7–60)</label><input type="number" min={7} max={60} className={field} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))} /></div>
             <div><label className={lab}>Starting chips</label><input type="number" min={1000} max={100000} step={500} className={field} value={stack} onChange={(e) => setStack(Number(e.target.value))} /></div>
             <div><label className={lab}>Blinds rise every (min)</label><input type="number" min={2} max={60} className={field} value={interval} onChange={(e) => setIntervalMin(Number(e.target.value))} /></div>
-            <div><label className={lab}>Guaranteed prize (you fund it)</label><input type="number" min={0} step="1" className={field} value={guarantee} onChange={(e) => setGuarantee(Number(e.target.value))} /></div>
+            <div><label className={lab}>{user?.isAdmin ? 'Prize pool (platform pays)' : buyIn > 0 ? 'Prize pot you fund (min $1)' : 'Guaranteed prize (you fund it)'}</label><input type="number" min={0} step="1" className={field} value={guarantee} onChange={(e) => setGuarantee(Number(e.target.value))} /></div>
             <div>
               <label className={lab}>Payout</label>
               <select className={field} value={preset} onChange={(e) => setPreset(e.target.value)}>
@@ -408,9 +415,26 @@ function CreateMttModal({ open, user, onClose, onCreated }: {
             <div><label className={lab}>Start time (optional)</label><input type="datetime-local" className={field} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></div>
             <div><label className={lab}>Passcode (optional)</label><input className={field} value={passcode} onChange={(e) => setPasscode(e.target.value)} /></div>
           </div>
+          {user?.isAdmin && buyIn === 0 && (
+            <div className="space-y-2 rounded-lg border border-sky-500/30 bg-sky-500/10 p-3">
+              <div className="text-xs font-semibold text-sky-700 dark:text-sky-200">Freeroll entry requirements (0 = none)</div>
+              <div className="grid grid-cols-3 gap-2">
+                <div><label className={lab}>Min total deposits ($)</label><input type="number" min={0} className={field} value={reqDeposit} onChange={(e) => setReqDeposit(Number(e.target.value))} /></div>
+                <div><label className={lab}>Min wagered ($)</label><input type="number" min={0} className={field} value={reqWager} onChange={(e) => setReqWager(Number(e.target.value))} /></div>
+                <div><label className={lab}>…within last (hours)</label><input type="number" min={1} max={720} className={field} value={reqHours} onChange={(e) => setReqHours(Number(e.target.value))} /></div>
+              </div>
+            </div>
+          )}
           <p className="text-[11px] text-stone-500 dark:text-slate-400">
-            {guarantee > 0 ? `${usd(guarantee)} is taken from your Main Wallet now and refunded if the event is cancelled. ` : ''}
-            Players pay the buy-in from their Main Wallet; the whole pool is paid out to the top places. {user ? '' : 'Log in first.'}
+            {user?.isAdmin
+              ? 'The platform pays the prize pool. '
+              : guarantee > 0
+                ? `${usd(guarantee)} is taken from your Main Wallet now and refunded if the event is cancelled. `
+                : ''}
+            {!user?.isAdmin && buyIn > 0
+              ? 'Every buy-in goes to you when the tournament starts; the prize pot you funded is paid to the top places. '
+              : 'Players pay the buy-in from their Main Wallet; the whole pool is paid out to the top places. '}
+            {user ? '' : 'Log in first.'}
           </p>
           {error && <p className="text-xs text-rose-500">{error}</p>}
           <button type="submit" disabled={submitting || !user} className="w-full px-4 py-2.5 text-sm font-semibold rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 disabled:opacity-50 cursor-pointer">
