@@ -124,6 +124,49 @@ interface AdminConsoleViewProps {
   onDepositCurrenciesUpdated?: (currencies: DepositCurrencyConfig[]) => void;
 }
 
+function AdminAppPairButton() {
+  const [pair, setPair] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!pair) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [pair]);
+  const left = pair ? Math.max(0, Math.round((pair.expiresAt - now) / 1000)) : 0;
+  const generate = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      setPair(await apiRequest<{ code: string; expiresAt: number }>('/api/admin/app-pairing', { method: 'POST', body: '{}' }));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not create a code.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void generate()}
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer disabled:opacity-50"
+      >
+        Pair admin app
+      </button>
+      {pair && left > 0 && (
+        <span className="font-mono text-sm font-bold tracking-[0.25em] text-amber-600 dark:text-amber-300">
+          {pair.code} <span className="text-[10px] font-medium tracking-normal text-slate-500">({left}s)</span>
+        </span>
+      )}
+      {pair && left === 0 && <span className="text-[11px] text-slate-500">Code expired</span>}
+      {err && <span className="text-[11px] text-rose-500">{err}</span>}
+    </div>
+  );
+}
+
 type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'futures' | 'chat' | 'ai' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
@@ -2796,6 +2839,7 @@ export function AdminConsoleView({
       <div className="sticky top-[56px] sm:top-[64px] z-30 space-y-1.5">
       <div className="relative z-10 flex flex-wrap items-center gap-2 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-lg shadow-black/20">
         <AdminUserFinder users={users} onOpen={(id) => void openUserDetails(id)} />
+        <AdminAppPairButton />
         <button
           type="button"
           onClick={() => setActiveTab('requests')}
