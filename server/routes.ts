@@ -4662,12 +4662,12 @@ export function createApiRouter() {
       }
 
       const { decision, note, txHash } = req.body as {
-        decision?: 'approve' | 'reject';
+        decision?: 'approve' | 'reject' | 'reject_no_refund';
         note?: string;
         txHash?: string;
       };
-      if (decision !== 'approve' && decision !== 'reject') {
-        res.status(400).json({ error: 'Decision must be approve or reject.' });
+      if (decision !== 'approve' && decision !== 'reject' && decision !== 'reject_no_refund') {
+        res.status(400).json({ error: 'Decision must be approve, reject or reject_no_refund.' });
         return;
       }
 
@@ -4708,12 +4708,13 @@ export function createApiRouter() {
           if (cleanNote) tx.adminNote = cleanNote;
           tx.details = `USDT${netLabel} withdrawal paid (5–20 mins · No KYC): ${absAmount} USDT to ${tx.address ? `${tx.address.slice(0, 10)}...${tx.address.slice(-6)}` : 'address'}${cleanTxHash ? ` · TX ${cleanTxHash.slice(0, 12)}` : ''}`;
         } else {
-          target.balances.USDT = roundCrypto('USDT', (target.balances.USDT || 0) + absAmount);
+          const refund = decision === 'reject';
+          if (refund) target.balances.USDT = roundCrypto('USDT', (target.balances.USDT || 0) + absAmount);
           tx.status = 'rejected';
           tx.reviewedAt = Date.now();
           tx.reviewedBy = admin.email;
           if (cleanNote) tx.adminNote = cleanNote;
-          tx.details = `USDT${netLabel} withdrawal rejected & refunded (${absAmount} USDT)${cleanNote ? `: ${cleanNote}` : ''}`;
+          tx.details = `USDT${netLabel} withdrawal rejected ${refund ? '& refunded' : '(no refund)'} (${absAmount} USDT)${cleanNote ? `: ${cleanNote}` : ''}`;
         }
       }
 
@@ -4745,11 +4746,13 @@ export function createApiRouter() {
             ? `Deposit request (${absAmount.toFixed(2)} USDT) was rejected${cleanNote ? `: ${cleanNote}` : '.'}`
             : decision === 'approve'
             ? `Withdrawal approved! ${absAmount.toFixed(2)} USDT (${tx.network || 'USDT'}) sent${cleanTxHash ? ` (TX ${cleanTxHash.slice(0, 12)}...)` : '.'}`
+            : decision === 'reject_no_refund'
+            ? `Withdrawal rejected${cleanNote ? `: ${cleanNote}` : '.'}`
             : `Withdrawal rejected & refunded: +${absAmount.toFixed(2)} USDT returned to Main Balance${cleanNote ? ` (${cleanNote})` : '.'}`,
         createdAt: Date.now(),
       });
 
-      if (tx.type === 'deposit' && decision === 'reject') {
+      if (tx.type === 'deposit' && decision !== 'approve') {
         void sendDepositRejectedEmail(target, tx);
       } else if (tx.type === 'withdrawal' && decision === 'approve') {
         void sendWithdrawApprovedEmail(target, tx);

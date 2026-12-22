@@ -611,6 +611,7 @@ export function AdminConsoleView({
   } | null>(null);
   const [reviewTxHash, setReviewTxHash] = useState('');
   const [reviewNote, setReviewNote] = useState('');
+  const [reviewNoRefund, setReviewNoRefund] = useState(false);
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -2283,12 +2284,13 @@ export function AdminConsoleView({
       await apiRequest(`/api/admin/transactions/${reviewTarget.tx.id}/decision`, {
         method: 'POST',
         body: JSON.stringify({
-          decision: reviewTarget.decision,
+          decision: reviewTarget.decision === 'reject' && reviewNoRefund && reviewTarget.tx.type === 'withdrawal' ? 'reject_no_refund' : reviewTarget.decision,
           txHash: reviewTxHash.trim() || undefined,
           note: reviewNote.trim() || undefined,
         }),
       });
       setReviewTarget(null);
+      setReviewNoRefund(false);
       setReviewTxHash('');
       setReviewNote('');
       void fetchOverview();
@@ -3179,6 +3181,7 @@ export function AdminConsoleView({
                               type="button"
                               onClick={() => {
                                 setReviewTarget({ tx: reqRow, decision: 'reject' });
+                                setReviewNoRefund(false);
                                 setReviewTxHash('');
                                 setReviewNote('');
                                 setReviewError('');
@@ -3304,6 +3307,7 @@ export function AdminConsoleView({
                                   type="button"
                                   onClick={() => {
                                     setReviewTarget({ tx: reqRow, decision: 'reject' });
+                                setReviewNoRefund(false);
                                     setReviewTxHash('');
                                     setReviewNote('');
                                     setReviewError('');
@@ -9876,6 +9880,13 @@ export function AdminConsoleView({
                 />
               </div>
 
+              {reviewTarget.decision === 'reject' && reviewTarget.tx.type === 'withdrawal' && (
+                <label className="flex items-start gap-2 text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" checked={reviewNoRefund} onChange={(e) => setReviewNoRefund(e.target.checked)} className="mt-0.5" />
+                  <span>Do not refund the balance (the player keeps nothing back)</span>
+                </label>
+              )}
+
               {reviewError && <p className="text-rose-600 dark:text-rose-400">{reviewError}</p>}
 
               <button
@@ -9892,7 +9903,9 @@ export function AdminConsoleView({
                     ? 'Confirm & Credit Deposit'
                     : 'Confirm & Mark Paid'
                   : reviewTarget.tx.type === 'withdrawal'
-                  ? 'Reject & Refund Balance'
+                  ? reviewNoRefund
+                    ? 'Reject without Refund'
+                    : 'Reject & Refund Balance'
                   : 'Reject Deposit'}
               </button>
             </form>
