@@ -119,7 +119,7 @@ export function AdminAppRelease() {
               <p className="font-mono text-[10px] text-slate-400 break-all">sha256 {r.sha256}</p>
             </div>
             <div className="flex items-center gap-2">
-              <a href={r.app === 'admin' ? '/download/hourdrop-admin.apk' : '/download/hourdrop.apk'} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <a href={`/api/app/download/${r.app}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                 <Download className="w-3.5 h-3.5" /> Test download
               </a>
               <button type="button" onClick={() => void remove(r.app)} className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 px-2.5 py-1.5 text-xs font-semibold text-rose-500 cursor-pointer">
