@@ -582,6 +582,28 @@ function validateUsernameChoice(cleanUsername: string, excludeUserId?: string): 
 export function createApiRouter() {
   const router = express.Router();
 
+  // Express 4 does not catch rejected promises from async handlers, and Node 22 exits the process on
+  // an unhandled rejection. Route every async handler failure (for example a dropped database
+  // connection) to the error middleware below instead of crashing the whole server.
+  const wrapAsync = (h: unknown): unknown => {
+    if (typeof h !== 'function' || h.length >= 4) return Array.isArray(h) ? h.map(wrapAsync) : h;
+    return (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const out = (h as (a: Request, b: Response, c: NextFunction) => unknown)(req, res, next);
+        if (out && typeof (out as Promise<unknown>).catch === 'function') {
+          (out as Promise<unknown>).catch(next);
+        }
+      } catch (err) {
+        next(err);
+      }
+    };
+  };
+  for (const verb of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+    const original = (router[verb] as (...a: unknown[]) => unknown).bind(router);
+    (router as unknown as Record<string, unknown>)[verb] = (path: unknown, ...handlers: unknown[]) =>
+      original(path, ...handlers.map(wrapAsync));
+  }
+
   router.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
       await ensureDbLoaded();
@@ -7381,6 +7403,21 @@ export function createApiRouter() {
       return;
     }
     res.json({ ok: true, tables: listPokerTableSummaries() });
+  });
+
+  router.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    const e = err as { message?: string; cause?: { message?: string }; code?: string };
+    // log only a short message: database errors embed the full query parameters (private user data)
+    const msg = String(e?.cause?.message || e?.message || err).split('\n')[0].slice(0, 200);
+    console.error(`[API] ${req.method} ${req.originalUrl.split('?')[0]} failed: ${msg}`);
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const dbDown = /connection|terminated|ECONN|timeout/i.test(msg);
+    res.status(dbDown ? 503 : 500).json({
+      error: dbDown ? 'Temporary database hiccup. Please try again.' : 'Something went wrong. Please try again.',
+    });
   });
 
   return router;
