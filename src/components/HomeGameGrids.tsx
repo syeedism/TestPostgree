@@ -389,8 +389,16 @@ function StudioPage({
   ];
   if (intro) return <BrandIntro label="HourDrop Studio" onDone={() => setIntro(false)} />;
   return (
-    <div className="animate-fade-up space-y-4 rounded-2xl border border-amber-500/[0.16] bg-[radial-gradient(circle_at_50%_0%,#2A241B_0%,#14120F_70%)] p-3 pb-6 sm:p-5">
-      <div className="flex items-center gap-3">
+    <div className="animate-fade-up relative isolate space-y-4 overflow-hidden rounded-2xl border border-amber-500/[0.16] bg-[radial-gradient(circle_at_50%_0%,#2A241B_0%,#14120F_70%)] p-3 pb-6 sm:p-5">
+      <div className="studio-bg" aria-hidden="true">
+        <span className="orb o1" />
+        <span className="orb o2" />
+        <span className="orb o3" />
+        {Array.from({ length: 14 }, (_, i) => (
+          <span key={i} className="spark" style={{ left: `${(i * 37 + 8) % 96}%`, animationDuration: `${7 + (i % 5) * 2.3}s`, animationDelay: `${-(i * 1.7) % 9}s` }} />
+        ))}
+      </div>
+      <div className="relative z-10 flex items-center gap-3">
         <button
           type="button"
           onClick={onBack}
@@ -407,7 +415,7 @@ function StudioPage({
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5 lg:grid-cols-8">
+      <div className="relative z-10 grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2.5 lg:grid-cols-8">
         {entries.map((e) => {
           const paused = isPaused(e.game);
           return (

@@ -85,3 +85,14 @@
 .txp-ring { animation: txp-ring 1.6s ease-out infinite; }
 @keyframes txp-ring { 0% { box-shadow: 0 0 0 0 rgba(46,196,134,.5); } 100% { box-shadow: 0 0 0 18px rgba(46,196,134,0); } }
 @media (prefers-reduced-motion: reduce) { .txp-in, .txp-ring { animation: none !important; } }
+
+/* HourDrop Studio page: slow drifting gold light + rising sparks behind the game grid. */
+.studio-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.studio-bg .orb { position: absolute; border-radius: 9999px; filter: blur(48px); opacity: .5; animation: studio-drift 16s ease-in-out infinite alternate; }
+.studio-bg .o1 { width: 60%; height: 45%; left: -15%; top: -10%; background: radial-gradient(circle, rgba(229,169,60,.55), transparent 70%); }
+.studio-bg .o2 { width: 55%; height: 50%; right: -20%; top: 30%; background: radial-gradient(circle, rgba(214,40,60,.40), transparent 70%); animation-duration: 21s; animation-delay: -6s; }
+.studio-bg .o3 { width: 50%; height: 40%; left: 20%; bottom: -15%; background: radial-gradient(circle, rgba(245,200,90,.35), transparent 70%); animation-duration: 18s; animation-delay: -11s; }
+.studio-bg .spark { position: absolute; bottom: -8px; width: 4px; height: 4px; border-radius: 9999px; background: #F5C85A; box-shadow: 0 0 8px 2px rgba(245,200,90,.7); opacity: 0; animation: studio-rise linear infinite; }
+@keyframes studio-drift { from { transform: translate3d(-4%, -3%, 0) scale(1); } to { transform: translate3d(6%, 5%, 0) scale(1.15); } }
+@keyframes studio-rise { 0% { transform: translateY(0) scale(.6); opacity: 0; } 12% { opacity: .9; } 100% { transform: translateY(-110vh) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .studio-bg .orb, .studio-bg .spark { animation: none; } .studio-bg .spark { display: none; } }
