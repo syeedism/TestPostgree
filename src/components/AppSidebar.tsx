@@ -385,7 +385,7 @@ export function AppSidebar({
             ))}
             {apkAvailable && (
               <a
-                href="/download/hourdrop.apk"
+                href="/api/app/download/player"
                 title="Download Android app"
                 className={`flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 font-bold text-stone-950 shadow-[0_0_18px_rgba(229,177,58,0.35)] transition-transform hover:scale-[1.02] ${
                   isMini ? 'p-3' : 'px-4 py-3.5 text-sm'

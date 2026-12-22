@@ -62,7 +62,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
       {rel && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-1.5">
           <a
-            href="/download/hourdrop.apk"
+            href="/api/app/download/player"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs"
           >
             <Download className="w-3.5 h-3.5" /> Download Android app
