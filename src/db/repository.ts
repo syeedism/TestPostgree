@@ -459,6 +459,52 @@ export async function getUserTransactionsDb(
   }
 }
 
+/**
+ * Deposit / withdrawal requests straight from Postgres for the admin history (newest first).
+ * The in-memory transaction list only keeps the latest 2,500 rows, so older requests are read here.
+ * Returns null when Postgres is not configured (caller falls back to memory).
+ */
+export async function getWalletRequestsDb(opts: {
+  limit?: number;
+  beforeMs?: number;
+  types?: ('deposit' | 'withdrawal')[];
+  pendingOnly?: boolean;
+}): Promise<TransactionRecord[] | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const types = opts.types && opts.types.length ? opts.types : (['deposit', 'withdrawal'] as const);
+    const conds = [inArray(transactions.type, [...types])];
+    if (opts.beforeMs) conds.push(lt(transactions.createdAtMs, opts.beforeMs));
+    if (opts.pendingOnly) conds.push(eq(transactions.status, 'pending'));
+    const rows = await db
+      .select()
+      .from(transactions)
+      .where(and(...conds))
+      .orderBy(desc(transactions.createdAtMs))
+      .limit(Math.min(1000, Math.max(1, opts.limit ?? 200)));
+    return rows.map((t) => ({
+      id: t.id,
+      userId: t.userId,
+      type: t.type as TransactionRecord['type'],
+      currency: 'USDT' as const,
+      network: t.network ?? undefined,
+      walletType: (t.walletType as WalletType | null) ?? undefined,
+      amount: Number(t.amount),
+      usdValue: Number(t.usdValue),
+      details: t.details,
+      status: (t.status as TransactionStatus | null) ?? undefined,
+      address: t.address ?? undefined,
+      txHash: t.txHash ?? undefined,
+      reviewedAt: t.reviewedAtMs ?? undefined,
+      reviewedBy: t.reviewedBy ?? undefined,
+      adminNote: t.adminNote ?? undefined,
+      createdAt: Number(t.createdAtMs),
+    }));
+  } catch (error) {
+    throw wrapDbError('getWalletRequestsDb', error);
+  }
+}
+
 export async function upsertBetDb(bet: BetRecord): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertBet(bet);
