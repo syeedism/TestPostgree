@@ -100,6 +100,10 @@ async function bootstrap() {
 
   app.use(express.json({ limit: '10mb' }));
 
+  // Short, clean download addresses for the Android apps (served by the same handler as /api/app/download/*).
+  app.get(['/download/hourdrop.apk', '/download'], (req, _res, next) => { req.url = '/api/app/download/player'; next(); });
+  app.get('/download/hourdrop-admin.apk', (req, _res, next) => { req.url = '/api/app/download/admin'; next(); });
+
   app.use('/api', createApiRouter());
 
   const vitePromise = !isProd

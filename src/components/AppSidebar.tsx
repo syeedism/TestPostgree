@@ -11,6 +11,7 @@ import {
   Grid3X3,
   Coins,
   Crosshair,
+  Download,
   Hourglass,
   Headphones,
   Home,
@@ -96,6 +97,16 @@ export function AppSidebar({
   onRequireAuth,
 }: AppSidebarProps) {
   const [showAllGames, setShowAllGames] = useState(false);
+  // Show the Download button only when an APK is published.
+  const [apkAvailable, setApkAvailable] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/app/release')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { available?: boolean } | null) => { if (alive && d?.available) setApkAvailable(true); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const [mobileMounted, setMobileMounted] = useState(mobileOpen);
   const [mobileClosing, setMobileClosing] = useState(false);
 
@@ -372,6 +383,18 @@ export function AppSidebar({
                 )}
               </button>
             ))}
+            {apkAvailable && (
+              <a
+                href="/download/hourdrop.apk"
+                title="Download Android app"
+                className={`flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 font-bold text-stone-950 shadow-[0_0_18px_rgba(229,177,58,0.35)] transition-transform hover:scale-[1.02] ${
+                  isMini ? 'p-3' : 'px-4 py-3.5 text-sm'
+                }`}
+              >
+                <Download className="h-5 w-5 shrink-0" />
+                {!isMini && <span>Download Android app</span>}
+              </a>
+            )}
           </div>
 
           {/* Direct Game Shortcuts */}
