@@ -2716,15 +2716,17 @@ html {
   color: #fff4d6;
 }
 .holo-card.home-profile-dark::before {
-  opacity: 0.85;
+  opacity: 0.5;
   mix-blend-mode: color-dodge;
+  /* soft glows only: no hard diagonal stripes */
   background:
-    conic-gradient(from 210deg at 28% 18%, rgba(255, 215, 90, 0.35), rgba(255, 140, 80, 0.28), rgba(190, 120, 255, 0.24), rgba(80, 220, 255, 0.22), rgba(255, 215, 90, 0.35)),
-    repeating-linear-gradient(125deg, rgba(255, 255, 255, 0) 0 12px, rgba(255, 240, 200, 0.22) 12px 14px);
+    radial-gradient(60% 90% at 18% 20%, rgba(255, 215, 90, 0.32), transparent 70%),
+    radial-gradient(55% 80% at 85% 75%, rgba(190, 120, 255, 0.2), transparent 70%),
+    radial-gradient(50% 70% at 60% 10%, rgba(80, 220, 255, 0.16), transparent 70%);
   animation: holo-hue 7s ease-in-out infinite;
 }
 .holo-card.home-profile-dark::after {
-  background: linear-gradient(115deg, transparent 36%, rgba(255, 244, 200, 0.55) 50%, transparent 64%);
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 244, 200, 0.32) 50%, transparent 64%);
   mix-blend-mode: soft-light;
   animation: holo-sheen 5s ease-in-out infinite;
 }
@@ -2740,4 +2742,14 @@ html {
 .holo-card.home-profile-dark [role='progressbar'] { background: rgba(255, 255, 255, 0.16); }
 @media (prefers-reduced-motion: reduce) {
   .holo-card.home-profile-dark, .holo-card.home-profile-dark::before, .holo-card.home-profile-dark::after { animation: none; }
+}
+
+/* The profile banner keeps its slow holographic drift on phones too (the generic mobile rule above switches animations off). */
+@media (max-width: 768px), (pointer: coarse) {
+  .holo-card.home-profile-dark { animation: holo-shift 12s ease-in-out infinite !important; }
+  .holo-card.home-profile-dark::before { animation: holo-hue 9s ease-in-out infinite !important; }
+  .holo-card.home-profile-dark::after { animation: holo-sheen 7s ease-in-out infinite !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-card.home-profile-dark, .holo-card.home-profile-dark::before, .holo-card.home-profile-dark::after { animation: none !important; }
 }
