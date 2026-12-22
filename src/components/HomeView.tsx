@@ -448,7 +448,7 @@ export function HomeView({
   return (
     <div className="space-y-8 pb-10 max-w-6xl mx-auto">
       {/* Signed-in players see their profile overview; guests see the brand hero. */}
-      {user ? (
+      {category === 'studio' ? null : user ? (
         <HomeProfileCard user={user} onNavigateSection={onNavigateSection} />
       ) : (
       <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-6 sm:p-8 animate-fade-up">
