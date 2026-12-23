@@ -118,3 +118,56 @@ export async function sharedIpGroups(limit = 15): Promise<{ ip: string; userIds:
   );
   return res.rows.map((r) => ({ ip: String(r.ip), userIds: (r.ids as string[]).slice(0, 12), lastSeen: Number(r.last_seen) }));
 }
+
+/** How many different accounts each IP has been seen with. Crowded IPs (VPN exits, carriers, cafes) are not evidence. */
+export async function ipCrowd(ips: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!ips.length) return out;
+  const p = await pool().catch(() => null);
+  if (!p) {
+    for (const ip of ips) out.set(ip, new Set([...memory.values()].filter((r) => r.ip === ip).map((r) => r.userId)).size);
+    return out;
+  }
+  const res = await p.query('SELECT ip, COUNT(DISTINCT user_id) AS c FROM user_ip_log WHERE ip = ANY($1::text[]) GROUP BY ip', [ips]);
+  for (const r of res.rows) out.set(String(r.ip), Number(r.c));
+  return out;
+}
+
+/** Accounts seen with any of these exact browser/device signatures (user-agent strings). */
+export async function usersByAgents(uas: string[]): Promise<IpRow[]> {
+  if (!uas.length) return [];
+  const p = await pool().catch(() => null);
+  if (!p) return [...memory.values()].filter((r) => r.userAgent && uas.includes(r.userAgent));
+  const res = await p.query('SELECT * FROM user_ip_log WHERE user_agent = ANY($1::text[]) ORDER BY last_seen DESC LIMIT 600', [uas]);
+  return res.rows.map(toRow);
+}
+
+/** How many different accounts share each user-agent (a common phone model is shared by thousands; a rare one is a clue). */
+export async function agentCrowd(uas: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!uas.length) return out;
+  const p = await pool().catch(() => null);
+  if (!p) {
+    for (const ua of uas) out.set(ua, new Set([...memory.values()].filter((r) => r.userAgent === ua).map((r) => r.userId)).size);
+    return out;
+  }
+  const res = await p.query('SELECT user_agent, COUNT(DISTINCT user_id) AS c FROM user_ip_log WHERE user_agent = ANY($1::text[]) GROUP BY user_agent', [uas]);
+  for (const r of res.rows) out.set(String(r.user_agent), Number(r.c));
+  return out;
+}
+
+/** Rare device signatures (2 to 6 accounts) for the platform-wide sweep. */
+export async function agentGroups(limit = 40): Promise<{ ua: string; userIds: string[] }[]> {
+  const p = await pool().catch(() => null);
+  if (!p) {
+    const by = new Map<string, Set<string>>();
+    for (const r of memory.values()) if (r.userAgent) by.set(r.userAgent, (by.get(r.userAgent) || new Set()).add(r.userId));
+    return [...by.entries()].filter(([, v]) => v.size >= 2 && v.size <= 6).slice(0, limit).map(([ua, v]) => ({ ua, userIds: [...v] }));
+  }
+  const res = await p.query(
+    `SELECT user_agent, array_agg(DISTINCT user_id) AS ids FROM user_ip_log WHERE user_agent IS NOT NULL
+     GROUP BY user_agent HAVING COUNT(DISTINCT user_id) BETWEEN 2 AND 6 ORDER BY MAX(last_seen) DESC LIMIT $1`,
+    [limit]
+  );
+  return res.rows.map((r) => ({ ua: String(r.user_agent), userIds: (r.ids as string[]).slice(0, 8) }));
+}
