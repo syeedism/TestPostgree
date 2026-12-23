@@ -38,6 +38,7 @@ import { FloatingBetDock } from './kit/FloatingBetDock';
 import { SlotPaytable, SlotStage, slotDurationMs, type SlotRound } from './kit/SlotStage';
 import { DuelStage, MultiplierTicker, TwoHandStage, cardsRevealMs, tickerMs } from './RevealStage';
 import { gTimeout } from '../../../lib/gameSpeed';
+import { WinFx } from './kit/WinFx';
 
 interface Props {
   kitId: string;
@@ -372,6 +373,7 @@ function OriginalsSingleShotInner({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<PlayResult | null>(null);
+  const [winFx, setWinFx] = useState<{ k: number; m: number } | null>(null);
   const [history, setHistory] = useState<Round[]>([]);
   // Money/result updates wait until the animation for the round has finished.
   const [pending, setPending] = useState<PlayResult | null>(null);
@@ -432,7 +434,10 @@ function OriginalsSingleShotInner({
         setResult(res);
         setPending(null);
         setHistory((h) => [{ id: Date.now(), multiplier: res.multiplier, won: res.won }, ...h].slice(0, 12));
-        if (res.won) soundFX.win?.();
+        if (res.won) {
+          soundFX.winTier(res.multiplier);
+          setWinFx({ k: Date.now(), m: res.multiplier });
+        }
         if (kitId === 'wheel') {
           setWheelBusy(false);
           setWheelHistory((h) => [res.multiplier, ...h].slice(0, 8));
@@ -993,7 +998,8 @@ function OriginalsSingleShotInner({
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+      <div className="relative bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+        <WinFx show={!!winFx} trigger={winFx?.k} multiplier={winFx?.m ?? 1} />
         <div className="flex items-center justify-between gap-3 px-1">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">{spec.name}</h2>
           <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">RTP {rtp}%</span>

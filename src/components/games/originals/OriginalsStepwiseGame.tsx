@@ -1,3 +1,4 @@
+import { WinFx } from './kit/WinFx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FloatingBetDock } from './kit/FloatingBetDock';
 import { Loader2 } from 'lucide-react';
@@ -81,6 +82,7 @@ function OriginalsStepwiseInner({
   const [difficulty, setDifficulty] = useState(kitId === 'chicken' ? 'medium' : kitId === 'snakes' ? 'medium' : 'medium');
   const [session, setSession] = useState<Session | null>(null);
   const [finished, setFinished] = useState<Finished | null>(null);
+  const [winFx, setWinFx] = useState<{ k: number; m: number } | null>(null);
   useEffect(() => {
     if (!finished) return;
     setSettleLock(true);
@@ -156,7 +158,10 @@ function OriginalsStepwiseInner({
       setSession(null);
       setNote(res.note);
       setFinished({ won: res.won, multiplier: res.multiplier, payout: res.payout, note: res.note, state: res.state, reveal: res.reveal });
-      if (res.won) soundFX.win?.();
+      if (res.won) {
+        soundFX.winTier(res.multiplier);
+        setWinFx({ k: Date.now(), m: Number(res.multiplier) || 1 });
+      }
     } else {
       setSession(res.session);
       setNote(res.note ?? '');
@@ -328,7 +333,8 @@ function OriginalsStepwiseInner({
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+      <div className="relative bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+        <WinFx show={!!winFx} trigger={winFx?.k} multiplier={winFx?.m ?? 1} />
         <div className="flex items-center justify-between gap-3 px-1">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">{spec.name}</h2>
           <span className="shrink-0 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">RTP {(100 - houseEdge).toFixed(2)}%</span>

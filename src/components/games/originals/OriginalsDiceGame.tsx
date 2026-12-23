@@ -1,3 +1,4 @@
+import { WinFx } from './kit/WinFx';
 import { useEffect, useRef, useState } from 'react';
 import { Dices } from 'lucide-react';
 import { apiRequest } from '../../../lib/api';
@@ -164,7 +165,7 @@ export function OriginalsDiceGame({
         setRevealing(false);
         setLastRound(round);
         setHistory((prev) => [round, ...prev].slice(0, 12));
-        if (res.won) soundFX.win();
+        if (res.won) soundFX.winTier(res.multiplier);
         else soundFX.bust();
       } else {
         const startedAt = gNow();
@@ -195,7 +196,7 @@ export function OriginalsDiceGame({
           setRevealing(false);
           setLastRound(round);
           setHistory((prev) => [round, ...prev].slice(0, 12));
-          if (res.won) soundFX.win();
+          if (res.won) soundFX.winTier(res.multiplier);
           else soundFX.bust();
         }, ROLL_MS + 80);
       }
@@ -219,6 +220,7 @@ export function OriginalsDiceGame({
           aria-hidden="true"
           className="pointer-events-none absolute -top-20 left-1/3 w-72 h-72 rounded-full bg-[#C84300]/20 blur-3xl animate-ambient-float"
         />
+        <WinFx show={settled && !!lastRound?.won} trigger={lastRound} multiplier={lastRound?.multiplier ?? 1} />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
