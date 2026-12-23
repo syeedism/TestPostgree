@@ -1250,6 +1250,33 @@ export function getUserQualifiedWagerUsd(
   return Number(sum.toFixed(4));
 }
 
+/** Approved deposits in USD: all-time total, or only the last `withinDays` days when set. */
+export function getUserDepositedUsd(user: UserRecord, withinDays = 0, now = Date.now()): number {
+  if (!withinDays || withinDays <= 0) return Number((user.totalDepositedUsd || 0).toFixed(4));
+  const cutoff = now - withinDays * 86_400_000;
+  let sum = 0;
+  for (const t of store.transactions) {
+    if (t.userId === user.id && t.type === 'deposit' && t.status === 'approved' && t.createdAt >= cutoff) {
+      sum += Math.abs(Number(t.usdValue || 0));
+    }
+  }
+  return Number(sum.toFixed(4));
+}
+
+/** Deposit rule for Wager Rain: frozen per round when known, otherwise the current setting. */
+export function getWagerDepositRule(): { minDepositUsd: number; depositWithinDays: number } {
+  const cfg = store.rainConfig;
+  const round = store.currentWagerRainRound;
+  const rule = cfg.wagerRainRoundRule;
+  if (round && round.status === 'LIVE' && rule && rule.roundId === round.roundId) {
+    return { minDepositUsd: Math.max(0, rule.minDepositUsd || 0), depositWithinDays: Math.max(0, rule.depositWithinDays || 0) };
+  }
+  return {
+    minDepositUsd: Math.max(0, Number(cfg.wagerRainMinDepositUsd) || 0),
+    depositWithinDays: Math.max(0, Math.round(Number(cfg.wagerRainDepositWithinDays) || 0)),
+  };
+}
+
 export function sanitizeUserForClient(user: UserRecord) {
   const now = Date.now();
   const totalBalanceUsd = getUsdValue(user.balances);
@@ -1276,7 +1303,11 @@ export function sanitizeUserForClient(user: UserRecord) {
   const reqMinWager = liveWagerRound?.minWagerUsd ?? store.rainConfig.wagerRainMinWagerUsd ?? 1000;
   const wagerPot = liveWagerRound?.wagerPotUsd ?? store.rainConfig.wagerRainPotUsd ?? 5;
   const wagerRainQualifiedUsd = getUserQualifiedWagerUsd(user, reqMinOdd, reqLookback, now);
-  const wagerRainEligible = !user.suspended && (hasRainBypass || wagerRainQualifiedUsd >= reqMinWager);
+  const { minDepositUsd: reqMinDeposit, depositWithinDays: reqDepositDays } = getWagerDepositRule();
+  const wagerRainDepositNeededUsd =
+    reqMinDeposit > 0 ? Math.max(0, Number((reqMinDeposit - getUserDepositedUsd(user, reqDepositDays, now)).toFixed(2))) : 0;
+  const wagerRainEligible =
+    !user.suspended && (hasRainBypass || (wagerRainQualifiedUsd >= reqMinWager && wagerRainDepositNeededUsd <= 0));
   const joinedWagerRound = Boolean(
     liveWagerRound &&
       liveWagerRound.status === 'LIVE' &&
@@ -1374,6 +1405,9 @@ export function sanitizeUserForClient(user: UserRecord) {
     claimedThisRound,
     wagerRainQualifiedUsd,
     wagerRainEligible,
+    wagerRainDepositNeededUsd,
+    wagerRainMinDepositUsd: reqMinDeposit,
+    wagerRainDepositWithinDays: reqDepositDays,
     estimatedWagerRainUsd,
     estimatedWagerRainCrypto,
     joinedWagerRound,

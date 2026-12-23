@@ -8,6 +8,8 @@ import {
   DEFAULT_SITE_SETTINGS,
   getUsdValue,
   getUserQualifiedWagerUsd,
+  getUserDepositedUsd,
+  getWagerDepositRule,
   isDbLoaded,
   markAdminSyncNeeded,
   persistPlatformStateNow,
@@ -841,8 +843,14 @@ export function startWagerRainRound(
   const waitMinutes = Math.max(0, totalCycleMinutes - joinWinMinutes);
   const cycleMs = totalCycleMinutes * 60_000;
 
-  const { startedAt, endsAt } =
-    triggeredByAdmin || isManualOverride
+  // A scheduled drop time (set by the admin's calendar) wins over the normal cycle, once.
+  const scheduledAt = Number(store.rainConfig.wagerRainNextDropAt) || 0;
+  const useSchedule = !triggeredByAdmin && !isManualOverride && scheduledAt > now + 30_000;
+  if (scheduledAt && !useSchedule && scheduledAt <= now + 30_000) store.rainConfig.wagerRainNextDropAt = 0;
+
+  const { startedAt, endsAt } = useSchedule
+    ? { startedAt: now, endsAt: scheduledAt }
+    : triggeredByAdmin || isManualOverride
       ? { startedAt: now, endsAt: now + cycleMs }
       : computeAnchoredCycleTimes(now, cycleMs, prevAnchor, prevClosedEarly && !prevRound);
 
@@ -873,6 +881,11 @@ export function startWagerRainRound(
     totalCryptoDistributed: 0,
   };
 
+  store.rainConfig.wagerRainRoundRule = {
+    roundId,
+    minDepositUsd: Math.max(0, Number(store.rainConfig.wagerRainMinDepositUsd) || 0),
+    depositWithinDays: Math.max(0, Math.round(Number(store.rainConfig.wagerRainDepositWithinDays) || 0)),
+  };
   store.currentWagerRainRound = round;
   store.nextWagerRainAt = isManualOverride ? now + intervalMin * 60_000 : round.endsAt;
 
@@ -1079,6 +1092,16 @@ export function joinWagerRainForUser(user: UserRecord) {
     throw new Error(
       `Requires $${minWagerUsd.toLocaleString()} wagered at >=${minOdd.toFixed(2)}x odd in the last ${lookbackDays} days (current: $${qualifiedUsd.toFixed(2)}).`
     );
+  }
+
+  const { minDepositUsd, depositWithinDays: depDays } = getWagerDepositRule();
+  if (!hasBypass && minDepositUsd > 0) {
+    const deposited = getUserDepositedUsd(user, depDays, now);
+    if (deposited + 1e-9 < minDepositUsd) {
+      throw new Error(
+        `Requires a deposit of at least $${minDepositUsd.toLocaleString()}${depDays > 0 ? ` in the last ${depDays} days` : ''} (you have deposited $${deposited.toFixed(2)}).`
+      );
+    }
   }
 
   const potUsd = Math.max(0.01, Number(round.wagerPotUsd ?? store.rainConfig.wagerRainPotUsd ?? 5));

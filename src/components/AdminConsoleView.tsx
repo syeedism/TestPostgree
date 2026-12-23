@@ -252,6 +252,13 @@ function isoToLocalInput(iso?: string): string {
   return new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
+/** epoch ms -> value for <input type="datetime-local"> in the browser's own time zone. */
+function toLocalDateTimeInput(ms: number): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 export function AdminConsoleView({
   queueRefreshTick = 0,
   latestSupportMessage = null,
@@ -413,6 +420,9 @@ export function AdminConsoleView({
   const [wagerRainIntervalMinutes, setWagerRainIntervalMinutes] = useState('60');
   const [wagerRainJoinWindowMinutes, setWagerRainJoinWindowMinutes] = useState('5');
   const [wagerRainMsg, setWagerRainMsg] = useState('');
+  const [wagerRainMinDepositUsd, setWagerRainMinDepositUsd] = useState('0');
+  const [wagerRainDepositDays, setWagerRainDepositDays] = useState('0');
+  const [wagerRainDropAt, setWagerRainDropAt] = useState('');
   const [wagerTriggering, setWagerTriggering] = useState(false);
 
   // Admin Cash Codes Manager state
@@ -665,6 +675,13 @@ export function AdminConsoleView({
       setWagerRainLookbackDays(String(res.rainConfig.wagerRainLookbackDays ?? 7));
       setWagerRainIntervalMinutes(String(res.rainConfig.wagerRainIntervalMinutes ?? 60));
       setWagerRainJoinWindowMinutes(String(res.rainConfig.wagerRainJoinWindowMinutes ?? 5));
+      setWagerRainMinDepositUsd(String(res.rainConfig.wagerRainMinDepositUsd ?? 0));
+      setWagerRainDepositDays(String(res.rainConfig.wagerRainDepositWithinDays ?? 0));
+      setWagerRainDropAt(
+        res.rainConfig.wagerRainNextDropAt && res.rainConfig.wagerRainNextDropAt > Date.now()
+          ? toLocalDateTimeInput(res.rainConfig.wagerRainNextDropAt)
+          : ''
+      );
       if (res.rainConfig.gameHouseEdges) {
         const nextEdges = buildDefaultEdgeDraft();
         for (const item of ADMIN_GAME_EDGE_CONFIG) {
@@ -1728,9 +1745,14 @@ export function AdminConsoleView({
     }
   };
 
-  const handleSaveWagerRainConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveWagerRainConfig = async (e: React.FormEvent | null, applyFrom: 'now' | 'next' = 'now') => {
+    e?.preventDefault();
     setWagerRainMsg('');
+    const dropAtMs = wagerRainDropAt ? new Date(wagerRainDropAt).getTime() : 0;
+    if (wagerRainDropAt && (!Number.isFinite(dropAtMs) || dropAtMs < Date.now() + 60_000)) {
+      setWagerRainMsg('Pick a drop date and time at least 1 minute in the future.');
+      return;
+    }
     const totalDur = Math.max(1, Math.round(Number(wagerRainIntervalMinutes) || 60));
     const joinDur = Math.min(totalDur, Math.max(1, Math.round(Number(wagerRainJoinWindowMinutes) || 5)));
     try {
@@ -1744,12 +1766,26 @@ export function AdminConsoleView({
           wagerRainLookbackDays: Math.max(1, Math.round(Number(wagerRainLookbackDays) || 7)),
           wagerRainIntervalMinutes: totalDur,
           wagerRainJoinWindowMinutes: joinDur,
+          wagerRainMinDepositUsd: Math.max(0, Number(wagerRainMinDepositUsd) || 0),
+          wagerRainDepositWithinDays: Math.max(0, Math.round(Number(wagerRainDepositDays) || 0)),
+          wagerRainNextDropAt: dropAtMs || 0,
+          applyFrom,
         }),
       });
+      setWagerRainDropAt(
+        res.rainConfig.wagerRainNextDropAt && res.rainConfig.wagerRainNextDropAt > Date.now()
+          ? toLocalDateTimeInput(res.rainConfig.wagerRainNextDropAt)
+          : ''
+      );
       setWagerRainIntervalMinutes(String(res.rainConfig.wagerRainIntervalMinutes));
       setWagerRainJoinWindowMinutes(String(res.rainConfig.wagerRainJoinWindowMinutes));
       onConfigUpdated(res.rainConfig);
-      setWagerRainMsg('Wager-Based Rain settings saved and applied live.');
+      setWagerRainMsg(
+        (applyFrom === 'next'
+          ? 'Saved. The running wager rain is untouched; the new settings start from the next rain.'
+          : 'Wager-Based Rain settings saved and applied live.') +
+          (dropAtMs ? ` Drop time: ${new Date(dropAtMs).toLocaleString()}.` : '')
+      );
       void fetchOverview();
     } catch (err) {
       setWagerRainMsg(err instanceof Error ? err.message : 'Failed to save Wager Rain settings.');
@@ -6820,6 +6856,65 @@ export function AdminConsoleView({
                 </label>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Min Deposit Req ($, 0 = none)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="1000000"
+                    value={wagerRainMinDepositUsd}
+                    onChange={(e) => setWagerRainMinDepositUsd(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Deposit Within (Days, 0 = all-time)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="365"
+                    value={wagerRainDepositDays}
+                    onChange={(e) => setWagerRainDepositDays(e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Next drop date &amp; time (calendar, optional)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="datetime-local"
+                      value={wagerRainDropAt}
+                      min={toLocalDateTimeInput(Date.now() + 120_000)}
+                      onChange={(e) => setWagerRainDropAt(e.target.value)}
+                      className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                    {wagerRainDropAt && (
+                      <button
+                        type="button"
+                        onClick={() => setWagerRainDropAt('')}
+                        className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                The wager rain pays out at exactly the chosen date and time (your browser's time zone). Players can join during the last Join Timer minutes before it. The time is used once, then the normal cycle resumes.
+                {rainCfg?.wagerRainNextDropAt && rainCfg.wagerRainNextDropAt > Date.now()
+                  ? ` Scheduled now: ${new Date(rainCfg.wagerRainNextDropAt).toLocaleString()}.`
+                  : ''}
+              </p>
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="text-[11px] font-mono text-slate-700 dark:text-slate-300">
@@ -6833,12 +6928,21 @@ export function AdminConsoleView({
                   </div>
                   {wagerRainMsg && <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400">{wagerRainMsg}</div>}
                 </div>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer"
-                >
-                  Save Wager Rain Settings
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveWagerRainConfig(null, 'next')}
+                    className="px-4 py-2 rounded-lg border border-emerald-500/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 font-semibold text-xs cursor-pointer"
+                  >
+                    Save · Start From Next Rain
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs cursor-pointer"
+                  >
+                    Save &amp; Apply Now
+                  </button>
+                </div>
               </div>
             </form>
           </div>

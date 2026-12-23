@@ -4877,6 +4877,10 @@ export function createApiRouter() {
       wagerRainLookbackDays,
       wagerRainIntervalMinutes,
       wagerRainJoinWindowMinutes,
+      wagerRainMinDepositUsd,
+      wagerRainDepositWithinDays,
+      wagerRainNextDropAt,
+      applyFrom,
       botBalanceRainMinCount,
       botBalanceRainMaxCount,
       botBalanceRainShareMinUsd,
@@ -4907,6 +4911,10 @@ export function createApiRouter() {
       wagerRainLookbackDays?: number;
       wagerRainIntervalMinutes?: number;
       wagerRainJoinWindowMinutes?: number;
+      wagerRainMinDepositUsd?: number;
+      wagerRainDepositWithinDays?: number;
+      wagerRainNextDropAt?: number | null;
+      applyFrom?: 'now' | 'next';
     };
 
     if (typeof rewardPercent === 'number' && rewardPercent > 0 && rewardPercent <= 25) {
@@ -4958,6 +4966,26 @@ export function createApiRouter() {
         store.rainConfig.wagerRainIntervalMinutes
       );
     }
+    if (typeof wagerRainMinDepositUsd === 'number' && Number.isFinite(wagerRainMinDepositUsd) && wagerRainMinDepositUsd >= 0 && wagerRainMinDepositUsd <= 1_000_000) {
+      store.rainConfig.wagerRainMinDepositUsd = Number(wagerRainMinDepositUsd.toFixed(2));
+    }
+    if (typeof wagerRainDepositWithinDays === 'number' && Number.isFinite(wagerRainDepositWithinDays) && wagerRainDepositWithinDays >= 0 && wagerRainDepositWithinDays <= 365) {
+      store.rainConfig.wagerRainDepositWithinDays = Math.round(wagerRainDepositWithinDays);
+    }
+    if (wagerRainNextDropAt === null || wagerRainNextDropAt === 0) {
+      store.rainConfig.wagerRainNextDropAt = 0;
+    } else if (typeof wagerRainNextDropAt === 'number' && Number.isFinite(wagerRainNextDropAt)) {
+      const maxAhead = Date.now() + 90 * 86_400_000;
+      if (wagerRainNextDropAt < Date.now() + 60_000) {
+        res.status(400).json({ error: 'Pick a drop time at least 1 minute in the future.' });
+        return;
+      }
+      if (wagerRainNextDropAt > maxAhead) {
+        res.status(400).json({ error: 'The drop time can be at most 90 days ahead.' });
+        return;
+      }
+      store.rainConfig.wagerRainNextDropAt = Math.round(wagerRainNextDropAt);
+    }
     {
       const rawBot = { botBalanceRainMinCount, botBalanceRainMaxCount, botBalanceRainShareMinUsd, botBalanceRainShareMaxUsd, botWagerRainMinCount, botWagerRainMaxCount, botWagerRainShareMinUsd, botWagerRainShareMaxUsd } as Record<string, unknown>;
       const cfg = store.rainConfig as unknown as Record<string, number | undefined>;
@@ -5004,7 +5032,8 @@ export function createApiRouter() {
       await upsertRainRoundDb(round);
     }
 
-    if (store.currentWagerRainRound && store.currentWagerRainRound.status === 'LIVE') {
+    const applyToLiveWager = applyFrom !== 'next';
+    if (applyToLiveWager && store.currentWagerRainRound && store.currentWagerRainRound.status === 'LIVE') {
       const wRound = store.currentWagerRainRound;
       const clampedWagerJoin = Math.min(
         store.rainConfig.wagerRainJoinWindowMinutes,
@@ -5021,6 +5050,17 @@ export function createApiRouter() {
       wRound.minWagerUsd = store.rainConfig.wagerRainMinWagerUsd;
       wRound.minOdd = store.rainConfig.wagerRainMinOdd;
       wRound.lookbackDays = store.rainConfig.wagerRainLookbackDays;
+      store.rainConfig.wagerRainRoundRule = {
+        roundId: wRound.roundId,
+        minDepositUsd: store.rainConfig.wagerRainMinDepositUsd ?? 0,
+        depositWithinDays: store.rainConfig.wagerRainDepositWithinDays ?? 0,
+      };
+      // A scheduled drop time moves the live round's payout to exactly that moment.
+      const sched = Number(store.rainConfig.wagerRainNextDropAt) || 0;
+      if (sched > now + 60_000) {
+        wRound.endsAt = sched;
+        store.rainConfig.wagerRainNextDropAt = 0;
+      }
       store.nextWagerRainAt = wRound.endsAt;
       await upsertRainRoundDb(wRound);
     }

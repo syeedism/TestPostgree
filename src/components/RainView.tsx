@@ -620,7 +620,9 @@ export function RainView({
                   <AlertCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                     {user
-                      ? `Need $${Math.max(0, wagerMinUsd - userQualifiedWager).toFixed(2)} more wager @ ≥${wagerMinOdd.toFixed(2)}x`
+                      ? (user.wagerRainDepositNeededUsd ?? 0) > 0
+                        ? `Deposit $${(user.wagerRainDepositNeededUsd ?? 0).toFixed(2)} more to join${(user.wagerRainDepositWithinDays ?? 0) > 0 ? ` (deposits of the last ${user.wagerRainDepositWithinDays} days count)` : ''}`
+                        : `Need $${Math.max(0, wagerMinUsd - userQualifiedWager).toFixed(2)} more wager @ ≥${wagerMinOdd.toFixed(2)}x`
                       : 'Sign In Required'}
                   </span>
                 </>
@@ -668,10 +670,10 @@ export function RainView({
                 ) : (
                   <button
                     type="button"
-                    onClick={onGoToGames || onGoToWallet}
+                    onClick={(user.wagerRainDepositNeededUsd ?? 0) > 0 ? onGoToWallet || onGoToGames : onGoToGames || onGoToWallet}
                     className="w-full sm:w-auto py-2.5 px-5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] border border-slate-300 dark:border-white/[0.1] text-slate-900 dark:text-white font-medium text-xs cursor-pointer"
                   >
-                    Play Games to Qualify
+                    {(user.wagerRainDepositNeededUsd ?? 0) > 0 ? 'Deposit to Qualify' : 'Play Games to Qualify'}
                   </button>
                 )
               ) : (
