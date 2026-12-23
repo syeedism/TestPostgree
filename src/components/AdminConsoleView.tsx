@@ -5755,9 +5755,9 @@ export function AdminConsoleView({
                   <input
                     type="text"
                     maxLength={24}
-                    value={siteDraft.aiBotName ?? 'HourBot'}
+                    value={siteDraft.aiBotName ?? 'zyp'}
                     onChange={(e) => setSiteDraft((p) => ({ ...p, aiBotName: e.target.value }))}
-                    placeholder="HourBot"
+                    placeholder="zyp"
                     className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
                 </div>

@@ -162,7 +162,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   depositMatchMinUsd: 19,
   depositMatchMaxBonusUsd: 100,
   depositMatchWagerMult: 20,
-  aiBotName: 'HourBot',
+  aiBotName: 'zyp',
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
   discordUrl: '',
@@ -498,8 +498,8 @@ export function sanitizeSiteSettings(
     depositMatchWagerMult: clampNum(r.depositMatchWagerMult, 0, 100, prev.depositMatchWagerMult ?? 20),
     aiBotName:
       typeof r.aiBotName === 'string'
-        ? r.aiBotName.trim().replace(/[<>]/g, '').slice(0, 24) || 'HourBot'
-        : prev.aiBotName ?? 'HourBot',
+        ? r.aiBotName.trim().replace(/[<>]/g, '').slice(0, 24) || 'zyp'
+        : prev.aiBotName ?? 'zyp',
     supportEmail:
       typeof r.supportEmail === 'string'
         ? r.supportEmail.trim().slice(0, 120)

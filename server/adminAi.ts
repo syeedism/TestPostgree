@@ -84,7 +84,8 @@ function parseSince(v: unknown): number {
 }
 
 function aiBotName(): string {
-  return store.rainConfig.siteSettings?.aiBotName?.trim() || 'HourBot';
+  const n = store.rainConfig.siteSettings?.aiBotName?.trim();
+  return !n || n.toLowerCase() === 'hourbot' ? 'zyp' : n; // the old default name counts as unset
 }
 
 const MODEL = () => (process.env.ADMIN_AI_MODEL || 'claude-sonnet-5-5').trim();
@@ -1012,10 +1013,10 @@ function escRe(t: string): string {
 /** True when this username is the assistant's handle (players may not register it). */
 export function isAssistantHandle(lowerUsername: string): boolean {
   const n = aiBotName().toLowerCase().replace(/\s+/g, '');
-  return lowerUsername === n || lowerUsername === 'hourbot';
+  return lowerUsername === n || lowerUsername === 'hourbot' || lowerUsername === 'zyp';
 }
 
-/** Does the text address the assistant, e.g. "@HourBot who is richest?" or "hey hourbot, ..."? */
+/** Does the text address the assistant, e.g. "@zyp who is richest?" or "hey zyp, ..."? */
 export function botMentionedIn(text: string): boolean {
   const name = aiBotName().trim();
   if (!name) return false;
