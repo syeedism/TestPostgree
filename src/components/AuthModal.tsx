@@ -1,4 +1,5 @@
 import { isAppMode } from '../lib/appMode';
+import { isPokerHost } from '../lib/pokerHost';
 import { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { apiRequest, setSessionToken } from '../lib/api';
@@ -421,7 +422,22 @@ export function AuthModal({
                 </button>
               </div>
 
-              {isAppMode() ? (
+              {isPokerHost ? (
+                // The poker site has no Google button, so Google players are told how to get a password.
+                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+                  Signed up with Google? Set a password in your HourDrop profile first, then log in here with your email
+                  and that password.{' '}
+                  <a
+                    href="https://hourdrop.online/?section=profile&tab=security"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-amber-600 dark:text-amber-400 underline"
+                  >
+                    Set password
+                  </a>
+                  {isAppMode() ? ' (open hourdrop.online in your phone browser)' : ''}
+                </p>
+              ) : isAppMode() ? (
                 // Google refuses sign-in inside an Android app's built-in browser, so the app uses email + password.
                 <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
                   In the app, log in with your email and password. Signed up with Google? Open hourdrop.online in your
@@ -458,7 +474,7 @@ export function AuthModal({
 
               <div className="flex items-center gap-3 text-[11px] text-slate-500">
                 <div className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
-                <span>or with credentials</span>
+                <span>{isPokerHost ? 'log in' : 'or with credentials'}</span>
                 <div className="h-px flex-1 bg-slate-200 dark:bg-white/[0.08]" />
               </div>
 
