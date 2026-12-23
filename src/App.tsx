@@ -50,6 +50,9 @@ import { CashierModal } from './components/CashierModal';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
+import { PokerSite } from './components/PokerSite';
+import { PokerGame } from './components/games/poker/PokerGame';
+import { isPokerHost, sendToPoker, shouldSendToPoker } from './lib/pokerHost';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
 import { ChatSidebar } from './components/ChatSidebar';
@@ -1049,6 +1052,13 @@ export default function App() {
     });
   }, []);
 
+  // Every poker button, promo and invite link ends up opening the poker window, so redirect from here.
+  useEffect(() => {
+    if (!shouldSendToPoker || !openedGames.includes('poker')) return;
+    setOpenedGames((prev) => prev.filter((g) => g !== 'poker'));
+    sendToPoker();
+  }, [openedGames]);
+
   // The native app opens one game with ?game=<id> (e.g. originals_crash, poker, ludo) once the player is signed in.
   const deepLinkedGameRef = useRef(false);
   useEffect(() => {
@@ -1129,6 +1139,54 @@ export default function App() {
     (currentRainRound && currentRainRound.status === 'LIVE') ||
       (currentWagerRainRound && currentWagerRainRound.status === 'LIVE')
   );
+
+  if (isPokerHost) {
+    return (
+      <PokerSite
+        user={user}
+        onSignIn={() => setAuthModalOpen(true)}
+        onLogout={() => void handleLogout()}
+        onCashier={() => openCashierModal('deposit')}
+        modals={
+          <>
+            {user && (
+              <CashierModal
+                open={cashierModal.open}
+                onClose={closeCashierModal}
+                user={user}
+                siteSettings={siteSettings}
+                depositCurrencies={depositCurrencies}
+                initialTab={cashierModal.tab}
+                initialCurrencyId={cashierModal.currencyId}
+                onUserUpdate={handleUserUpdate}
+                onWalletUpdated={() => setWalletRefreshTick((tick) => tick + 1)}
+              />
+            )}
+            <AuthModal
+              open={authModalOpen}
+              onClose={() => {
+                setAuthModalOpen(false);
+                setResetToken(null);
+              }}
+              onAuthenticated={handleAuthenticated}
+              resetToken={resetToken}
+              onResetFinished={() => setResetToken(null)}
+              registrationsOpen={siteSettings.registrationsOpen}
+              siteName={siteSettings.siteName}
+            />
+          </>
+        }
+      >
+        <PokerGame
+          user={user}
+          pokerRefreshTick={pokerRefreshTick}
+          initialJoinCode={initialPokerJoinCode}
+          onUserUpdate={handleUserUpdate}
+          onRequireAuth={() => setAuthModalOpen(true)}
+        />
+      </PokerSite>
+    );
+  }
 
   return (
     <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--valence-bg)] dark:bg-[#11100E] text-stone-900 dark:text-stone-100 flex flex-col transition-colors duration-200">
