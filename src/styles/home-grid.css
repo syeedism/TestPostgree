@@ -116,3 +116,38 @@
   text-decoration: none;
 }
 .casino-footer-download:hover { text-decoration: underline; }
+
+/* ---- Sidebar: separated option tiles (thin cut-out between them) + low-opacity holographic backdrop ---- */
+.holo-layer.holo-iri { opacity: .75; }
+.holo-layer.holo-iri::before {
+  background: linear-gradient(115deg, rgba(90,169,255,.20), rgba(255,120,200,.15) 22%, rgba(229,169,60,.20) 45%, rgba(46,196,134,.15) 68%, rgba(138,124,255,.20) 88%, rgba(90,169,255,.20));
+  animation-duration: 20s;
+}
+@media (max-width: 1023px), (hover: none) { .holo-layer.holo-iri::after { display: block; } }
+
+.side-opt {
+  position: relative; overflow: hidden;
+  background-image: linear-gradient(135deg, rgba(255,255,255,.04), rgba(255,255,255,.008));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px rgba(0,0,0,.28);
+}
+.side-opt:not(.side-opt-on) { border-color: rgba(255,255,255,.075); }
+.side-opt::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, transparent, rgba(229,169,60,.9), transparent); opacity: 0; transition: opacity .18s;
+}
+.side-opt::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.10) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform .6s ease;
+}
+.side-opt:hover:not(:disabled)::after { transform: translateX(120%); }
+.side-opt:hover:not(:disabled):not(.side-opt-on) { border-color: rgba(229,169,60,.35); }
+.side-opt:hover::before, .side-opt-on::before { opacity: 1; }
+.side-chip {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px;
+  background: currentColor; background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+}
+:root:not(.dark) .side-opt { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 1px rgba(0,0,0,.05); background-image: linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.3)); }
+:root:not(.dark) .side-opt:not(.side-opt-on) { border-color: rgba(0,0,0,.08); }
+@media (prefers-reduced-motion: reduce) { .side-opt::after { display: none; } }

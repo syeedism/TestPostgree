@@ -6,7 +6,6 @@ import {
   Crown,
   Dices,
   ExternalLink,
-  Gamepad2,
   Gem,
   Grid3X3,
   Coins,
@@ -31,7 +30,6 @@ import {
   Sun,
   Swords,
   TrendingUp,
-  User,
   Wallet,
   X,
 } from 'lucide-react';
@@ -142,7 +140,7 @@ export function AppSidebar({
     {
       id: 'games',
       label: 'Originals Games',
-      icon: Gamepad2,
+      icon: Dices,
       activeClass:
         'bg-gradient-to-r from-cyan-500/20 to-indigo-500/10 border-cyan-500/50 text-cyan-800 dark:text-cyan-300',
       iconColor: 'text-cyan-500',
@@ -184,7 +182,7 @@ export function AppSidebar({
     {
       id: 'profile',
       label: 'Profile & VIP',
-      icon: User,
+      icon: Crown,
       activeClass:
         'bg-gradient-to-r from-violet-500/20 to-fuchsia-500/10 border-violet-500/50 text-violet-800 dark:text-violet-300',
       iconColor: 'text-violet-500',
@@ -216,7 +214,7 @@ export function AppSidebar({
     const isMini = !isMobileDrawer && collapsed;
     return (
       <div className="relative isolate flex flex-col h-full">
-        <div className="holo-layer" aria-hidden="true">
+        <div className="holo-layer holo-iri" aria-hidden="true">
           <div className="holo-grid" />
         </div>
         {/* Top bar inside sidebar */}
@@ -278,7 +276,7 @@ export function AppSidebar({
 
         <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
           {/* Primary Options */}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {!isMini && (
               <div className="px-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Platform
@@ -298,18 +296,16 @@ export function AppSidebar({
                   }}
                   className={`w-full flex items-center ${
                     isMini ? 'justify-center px-2' : 'justify-between px-3'
-                  } py-2.5 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
+                  } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer side-opt ${
                     active
-                      ? 'bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#F4C364]'
+                      ? 'side-opt-on bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#F4C364]'
                       : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        active ? '' : 'text-[#A39A8C]'
-                      }`}
-                    />
+                    <span className={`side-chip ${item.iconColor}`}>
+                      <Icon className="w-4 h-4 shrink-0" />
+                    </span>
                     {!isMini && <span className="truncate">{item.label}</span>}
                   </span>
                   {!isMini && item.badge && (
@@ -398,7 +394,7 @@ export function AppSidebar({
           </div>
 
           {/* Direct Game Shortcuts */}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {!isMini && (
               <div className="px-2 pb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <span>HOURGINALS</span>
@@ -425,9 +421,9 @@ export function AppSidebar({
                   }}
                   className={`w-full flex items-center ${
                     isMini ? 'justify-center px-2' : 'justify-between px-3'
-                  } py-2 rounded-xl border text-[13px] font-medium transition-colors duration-150 whitespace-nowrap ${
+                  } py-1.5 rounded-xl border text-[13px] font-medium transition-colors duration-150 whitespace-nowrap side-opt ${
                     active
-                      ? 'bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#F4C364]'
+                      ? 'side-opt-on bg-[#E5A93C]/12 border-[#E5A93C]/45 text-[#F4C364]'
                       : 'border-transparent text-slate-300 hover:bg-[#23201C] hover:text-white'
                   } ${soon ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${isPaused ? 'opacity-55' : ''}`}
                 >
@@ -463,7 +459,7 @@ export function AppSidebar({
           </div>
 
           {/* Skill Game Zone */}
-          <div className="space-y-1 pt-1 border-t border-stone-200/80 dark:border-amber-500/[0.12]">
+          <div className="space-y-1.5 pt-1 border-t border-stone-200/80 dark:border-amber-500/[0.12]">
             {!isMini && (
               <div className="px-2 pb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <span>Skill Game Zone</span>
@@ -483,9 +479,9 @@ export function AppSidebar({
               }}
               className={`w-full flex items-center ${
                 isMini ? 'justify-center px-2' : 'justify-between px-2.5'
-              } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
+              } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer side-opt ${
                 activeGame === 'ludo' && section === 'games'
-                  ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/10 border-cyan-500/50 text-cyan-800 dark:text-cyan-300 shadow-xs'
+                  ? 'side-opt-on bg-gradient-to-r from-cyan-500/20 to-emerald-500/10 border-cyan-500/50 text-cyan-800 dark:text-cyan-300 shadow-xs'
                   : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
               } ${siteSettings?.disabledGames?.includes('ludo') ? 'opacity-55' : ''}`}
             >
@@ -520,9 +516,9 @@ export function AppSidebar({
               }}
               className={`w-full flex items-center ${
                 isMini ? 'justify-center px-2' : 'justify-between px-2.5'
-              } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer ${
+              } py-2 rounded-xl border text-xs font-semibold transition-all duration-150 whitespace-nowrap cursor-pointer side-opt ${
                 activeGame === 'poker' && section === 'games'
-                  ? 'bg-gradient-to-r from-emerald-500/20 to-amber-500/10 border-emerald-500/50 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                  ? 'side-opt-on bg-gradient-to-r from-emerald-500/20 to-amber-500/10 border-emerald-500/50 text-emerald-800 dark:text-emerald-300 shadow-xs'
                   : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100/90 dark:hover:bg-[#23201C] hover:text-slate-950 dark:hover:text-white hover:translate-x-0.5'
               } ${siteSettings?.disabledGames?.includes('poker') ? 'opacity-55' : ''}`}
             >
@@ -547,7 +543,7 @@ export function AppSidebar({
           </div>
 
           {/* Quick Actions */}
-          <div className="space-y-1 pt-1 border-t border-stone-200/80 dark:border-amber-500/[0.12]">
+          <div className="space-y-1.5 pt-1 border-t border-stone-200/80 dark:border-amber-500/[0.12]">
             {!isMini && (
               <div className="px-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Quick Tools
@@ -562,7 +558,7 @@ export function AppSidebar({
               }}
               className={`w-full flex items-center ${
                 isMini ? 'justify-center px-2' : 'gap-2.5 px-3'
-              } py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#23201C] whitespace-nowrap cursor-pointer transition-colors`}
+              } py-2 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#23201C] whitespace-nowrap cursor-pointer transition-colors side-opt`}
             >
               <Scale className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
               {!isMini && <span>Provably Fair</span>}
@@ -577,7 +573,7 @@ export function AppSidebar({
                 }}
                 className={`w-full flex items-center ${
                   isMini ? 'justify-center px-2' : 'gap-2.5 px-3'
-                } py-2 rounded-xl text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-500/10 whitespace-nowrap cursor-pointer transition-colors`}
+                } py-2 rounded-xl text-xs font-medium text-violet-700 dark:text-violet-300 hover:bg-violet-500/10 whitespace-nowrap cursor-pointer transition-colors side-opt`}
               >
                 <MessageSquare className="w-4 h-4 shrink-0" />
                 {!isMini && <span>Personal Support</span>}
