@@ -5,20 +5,17 @@
 .hd-holo h2{margin:0;font:900 clamp(26px,8vw,44px)/1 system-ui;letter-spacing:.08em;background:linear-gradient(90deg,#67e8f9,#f0abfc,#fde68a,#67e8f9);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:hd-hue 4s linear infinite;filter:drop-shadow(0 0 8px #a78bfa88)}
 .hd-holo span{font:700 12px system-ui;letter-spacing:.5em;color:#bae6fd}
 .hd-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
-.hd-tiles button{width:calc((100% - 20px)/3);display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:16px;border:1px solid #fbbf2440;background:linear-gradient(160deg,#211d18,#121014);color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}
-.hd-tiles button:hover{transform:translateY(-3px);box-shadow:0 8px 22px #fbbf2433}
-.hd-tiles button[aria-pressed=true]{border-color:#fbbf24;box-shadow:0 0 0 2px #fbbf24,0 0 22px #fbbf2455}
-.hd-tiles svg{width:min(72px,60%);aspect-ratio:1}
+.hd-tiles button{position:relative;isolation:isolate;overflow:hidden;width:calc((100% - 20px)/3);display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:16px;border:1px solid #ffffff1c;background:#0a0a10;color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+/* dark holographic layer behind the icon */
+.hd-tiles button::before{content:'';position:absolute;z-index:-1;inset:-60%;background:conic-gradient(from 0deg,#0a0a10,#3a0d18,#0a0a10 22%,#0b2a3a,#0a0a10 45%,#2a1045,#0a0a10 68%,#3a2405,#0a0a10);animation:hd-spin 9s linear infinite}
+.hd-tiles button::after{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(115deg,transparent 40%,#ffffff17 50%,transparent 60%),repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 4px);background-size:300% 100%,100% 100%;animation:hd-sweep 4s linear infinite}
+.hd-tiles button:hover{transform:translateY(-3px);box-shadow:0 8px 22px #ff6a1333}
+.hd-tiles button[aria-pressed=true]{border-color:#ffc919;box-shadow:0 0 0 1px #ffc919,0 0 18px #ff6a1366}
+.hd-tiles svg{width:min(58px,50%);aspect-ratio:1;filter:drop-shadow(0 0 5px #ff6a1366)}
 .hd-tiles b{font:700 clamp(11px,3.2vw,14px) system-ui;text-align:center}
 .hd-tiles small{font:11px system-ui;color:#a8a29e}
-.hd-chip{animation:hd-bob 1.6s ease-in-out infinite}.hd-bob{animation:hd-bob 2.2s ease-in-out infinite}
-.hd-blink{animation:hd-blink 1.4s ease-in-out infinite}
-.hd-fan-l,.hd-fan-r{transform-origin:32px 48px;animation:hd-fan-l 2s ease-in-out infinite alternate}.hd-fan-r{animation-name:hd-fan-r}
 @keyframes hd-shift{to{background-position:100% 0}}
 @keyframes hd-sweep{from{background-position:130% 0,0 0}to{background-position:-30% 0,0 0}}
 @keyframes hd-hue{to{background-position:200% 0}}
-@keyframes hd-bob{50%{transform:translateY(-4px)}}
-@keyframes hd-blink{50%{opacity:.35}}
-@keyframes hd-fan-l{from{transform:rotate(-4deg)}to{transform:rotate(-20deg)}}
-@keyframes hd-fan-r{from{transform:rotate(4deg)}to{transform:rotate(20deg)}}
-@media (prefers-reduced-motion:reduce){.hd-lobby *,.hd-lobby *::after{animation:none!important}}
+@keyframes hd-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hd-lobby *,.hd-lobby *::before,.hd-lobby *::after{animation:none!important}}
