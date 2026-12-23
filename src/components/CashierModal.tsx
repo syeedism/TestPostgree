@@ -37,6 +37,8 @@ export interface CashierModalProps {
   initialCurrencyId?: string;
   onUserUpdate: (u: ClientUser) => void;
   onWalletUpdated?: () => void;
+  /** Show only the Main wallet (the poker site: rain and bonus funds cannot be played there). */
+  mainOnly?: boolean;
 }
 
 export function CashierModal({
@@ -49,6 +51,7 @@ export function CashierModal({
   initialCurrencyId,
   onUserUpdate,
   onWalletUpdated,
+  mainOnly = false,
 }: CashierModalProps) {
   const [tab, setTab] = useState<'deposit' | 'withdraw'>(initialTab);
   const [closing, setClosing] = useState(false);
@@ -395,7 +398,7 @@ export function CashierModal({
               { label: 'Main', value: mainUsdt, tone: 'text-amber-700 dark:text-amber-300' },
               { label: 'Rain', value: rainUsdt, tone: 'text-sky-700 dark:text-sky-300' },
               { label: 'Bonus', value: bonusUsdt, tone: 'text-rose-700 dark:text-rose-300' },
-            ].map((item) => (
+            ].filter((item) => !mainOnly || item.label === 'Main').map((item) => (
               <div
                 key={item.label}
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/75 px-2.5 py-1 font-mono text-[11px] dark:border-white/[0.08] dark:bg-white/[0.04]"

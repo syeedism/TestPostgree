@@ -1146,11 +1146,12 @@ export default function App() {
         user={user}
         onSignIn={() => setAuthModalOpen(true)}
         onLogout={() => void handleLogout()}
-        onCashier={() => openCashierModal('deposit')}
+        onCashier={openCashierModal}
         modals={
           <>
             {user && (
               <CashierModal
+                mainOnly
                 open={cashierModal.open}
                 onClose={closeCashierModal}
                 user={user}
