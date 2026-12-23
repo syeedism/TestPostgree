@@ -57,6 +57,7 @@ import { HomeProfileCard } from './HomeProfileCard';
 import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
+import { PartnerGames } from './PartnerGames';
 import { VipTransferBanner } from './VipTransferBanner';
 
 interface HomeViewProps {
@@ -703,6 +704,7 @@ export function HomeView({
             return `${(100 - edge).toFixed(1)}% RTP`;
           }}
         />
+        {category === null && <PartnerGames user={user} onRequireAuth={onRequireAuth} />}
         {category === null && <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />}
         </>
       ) : openFolder === 'original' ? (

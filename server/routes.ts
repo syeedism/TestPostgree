@@ -102,6 +102,7 @@ import {
 } from './onchainVerifier.ts';
 import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice, sanitizePrefs, unregisterAdminDevice } from './adminPush.ts';
 import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
+import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
@@ -8162,6 +8163,12 @@ export function createApiRouter() {
     res.status(dbDown ? 503 : 500).json({
       error: dbDown ? 'Temporary database hiccup. Please try again.' : 'Something went wrong. Please try again.',
     });
+  });
+
+  mountApiPort(router, {
+    requireAuth,
+    requireAdmin,
+    logAdmin: (who, action, reason) => appendAdminLog({ adminEmail: who, action, reason }),
   });
 
   return router;

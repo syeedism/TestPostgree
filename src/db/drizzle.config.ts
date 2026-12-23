@@ -35,6 +35,9 @@ export default defineConfig({
     '!vip_reloads',
     '!vip_upgrade_bonuses',
     '!user_notifications',
+    '!api_ports',
+    '!api_port_games',
+    '!api_port_hooks',
     '!telegram_messages',
   ],
   dbCredentials: connectionUrl

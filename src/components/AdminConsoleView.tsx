@@ -1,4 +1,5 @@
 import { AdminAppRelease } from './AdminAppRelease';
+import { AdminApiPort } from './AdminApiPort';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -54,6 +55,7 @@ import {
   UserCheck,
   Users,
   X,
+  Plug,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useChatImage } from '../lib/chatImage';
@@ -175,6 +177,7 @@ type PlatformSubTab =
   | 'site_cms'
   | 'email_alerts'
   | 'app_release'
+  | 'api_port'
   | 'data_recovery'
   | 'balance_rain'
   | 'wager_rain'
@@ -4893,6 +4896,7 @@ export function AdminConsoleView({
                 { id: 'site_cms', label: 'Site & CMS', icon: Globe },
                 { id: 'email_alerts', label: 'Email Alerts', icon: Mail },
                 { id: 'app_release', label: 'Android App', icon: Smartphone },
+                { id: 'api_port', label: 'API Port', icon: Plug },
                 { id: 'data_recovery', label: 'Data Recovery', icon: Database },
                 { id: 'balance_rain', label: 'Balance Rain', icon: CloudRain },
                 { id: 'wager_rain', label: 'Wager Rain', icon: Trophy },
@@ -5977,6 +5981,7 @@ export function AdminConsoleView({
           )}
 
           {platformSubTab === 'app_release' && <AdminAppRelease />}
+          {platformSubTab === 'api_port' && <AdminApiPort />}
 
           {/* Automated Email Alerts & Promotional Campaigns */}
           {platformSubTab === 'email_alerts' && (
