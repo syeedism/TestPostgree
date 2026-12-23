@@ -999,6 +999,10 @@ export function botMentionedIn(text: string): boolean {
   return namesRegex('i', true).test(text);
 }
 
+/** Actions zyp proposed in chat, waiting for the admin to say yes/no (10 minutes). */
+const chatPending = new Map<string, { items: { id: string; title: string }[]; at: number }>();
+const CHAT_PENDING_MS = 10 * 60_000;
+
 export type BotCallPlace =
   | { kind: 'public' }
   | { kind: 'own_thread'; adminUserId: string }
@@ -1055,6 +1059,57 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
         .replace(/^[\s,.:;!-]+/, '')
         .trim();
       if (!question) return;
+      const deliver = async (reply: string) => {
+        if (!reply) return;
+        if (place.kind === 'public') {
+          postBotChat(reply);
+          return;
+        }
+        const targetId = place.kind === 'own_thread' ? place.adminUserId : place.playerId;
+        const target = store.users[targetId];
+        if (!target) return;
+        const msg: SupportMessage = {
+          id: `sup_${crypto.randomUUID().slice(0, 12)}`,
+          userId: target.id,
+          username: target.username,
+          avatarUrl: target.avatarUrl,
+          senderRole: 'admin',
+          senderName: name,
+          text: reply,
+          readByAdmin: true,
+          readByUser: false,
+          createdAt: Date.now(),
+        };
+        store.supportMessages.push(msg);
+        if (store.supportMessages.length > 1500) store.supportMessages.splice(0, store.supportMessages.length - 1500);
+        saveNow();
+        await upsertSupportMessageDb(msg).catch((err) => console.error('[AI] bot reply save failed:', err));
+        sendSupportMessageWs(target.id, msg);
+      };
+
+      // "zyp yes" / "zyp no" answer the actions zyp proposed a moment ago.
+      const waiting = chatPending.get(key);
+      if (waiting && Date.now() - waiting.at < CHAT_PENDING_MS) {
+        if (/^(yes|y|yeah|yep|confirm|confirmed|ok|okay|do it|go|go ahead|approve|haan|ha)\b[\s.!]*$/i.test(question)) {
+          chatPending.delete(key);
+          const done: string[] = [];
+          for (const it of waiting.items) {
+            try {
+              done.push('✅ ' + (await confirmAdminAiAction(adminEmail, it.id)));
+            } catch (e) {
+              done.push(`❌ ${it.title}: ${e instanceof Error ? e.message : 'failed'}`);
+            }
+          }
+          await deliver(done.join('\n').slice(0, 900));
+          return;
+        }
+        if (/^(no|n|nope|cancel|stop|never mind|nevermind|dont|don't|na|nah)\b[\s.!]*$/i.test(question)) {
+          chatPending.delete(key);
+          for (const it of waiting.items) cancelAdminAiAction(adminEmail, it.id);
+          await deliver('Cancelled. Nothing was done.');
+          return;
+        }
+      }
       const priv = place.kind === 'own_thread';
       const where =
         place.kind === 'public'
@@ -1065,45 +1120,29 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
       const framed =
         `[The admin called you by name from ${where}. ` +
         (priv
-          ? 'You may use read-only lookups. You cannot take actions here; if an action is needed, tell the admin to use the AI Assistant tab or the Telegram admin bot where a Confirm card appears. '
+          ? 'You may use read-only lookups and the propose_ action tools. '
           : 'Other people can read your reply here, and the admin has chosen to ask for data in this place on purpose, so when they ask for player or platform data, use your lookup tools and show it here. Keep it to what they asked for, refer to players by username and amounts, and only include emails, IP addresses or wallet addresses if the admin explicitly asked for those. '
         + 'Any other question, even one unrelated to the casino, you answer fully and helpfully from your own knowledge. ') +
+        'Actions: you can never do anything directly. A propose_ tool only prepares the action; the admin then types "yes" (or "no") to you in chat. After proposing, say plainly what is waiting and ask them to reply yes or no, and never say it was done. ' +
         'Reply as a short chat message: as short as the question allows (up to about 6 short sentences for harder questions), plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
         question;
+      const proposals: ReturnType<typeof describePending>[] = [];
       const out = await runAdminAiTurn({
         history: [{ role: 'user', content: framed }],
         callModel: callGemini,
         runTool: async (toolName, input) => {
-          if (toolName.startsWith('propose_')) return { error: 'Actions are not available in chat. Use the AI Assistant tab or Telegram bot.' };
-          return runTool(adminEmail, toolName, input);
+          const result = await runTool(adminEmail, toolName, input);
+          const p = (result as { proposal?: ReturnType<typeof describePending> }).proposal;
+          if (p) proposals.push(p);
+          return result;
         },
       });
-      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, 900);
-      if (!reply) return;
-      if (place.kind === 'public') {
-        postBotChat(reply);
-        return;
+      let reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, 700);
+      if (proposals.length) {
+        chatPending.set(key, { items: proposals.map((p) => ({ id: p.id, title: p.title })), at: Date.now() });
+        reply += `\n⏳ Waiting for you: ${proposals.map((p) => p.title).join('; ')}. Reply "${name} yes" to confirm or "${name} no" to cancel (valid 10 minutes).`;
       }
-      const targetId = place.kind === 'own_thread' ? place.adminUserId : place.playerId;
-      const target = store.users[targetId];
-      if (!target) return;
-      const msg: SupportMessage = {
-        id: `sup_${crypto.randomUUID().slice(0, 12)}`,
-        userId: target.id,
-        username: target.username,
-        avatarUrl: target.avatarUrl,
-        senderRole: 'admin',
-        senderName: name,
-        text: reply,
-        readByAdmin: true,
-        readByUser: false,
-        createdAt: Date.now(),
-      };
-      store.supportMessages.push(msg);
-      if (store.supportMessages.length > 1500) store.supportMessages.splice(0, store.supportMessages.length - 1500);
-      saveNow();
-      await upsertSupportMessageDb(msg).catch((err) => console.error('[AI] bot reply save failed:', err));
-      sendSupportMessageWs(target.id, msg);
+      await deliver(reply.slice(0, 1100));
     } catch (err) {
       const why = err instanceof Error ? err.message : 'unknown error';
       console.warn('[AI] chat call failed:', why);
