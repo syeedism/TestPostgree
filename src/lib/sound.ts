@@ -28,6 +28,20 @@ class SoundEngine {
     audioCore.tone({ f: m2f(48), dur: 0.5, type: 'sine', vol: 0.12, wet: 0.2 });
   }
 
+  /** Win jingle that grows with the multiplier: small win, big win (sparkle run), huge win (fanfare + sweep). */
+  winTier(mult = 1) {
+    this.win();
+    if (mult < 2) return;
+    const n = mult >= 100 ? 9 : mult >= 10 ? 7 : 5;
+    for (let i = 0; i < n; i++) audioCore.bell(m2f(pent(i, 76)), 0.07, 0.3 + i * 0.06, 0.8, 0.5);
+    if (mult < 10) return;
+    audioCore.noise({ dur: 0.9, vol: 0.06, filter: 'bandpass', f: 600, f2: 6500, q: 0.8, delay: 0.2, wet: 0.3 });
+    audioCore.thump(110, 40, 0.32, 0.3, 0.3);
+    if (mult < 100) return;
+    [60, 64, 67, 72].forEach((note) => audioCore.tone({ f: m2f(note), dur: 1.4, type: 'triangle', vol: 0.06, delay: 0.5, wet: 0.5, lp: 3000 }));
+    audioCore.thump(90, 32, 0.4, 0.55, 0.4);
+  }
+
   bust() {
     audioCore.tone({ f: 220, f2: 55, dur: 0.5, type: 'sawtooth', vol: 0.14, lp: 1800, lp2: 150 });
     audioCore.thump(120, 38, 0.4, 0.02, 0.4);
