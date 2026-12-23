@@ -3,7 +3,7 @@
  * The safety rules live in adminAiCore.ts; this file only connects them to real data.
  *
  * Setup: set GEMINI_API_KEY in the server environment (Render → Environment).
- * Optional: GEMINI_MODEL (default gemini-2.5-flash).
+ * Optional: GEMINI_MODEL (default gemini-3.6-flash; gemini-3.5-flash is routed to it by Google).
  */
 import crypto from 'node:crypto';
 import { ipsOfUser, usersOnIps, sharedIpGroups } from './userIpLog.ts';
@@ -90,7 +90,7 @@ function aiBotName(): string {
 
 // Google Gemini is the AI brain. Set GEMINI_API_KEY (and optionally GEMINI_MODEL).
 const GEMINI_KEY = () => (process.env.GEMINI_API_KEY || '').trim();
-const GEMINI_MODEL = () => (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+const GEMINI_MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.6-flash').trim();
 const pending = createPendingStore();
 
 export function isAdminAiConfigured(): boolean {
@@ -889,6 +889,9 @@ function geminiSchema(node: unknown): unknown {
   return out;
 }
 
+// Gemini 3.x needs each function call's own id and its thought signature echoed back with the answer.
+const geminiCallMeta = new Map<string, { id?: string; sig?: string }>();
+
 async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
   const names = new Map<string, string>(); // tool_use id -> function name
   const contents: unknown[] = [];
@@ -901,12 +904,17 @@ async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
         if (b.type === 'text') parts.push({ text: b.text });
         else if (b.type === 'tool_use') {
           names.set(b.id, b.name);
-          parts.push({ functionCall: { name: b.name, args: b.input ?? {} } });
+          const meta = geminiCallMeta.get(b.id);
+          parts.push({
+            functionCall: { name: b.name, args: b.input ?? {}, ...(meta?.id ? { id: meta.id } : {}) },
+            ...(meta?.sig ? { thoughtSignature: meta.sig } : {}),
+          });
         } else if (b.type === 'tool_result') {
           let response: unknown;
           try { response = JSON.parse(b.content); } catch { response = { result: b.content }; }
           if (!response || typeof response !== 'object' || Array.isArray(response)) response = { result: response };
-          parts.push({ functionResponse: { name: names.get(b.tool_use_id) || 'tool', response } });
+          const callId = geminiCallMeta.get(b.tool_use_id)?.id;
+          parts.push({ functionResponse: { name: names.get(b.tool_use_id) || 'tool', response, ...(callId ? { id: callId } : {}) } });
         }
       }
     }
@@ -931,10 +939,15 @@ async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
     if (res.status === 429) throw new Error('Gemini is busy or over its free limit (429). Try again shortly.');
     throw new Error(`Gemini error ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`);
   }
-  const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; functionCall?: { name: string; args?: Record<string, unknown> } }[] } }[] };
+  const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thoughtSignature?: string; functionCall?: { id?: string; name: string; args?: Record<string, unknown> } }[] } }[] };
   const out: ModelResponse['content'] = [];
   for (const part of j.candidates?.[0]?.content?.parts ?? []) {
-    if (part.functionCall) out.push({ type: 'tool_use', id: `g_${crypto.randomUUID().slice(0, 10)}`, name: part.functionCall.name, input: part.functionCall.args ?? {} });
+    if (part.functionCall) {
+      const tid = `g_${crypto.randomUUID().slice(0, 10)}`;
+      geminiCallMeta.set(tid, { id: part.functionCall.id, sig: part.thoughtSignature });
+      if (geminiCallMeta.size > 2000) geminiCallMeta.delete(geminiCallMeta.keys().next().value as string);
+      out.push({ type: 'tool_use', id: tid, name: part.functionCall.name, input: part.functionCall.args ?? {} });
+    }
     else if (typeof part.text === 'string' && part.text) out.push({ type: 'text', text: part.text });
   }
   return { content: out, stop_reason: out.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn' };
