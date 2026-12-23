@@ -138,17 +138,92 @@ function iso(ms?: number): string | null {
   return ms && Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-function resolveUser(ref: unknown): UserRecord | null {
+// Fuzzy name matching: tolerant of typos, missing/doubled letters, look-alike characters and email vs username.
+function normName(t: string): string {
+  return t
+    .toLowerCase()
+    .split('@')[0]
+    .replace(/[0o]/g, 'o')
+    .replace(/[1il|]/g, 'l')
+    .replace(/[5$]/g, 's')
+    .replace(/[3]/g, 'e')
+    .replace(/ph/g, 'f')
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/(.)\1+/g, '$1');
+}
+
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev[j - 2] ?? cur[j]);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function isSubsequence(small: string, big: string): boolean {
+  let i = 0;
+  for (const c of big) if (c === small[i]) i++;
+  return i === small.length;
+}
+
+/** 0..1 similarity between what the admin typed and one candidate string. */
+function nameScore(q: string, cand: string): number {
+  const a = normName(q);
+  const b = normName(cand);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  let best = 1 - editDistance(a, b) / Math.max(a.length, b.length);
+  if (b.includes(a) || a.includes(b)) best = Math.max(best, 0.8 + 0.15 * (Math.min(a.length, b.length) / Math.max(a.length, b.length)));
+  if (a.length >= 3 && isSubsequence(a, b)) best = Math.max(best, 0.62 + 0.2 * (a.length / b.length));
+  // Best window of the candidate (handles a typed prefix/part of a long name).
+  if (a.length >= 3 && b.length > a.length) {
+    for (let i = 0; i + a.length <= b.length; i++) {
+      const w = 1 - editDistance(a, b.slice(i, i + a.length)) / a.length;
+      best = Math.max(best, w * 0.9);
+    }
+  }
+  return best;
+}
+
+export function fuzzyUsers(ref: string, limit = 5): { user: UserRecord; score: number }[] {
+  const q = ref.trim().replace(/^@/, '');
+  if (!q) return [];
+  const out: { user: UserRecord; score: number }[] = [];
+  for (const u of Object.values(store.users)) {
+    const score = Math.max(nameScore(q, u.username || ''), nameScore(q, u.email || ''));
+    if (score >= 0.5) out.push({ user: u, score });
+  }
+  out.sort((x, y) => y.score - x.score || (y.user.lastActiveAt || 0) - (x.user.lastActiveAt || 0));
+  return out.slice(0, limit);
+}
+
+/** Exact id / username / email only. Used for anything that moves money or sends messages. */
+function resolveUser(ref: unknown, fuzzy = false): UserRecord | null {
   const q = String(ref ?? '').trim().replace(/^@/, '');
   if (!q) return null;
   const all = Object.values(store.users);
   const lower = q.toLowerCase();
-  return (
+  const exact =
     store.users[q] ||
     all.find((u) => u.username.toLowerCase() === lower) ||
     all.find((u) => u.email.toLowerCase() === lower) ||
-    null
-  );
+    null;
+  if (exact || !fuzzy) return exact;
+  // Read-only lookups may guess when one candidate is clearly the best.
+  const hits = fuzzyUsers(q, 3);
+  if (!hits.length) return null;
+  const [top, second] = hits;
+  if (top.score >= 0.75 && (!second || top.score - second.score >= 0.12)) return top.user;
+  return null;
 }
 
 const MONEY_TYPES: TransactionRecord['type'][] = [
@@ -240,7 +315,11 @@ async function userProfile(u: UserRecord) {
 }
 
 function missingUser(ref: unknown) {
-  return { error: `No user found for "${String(ref ?? '')}". Try find_users with part of the name.` };
+  const q = String(ref ?? '');
+  const maybe = fuzzyUsers(q, 5).map((h) => ({ id: h.user.id, username: h.user.username, email: h.user.email, match: Math.round(h.score * 100) + '%' }));
+  return maybe.length
+    ? { error: `No exact user for "${q}". Closest matches are listed in didYouMean. Ask the admin which one they mean (or use the exact username) before any action.`, didYouMean: maybe }
+    : { error: `No user found for "${q}", not even a close spelling. Try find_users with part of the name.` };
 }
 
 // ---------------------------------------------------------------------------
@@ -262,14 +341,23 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         )
         .sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0))
         .slice(0, limit);
+      if (!hits.length) {
+        const f = fuzzyUsers(q, limit);
+        return {
+          count: f.length,
+          fuzzy: true,
+          note: 'No exact/partial match; these are the closest spellings. Tell the admin who you think they mean and why.',
+          users: f.map((h) => ({ ...userCard(h.user), match: Math.round(h.score * 100) + '%' })),
+        };
+      }
       return { count: hits.length, users: hits.map(userCard) };
     }
     case 'get_user': {
-      const u = resolveUser(input.user);
+      const u = resolveUser(input.user, true);
       return u ? userProfile(u) : missingUser(input.user);
     }
     case 'get_user_transactions': {
-      const u = resolveUser(input.user);
+      const u = resolveUser(input.user, true);
       if (!u) return missingUser(input.user);
       const limit = Math.min(100, Math.max(1, Math.floor(Number(input.limit) || 30)));
       const asked = Array.isArray(input.types)
@@ -279,7 +367,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       return { user: u.username, count: rows.length, transactions: rows.map(txView) };
     }
     case 'user_money_summary': {
-      const u = resolveUser(input.user);
+      const u = resolveUser(input.user, true);
       if (!u) return missingUser(input.user);
       const types = ['deposit', 'withdrawal', 'bonus_unlock', 'admin_adjustment', 'airdrop', 'tip'] as TransactionRecord['type'][];
       const rows = await fetchUserTransactions(u.id, types, 500);
@@ -321,7 +409,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       return { hours, deposits: totals('deposit'), withdrawals: totals('withdrawal'), topDepositors: top('deposit'), topWithdrawers: top('withdrawal') };
     }
     case 'get_user_bets': {
-      const u = resolveUser(input.user);
+      const u = resolveUser(input.user, true);
       if (!u) return missingUser(input.user);
       const limit = Math.min(60, Math.max(1, Math.floor(Number(input.limit) || 20)));
       let bets = store.bets.filter((b) => b.userId === u.id).slice(0, limit);
@@ -437,7 +525,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       };
     }
     case 'read_support_chat': {
-      const u = resolveUser(input.user);
+      const u = resolveUser(input.user, true);
       if (!u) return missingUser(input.user);
       const limit = Math.min(50, Math.max(1, Math.floor(Number(input.limit) || 20)));
       const rows = (store.supportMessages || []).filter((m) => m.userId === u.id).slice(-limit);
