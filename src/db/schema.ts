@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  pgSequence,
 } from 'drizzle-orm/pg-core';
 import type {
   AffiliateState,
@@ -367,3 +368,7 @@ export const pokerSnapshots = pgTable('poker_snapshots', {
   data: jsonb('data').notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+// Belongs to "api_port_hooks".id, a table the server creates itself (see server/apiPort.ts). That table is hidden
+// from `db:push` by tablesFilter, but its sequence is not, so declare it or every deploy tries to drop it.
+export const apiPortHooksIdSeq = pgSequence('api_port_hooks_id_seq');

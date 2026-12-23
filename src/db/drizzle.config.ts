@@ -39,6 +39,7 @@ export default defineConfig({
     '!api_port_games',
     '!api_port_hooks',
     '!telegram_messages',
+    '!user_ip_log',
   ],
   dbCredentials: connectionUrl
     ? {

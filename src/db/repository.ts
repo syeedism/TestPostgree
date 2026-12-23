@@ -54,9 +54,26 @@ import type {
   WalletType,
 } from '../../server/types.ts';
 
+/**
+ * What is safe to log about a failed query. The driver's full error repeats every query value
+ * (emails, identity documents, password hashes), so only the reason, code and constraint are kept.
+ */
+function safeDbCause(error: unknown): { message: string; code?: string; constraint?: string } {
+  const top = error as { cause?: unknown } | null;
+  const src = (top?.cause ?? error) as { message?: unknown; code?: unknown; constraint?: unknown } | null;
+  const message = String(src?.message ?? 'unknown database error');
+  return {
+    // Drizzle's own message starts "Failed query:" and contains the values.
+    message: message.startsWith('Failed query') ? 'query failed' : message.split('\n')[0].slice(0, 200),
+    code: typeof src?.code === 'string' ? src.code : undefined,
+    constraint: typeof src?.constraint === 'string' ? src.constraint : undefined,
+  };
+}
+
 function wrapDbError(context: string, error: unknown): Error {
-  console.error(`[DB] ${context}:`, error);
-  return new Error('Database query failed. Please try again later.', { cause: error });
+  const cause = safeDbCause(error);
+  console.error(`[DB] ${context}:`, cause);
+  return new Error('Database query failed. Please try again later.', { cause });
 }
 
 export function userRecordToRow(user: UserRecord): typeof users.$inferInsert {
@@ -331,7 +348,7 @@ export async function touchSessionDb(sessionId: string): Promise<void> {
       .set({ lastSeenAtMs: Date.now() })
       .where(eq(sessions.id, sessionId));
   } catch (error) {
-    console.error('[DB] touchSessionDb warning:', error);
+    console.error('[DB] touchSessionDb warning:', safeDbCause(error));
   }
 }
 
@@ -355,7 +372,7 @@ export async function deleteExpiredSessionsDb(): Promise<void> {
   try {
     await db.delete(sessions).where(lt(sessions.expiresAtMs, Date.now()));
   } catch (error) {
-    console.error('[DB] deleteExpiredSessionsDb warning:', error);
+    console.error('[DB] deleteExpiredSessionsDb warning:', safeDbCause(error));
   }
 }
 
@@ -367,24 +384,7 @@ export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> 
   try {
     await db
       .insert(transactions)
-      .values({
-        id: tx.id,
-        userId: tx.userId,
-        type: tx.type,
-        currency: tx.currency,
-        network: tx.network ?? null,
-        walletType: tx.walletType ?? null,
-        amount: Number(tx.amount),
-        usdValue: Number(tx.usdValue),
-        details: tx.details,
-        status: tx.status ?? null,
-        address: tx.address ?? null,
-        txHash: tx.txHash ?? null,
-        reviewedAtMs: tx.reviewedAt ?? null,
-        reviewedBy: tx.reviewedBy ?? null,
-        adminNote: tx.adminNote ?? null,
-        createdAtMs: Number(tx.createdAt),
-      })
+      .values(transactionRow(tx))
       .onConflictDoUpdate({
         target: transactions.id,
         set: {
@@ -398,8 +398,52 @@ export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> 
         },
       });
   } catch (error) {
+    // At sign-up the first transaction can reach the database just before the account row does.
+    if (safeDbCause(error).code === '23503') retryTransactionInsert(tx, 0);
     throw wrapDbError('upsertTransactionDb', error);
   }
+}
+
+const TX_RETRY_DELAYS_MS = [3_000, 10_000, 30_000];
+
+/** Saves a transaction once its account exists. Never overwrites a newer copy that is already saved. */
+function retryTransactionInsert(tx: TransactionRecord, attempt: number): void {
+  if (attempt >= TX_RETRY_DELAYS_MS.length) {
+    console.error(`[DB] transaction ${tx.id} was not saved: its account is still missing.`);
+    return;
+  }
+  const timer = setTimeout(() => {
+    db.insert(transactions)
+      .values(transactionRow(tx))
+      .onConflictDoNothing()
+      .then(() => console.log(`[DB] transaction ${tx.id} saved on retry.`))
+      .catch((error) => {
+        if (safeDbCause(error).code === '23503') retryTransactionInsert(tx, attempt + 1);
+        else console.error(`[DB] transaction ${tx.id} retry failed:`, safeDbCause(error));
+      });
+  }, TX_RETRY_DELAYS_MS[attempt]);
+  timer.unref?.();
+}
+
+function transactionRow(tx: TransactionRecord): typeof transactions.$inferInsert {
+  return {
+    id: tx.id,
+    userId: tx.userId,
+    type: tx.type,
+    currency: tx.currency,
+    network: tx.network ?? null,
+    walletType: tx.walletType ?? null,
+    amount: Number(tx.amount),
+    usdValue: Number(tx.usdValue),
+    details: tx.details,
+    status: tx.status ?? null,
+    address: tx.address ?? null,
+    txHash: tx.txHash ?? null,
+    reviewedAtMs: tx.reviewedAt ?? null,
+    reviewedBy: tx.reviewedBy ?? null,
+    adminNote: tx.adminNote ?? null,
+    createdAtMs: Number(tx.createdAt),
+  };
 }
 
 /**
@@ -650,7 +694,7 @@ export async function revealBetsServerSeedDb(
       .set({ serverSeedRevealed: revealedServerSeed })
       .where(eq(bets.serverSeedHash, serverSeedHash));
   } catch (error) {
-    console.error('[DB] revealBetsServerSeedDb warning:', error);
+    console.error('[DB] revealBetsServerSeedDb warning:', safeDbCause(error));
   }
 }
 
@@ -675,7 +719,7 @@ export async function updateUserReferencesForProfileDb(
       .set(isAdmin ? { avatarUrl: avatarUrl ?? null } : { username, avatarUrl: avatarUrl ?? null })
       .where(eq(chatMessages.userId, userId));
   } catch (error) {
-    console.error('[DB] updateUserReferencesForProfileDb warning:', error);
+    console.error('[DB] updateUserReferencesForProfileDb warning:', safeDbCause(error));
   }
 }
 
