@@ -138,6 +138,30 @@ const SUGGESTIONS = [
   'Start a live rain in chat',
 ];
 
+/** Shows the assistant's **bold** text and "• " lines nicely, without any HTML injection (React escapes the text). */
+function RichReply({ text }: { text: string }) {
+  const lines = text.replace(/^#{1,3}\s*/gm, '**').split('\n');
+  return (
+    <div className="space-y-0.5">
+      {lines.map((line, i) => {
+        if (!line.trim()) return <div key={i} className="h-2" />;
+        const isItem = /^\s*[•\-*]\s+/.test(line);
+        const body = line.replace(/^\s*[•\-*]\s+/, '');
+        const parts = body.split(/(\*\*[^*]+\*\*)/g).filter(Boolean);
+        const first = i === 0 && /^\*\*.+\*\*$/.test(line.trim());
+        return (
+          <div key={i} className={`${isItem ? 'flex gap-1.5 pl-1' : ''} ${first ? 'text-[14px] font-bold text-amber-600 dark:text-amber-300' : ''}`}>
+            {isItem ? <span className="text-amber-500">•</span> : null}
+            <span>
+              {parts.map((p, j) => p.startsWith('**') && p.endsWith('**') ? <strong key={j} className="font-semibold">{p.slice(2, -2)}</strong> : <span key={j}>{p}</span>)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ActionCardView({ card }: { card: ActionCard }) {
   const Icon = card.kind === 'bonus' || card.kind === 'deposit_match' ? Gift : card.kind === 'rain' ? CloudRain : card.kind === 'banner' ? Image : card.kind === 'dm' ? MessageSquare : Megaphone;
   const settled = card.state === 'done' || card.state === 'cancelled';
@@ -274,7 +298,7 @@ export function AdminAiChat({ tall = false }: { tall?: boolean }) {
                       : 'rounded-bl-md bg-slate-100 text-slate-800 dark:bg-white/[0.06] dark:text-slate-100'
                   }`}
                 >
-                  {m.text}
+                  {m.role === 'user' ? m.text : <RichReply text={m.text} />}
                 </div>
                 {m.actions?.map((a) => <ActionCardView key={a.id} card={a} />)}
               </div>
