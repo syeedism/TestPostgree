@@ -252,8 +252,8 @@ export function AdminAiChat({ tall = false }: { tall?: boolean }) {
       {s.status && !s.status.configured && (
         <div className="m-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-slate-700 dark:text-slate-200">
           <b>AI key not set up yet.</b> In Render open your service → <b>Environment</b> → add{' '}
-          <code className="rounded bg-black/10 px-1 py-0.5 font-mono dark:bg-white/10">ANTHROPIC_API_KEY</code>{' '}
-          with your key from console.anthropic.com (paste it only there, never in chat), save, then redeploy.
+          <code className="rounded bg-black/10 px-1 py-0.5 font-mono dark:bg-white/10">GEMINI_API_KEY</code>{' '}
+          with your key from aistudio.google.com (paste it only there, never in chat), save, then redeploy.
         </div>
       )}
 

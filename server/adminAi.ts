@@ -1,9 +1,9 @@
 /**
- * Admin AI assistant — runtime binding (store, DB, Claude API, notifications).
+ * Admin AI assistant — runtime binding (store, DB, Gemini API, notifications).
  * The safety rules live in adminAiCore.ts; this file only connects them to real data.
  *
- * Setup: set ANTHROPIC_API_KEY in the server environment (Render → Environment).
- * Optional: ADMIN_AI_MODEL (default claude-sonnet-5-5).
+ * Setup: set GEMINI_API_KEY in the server environment (Render → Environment).
+ * Optional: GEMINI_MODEL (default gemini-2.5-flash).
  */
 import crypto from 'node:crypto';
 import { ipsOfUser, usersOnIps, sharedIpGroups } from './userIpLog.ts';
@@ -88,19 +88,13 @@ function aiBotName(): string {
   return !n || n.toLowerCase() === 'hourbot' ? 'zyp' : n; // the old default name counts as unset
 }
 
-const MODEL = () => (process.env.ADMIN_AI_MODEL || 'claude-sonnet-5-5').trim();
-const API_KEY = () => (process.env.ANTHROPIC_API_KEY || '').trim();
 // Google Gemini is the AI brain. Set GEMINI_API_KEY (and optionally GEMINI_MODEL).
 const GEMINI_KEY = () => (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = () => (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-// Gemini is the default brain whenever its key exists. Set ADMIN_AI_PROVIDER=claude to force Claude instead.
-const useGemini = () =>
-  GEMINI_KEY().length > 0 && ((process.env.ADMIN_AI_PROVIDER || '').toLowerCase() !== 'claude' || API_KEY().length === 0);
-
 const pending = createPendingStore();
 
 export function isAdminAiConfigured(): boolean {
-  return API_KEY().length > 0 || GEMINI_KEY().length > 0;
+  return GEMINI_KEY().length > 0;
 }
 
 function settings() {
@@ -946,38 +940,6 @@ async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
   return { content: out, stop_reason: out.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn' };
 }
 
-async function callClaude(messages: ModelMessage[]): Promise<ModelResponse> {
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': API_KEY(),
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: MODEL(),
-      max_tokens: 1500,
-      system: ADMIN_AI_SYSTEM_PROMPT,
-      tools: ADMIN_AI_TOOLS,
-      messages,
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    let detail = '';
-    try {
-      detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message || '';
-    } catch {
-      /* ignore */
-    }
-    if (res.status === 401) throw new Error('The AI key was rejected (401). Check ANTHROPIC_API_KEY in Render.');
-    if (res.status === 429) throw new Error('The AI service is busy or out of credit (429). Try again shortly.');
-    throw new Error(`AI service error ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`);
-  }
-  return (await res.json()) as ModelResponse;
-}
-
 export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
   const history: ChatMsg[] = sanitizeHistory(rawHistory);
   if (history.length === 0 || history[history.length - 1].role !== 'user') {
@@ -989,7 +951,7 @@ export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
     const proposals: ReturnType<typeof describePending>[] = [];
     const out = await runAdminAiTurn({
       history,
-      callModel: useGemini() ? callGemini : callClaude,
+      callModel: callGemini,
       runTool: async (name, input) => {
         const result = await runTool(adminEmail, name, input);
         const p = (result as { proposal?: ReturnType<typeof describePending> }).proposal;
@@ -1110,7 +1072,7 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
         question;
       const out = await runAdminAiTurn({
         history: [{ role: 'user', content: framed }],
-        callModel: useGemini() ? callGemini : callClaude,
+        callModel: callGemini,
         runTool: async (toolName, input) => {
           if (toolName.startsWith('propose_')) return { error: 'Actions are not available in chat. Use the AI Assistant tab or Telegram bot.' };
           return runTool(adminEmail, toolName, input);
