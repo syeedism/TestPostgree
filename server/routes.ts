@@ -119,6 +119,9 @@ import {
   confirmAdminAiAction,
   getAdminAiBonusCap,
   isAdminAiConfigured,
+  botMentionedIn,
+  handleBotCall,
+  isAssistantHandle,
 } from './adminAi.ts';
 import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
 import {
@@ -648,7 +651,7 @@ function validateUsernameChoice(cleanUsername: string, excludeUserId?: string): 
     return 'Username must be 3–20 alphanumeric or underscore characters.';
   }
   const lower = cleanUsername.toLowerCase();
-  if (RESERVED_USERNAMES.has(lower)) {
+  if (RESERVED_USERNAMES.has(lower) || isAssistantHandle(lower)) {
     return 'This username is reserved.';
   }
   const existingOwner = store.usernameIndex[lower];
@@ -3432,6 +3435,10 @@ export function createApiRouter() {
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
+    // Only the verified admin can call the assistant by name; for anyone else this is ignored.
+    if (isVerifiedAdmin && clean && botMentionedIn(clean)) {
+      handleBotCall(user.email, clean, { kind: 'public' });
+    }
     for (const t of mentions) {
       notifyUserTransactionEvent(t.userId, {
         id: `notif_${crypto.randomUUID().slice(0, 12)}`,
@@ -3683,6 +3690,16 @@ export function createApiRouter() {
     pushToAdmin('messages', `Message from ${user.username}`, clean || '(picture)', { screen: 'chats', userId: user.id });
     sendSupportMessageWs(user.id, msg);
     res.json({ message: msg });
+    // Only the verified admin can call the assistant by name; for anyone else this is ignored.
+    if (
+      clean &&
+      user.isAdmin &&
+      user.email.toLowerCase() === ADMIN_EMAIL &&
+      user.authMethod === 'google' &&
+      botMentionedIn(clean)
+    ) {
+      handleBotCall(user.email, clean, { kind: 'own_thread', adminUserId: user.id });
+    }
   });
 
   // Chat pictures: only the player the thread belongs to, or the admin, may view them.
@@ -6428,6 +6445,10 @@ export function createApiRouter() {
     await upsertSupportMessageDb(msg);
     sendSupportMessageWs(target.id, msg);
     res.json({ message: msg });
+    if (clean && botMentionedIn(clean)) {
+      const adminUser = req.authUser!;
+      handleBotCall(adminUser.email, clean, target.isAdmin ? { kind: 'own_thread', adminUserId: target.id } : { kind: 'player_thread', playerId: target.id });
+    }
   });
 
   router.post('/admin/support/:userId/read', requireAdmin, async (req: AuthedRequest, res: Response) => {
