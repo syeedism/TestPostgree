@@ -82,7 +82,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   depositMatchMinUsd: 19,
   depositMatchMaxBonusUsd: 100,
   depositMatchWagerMult: 20,
-  aiBotName: 'HourBot',
+  aiBotName: 'zyp',
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
   discordUrl: '',
