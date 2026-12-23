@@ -1002,6 +1002,111 @@ export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
 }
 
 // ---------------------------------------------------------------------------
+// Calling the assistant by name inside chat (admin only)
+// ---------------------------------------------------------------------------
+
+function escRe(t: string): string {
+  return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** True when this username is the assistant's handle (players may not register it). */
+export function isAssistantHandle(lowerUsername: string): boolean {
+  const n = aiBotName().toLowerCase().replace(/\s+/g, '');
+  return lowerUsername === n || lowerUsername === 'hourbot';
+}
+
+/** Does the text address the assistant, e.g. "@HourBot who is richest?" or "hey hourbot, ..."? */
+export function botMentionedIn(text: string): boolean {
+  const name = aiBotName().trim();
+  if (!name) return false;
+  const loose = escRe(name).replace(/\\? /g, '\\s*');
+  return new RegExp(`(^|[\\s,.!?])@?${loose}(?=$|[\\s,.!?:;])`, 'i').test(text);
+}
+
+export type BotCallPlace =
+  | { kind: 'public' }
+  | { kind: 'own_thread'; adminUserId: string }
+  | { kind: 'player_thread'; playerId: string };
+
+/**
+ * Answers a message where the admin addressed the assistant. The caller must already have checked that the sender is
+ * the verified admin: nobody else can trigger this. Runs in the background and never throws.
+ *  - public chat / a player's thread: everyone can read the answer, so data lookups are disabled (no private data leaks).
+ *  - the admin's own personal chat: only the admin sees it, so read-only lookups are allowed (no actions).
+ */
+export function handleBotCall(adminEmail: string, text: string, place: BotCallPlace): void {
+  if (!isAdminAiConfigured()) return;
+  const busy = checkAdminAiRate(adminEmail);
+  if (busy) return;
+  const key = adminEmail.toLowerCase();
+  inFlight.add(key);
+  void (async () => {
+    try {
+      const name = aiBotName();
+      const question = text
+        .replace(new RegExp(`@?${escRe(name.trim()).replace(/\\? /g, '\\s*')}`, 'ig'), ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s,.:;!-]+/, '')
+        .trim();
+      if (!question) return;
+      const priv = place.kind === 'own_thread';
+      const where =
+        place.kind === 'public'
+          ? 'the PUBLIC live chat, so every player can read your answer'
+          : place.kind === 'player_thread'
+            ? "a player's private support thread, so that player can read your answer"
+            : "the admin's own private chat (only the admin sees it)";
+      const framed =
+        `[You were called by name from ${where}. ` +
+        (priv
+          ? 'You may use read-only lookups. You cannot take actions here; if an action is needed, tell the admin to use the AI Assistant tab or the Telegram admin bot where a Confirm card appears. '
+          : 'Do NOT reveal any private data (balances, emails, IPs, transactions, who is flagged). You have no lookup tools here; answer from general knowledge and public information only. If the admin needs private data, say you will answer in their AI Assistant tab. ') +
+        'Reply as a short chat message: at most 3 short sentences, plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
+        question;
+      const out = await runAdminAiTurn({
+        history: [{ role: 'user', content: framed }],
+        callModel: useGemini() ? callGemini : callClaude,
+        runTool: async (toolName, input) => {
+          if (!priv) return { error: 'Data lookups are disabled here because others can read this reply.' };
+          if (toolName.startsWith('propose_')) return { error: 'Actions are not available in chat. Use the AI Assistant tab or Telegram bot.' };
+          return runTool(adminEmail, toolName, input);
+        },
+      });
+      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, priv ? 900 : 400);
+      if (!reply) return;
+      if (place.kind === 'public') {
+        postBotChat(reply);
+        return;
+      }
+      const targetId = place.kind === 'own_thread' ? place.adminUserId : place.playerId;
+      const target = store.users[targetId];
+      if (!target) return;
+      const msg: SupportMessage = {
+        id: `sup_${crypto.randomUUID().slice(0, 12)}`,
+        userId: target.id,
+        username: target.username,
+        avatarUrl: target.avatarUrl,
+        senderRole: 'admin',
+        senderName: name,
+        text: reply,
+        readByAdmin: true,
+        readByUser: false,
+        createdAt: Date.now(),
+      };
+      store.supportMessages.push(msg);
+      if (store.supportMessages.length > 1500) store.supportMessages.splice(0, store.supportMessages.length - 1500);
+      saveNow();
+      await upsertSupportMessageDb(msg).catch((err) => console.error('[AI] bot reply save failed:', err));
+      sendSupportMessageWs(target.id, msg);
+    } catch (err) {
+      console.warn('[AI] chat call failed:', err instanceof Error ? err.message : err);
+    } finally {
+      inFlight.delete(key);
+    }
+  })();
+}
+
+// ---------------------------------------------------------------------------
 // Confirm / cancel
 // ---------------------------------------------------------------------------
 
