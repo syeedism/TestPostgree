@@ -7,6 +7,7 @@
  */
 import crypto from 'node:crypto';
 import { ipsOfUser, usersOnIps, sharedIpGroups } from './userIpLog.ts';
+import { analyzeMultiAccount, sweepMultiAccounts } from './multiAccount.ts';
 import {
   getUserBetsDb,
   getUserTransactionsDb,
@@ -456,6 +457,14 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         note: ips ? 'A shared IP alone is weak evidence (family, shared Wi-Fi, mobile carriers).' : 'No IP history recorded for this user yet (IP logging only records activity after it was deployed).',
       };
     }
+    case 'find_multi_accounts': {
+      const u = resolveUser(input.user, true);
+      if (!u) return missingUser(input.user);
+      return analyzeMultiAccount(u);
+    }
+    case 'multi_account_sweep': {
+      return sweepMultiAccounts(Math.min(20, Math.max(1, Math.floor(Number(input.limit) || 10))));
+    }
     case 'shared_ip_sweep': {
       const limit = Math.min(25, Math.max(1, Math.floor(Number(input.limit) || 10)));
       const groups = await sharedIpGroups(limit).catch(() => []);
@@ -494,7 +503,12 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       const signals: string[] = [];
       let score = 0;
       if (addrLinked.length) { score += 35; signals.push(`⚠️ shares a withdrawal address with ${addrLinked.length} other account(s)`); }
-      if (ipLinked.length) { score += ipLinked.length >= 3 ? 40 : 25; signals.push(`⚠️ shares an IP with ${ipLinked.length} other account(s) (weak alone)`); }
+      if (ipLinked.length) { score += ipLinked.length >= 3 ? 12 : 8; signals.push(`shares an IP with ${ipLinked.length} other account(s) (weak alone; VPNs and shared networks are normal)`); }
+      const deep = await analyzeMultiAccount(u).catch(() => null);
+      const strongDeep = deep?.candidates.filter((c) => c.verdict === 'very_likely') || [];
+      const midDeep = deep?.candidates.filter((c) => c.verdict === 'likely') || [];
+      if (strongDeep.length) { score += 40; signals.push(`⚠️ very likely linked to ${strongDeep.map((c) => '@' + c.username).slice(0, 4).join(', ')} (${strongDeep[0].independentKinds.join(' + ') || 'strong evidence'})`); }
+      else if (midDeep.length) { score += 25; signals.push(`⚠️ likely linked to ${midDeep.map((c) => '@' + c.username).slice(0, 4).join(', ')} (${midDeep[0].independentKinds.join(' + ')})`); }
       if (linked.some((l) => l.reasons.some((r) => r.startsWith('similar username') || r.startsWith('same email')))) { score += 10; signals.push('similar username/email to another account'); }
       if (pendingWdUsd > 0 && (u.wagerCompletedUsd || 0) < deposited) { score += 20; signals.push(`wagered $${round2(u.wagerCompletedUsd || 0)} but deposited $${deposited}: has not turned over their deposit`); }
       const remaining = (u.depositWagerRemainingUsd || 0) + (u.rainWagerRemainingUsd || 0) + (u.bonusWagerRemainingUsd || 0);
@@ -1092,6 +1106,9 @@ export function botMentionedIn(text: string): boolean {
 
 /** Actions zyp proposed in chat, waiting for the admin to say yes/no (10 minutes). */
 const chatPending = new Map<string, { items: { id: string; title: string }[]; at: number }>();
+/** Short memory of the last few chat exchanges so "him", "that one", "same for the other" make sense. */
+const chatMemory = new Map<string, { turns: { role: 'user' | 'assistant'; content: string }[]; at: number }>();
+const CHAT_MEMORY_MS = 30 * 60_000;
 const CHAT_PENDING_MS = 10 * 60_000;
 
 export type BotCallPlace =
@@ -1215,11 +1232,15 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
           : 'Other people can read your reply here, and the admin has chosen to ask for data in this place on purpose, so when they ask for player or platform data, use your lookup tools and show it here. Keep it to what they asked for, refer to players by username and amounts, and only include emails, IP addresses or wallet addresses if the admin explicitly asked for those. '
         + 'Any other question, even one unrelated to the casino, you answer fully and helpfully from your own knowledge. ') +
         'Actions: you can never do anything directly. A propose_ tool only prepares the action; the admin then types "yes" (or "no") to you in chat. After proposing, say plainly what is waiting and ask them to reply yes or no, and never say it was done. ' +
+        'Talk like a real teammate: natural and warm, in the language and mood of the question, work out what they actually need (use the recent messages for "him", "that one", "same for the other"), and when the ask was vague say your assumption in a few words. Ask a question only if a wrong guess would cost money or hit the wrong player. For investigations of multiple accounts use find_multi_accounts and explain the story and how sure you are. ' +
         'Reply as a short chat message: as short as the question allows (up to about 6 short sentences for harder questions), plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
         question;
       const proposals: ReturnType<typeof describePending>[] = [];
       const out = await runAdminAiTurn({
-        history: [{ role: 'user', content: framed }],
+        history: [
+          ...((chatMemory.get(key) && Date.now() - (chatMemory.get(key)?.at || 0) < CHAT_MEMORY_MS ? chatMemory.get(key)?.turns : undefined) || []),
+          { role: 'user' as const, content: framed },
+        ],
         callModel: callGemini,
         runTool: async (toolName, input) => {
           const result = await runTool(adminEmail, toolName, input);
@@ -1229,6 +1250,12 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
         },
       });
       let reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, 700);
+      {
+        const prev = chatMemory.get(key);
+        const turns = prev && Date.now() - prev.at < CHAT_MEMORY_MS ? prev.turns : [];
+        turns.push({ role: 'user', content: question.slice(0, 400) }, { role: 'assistant', content: reply.slice(0, 500) });
+        chatMemory.set(key, { turns: turns.slice(-8), at: Date.now() });
+      }
       if (proposals.length) {
         chatPending.set(key, { items: proposals.map((p) => ({ id: p.id, title: p.title })), at: Date.now() });
         reply += `\n⏳ Waiting for you: ${proposals.map((p) => p.title).join('; ')}. Reply "${name} yes" to confirm or "${name} no" to cancel (valid 10 minutes).`;
