@@ -55,6 +55,7 @@ export function AuthModal({
   const [newPw, setNewPw] = useState('');
   const [newPw2, setNewPw2] = useState('');
   const [resetDone, setResetDone] = useState(false);
+  const [loginCode, setLoginCode] = useState('');
 
   if (!open) return null;
 
@@ -102,6 +103,27 @@ export function AuthModal({
       setNewPw2('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reset the password.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Poker site: sign in with the one-time code made in the main site's profile.
+  const handleCodeLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ token?: string; user: ClientUser; transactions?: TransactionRecord[] }>(
+        '/api/auth/app-pair',
+        { method: 'POST', body: JSON.stringify({ code: loginCode }) }
+      );
+      if (res.token) setSessionToken(res.token);
+      setLoginCode('');
+      onAuthenticated(res.user, res.transactions || [], res.user.theme);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not log in with that code.');
     } finally {
       setLoading(false);
     }
@@ -423,20 +445,36 @@ export function AuthModal({
               </div>
 
               {isPokerHost ? (
-                // The poker site has no Google button, so Google players are told how to get a password.
-                <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-                  Signed up with Google? Set a password in your HourDrop profile first, then log in here with your email
-                  and that password.{' '}
-                  <a
-                    href="https://hourdrop.online/?section=profile&tab=security"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold text-amber-600 dark:text-amber-400 underline"
-                  >
-                    Set password
-                  </a>
-                  {isAppMode() ? ' (open hourdrop.online in your phone browser)' : ''}
-                </p>
+                // The poker site has no Google button. Google players use a code or set a password on the main site.
+                <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5">
+                  <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+                    Signed up with Google? Get a login code from your HourDrop profile, or set a password there.
+                    {isAppMode() ? ' Open hourdrop.online in your phone browser.' : ''}
+                  </p>
+                  <div className="flex gap-4 text-[11px] font-bold text-amber-600 dark:text-amber-400 underline">
+                    <a href="https://hourdrop.online/?section=profile&tab=app" target="_blank" rel="noopener noreferrer">
+                      Get login code
+                    </a>
+                    <a href="https://hourdrop.online/?section=profile&tab=security" target="_blank" rel="noopener noreferrer">
+                      Set password
+                    </a>
+                  </div>
+                  <form onSubmit={handleCodeLogin} className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      autoComplete="one-time-code"
+                      maxLength={12}
+                      placeholder="Login code"
+                      value={loginCode}
+                      onChange={(e) => setLoginCode(e.target.value.toUpperCase())}
+                      className={`${inputCls} font-mono tracking-widest`}
+                    />
+                    <button type="submit" disabled={loading} className={`${goldBtn} !w-auto shrink-0`}>
+                      Log in
+                    </button>
+                  </form>
+                </div>
               ) : isAppMode() ? (
                 // Google refuses sign-in inside an Android app's built-in browser, so the app uses email + password.
                 <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
