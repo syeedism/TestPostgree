@@ -1073,7 +1073,8 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
         `[The admin called you by name from ${where}. ` +
         (priv
           ? 'You may use read-only lookups. You cannot take actions here; if an action is needed, tell the admin to use the AI Assistant tab or the Telegram admin bot where a Confirm card appears. '
-          : 'Other people can read replies posted here. If the question needs player or platform data (wager, balance, deposits, accounts, risk), use your lookup tools: such an answer is delivered privately to the admin, so it may contain the data. If you need no lookup tools, your answer is posted publicly, so then share nothing private. Any other question, even one unrelated to the casino, you answer fully and helpfully from your own knowledge. ') +
+          : 'Other people can read your reply here, and the admin has chosen to ask for data in this place on purpose, so when they ask for player or platform data, use your lookup tools and show it here. Keep it to what they asked for, refer to players by username and amounts, and only include emails, IP addresses or wallet addresses if the admin explicitly asked for those. '
+        + 'Any other question, even one unrelated to the casino, you answer fully and helpfully from your own knowledge. ') +
         'Reply as a short chat message: as short as the question allows (up to about 6 short sentences for harder questions), plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
         question;
       const out = await runAdminAiTurn({
@@ -1084,17 +1085,13 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
           return runTool(adminEmail, toolName, input);
         },
       });
-      const usedData = out.toolCalls.length > 0;
-      const toAdminOnly = priv || usedData;
-      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, toAdminOnly ? 900 : 600);
+      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, 900);
       if (!reply) return;
-      if (place.kind === 'public' && !usedData) {
+      if (place.kind === 'public') {
         postBotChat(reply);
         return;
       }
-      const adminUserId = store.emailIndex[adminEmail.toLowerCase()];
-      const targetId = toAdminOnly ? (place.kind === 'own_thread' ? place.adminUserId : adminUserId) : (place as { playerId: string }).playerId;
-      if (place.kind === 'public' && usedData) postBotChat('📩 Sent to your personal chat.');
+      const targetId = place.kind === 'own_thread' ? place.adminUserId : place.playerId;
       const target = store.users[targetId];
       if (!target) return;
       const msg: SupportMessage = {
