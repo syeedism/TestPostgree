@@ -53,6 +53,7 @@ import {
 import {
   DEFAULT_SITE_SETTINGS,
   addWalletWagerRequirement,
+  getBonusTransferCapUsd,
   isDbLoaded,
   markAdminSyncNeeded,
   persistPlatformStateNow,
@@ -276,6 +277,7 @@ function userCard(u: UserRecord) {
     mainUsdt: round2(u.balances?.USDT || 0),
     rainUsdt: round2(u.rainBalanceUsdt || 0),
     bonusUsdt: round2(u.bonusBalanceUsdt || 0),
+    maxBonusTransferUsd: getBonusTransferCapUsd(u) || null,
     suspended: !!u.suspended,
     lastActive: iso(u.lastActiveAt),
   };
@@ -589,6 +591,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         pendingDeposits: pendingTx.filter((t) => t.type === 'deposit').length,
         pendingWithdrawals: pendingTx.filter((t) => t.type === 'withdrawal').length,
         aiBonusLimitUsd: getAdminAiBonusCap(),
+        defaultMaxBonusTransferUsd: Number(settings().bonusMaxTransferUsd) || 0,
         defaultBonusWagerMultiplier: settings().welcomeBonusWagerMult,
       };
     }
@@ -606,6 +609,11 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         Number(settings().welcomeBonusWagerMult) || 0
       );
       if (!v.ok) return { error: v.error };
+      const capRaw = Number(input.max_transfer_usd);
+      const maxTransferUsd =
+        input.max_transfer_usd !== undefined && Number.isFinite(capRaw) && capRaw > 0 && capRaw <= 10_000_000
+          ? Number(capRaw.toFixed(2))
+          : undefined;
       const action = pending.add((id, createdAt) => ({
         kind: 'bonus' as const,
         id,
@@ -613,6 +621,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         userId: u.id,
         username: u.username,
         ...v.value,
+        ...(maxTransferUsd ? { maxTransferUsd } : {}),
         createdAt,
       }));
       return {
@@ -823,6 +832,38 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         wagerMultiplier: s.depositMatchWagerMult,
         playersWhoClaimed: claimed,
         rules: 'Once per player. Deposit stays in Main Wallet; the bonus goes to the Bonus Wallet with its own wager requirement.',
+      };
+    }
+    case 'propose_bonus_cap': {
+      const capRaw = Number(input.cap_usd);
+      if (!Number.isFinite(capRaw) || capRaw < 0 || capRaw > 10_000_000) {
+        return { error: 'cap_usd must be between 0 and 10,000,000 (0 removes the cap).' };
+      }
+      const capUsd = Number(capRaw.toFixed(2));
+      let scope: 'user' | 'site' = 'site';
+      let uid: string | undefined;
+      let uname: string | undefined;
+      if (input.user !== undefined && input.user !== null && String(input.user).trim() !== '') {
+        const u = resolveUser(input.user);
+        if (!u) return missingUser(input.user);
+        scope = 'user';
+        uid = u.id;
+        uname = u.username;
+      }
+      const action = pending.add((id, createdAt) => ({
+        kind: 'bonus_cap' as const,
+        id,
+        adminEmail,
+        scope,
+        userId: uid,
+        username: uname,
+        capUsd,
+        createdAt,
+      }));
+      return {
+        status: 'WAITING_FOR_ADMIN_CONFIRMATION',
+        note: 'Nothing has changed. The admin must press Confirm on the card.',
+        proposal: describePending(action),
       };
     }
     case 'propose_deposit_match': {
@@ -1231,6 +1272,7 @@ async function executeBonus(a: Extract<PendingAction, { kind: 'bonus' }>, adminE
   if (wallet === 'bonus') {
     target.bonusBalanceUsdt = roundCrypto('USDT', (target.bonusBalanceUsdt || 0) + amt);
     if (wagerUsd > 0) addWalletWagerRequirement(target, 'bonus', wagerUsd);
+    if (a.maxTransferUsd && a.maxTransferUsd > 0) target.bonusTransferCapUsd = a.maxTransferUsd;
   } else {
     target.balances.USDT = roundCrypto('USDT', (target.balances.USDT || 0) + amt);
   }
@@ -1481,6 +1523,41 @@ async function executeDepositMatch(a: Extract<PendingAction, { kind: 'deposit_ma
     : 'Deposit bonus is OFF. New deposits no longer get a bonus.';
 }
 
+async function executeBonusCap(a: Extract<PendingAction, { kind: 'bonus_cap' }>, adminEmail: string): Promise<string> {
+  if (a.scope === 'user') {
+    const target = a.userId ? store.users[a.userId] : undefined;
+    if (!target) throw new Error('That user no longer exists.');
+    target.bonusTransferCapUsd = a.capUsd;
+    await appendLog({
+      adminEmail,
+      action: a.capUsd > 0 ? `AI SET BONUS MAX TRANSFER $${a.capUsd}` : 'AI CLEAR BONUS MAX TRANSFER',
+      targetUserId: target.id,
+      targetUsername: target.username,
+      reason: 'Max Bonus Wallet transfer set by admin via AI',
+    });
+    saveNow();
+    await upsertUserDb(target);
+    notifyUserWalletUpdated(target.id);
+    return a.capUsd > 0
+      ? `@${target.username} can now move at most $${a.capUsd.toFixed(2)} from the Bonus Wallet to Main per transfer (the rest is removed after they transfer).`
+      : `@${target.username} is back on the site default max transfer.`;
+  }
+  const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+  store.rainConfig.siteSettings = { ...current, bonusMaxTransferUsd: a.capUsd };
+  saveNow();
+  markAdminSyncNeeded();
+  await persistPlatformStateNow();
+  broadcastRainState();
+  await appendLog({
+    adminEmail,
+    action: a.capUsd > 0 ? `AI SET DEFAULT BONUS MAX TRANSFER $${a.capUsd}` : 'AI REMOVE DEFAULT BONUS MAX TRANSFER',
+    reason: 'Site-wide max Bonus Wallet transfer',
+  });
+  return a.capUsd > 0
+    ? `Everyone can now move at most $${a.capUsd.toFixed(2)} from the Bonus Wallet to Main per transfer (a player's own cap overrides this). The rest is removed after they transfer.`
+    : 'No default max transfer any more: players can transfer their whole unlocked bonus (except players with their own cap).';
+}
+
 async function executeBotName(a: Extract<PendingAction, { kind: 'bot_name' }>, adminEmail: string): Promise<string> {
   const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
   const next = { ...current };
@@ -1575,6 +1652,8 @@ export async function confirmAdminAiAction(adminEmail: string, id: string): Prom
       return executeCancelShow(v, adminEmail);
     case 'bot_name':
       return executeBotName(v, adminEmail);
+    case 'bonus_cap':
+      return executeBonusCap(v, adminEmail);
     case 'deposit_match':
       return executeDepositMatch(v, adminEmail);
     case 'broadcast':

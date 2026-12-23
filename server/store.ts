@@ -157,6 +157,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   appBonusUsdt: 5,
   appBonusWagerMult: 5,
   adminAiMaxBonusUsd: 100,
+  bonusMaxTransferUsd: 0,
   depositMatchEnabled: false,
   depositMatchPercent: 200,
   depositMatchMinUsd: 19,
@@ -246,6 +247,11 @@ export function sanitizeSiteSettings(
     typeof r.adminAiMaxBonusUsd === 'number' && Number.isFinite(r.adminAiMaxBonusUsd)
       ? Math.max(0, Math.min(100_000, Number(r.adminAiMaxBonusUsd.toFixed(2))))
       : prev.adminAiMaxBonusUsd ?? 100;
+
+  const bonusMaxTransfer =
+    typeof r.bonusMaxTransferUsd === 'number' && Number.isFinite(r.bonusMaxTransferUsd)
+      ? Math.max(0, Math.min(10_000_000, Number(r.bonusMaxTransferUsd.toFixed(2))))
+      : prev.bonusMaxTransferUsd ?? 0;
 
   const validGamesSet = new Set<GameType>(ALL_GAME_TYPES);
   const disabledGames = Array.isArray(r.disabledGames)
@@ -489,6 +495,7 @@ export function sanitizeSiteSettings(
     ),
     appBonusWagerMult: appBonusMult,
     adminAiMaxBonusUsd: aiBonusCap,
+    bonusMaxTransferUsd: bonusMaxTransfer,
     uiTheme: r.uiTheme !== undefined ? sanitizeUiTheme(r.uiTheme) : prev.uiTheme,
     depositMatchEnabled:
       typeof r.depositMatchEnabled === 'boolean' ? r.depositMatchEnabled : prev.depositMatchEnabled ?? false,
@@ -1107,6 +1114,14 @@ export function sanitizeTriviaForClient(t: TriviaDropRecord) {
   };
 }
 
+/** Max a player can move from Bonus Wallet to Main in one transfer. Their own cap wins over the site default. 0 = no cap. */
+export function getBonusTransferCapUsd(user: UserRecord): number {
+  const own = Number(user.bonusTransferCapUsd);
+  if (Number.isFinite(own) && own > 0) return own;
+  const site = Number(store.rainConfig.siteSettings?.bonusMaxTransferUsd);
+  return Number.isFinite(site) && site > 0 ? site : 0;
+}
+
 export function addWalletWagerRequirement(
   user: UserRecord,
   walletType: 'rain' | 'bonus',
@@ -1389,6 +1404,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     rainWagerTargetUsd,
     bonusWagerRemainingUsd,
     bonusWagerTargetUsd,
+    bonusTransferCapUsd: getBonusTransferCapUsd(user),
     wagerRemainingUsd,
     wagerCompletedUsd,
     rainBypassRequirements: hasRainBypass,

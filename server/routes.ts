@@ -226,6 +226,7 @@ import {
   DEFAULT_USDT_ERC20_ID,
   SERVER_BOOT_ID,
   addWalletWagerRequirement,
+  getBonusTransferCapUsd,
   createUserRecord,
   currencyToUsd,
   ensureDbLoaded,
@@ -1965,8 +1966,13 @@ export function createApiRouter() {
       return;
     }
 
+    // Max-transfer cap: only up to the cap can move; whatever is above it is removed after the transfer.
+    const capUsd = getBonusTransferCapUsd(user);
+    const transferable = capUsd > 0 ? roundCrypto('USDT', Math.min(bonusBal, capUsd)) : bonusBal;
+    const overCapUsd = roundCrypto('USDT', Math.max(0, bonusBal - transferable));
+
     const rawAmt = (req.body as { amount?: number } | undefined)?.amount;
-    let transferAmt = bonusBal;
+    let transferAmt = transferable;
     if (rawAmt !== undefined) {
       if (typeof rawAmt !== 'number' || !Number.isFinite(rawAmt) || rawAmt <= 0) {
         res.status(400).json({ error: 'Enter a valid transfer amount.' });
@@ -1977,14 +1983,19 @@ export function createApiRouter() {
         res.status(400).json({ error: 'Enter a valid transfer amount.' });
         return;
       }
-      if (transferAmt > bonusBal + 1e-8) {
-        res.status(400).json({ error: 'Amount exceeds your Bonus Wallet balance.' });
+      if (transferAmt > transferable + 1e-8) {
+        res.status(400).json({
+          error:
+            capUsd > 0 && transferable < bonusBal
+              ? `Max transfer is $${transferable.toFixed(2)} USDT. Anything above the max is removed after you transfer.`
+              : 'Amount exceeds your Bonus Wallet balance.',
+        });
         return;
       }
-      if (transferAmt > bonusBal) transferAmt = bonusBal;
+      if (transferAmt > transferable) transferAmt = transferable;
     }
 
-    const remainingBonus = roundCrypto('USDT', Math.max(0, bonusBal - transferAmt));
+    const remainingBonus = roundCrypto('USDT', Math.max(0, transferable - transferAmt));
     user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) + transferAmt);
     user.bonusBalanceUsdt = remainingBonus < 0.005 ? 0 : remainingBonus;
     user.bonusWagerRemainingUsd = 0;
@@ -1996,7 +2007,7 @@ export function createApiRouter() {
       'bonus_unlock',
       'USDT',
       transferAmt,
-      `Transferred ${transferAmt.toFixed(4)} USDT from Bonus Wallet to Main Wallet`,
+      `Transferred ${transferAmt.toFixed(4)} USDT from Bonus Wallet to Main Wallet${overCapUsd > 0.005 ? ` (max transfer $${capUsd.toFixed(2)}; ${overCapUsd.toFixed(4)} USDT above the max was removed)` : ''}`,
       { walletType: 'main' }
     );
     saveNow();
@@ -3821,6 +3832,7 @@ export function createApiRouter() {
         rainWagerTargetUsd: Number((u.rainWagerTargetUsd || 0).toFixed(4)),
         bonusWagerRemainingUsd: Number((u.bonusWagerRemainingUsd || 0).toFixed(4)),
         bonusWagerTargetUsd: Number((u.bonusWagerTargetUsd || 0).toFixed(4)),
+        bonusTransferCapUsd: Number(u.bonusTransferCapUsd || 0),
         wagerRemainingUsd: Number((u.rainWagerRemainingUsd || 0).toFixed(4)),
         wagerCompletedUsd: Number((u.wagerCompletedUsd || 0).toFixed(4)),
         rainBypassRequirements: Boolean(u.rainBypassRequirements),
@@ -3943,11 +3955,12 @@ export function createApiRouter() {
       return;
     }
 
-    const { walletType, mode, amount, requiredWagerUsd, reason } = req.body as {
+    const { walletType, mode, amount, requiredWagerUsd, maxTransferUsd, reason } = req.body as {
       walletType?: WalletType;
       mode?: 'credit' | 'debit';
       amount?: number;
       requiredWagerUsd?: number;
+      maxTransferUsd?: number;
       reason?: string;
     };
 
@@ -4030,6 +4043,9 @@ export function createApiRouter() {
         if (cleanWagerUsd > 0) {
           addWalletWagerRequirement(target, 'bonus', cleanWagerUsd);
         }
+        if (typeof maxTransferUsd === 'number' && Number.isFinite(maxTransferUsd) && maxTransferUsd >= 0 && maxTransferUsd <= 10_000_000) {
+          target.bonusTransferCapUsd = Number(maxTransferUsd.toFixed(2));
+        }
       } else if (targetWallet === 'rain') {
         target.rainBalanceUsdt = roundCrypto(currency, (target.rainBalanceUsdt || 0) + cleanAmt);
         if (cleanWagerUsd > 0) {
@@ -4061,6 +4077,33 @@ export function createApiRouter() {
     notifyUserWalletUpdated(target.id);
 
     res.json({ ok: true });
+  });
+
+  router.post('/admin/users/:userId/bonus-cap', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const admin = req.authUser!;
+    const target = store.users[req.params.userId];
+    if (!target) {
+      res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    const raw = Number((req.body as { capUsd?: number } | undefined)?.capUsd);
+    if (!Number.isFinite(raw) || raw < 0 || raw > 10_000_000) {
+      res.status(400).json({ error: 'Cap must be between 0 and 10,000,000 (0 = use the site default).' });
+      return;
+    }
+    const cap = Number(raw.toFixed(2));
+    target.bonusTransferCapUsd = cap;
+    await appendAdminLog({
+      adminEmail: admin.email,
+      action: cap > 0 ? `SET BONUS MAX TRANSFER $${cap}` : 'CLEAR BONUS MAX TRANSFER (site default)',
+      targetUserId: target.id,
+      targetUsername: target.username,
+      reason: 'Admin set max Bonus Wallet transfer',
+    });
+    saveNow();
+    await upsertUserDb(target);
+    notifyUserWalletUpdated(target.id);
+    res.json({ ok: true, capUsd: cap });
   });
 
   router.get('/admin/users/:userId/kyc-documents', requireAdmin, (req: AuthedRequest, res: Response) => {
