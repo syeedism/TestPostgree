@@ -1073,8 +1073,8 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
         `[The admin called you by name from ${where}. ` +
         (priv
           ? 'You may use read-only lookups. You cannot take actions here; if an action is needed, tell the admin to use the AI Assistant tab or the Telegram admin bot where a Confirm card appears. '
-          : 'Other people can read replies posted here. If the question needs player or platform data (wager, balance, deposits, accounts, risk), use your lookup tools: such an answer is delivered privately to the admin, so it may contain the data. If you need no lookup tools, your answer is posted publicly, so then share nothing private. ') +
-        'Reply as a short chat message: at most 4 short sentences, plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
+          : 'Other people can read replies posted here. If the question needs player or platform data (wager, balance, deposits, accounts, risk), use your lookup tools: such an answer is delivered privately to the admin, so it may contain the data. If you need no lookup tools, your answer is posted publicly, so then share nothing private. Any other question, even one unrelated to the casino, you answer fully and helpfully from your own knowledge. ') +
+        'Reply as a short chat message: as short as the question allows (up to about 6 short sentences for harder questions), plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
         question;
       const out = await runAdminAiTurn({
         history: [{ role: 'user', content: framed }],
@@ -1086,7 +1086,7 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
       });
       const usedData = out.toolCalls.length > 0;
       const toAdminOnly = priv || usedData;
-      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, toAdminOnly ? 900 : 400);
+      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, toAdminOnly ? 900 : 600);
       if (!reply) return;
       if (place.kind === 'public' && !usedData) {
         postBotChat(reply);
