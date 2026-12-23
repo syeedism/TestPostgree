@@ -1,0 +1,23 @@
+/* open / close */
+.hd-fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s ease,opacity .3s,visibility 0s .4s}
+.hd-fold[data-open=true]{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .4s ease,opacity .3s}
+.hd-fold>div{min-height:0;overflow:hidden}
+.hd-chart{border:1px solid #ffffff1c;border-radius:14px;overflow:hidden;background:#0c0c11;color:#fff;font:13px system-ui}
+.hd-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1.2fr) 48px 66px;gap:8px;align-items:center;padding:10px 8px 10px 10px;border-top:1px solid #ffffff1f;border-left:3px solid var(--c,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--c,#fff) 17%,transparent),transparent 70%);animation:hd-in .35s ease both}
+.hd-head{border-top:0;padding-block:7px;color:#a8a29e;font-size:11px;text-transform:uppercase;letter-spacing:.06em;background:#17161d;animation:none}
+.hd-cash{--c:#ffc919}.hd-sng{--c:#ff6a13}.hd-aof{--c:#f0262d}.hd-free{--c:#22c55e}
+.hd-row span{min-width:0}
+.hd-row b{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hd-row small{display:block;color:#a8a29e;font-size:11px;margin-top:2px}
+.hd-row em{font-style:normal;font-weight:700;color:var(--c)}
+.hd-row svg{width:12px;height:12px;flex:none}
+.hd-row small button{display:flex;align-items:center;gap:3px;padding:0;border:0;background:none;color:#a8a29e;font:inherit;cursor:pointer}
+.hd-seats{display:block;height:4px;margin-top:4px;border-radius:4px;background:#ffffff1f;overflow:hidden}
+.hd-seats i{display:block;height:100%;background:var(--c)}
+.hd-actions{display:flex;flex-direction:column;gap:4px}
+.hd-actions button{padding:6px 0;border-radius:8px;border:1px solid #ffffff33;background:none;color:#fff;font:600 11px system-ui;cursor:pointer}
+.hd-actions .hd-join{background:var(--c);border-color:var(--c);color:#111}
+.hd-aof .hd-join{color:#fff}
+.hd-more{grid-column:1/-1;font-size:11px;color:#c7c2bb}.hd-more p{margin:2px 0}
+@keyframes hd-in{from{opacity:0;transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.hd-fold,.hd-row{transition:none!important;animation:none!important}}
