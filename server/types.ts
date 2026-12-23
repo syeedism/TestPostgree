@@ -568,6 +568,14 @@ export interface RainConfig {
   wagerRainLookbackDays: number;
   wagerRainIntervalMinutes: number;
   wagerRainJoinWindowMinutes: number;
+  /** Players must have deposited at least this much (USD) to join Wager Rain. 0 = no deposit needed. */
+  wagerRainMinDepositUsd?: number;
+  /** Count only deposits from the last N days (0 = all-time deposits). */
+  wagerRainDepositWithinDays?: number;
+  /** One-off scheduled drop time (epoch ms). The next Wager Rain pays out at exactly this time. 0/unset = normal cycle. */
+  wagerRainNextDropAt?: number;
+  /** Deposit rule frozen when the current Wager Rain round started, so "apply from next rain" never changes a live round. */
+  wagerRainRoundRule?: { roundId: string; minDepositUsd: number; depositWithinDays: number };
   /** Bot joiners per rain type (admin-controlled; see src/lib/rainBots.ts). */
   botBalanceRainMinCount?: number;
   botBalanceRainMaxCount?: number;

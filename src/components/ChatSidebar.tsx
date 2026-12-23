@@ -1062,10 +1062,12 @@ export function ChatSidebar({
                 ) : (
                   <button
                     type="button"
-                    onClick={onGoToGames || onGoToWallet}
+                    onClick={(user.wagerRainDepositNeededUsd ?? 0) > 0 ? onGoToWallet || onGoToGames : onGoToGames || onGoToWallet}
                     className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#11100E] dark:hover:bg-white/[0.06] border border-slate-300 dark:border-white/[0.1] text-emerald-700 dark:text-emerald-300 font-medium text-xs transition-colors cursor-pointer"
                   >
-                    Wager ${wagerMinUsd.toLocaleString()} @ ≥{wagerMinOdd.toFixed(2)}x ({wagerLookbackDays}d) to Join
+                    {(user.wagerRainDepositNeededUsd ?? 0) > 0
+                      ? `Deposit $${(user.wagerRainDepositNeededUsd ?? 0).toFixed(2)} more to Join`
+                      : `Wager $${wagerMinUsd.toLocaleString()} @ ≥${wagerMinOdd.toFixed(2)}x (${wagerLookbackDays}d) to Join`}
                   </button>
                 )
               ) : (

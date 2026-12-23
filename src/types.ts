@@ -108,6 +108,10 @@ export interface ClientUser {
   claimedThisRound: boolean;
   wagerRainQualifiedUsd: number;
   wagerRainEligible: boolean;
+  /** Extra USD the player still has to deposit to join Wager Rain (0 when satisfied or no deposit rule). */
+  wagerRainDepositNeededUsd?: number;
+  wagerRainMinDepositUsd?: number;
+  wagerRainDepositWithinDays?: number;
   estimatedWagerRainUsd: number;
   estimatedWagerRainCrypto: number;
   joinedWagerRound: boolean;
@@ -397,6 +401,10 @@ export interface RainConfig {
   wagerRainLookbackDays: number;
   wagerRainIntervalMinutes: number;
   wagerRainJoinWindowMinutes: number;
+  wagerRainMinDepositUsd?: number;
+  wagerRainDepositWithinDays?: number;
+  wagerRainNextDropAt?: number;
+  wagerRainRoundRule?: { roundId: string; minDepositUsd: number; depositWithinDays: number };
   /** Bot joiners per rain type (admin-controlled; see src/lib/rainBots.ts). */
   botBalanceRainMinCount?: number;
   botBalanceRainMaxCount?: number;
