@@ -42,6 +42,8 @@ const ago = (ms: number) => {
   const m = Math.max(0, Math.round((Date.now() - ms) / 60000));
   return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
 };
+/** The AI writes plain text with **bold**; turn that into Telegram HTML (escaping everything else first). */
+const aiHtml = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,3}\s*(.+)$/gm, '<b>$1</b>');
 const keyboard = (kb?: Kb) => (kb ? { inline_keyboard: kb.map((r) => r.map((b) => (b.url ? { text: b.text, url: b.url } : { text: b.text, callback_data: b.data || 'noop' }))) } : undefined);
 
 async function send(chatId: number | string, text: string, kb?: Kb) {
@@ -215,7 +217,7 @@ async function askAi(chatId: number | string, text: string) {
   try {
     const out = await chatWithAdminAi(email, hist);
     aiHistory.set(key, [...hist, { role: 'assistant' as const, content: out.reply }].slice(-12));
-    await send(chatId, esc(out.reply) || 'Done.', out.actions.length ? undefined : BACK);
+    await send(chatId, aiHtml(out.reply) || 'Done.', out.actions.length ? undefined : BACK);
     for (const a of out.actions) {
       await send(chatId, `⚠️ <b>${esc(a.title)}</b>\n${a.lines.map((l) => esc(l)).join('\n')}`, [[{ text: '✅ Confirm', data: `ai:y:${a.id}` }, { text: '✖️ Cancel', data: `ai:n:${a.id}` }]]);
     }
