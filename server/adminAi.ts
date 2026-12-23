@@ -1017,11 +1017,23 @@ export function isAssistantHandle(lowerUsername: string): boolean {
 }
 
 /** Does the text address the assistant, e.g. "@zyp who is richest?" or "hey zyp, ..."? */
+const PRIMARY_CALL_NAME = 'zyp';
+
+/** Names that call the assistant: always "zyp", plus whatever display name is configured. */
+function callNames(): string[] {
+  const set = new Set<string>([PRIMARY_CALL_NAME]);
+  const n = aiBotName().trim();
+  if (n) set.add(n);
+  return [...set];
+}
+
+function namesRegex(flags: string, edge: boolean): RegExp {
+  const alts = callNames().map((n) => escRe(n).replace(/\\? /g, '\\s*')).join('|');
+  return new RegExp(edge ? `(^|[\\s,.!?])@?(?:${alts})(?=$|[\\s,.!?:;])` : `@?(?:${alts})`, flags);
+}
+
 export function botMentionedIn(text: string): boolean {
-  const name = aiBotName().trim();
-  if (!name) return false;
-  const loose = escRe(name).replace(/\\? /g, '\\s*');
-  return new RegExp(`(^|[\\s,.!?])@?${loose}(?=$|[\\s,.!?:;])`, 'i').test(text);
+  return namesRegex('i', true).test(text);
 }
 
 export type BotCallPlace =
@@ -1045,7 +1057,7 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
     try {
       const name = aiBotName();
       const question = text
-        .replace(new RegExp(`@?${escRe(name.trim()).replace(/\\? /g, '\\s*')}`, 'ig'), ' ')
+        .replace(namesRegex('ig', false), ' ')
         .replace(/\s+/g, ' ')
         .replace(/^[\s,.:;!-]+/, '')
         .trim();
@@ -1053,33 +1065,36 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
       const priv = place.kind === 'own_thread';
       const where =
         place.kind === 'public'
-          ? 'the PUBLIC live chat, so every player can read your answer'
+          ? 'the PUBLIC live chat'
           : place.kind === 'player_thread'
-            ? "a player's private support thread, so that player can read your answer"
+            ? "a player's private support thread"
             : "the admin's own private chat (only the admin sees it)";
       const framed =
-        `[You were called by name from ${where}. ` +
+        `[The admin called you by name from ${where}. ` +
         (priv
           ? 'You may use read-only lookups. You cannot take actions here; if an action is needed, tell the admin to use the AI Assistant tab or the Telegram admin bot where a Confirm card appears. '
-          : 'Do NOT reveal any private data (balances, emails, IPs, transactions, who is flagged). You have no lookup tools here; answer from general knowledge and public information only. If the admin needs private data, say you will answer in their AI Assistant tab. ') +
-        'Reply as a short chat message: at most 3 short sentences, plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
+          : 'Other people can read replies posted here. If the question needs player or platform data (wager, balance, deposits, accounts, risk), use your lookup tools: such an answer is delivered privately to the admin, so it may contain the data. If you need no lookup tools, your answer is posted publicly, so then share nothing private. ') +
+        'Reply as a short chat message: at most 4 short sentences, plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
         question;
       const out = await runAdminAiTurn({
         history: [{ role: 'user', content: framed }],
         callModel: useGemini() ? callGemini : callClaude,
         runTool: async (toolName, input) => {
-          if (!priv) return { error: 'Data lookups are disabled here because others can read this reply.' };
           if (toolName.startsWith('propose_')) return { error: 'Actions are not available in chat. Use the AI Assistant tab or Telegram bot.' };
           return runTool(adminEmail, toolName, input);
         },
       });
-      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, priv ? 900 : 400);
+      const usedData = out.toolCalls.length > 0;
+      const toAdminOnly = priv || usedData;
+      const reply = out.reply.replace(/\*\*/g, '').replace(/^#{1,3}\s*/gm, '').trim().slice(0, toAdminOnly ? 900 : 400);
       if (!reply) return;
-      if (place.kind === 'public') {
+      if (place.kind === 'public' && !usedData) {
         postBotChat(reply);
         return;
       }
-      const targetId = place.kind === 'own_thread' ? place.adminUserId : place.playerId;
+      const adminUserId = store.emailIndex[adminEmail.toLowerCase()];
+      const targetId = toAdminOnly ? (place.kind === 'own_thread' ? place.adminUserId : adminUserId) : (place as { playerId: string }).playerId;
+      if (place.kind === 'public' && usedData) postBotChat('📩 Sent to your personal chat.');
       const target = store.users[targetId];
       if (!target) return;
       const msg: SupportMessage = {
