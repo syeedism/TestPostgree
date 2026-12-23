@@ -90,11 +90,12 @@ function aiBotName(): string {
 
 const MODEL = () => (process.env.ADMIN_AI_MODEL || 'claude-sonnet-5-5').trim();
 const API_KEY = () => (process.env.ANTHROPIC_API_KEY || '').trim();
-// Optional: Google Gemini as the AI brain. Set GEMINI_API_KEY (and optionally GEMINI_MODEL). If both keys exist, Claude is used
-// unless ADMIN_AI_PROVIDER=gemini.
+// Google Gemini is the AI brain. Set GEMINI_API_KEY (and optionally GEMINI_MODEL).
 const GEMINI_KEY = () => (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = () => (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
-const useGemini = () => GEMINI_KEY().length > 0 && (API_KEY().length === 0 || (process.env.ADMIN_AI_PROVIDER || '').toLowerCase() === 'gemini');
+// Gemini is the default brain whenever its key exists. Set ADMIN_AI_PROVIDER=claude to force Claude instead.
+const useGemini = () =>
+  GEMINI_KEY().length > 0 && ((process.env.ADMIN_AI_PROVIDER || '').toLowerCase() !== 'claude' || API_KEY().length === 0);
 
 const pending = createPendingStore();
 
@@ -924,7 +925,7 @@ async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
       systemInstruction: { parts: [{ text: ADMIN_AI_SYSTEM_PROMPT }] },
       tools: [{ functionDeclarations: ADMIN_AI_TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: geminiSchema(t.input_schema) })) }],
       contents,
-      generationConfig: { maxOutputTokens: 1500 },
+      generationConfig: { maxOutputTokens: 4096 },
     }),
     signal: AbortSignal.timeout(60_000),
   });
@@ -1047,8 +1048,38 @@ export type BotCallPlace =
  *  - public chat / a player's thread: everyone can read the answer, so data lookups are disabled (no private data leaks).
  *  - the admin's own personal chat: only the admin sees it, so read-only lookups are allowed (no actions).
  */
+/** Puts a private note in the admin's own personal chat (used for errors, so a silent failure is never a mystery). */
+async function tellAdminInOwnThread(adminEmail: string, text: string): Promise<void> {
+  try {
+    const id = store.emailIndex[adminEmail.toLowerCase()];
+    const target = id ? store.users[id] : undefined;
+    if (!target) return;
+    const msg: SupportMessage = {
+      id: `sup_${crypto.randomUUID().slice(0, 12)}`,
+      userId: target.id,
+      username: target.username,
+      avatarUrl: target.avatarUrl,
+      senderRole: 'admin',
+      senderName: aiBotName(),
+      text,
+      readByAdmin: true,
+      readByUser: false,
+      createdAt: Date.now(),
+    };
+    store.supportMessages.push(msg);
+    saveNow();
+    await upsertSupportMessageDb(msg).catch(() => null);
+    sendSupportMessageWs(target.id, msg);
+  } catch {
+    /* best effort */
+  }
+}
+
 export function handleBotCall(adminEmail: string, text: string, place: BotCallPlace): void {
-  if (!isAdminAiConfigured()) return;
+  if (!isAdminAiConfigured()) {
+    void tellAdminInOwnThread(adminEmail, '⚠️ The AI is not configured: add GEMINI_API_KEY in Render → Environment, then redeploy.');
+    return;
+  }
   const busy = checkAdminAiRate(adminEmail);
   if (busy) return;
   const key = adminEmail.toLowerCase();
@@ -1112,7 +1143,9 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
       await upsertSupportMessageDb(msg).catch((err) => console.error('[AI] bot reply save failed:', err));
       sendSupportMessageWs(target.id, msg);
     } catch (err) {
-      console.warn('[AI] chat call failed:', err instanceof Error ? err.message : err);
+      const why = err instanceof Error ? err.message : 'unknown error';
+      console.warn('[AI] chat call failed:', why);
+      await tellAdminInOwnThread(adminEmail, `⚠️ ${aiBotName()} could not answer: ${why}`);
     } finally {
       inFlight.delete(key);
     }
