@@ -47,9 +47,9 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
           <Smartphone className="w-4 h-4" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-stone-900 dark:text-white">Pair Android app</h2>
+          <h2 className="text-sm font-semibold text-stone-900 dark:text-white">Login code (app and poker site)</h2>
           <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-            Get a secret code and QR, then scan it (or type the code) in the HourDrop app to sign in without a password. The code works once and expires in 5 minutes.
+            Get a one-time code to sign in without a password: type it on poker.hourdrop.online, or scan the QR (or type the code) in the HourDrop app. It works once and expires in 5 minutes. Never share it: anyone with the code can open your account.
           </p>
           {bonus && bonus.amount > 0 && (
             <p className="mt-1.5 inline-block rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">

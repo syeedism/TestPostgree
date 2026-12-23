@@ -114,7 +114,9 @@ export function ProfileView({
   onOpenFairness,
 }: ProfileViewProps) {
   const [profileTab, setProfileTab] = useState<ProfileTab>(() => {
-    const t = pendingProfileTab ?? 'profile';
+    // A direct link (?section=profile&tab=security) opens straight on that tab.
+    const linked = new URLSearchParams(window.location.search).get('tab');
+    const t = pendingProfileTab ?? PROFILE_TABS.find((tab) => tab.id === linked)?.id ?? 'profile';
     pendingProfileTab = null;
     return t;
   });
