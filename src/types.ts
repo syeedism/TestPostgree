@@ -95,6 +95,8 @@ export interface ClientUser {
   rainWagerTargetUsd: number;
   bonusWagerRemainingUsd: number;
   bonusWagerTargetUsd: number;
+  /** Effective max Bonus Wallet transfer for this player (0 = no cap). */
+  bonusTransferCapUsd?: number;
   wagerRemainingUsd: number;
   wagerCompletedUsd: number;
   rainBypassRequirements?: boolean;
@@ -347,6 +349,7 @@ export interface SiteSettings {
   depositMatchMaxBonusUsd?: number;
   depositMatchWagerMult?: number;
   adminAiMaxBonusUsd: number;
+  bonusMaxTransferUsd?: number;
   aiBotName?: string;
   supportEmail: string;
   telegramUrl: string;
@@ -696,6 +699,7 @@ export interface AdminUserRow {
   rainWagerTargetUsd?: number;
   bonusWagerRemainingUsd?: number;
   bonusWagerTargetUsd?: number;
+  bonusTransferCapUsd?: number;
   wagerRemainingUsd?: number;
   wagerCompletedUsd?: number;
   rainBypassRequirements?: boolean;

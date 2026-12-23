@@ -25,6 +25,21 @@ export interface PendingBonus {
   wallet: BonusWallet;
   wagerMultiplier: number;
   reason: string;
+  /** Optional: also cap how much of the Bonus Wallet this player can move to Main. */
+  maxTransferUsd?: number;
+  createdAt: number;
+}
+
+export interface PendingBonusCap {
+  kind: 'bonus_cap';
+  id: string;
+  adminEmail: string;
+  /** 'user' = one player's cap; 'site' = the default for everyone. */
+  scope: 'user' | 'site';
+  userId?: string;
+  username?: string;
+  /** 0 = remove the cap (player: back to the site default; site: no cap). */
+  capUsd: number;
   createdAt: number;
 }
 
@@ -148,6 +163,7 @@ export interface PendingDepositMatch {
 export type PendingAction =
   | PendingBroadcast
   | PendingDepositMatch
+  | PendingBonusCap
   | PendingBonus
   | PendingNotify
   | PendingDm
@@ -177,8 +193,28 @@ export function describePending(a: PendingAction): {
         a.wallet === 'bonus'
           ? `Wager requirement: ${a.wagerMultiplier}x ($${(a.amountUsd * a.wagerMultiplier).toFixed(2)})`
           : 'Wager requirement: none (withdrawable immediately)',
+        ...(a.wallet === 'bonus' && a.maxTransferUsd && a.maxTransferUsd > 0
+          ? [`Max transfer to Main: $${a.maxTransferUsd.toFixed(2)} (anything above is removed after they transfer)`]
+          : []),
         `Reason: ${a.reason}`,
       ],
+      expiresAt,
+    };
+  }
+  if (a.kind === 'bonus_cap') {
+    const who = a.scope === 'site' ? 'everyone (site default)' : `@${a.username}`;
+    return {
+      id: a.id,
+      kind: 'bonus_cap',
+      title: a.capUsd > 0 ? `Max bonus transfer $${a.capUsd.toFixed(2)} for ${who}` : `Remove the max bonus transfer for ${who}`,
+      lines:
+        a.capUsd > 0
+          ? [
+              `They can move at most $${a.capUsd.toFixed(2)} from the Bonus Wallet to Main per transfer.`,
+              'Bonus balance stays as it is until they transfer; anything above the max is removed after the transfer.',
+              a.scope === 'site' ? 'Applies to every bonus, including ones already given (a player\'s own cap overrides it).' : 'Applies to their current and future bonus balance.',
+            ]
+          : [a.scope === 'site' ? 'No default cap: players can transfer their whole unlocked bonus.' : 'Back to the site default cap.'],
       expiresAt,
     };
   }
@@ -657,9 +693,27 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
           type: 'number',
           description: 'Wager multiple for Bonus Wallet. Omit to use the site default.',
         },
+        max_transfer_usd: {
+          type: 'number',
+          description:
+            'Optional cap: the most this player can move from the Bonus Wallet to Main per transfer (anything above is removed after they transfer). Omit to keep their current cap / the site default.',
+        },
         reason: { type: 'string', description: 'Short audit reason.' },
       },
       required: ['user', 'amount_usd', 'reason'],
+    },
+  },
+  {
+    name: 'propose_bonus_cap',
+    description:
+      'PROPOSE a max transfer cap for Bonus Wallet money (before or after a bonus is given). With "user" it caps that one player; without "user" it sets the default cap for everyone, including bonuses already given. cap_usd 0 removes the cap. The Bonus Wallet balance is untouched until the player transfers; on transfer only up to the cap moves to Main and the rest is removed. This does NOT change anything: it shows the admin a Confirm/Cancel card.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        user: USER_REF,
+        cap_usd: { type: 'number', description: 'Max USD per transfer. 0 = no cap (player: site default).' },
+      },
+      required: ['cap_usd'],
     },
   },
   {

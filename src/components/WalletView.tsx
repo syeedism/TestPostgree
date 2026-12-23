@@ -368,7 +368,9 @@ export function WalletView({
       setBonusTransferInput('');
       setBonusMsg({
         ok: true,
-        text: 'Unlocked Bonus Wallet funds transferred to Main Wallet.',
+        text:
+          'Unlocked Bonus Wallet funds transferred to Main Wallet.' +
+          (bonusOverCap > 0.005 ? ` ${formatUsd(bonusOverCap)} above your max transfer was removed.` : ''),
       });
     } catch (err) {
       setBonusMsg({
@@ -433,6 +435,9 @@ export function WalletView({
   const mainUsdt = user.balances.USDT || 0;
   const rainUsdt = user.rainBalanceUsdt || 0;
   const bonusUsdt = user.bonusBalanceUsdt || 0;
+  const bonusCapUsd = user.bonusTransferCapUsd || 0;
+  const bonusTransferable = bonusCapUsd > 0 ? Math.min(bonusUsdt, bonusCapUsd) : bonusUsdt;
+  const bonusOverCap = Math.max(0, bonusUsdt - bonusTransferable);
   const rainWagerLeft = Math.max(0, user.rainWagerRemainingUsd || 0);
   const rainTarget = Math.max(user.rainWagerTargetUsd || 0, rainWagerLeft);
   const rainDone = Math.max(0, rainTarget - rainWagerLeft);
@@ -655,7 +660,7 @@ export function WalletView({
                         });
                         return;
                       }
-                      void (rain ? handleTransferRain(rainUsdt) : handleTransferBonus(bonusUsdt));
+                      void (rain ? handleTransferRain(rainUsdt) : handleTransferBonus(bonusTransferable));
                     },
                   },
                 ]),
@@ -1095,6 +1100,14 @@ export function WalletView({
                     {bonusMsg.text}
                   </div>
                 )}
+                {bonusCapUsd > 0 && bonusUsdt > 0.0001 && (
+                  <div className="rounded-lg border border-amber-300/60 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-400/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
+                    Max transfer: <span className="font-mono font-bold">{formatUsd(bonusCapUsd)}</span>.
+                    {bonusOverCap > 0.005
+                      ? ` You can move ${formatUsd(bonusTransferable)}; the other ${formatUsd(bonusOverCap)} is removed after you transfer.`
+                      : ' Your whole balance is within the max.'}
+                  </div>
+                )}
                 {canTransferBonus ? (
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5">
@@ -1102,22 +1115,22 @@ export function WalletView({
                         type="number"
                         step="any"
                         min="0.0001"
-                        max={bonusUsdt}
+                        max={bonusTransferable}
                         value={bonusTransferInput}
                         onChange={(e) => setBonusTransferInput(e.target.value)}
-                        placeholder={`Amount (Max ${formatCryptoAmount(bonusUsdt)})`}
+                        placeholder={`Amount (Max ${formatCryptoAmount(bonusTransferable)})`}
                         className="flex-1 min-w-0 bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-white/[0.1] rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
                       />
                       <button
                         type="button"
-                        onClick={() => setBonusTransferInput(formatCryptoAmount(bonusUsdt * 0.5))}
+                        onClick={() => setBonusTransferInput(formatCryptoAmount(bonusTransferable * 0.5))}
                         className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#1A1815] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer shrink-0"
                       >
                         50%
                       </button>
                       <button
                         type="button"
-                        onClick={() => setBonusTransferInput(formatCryptoAmount(bonusUsdt))}
+                        onClick={() => setBonusTransferInput(formatCryptoAmount(bonusTransferable))}
                         className="px-2.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-[#1A1815] dark:hover:bg-white/10 border border-slate-300 dark:border-white/[0.1] text-[10px] font-mono text-rose-700 dark:text-rose-300 cursor-pointer shrink-0"
                       >
                         Max
@@ -1134,7 +1147,7 @@ export function WalletView({
                           ? 'Transferring...'
                           : bonusTransferInput.trim()
                             ? `Transfer ${bonusTransferInput.trim()} USDT to Main`
-                            : `Transfer All (${formatCryptoAmount(bonusUsdt)} USDT) to Main`}
+                            : `Transfer ${formatCryptoAmount(bonusTransferable)} USDT to Main`}
                       </span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>

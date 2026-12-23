@@ -77,6 +77,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   appBonusUsdt: 5,
   appBonusWagerMult: 5,
   adminAiMaxBonusUsd: 100,
+  bonusMaxTransferUsd: 0,
   depositMatchEnabled: false,
   depositMatchPercent: 200,
   depositMatchMinUsd: 19,

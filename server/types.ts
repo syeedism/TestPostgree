@@ -241,6 +241,8 @@ export interface UserRecord {
   rainWagerTargetUsd?: number;
   bonusWagerRemainingUsd: number;
   bonusWagerTargetUsd?: number;
+  /** Admin-set max the player can move from Bonus Wallet to Main in one transfer (0 / unset = site default). */
+  bonusTransferCapUsd?: number;
   wagerCompletedUsd: number;
   wagerLedger?: WagerLedgerEntry[];
   rainBypassRequirements?: boolean;
@@ -532,6 +534,8 @@ export interface SiteSettings {
   appBonusWagerMult: number;
   /** Largest single bonus the admin AI assistant may propose (0 = AI bonuses disabled). */
   adminAiMaxBonusUsd: number;
+  /** Default max a player can move from Bonus Wallet to Main (0 = no cap). Anything above it is removed after the transfer. */
+  bonusMaxTransferUsd?: number;
   /** Deposit match promo: one matched deposit per player. */
   /** Admin-edited look (colors, corners, animation). Empty = built-in look. */
   uiTheme?: import('../src/lib/uiTheme.ts').UiTheme;

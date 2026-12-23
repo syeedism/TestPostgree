@@ -57,6 +57,7 @@ export const users = pgTable('users', {
   rainWagerTargetUsd: doublePrecision('rain_wager_target_usd').notNull().default(0),
   bonusWagerRemainingUsd: doublePrecision('bonus_wager_remaining_usd').notNull().default(0),
   bonusWagerTargetUsd: doublePrecision('bonus_wager_target_usd').notNull().default(0),
+  bonusTransferCapUsd: doublePrecision('bonus_transfer_cap_usd').notNull().default(0),
   wagerCompletedUsd: doublePrecision('wager_completed_usd').notNull().default(0),
   rainBypassRequirements: boolean('rain_bypass_requirements').notNull().default(false),
   wagerLedger: jsonb('wager_ledger').$type<WagerLedgerEntry[]>().notNull().default([]),

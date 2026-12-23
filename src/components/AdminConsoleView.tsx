@@ -458,6 +458,7 @@ export function AdminConsoleView({
   const [adjustAmount, setAdjustAmount] = useState('50');
   const [adjustWagerUsd, setAdjustWagerUsd] = useState('0');
   const [adjustReason, setAdjustReason] = useState('');
+  const [adjustCapUsd, setAdjustCapUsd] = useState('');
   const [actionError, setActionError] = useState('');
 
   // Quick Wager Add/Remove modal state (Users table)
@@ -2208,15 +2209,36 @@ export function AdminConsoleView({
             adjustMode === 'credit' && (adjustWalletType === 'bonus' || adjustWalletType === 'rain')
               ? Number(adjustWagerUsd) || 0
               : 0,
+          maxTransferUsd:
+            adjustMode === 'credit' && adjustWalletType === 'bonus' && adjustCapUsd.trim() !== ''
+              ? Math.max(0, Number(adjustCapUsd) || 0)
+              : undefined,
           reason: adjustReason,
         }),
       });
       setAdjustTarget(null);
       setAdjustWagerUsd('0');
+      setAdjustCapUsd('');
       setAdjustReason('');
       void fetchOverview();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Balance adjustment failed.');
+    }
+  };
+
+  const handleSetBonusCap = async () => {
+    if (!adjustTarget) return;
+    setActionError('');
+    try {
+      await apiRequest(`/api/admin/users/${adjustTarget.id}/bonus-cap`, {
+        method: 'POST',
+        body: JSON.stringify({ capUsd: Math.max(0, Number(adjustCapUsd) || 0) }),
+      });
+      setAdjustTarget(null);
+      setAdjustCapUsd('');
+      void fetchOverview();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not set the max transfer.');
     }
   };
 
@@ -5852,6 +5874,25 @@ export function AdminConsoleView({
                   />
                 </div>
 
+                <div className="max-w-xs">
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Max bonus transfer to Main wallet (USD, 0 = no cap)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={siteDraft.bonusMaxTransferUsd ?? 0}
+                    onChange={(e) =>
+                      setSiteDraft((p) => ({ ...p, bonusMaxTransferUsd: Math.max(0, Number(e.target.value) || 0) }))
+                    }
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    Applies to every bonus, including ones already given. Bonus balances stay as they are until a player transfers; only up to this amount moves to Main and the rest is removed. A player&apos;s own cap overrides it.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                   <div>
                     <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
@@ -8853,6 +8894,9 @@ export function AdminConsoleView({
                       <div className="text-sm font-mono font-bold text-amber-700 dark:text-amber-300 mt-0.5">
                         {formatCryptoAmount(userDetails.user.bonusBalanceUsdt)} USDT
                       </div>
+                      {userDetails.user.bonusTransferCapUsd ? (
+                        <div className="text-[10px] text-slate-500 mt-0.5">Max transfer ${userDetails.user.bonusTransferCapUsd}</div>
+                      ) : null}
                     </div>
                     <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-slate-600 dark:text-slate-400">Dep / Wdr</div>
@@ -9837,6 +9881,35 @@ export function AdminConsoleView({
                     </p>
                   </div>
                 )}
+
+              {adjustMode === 'credit' && adjustWalletType === 'bonus' && (
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                  <label className="block text-slate-600 dark:text-slate-400">
+                    Max transfer to Main (USD, 0 = site default{adjustTarget.bonusTransferCapUsd ? `, now $${adjustTarget.bonusTransferCapUsd}` : ''})
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={adjustCapUsd}
+                      onChange={(e) => setAdjustCapUsd(e.target.value)}
+                      placeholder="No change"
+                      className="flex-1 min-w-0 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSetBonusCap()}
+                      className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer shrink-0"
+                    >
+                      Set cap only
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-500">
+                    Works before or after a bonus is given. The balance stays as is until the player transfers; only up to the cap moves to Main and the rest is removed.
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="block text-slate-600 dark:text-slate-400 mb-1">Mandatory Audit Reason</label>
