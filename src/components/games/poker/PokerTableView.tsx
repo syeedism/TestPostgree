@@ -1,4 +1,5 @@
 import { PokerStartTime } from './PokerStartTime';
+import { PokerHandHint } from './PokerHandHint';
 import { ModalPortal } from '../../ModalPortal';
 import {
   ArrowLeft,
@@ -926,6 +927,9 @@ export function PokerTableView({
           })}
         </div>
         </div>
+        {heroSeat?.holeCards && !heroSeat.folded && !heroSeat.eliminated && (
+          <PokerHandHint hole={heroSeat.holeCards} board={table.communityCards} />
+        )}
         {/* Action overlay: sits on the table (PokerNow style) so Fold / Call / Raise never need scrolling */}
         {isMyTurn && heroSeat && (
           <div className="absolute z-40 bottom-2 right-2 left-2 sm:left-auto sm:w-[22rem] flex flex-col gap-2 pointer-events-none">

@@ -15,6 +15,7 @@ import type {
 import { PokerCreateModal } from './PokerCreateModal';
 import { PokerTableView } from './PokerTableView';
 import { PokerMttPanel } from './PokerMttPanel';
+import { PokerLobbyHeader } from './PokerLobbyHeader';
 import { UpcomingTournaments } from '../../UpcomingTournaments';
 
 interface PokerGameProps {
@@ -25,7 +26,7 @@ interface PokerGameProps {
   onRequireAuth: () => void;
 }
 
-type LobbyTab = 'all' | 'cash' | 'aof' | 'tournament' | 'mtt' | 'promo';
+type LobbyTab = 'all' | 'cash' | 'aof' | 'tournament' | 'mtt' | 'promo' | 'freeroll';
 
 export function PokerGame({
   user,
@@ -172,6 +173,7 @@ export function PokerGame({
       if (activeTab === 'aof' && t.variant !== 'all_in_fold') return false;
       if (activeTab === 'tournament' && t.kind !== 'tournament') return false;
       if (activeTab === 'mtt') return false;
+      if (activeTab === 'freeroll' && !(t.kind === 'tournament' && t.tournamentBuyIn === 0)) return false;
       if (activeTab === 'promo' && !t.isPromotional && !t.isOfficial) return false;
       if (q && !t.name.toLowerCase().includes(q) && !t.shareCode.toLowerCase().includes(q)) {
         return false;
@@ -290,6 +292,17 @@ export function PokerGame({
 
   return (
     <div className="space-y-5">
+      <PokerLobbyHeader
+        active={activeTab}
+        counts={{
+          cash: tables.filter((t) => t.kind === 'cash').length,
+          tournament: tables.filter((t) => t.kind === 'tournament').length,
+          aof: tables.filter((t) => t.variant === 'all_in_fold').length,
+          freeroll: tables.filter((t) => t.kind === 'tournament' && t.tournamentBuyIn === 0).length,
+        }}
+        onSelect={setActiveTab}
+      />
+
       <section className="rounded-xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-stone-950 dark:text-white tracking-tight">
@@ -351,10 +364,6 @@ export function PokerGame({
           {(
             [
               { id: 'all', label: 'All Rooms' },
-              { id: 'cash', label: 'Cash Tables' },
-              { id: 'aof', label: 'All-In or Fold' },
-              { id: 'tournament', label: 'Tournaments' },
-              { id: 'mtt', label: 'Multi-Table' },
               { id: 'promo', label: 'Official & Promo' },
             ] as { id: LobbyTab; label: string }[]
           ).map((tab) => (
