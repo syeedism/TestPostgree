@@ -1,8 +1,5 @@
-import { placeLabel } from '../../../lib/pokerPayouts';
 import { ModalPortal } from '../../ModalPortal';
-import { PokerStartTime } from './PokerStartTime';
-import { PokerTerms } from './PokerTerms';
-import { Copy, Download, Lock, Plus, Search, Trophy, Users, X } from 'lucide-react';
+import { Download, Lock, Plus, Search, Trophy, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../../../lib/api';
 import type {
@@ -16,6 +13,7 @@ import { PokerCreateModal } from './PokerCreateModal';
 import { PokerTableView } from './PokerTableView';
 import { PokerMttPanel } from './PokerMttPanel';
 import { PokerLobbyHeader } from './PokerLobbyHeader';
+import { PokerLobbyList } from './PokerLobbyList';
 import { UpcomingTournaments } from '../../UpcomingTournaments';
 
 interface PokerGameProps {
@@ -52,6 +50,7 @@ export function PokerGame({
     try { return sessionStorage.getItem('hd-open-mtt') === '*'; } catch { return false; }
   });
   const [activeTab, setActiveTab] = useState<LobbyTab>(mttInviteCode || openMttTab ? 'mtt' : 'all');
+  const [listOpen, setListOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [createKind, setCreateKind] = useState<PokerTableKind | null>(null);
 
@@ -73,6 +72,7 @@ export function PokerGame({
       try { sessionStorage.removeItem('hd-open-mtt'); } catch { /* ignore */ }
       setActiveTable(null);
       setActiveTab('mtt');
+      setListOpen(true);
       setMttInviteCode(code);
     };
     window.addEventListener('hourdrop:open-mtt', onOpen);
@@ -293,14 +293,18 @@ export function PokerGame({
   return (
     <div className="space-y-5">
       <PokerLobbyHeader
-        active={activeTab}
+        active={listOpen ? activeTab : ''}
         counts={{
           cash: tables.filter((t) => t.kind === 'cash').length,
           tournament: tables.filter((t) => t.kind === 'tournament').length,
           aof: tables.filter((t) => t.variant === 'all_in_fold').length,
           freeroll: tables.filter((t) => t.kind === 'tournament' && t.tournamentBuyIn === 0).length,
         }}
-        onSelect={setActiveTab}
+        onSelect={(tab) => {
+          // Tapping the open tile closes its list; any other tile opens its own.
+          setListOpen(tab === activeTab ? !listOpen : true);
+          setActiveTab(tab);
+        }}
       />
 
       <section className="rounded-xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -370,7 +374,7 @@ export function PokerGame({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => { setActiveTab(tab.id); setListOpen(true); }}
               className={`px-4 py-2.5 text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-stone-900 dark:bg-slate-800 text-amber-400'
@@ -394,6 +398,8 @@ export function PokerGame({
         </div>
       </section>
 
+      <div className="hd-fold" data-open={listOpen}>
+      <div>
       {activeTab === 'mtt' ? (
         <PokerMttPanel
           user={user}
@@ -409,126 +415,17 @@ export function PokerGame({
           <p className="text-sm font-medium text-stone-800 dark:text-slate-200">No poker tables match this filter.</p>
         </section>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredTables.map((table) => {
-            const isAof = table.variant === 'all_in_fold';
-            return (
-              <article
-                key={table.id}
-                className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] p-5 flex flex-col justify-between gap-4"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <h3 className="text-base font-semibold text-stone-950 dark:text-white truncate">
-                          {table.name}
-                        </h3>
-                        {table.isPasscodeProtected && (
-                          <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                        )}
-                      </div>
-                      <p className="mt-1 text-xs text-stone-600 dark:text-slate-400">
-                        {table.kind === 'tournament' ? 'Tournament' : 'Cash Table'} ·{' '}
-                        <span className={isAof ? 'text-amber-500 font-medium' : ''}>
-                          {isAof ? 'All-In or Fold' : "No-Limit Hold'em"}
-                        </span>
-                        {table.isOfficial && (
-                          <> · <span className="text-emerald-500 font-medium">Official</span></>
-                        )}
-                        {table.isPromotional && (
-                          <> · <span className="text-amber-500 font-medium">Promo</span></>
-                        )}
-                        {table.kind === 'tournament' && table.tournamentBuyIn === 0 && (
-                          <> · <span className="text-emerald-400 font-medium">Freeroll</span></>
-                        )}
-                        {table.isPasscodeProtected && (
-                          <> · <span className="text-amber-400 font-medium">Passcode</span></>
-                        )}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyShareLink(table)}
-                      title={`Copy share link (${table.shareCode})`}
-                      className="p-2 rounded-lg border border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-950 text-slate-400 hover:text-stone-900 dark:hover:text-white cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  {table.kind === 'tournament' && table.status === 'open' && table.startsAt && (
-                    <p className="mt-2 text-xs">
-                      <PokerStartTime startsAt={table.startsAt} />
-                    </p>
-                  )}
-                  {table.promoNote && (
-                    <p className="mt-2 text-xs text-amber-600 dark:text-amber-300/90">{table.promoNote}</p>
-                  )}
-
-                  {table.kind === 'tournament' && <PokerTerms t={table} className="mt-3" />}
-                  <div className="mt-4 pt-3 border-t border-stone-200/80 dark:border-slate-800/80 grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <span className="text-stone-500 dark:text-slate-500 block">
-                        {table.kind === 'tournament' ? 'Buy-In / Pool' : 'Blinds (USDT)'}
-                      </span>
-                      <span className="mt-0.5 font-mono font-semibold tabular-nums text-stone-900 dark:text-slate-200 block">
-                        {table.kind === 'tournament'
-                          ? `${table.tournamentBuyIn === 0 ? 'Free' : `$${table.tournamentBuyIn.toFixed(2)}`} · Pool $${table.prizePool.toFixed(2)}`
-                          : `$${table.smallBlind.toFixed(2)} / $${table.bigBlind.toFixed(2)}`}
-                      </span>
-                      {table.kind === 'tournament' && table.payoutSplits && table.payoutSplits.length > 0 && (
-                        <span className="mt-0.5 block text-[11px] font-mono text-stone-500 dark:text-slate-400">
-                          Pays {table.payoutSplits.map((v, i) => `${placeLabel(i + 1)} ${v}%`).join(' · ')}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      <span className="text-stone-500 dark:text-slate-500 block">
-                        {table.kind === 'tournament' ? 'Starting Chips' : 'Buy-In Range'}
-                      </span>
-                      <span className="mt-0.5 font-mono font-semibold tabular-nums text-stone-900 dark:text-slate-200 block">
-                        {table.kind === 'tournament'
-                          ? table.startingStack.toLocaleString()
-                          : `$${table.minBuyIn.toFixed(0)} – $${table.maxBuyIn.toFixed(0)}`}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pt-3 border-t border-stone-200/80 dark:border-slate-800/80">
-                  <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-stone-500 dark:text-slate-400">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>{table.seatedCount}/{table.maxSeats}</span>
-                    <span>· {table.shareCode}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void enterTableByIdOrCode(table.id)}
-                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-300 dark:border-slate-700 text-stone-700 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 cursor-pointer"
-                    >
-                      Watch
-                    </button>
-                    <button
-                      type="button"
-                      disabled={joining}
-                      onClick={() => void handleQuickJoin(table)}
-                      className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer"
-                    >
-                      {table.kind === 'tournament'
-                        ? table.status === 'open'
-                          ? 'Register'
-                          : 'View'
-                        : 'Buy In'}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        <PokerLobbyList
+          key={activeTab}
+          tables={filteredTables}
+          joining={joining}
+          onCopy={handleCopyShareLink}
+          onWatch={(t) => void enterTableByIdOrCode(t.id)}
+          onJoin={(t) => void handleQuickJoin(t)}
+        />
       )}
+      </div>
+      </div>
 
       {activeTable && (
         <PokerTableView
