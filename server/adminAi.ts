@@ -920,25 +920,62 @@ async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
     }
     if (parts.length) contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
   }
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL())}:generateContent`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY() },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: ADMIN_AI_SYSTEM_PROMPT }] },
-      tools: [{ functionDeclarations: ADMIN_AI_TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: geminiSchema(t.input_schema) })) }],
-      contents,
-      generationConfig: { maxOutputTokens: 4096 },
-    }),
-    signal: AbortSignal.timeout(60_000),
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: ADMIN_AI_SYSTEM_PROMPT }] },
+    tools: [{ functionDeclarations: ADMIN_AI_TOOLS.map((t) => ({ name: t.name, description: t.description, parameters: geminiSchema(t.input_schema) })) }],
+    contents,
+    generationConfig: { maxOutputTokens: 4096 },
   });
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    let detail = '';
-    try { detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message || ''; } catch { /* ignore */ }
-    if (res.status === 400 && /api key/i.test(detail)) throw new Error('The Gemini key was rejected. Check GEMINI_API_KEY in Render.');
-    if (res.status === 429) throw new Error('Gemini is busy or over its free limit (429). Try again shortly.');
-    throw new Error(`Gemini error ${res.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`);
+  // Google's models sometimes answer "high demand" (503). Retry the same model once, then try backup models.
+  const backups = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.1-flash-lite,gemini-3.5-flash-lite')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const models = [GEMINI_MODEL(), ...backups.filter((m) => m !== GEMINI_MODEL())];
+  let res: Response | null = null;
+  let lastErr: Error | null = null;
+  outer: for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY() },
+          body: payload,
+          signal: AbortSignal.timeout(60_000),
+        });
+        if (r.ok) {
+          res = r;
+          if (model !== models[0]) console.warn(`[AI] Gemini answered with backup model ${model}`);
+          break outer;
+        }
+        const body = await r.text().catch(() => '');
+        let detail = '';
+        try { detail = (JSON.parse(body) as { error?: { message?: string } }).error?.message || ''; } catch { /* ignore */ }
+        if (r.status === 400 && /api key/i.test(detail)) throw new Error('The Gemini key was rejected. Check GEMINI_API_KEY in Render.');
+        const overloaded = r.status === 500 || r.status === 502 || r.status === 503 || r.status === 504;
+        lastErr = new Error(
+          r.status === 429
+            ? 'Gemini is busy or over its free limit (429). Try again shortly.'
+            : `Gemini error ${r.status}${detail ? `: ${detail.slice(0, 160)}` : ''}`
+        );
+        if (r.status === 400 && /api key/i.test(detail)) throw lastErr;
+        if (overloaded && attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue; // one retry on the same model
+        }
+        continue outer; // 404 / 429 / still overloaded: next model
+      } catch (err) {
+        lastErr = err instanceof Error ? err : new Error('Gemini request failed');
+        if (/key was rejected/.test(lastErr.message)) throw lastErr;
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue;
+        }
+        continue outer;
+      }
+    }
   }
+  if (!res) throw lastErr ?? new Error('Gemini did not answer.');
   const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thoughtSignature?: string; functionCall?: { id?: string; name: string; args?: Record<string, unknown> } }[] } }[] };
   const out: ModelResponse['content'] = [];
   for (const part of j.candidates?.[0]?.content?.parts ?? []) {
