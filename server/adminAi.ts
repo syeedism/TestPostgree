@@ -6,6 +6,7 @@
  * Optional: ADMIN_AI_MODEL (default claude-sonnet-5-5).
  */
 import crypto from 'node:crypto';
+import { ipsOfUser, usersOnIps, sharedIpGroups } from './userIpLog.ts';
 import {
   getUserBetsDb,
   getUserTransactionsDb,
@@ -314,6 +315,64 @@ async function userProfile(u: UserRecord) {
   };
 }
 
+
+function emailCore(email: string): string {
+  const [local, domain] = email.toLowerCase().split('@');
+  const base = (local || '').split('+')[0].replace(/\./g, '');
+  return `${base}@${domain === 'googlemail.com' ? 'gmail.com' : domain}`;
+}
+
+interface Linked {
+  user: UserRecord;
+  reasons: string[];
+}
+
+async function linkedAccountsOf(u: UserRecord): Promise<{ linked: Linked[]; ips: number }> {
+  const map = new Map<string, Linked>();
+  const add = (o: UserRecord | undefined, reason: string) => {
+    if (!o || o.id === u.id) return;
+    const cur = map.get(o.id) || { user: o, reasons: [] };
+    if (!cur.reasons.includes(reason)) cur.reasons.push(reason);
+    map.set(o.id, cur);
+  };
+  // 1. Same IP address.
+  const mine = await ipsOfUser(u.id).catch(() => []);
+  const rows = await usersOnIps(mine.map((r) => r.ip)).catch(() => []);
+  for (const r of rows) add(store.users[r.userId], `same IP ${r.ip}`);
+  // 2. Same withdrawal / deposit address used by another account.
+  const myAddrs = new Set(
+    store.transactions.filter((t) => t.userId === u.id && t.type === 'withdrawal' && t.address).map((t) => String(t.address).toLowerCase())
+  );
+  if (myAddrs.size) {
+    for (const t of store.transactions) {
+      if (t.userId !== u.id && t.type === 'withdrawal' && t.address && myAddrs.has(String(t.address).toLowerCase())) {
+        add(store.users[t.userId], `same withdrawal address ${String(t.address).slice(0, 8)}…`);
+      }
+    }
+  }
+  // 3. Email tricks and near-identical usernames.
+  const core = emailCore(u.email);
+  for (const o of Object.values(store.users)) {
+    if (o.id === u.id) continue;
+    if (emailCore(o.email) === core) add(o, 'same email (dot/plus variant)');
+  }
+  for (const h of fuzzyUsers(u.username, 8)) {
+    if (h.score >= 0.8) add(h.user, `similar username (${Math.round(h.score * 100)}%)`);
+  }
+  // 4. Referral links.
+  const ref = u.affiliate?.referredBy;
+  if (ref) add(store.users[ref] || Object.values(store.users).find((x) => x.affiliate?.code === ref), 'referred this account');
+  if (u.affiliate?.code) {
+    for (const o of Object.values(store.users)) if (o.affiliate?.referredBy === u.id || o.affiliate?.referredBy === u.affiliate.code) add(o, 'was referred by this account');
+  }
+  const linked = [...map.values()].sort((a, b) => b.reasons.length - a.reasons.length).slice(0, 15);
+  return { linked, ips: mine.length };
+}
+
+function linkedCard(l: Linked) {
+  return { ...userCard(l.user), suspended: !!l.user.suspended, joined: iso(l.user.createdAt), reasons: l.reasons };
+}
+
 function missingUser(ref: unknown) {
   const q = String(ref ?? '');
   const maybe = fuzzyUsers(q, 5).map((h) => ({ id: h.user.id, username: h.user.username, email: h.user.email, match: Math.round(h.score * 100) + '%' }));
@@ -385,6 +444,92 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         adminCreditsUsd: sum((t) => t.type === 'admin_adjustment' && t.amount > 0),
         currentMainUsdt: round2(u.balances?.USDT || 0),
         currentBonusUsdt: round2(u.bonusBalanceUsdt || 0),
+      };
+    }
+    case 'linked_accounts': {
+      const u = resolveUser(input.user, true);
+      if (!u) return missingUser(input.user);
+      const { linked, ips } = await linkedAccountsOf(u);
+      return {
+        user: u.username,
+        ipsOnRecord: ips,
+        count: linked.length,
+        linked: linked.map(linkedCard),
+        note: ips ? 'A shared IP alone is weak evidence (family, shared Wi-Fi, mobile carriers).' : 'No IP history recorded for this user yet (IP logging only records activity after it was deployed).',
+      };
+    }
+    case 'shared_ip_sweep': {
+      const limit = Math.min(25, Math.max(1, Math.floor(Number(input.limit) || 10)));
+      const groups = await sharedIpGroups(limit).catch(() => []);
+      return {
+        count: groups.length,
+        groups: groups.map((g) => ({
+          ip: g.ip,
+          lastSeen: iso(g.lastSeen),
+          accounts: g.userIds.map((id) => {
+            const x = store.users[id];
+            return x ? { username: x.username, email: x.email, suspended: !!x.suspended, depositedUsd: round2(x.totalDepositedUsd || 0) } : { id };
+          }),
+        })),
+        note: 'IP history only covers activity since IP logging was deployed. Shared IPs can be innocent (family, cafes, mobile carriers).',
+      };
+    }
+    case 'risk_review': {
+      const u = resolveUser(input.user, true);
+      if (!u) return missingUser(input.user);
+      const txs = await fetchUserTransactions(u.id, ['deposit', 'withdrawal', 'bonus_unlock', 'admin_adjustment', 'airdrop', 'rain_unlock'], 300);
+      const sumOf = (type: TransactionRecord['type'], status?: string) =>
+        round2(txs.filter((t) => t.type === type && (!status || t.status === status)).reduce((a, t) => a + Math.abs(t.usdValue || t.amount || 0), 0));
+      const deposited = Math.max(sumOf('deposit', 'approved'), round2(u.totalDepositedUsd || 0));
+      const withdrawn = sumOf('withdrawal', 'approved');
+      const pendingWd = txs.filter((t) => t.type === 'withdrawal' && t.status === 'pending');
+      const pendingWdUsd = round2(pendingWd.reduce((a, t) => a + Math.abs(t.usdValue || t.amount || 0), 0));
+      const bonusIn = round2(sumOf('bonus_unlock') + sumOf('rain_unlock') + sumOf('airdrop'));
+      const adminIn = round2(txs.filter((t) => t.type === 'admin_adjustment' && t.amount > 0).reduce((a, t) => a + t.amount, 0));
+      const ageDays = Math.max(0, (Date.now() - (u.createdAt || Date.now())) / 86_400_000);
+      const bets = store.bets.filter((b) => b.userId === u.id).slice(0, 300);
+      const betWagered = round2(bets.reduce((a, b) => a + (b.betUsd || 0), 0));
+      const betNet = round2(bets.reduce((a, b) => a + (b.profitAmount || 0), 0));
+      const { linked } = await linkedAccountsOf(u);
+      const ipLinked = linked.filter((l) => l.reasons.some((r) => r.startsWith('same IP')));
+      const addrLinked = linked.filter((l) => l.reasons.some((r) => r.startsWith('same withdrawal address')));
+      const signals: string[] = [];
+      let score = 0;
+      if (addrLinked.length) { score += 35; signals.push(`⚠️ shares a withdrawal address with ${addrLinked.length} other account(s)`); }
+      if (ipLinked.length) { score += ipLinked.length >= 3 ? 40 : 25; signals.push(`⚠️ shares an IP with ${ipLinked.length} other account(s) (weak alone)`); }
+      if (linked.some((l) => l.reasons.some((r) => r.startsWith('similar username') || r.startsWith('same email')))) { score += 10; signals.push('similar username/email to another account'); }
+      if (pendingWdUsd > 0 && (u.wagerCompletedUsd || 0) < deposited) { score += 20; signals.push(`wagered $${round2(u.wagerCompletedUsd || 0)} but deposited $${deposited}: has not turned over their deposit`); }
+      const remaining = (u.depositWagerRemainingUsd || 0) + (u.rainWagerRemainingUsd || 0) + (u.bonusWagerRemainingUsd || 0);
+      if (remaining > 0) { score += 10; signals.push(`still has $${round2(remaining)} of wagering requirements outstanding`); }
+      if (ageDays < 2 && pendingWdUsd >= 100) { score += 15; signals.push(`account is ${ageDays.toFixed(1)} days old with $${pendingWdUsd} pending`); }
+      const inflow = deposited + bonusIn + adminIn;
+      if (inflow > 0 && bonusIn / inflow > 0.6) { score += 15; signals.push(`${Math.round((bonusIn / inflow) * 100)}% of money in came from bonuses/rain/airdrops`); }
+      if ((u.kyc?.status || 'unverified') !== 'verified' && pendingWdUsd >= 500) { score += 10; signals.push('large withdrawal without approved KYC'); }
+      if (u.suspended) signals.push('already suspended');
+      if (!signals.length) signals.push('no risk signals found in the data available');
+      return {
+        user: u.username,
+        email: u.email,
+        riskScore: Math.min(100, score),
+        riskLevel: score >= 50 ? 'high' : score >= 25 ? 'medium' : 'low',
+        signals,
+        facts: {
+          accountAgeDays: Number(ageDays.toFixed(1)),
+          depositedUsd: deposited,
+          withdrawnApprovedUsd: withdrawn,
+          pendingWithdrawalsUsd: pendingWdUsd,
+          pendingWithdrawals: pendingWd.slice(0, 5).map((t) => ({ id: t.id, usd: round2(t.usdValue || t.amount), to: t.address ? String(t.address).slice(0, 10) + '…' : null, at: iso(t.createdAt) })),
+          wagerCompletedUsd: round2(u.wagerCompletedUsd || 0),
+          wagerRemainingUsd: round2(remaining),
+          bonusAndRainInUsd: bonusIn,
+          adminCreditsUsd: adminIn,
+          mainBalance: round2(Object.values(u.balances || {}).reduce((a: number, b) => a + (Number(b) || 0), 0)),
+          kyc: u.kyc?.status || 'none',
+          twoFactor: !!u.twoFactor?.enabled,
+          recentBets: { count: bets.length, wageredUsd: betWagered, netProfitUsd: betNet },
+        },
+        linkedAccounts: linked.slice(0, 6).map(linkedCard),
+        caveat: 'Heuristic score from recent in-memory data. IP history only exists since IP logging was deployed. This is advice for the admin, not proof.',
       };
     }
     case 'period_report': {
