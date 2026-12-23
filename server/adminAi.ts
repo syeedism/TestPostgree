@@ -278,6 +278,48 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       const rows = await fetchUserTransactions(u.id, asked.length ? asked : MONEY_TYPES, limit);
       return { user: u.username, count: rows.length, transactions: rows.map(txView) };
     }
+    case 'user_money_summary': {
+      const u = resolveUser(input.user);
+      if (!u) return missingUser(input.user);
+      const types = ['deposit', 'withdrawal', 'bonus_unlock', 'admin_adjustment', 'airdrop', 'tip'] as TransactionRecord['type'][];
+      const rows = await fetchUserTransactions(u.id, types, 500);
+      const sum = (f: (t: TransactionRecord) => boolean) => round2(rows.filter(f).reduce((a, t) => a + Math.abs(t.amount || 0), 0));
+      const approved = (t: TransactionRecord) => (t.status ?? 'approved') === 'approved';
+      return {
+        user: u.username,
+        looked_at_transactions: rows.length,
+        note: rows.length >= 500 ? 'Only the newest 500 transactions were counted.' : undefined,
+        bonusMovedToMainUsdt: sum((t) => t.type === 'bonus_unlock'),
+        bonusMovedToMainCount: rows.filter((t) => t.type === 'bonus_unlock').length,
+        depositsApprovedUsd: sum((t) => t.type === 'deposit' && approved(t)),
+        withdrawalsApprovedUsd: sum((t) => t.type === 'withdrawal' && approved(t)),
+        withdrawalsPendingUsd: sum((t) => t.type === 'withdrawal' && t.status === 'pending'),
+        adminCreditsUsd: sum((t) => t.type === 'admin_adjustment' && t.amount > 0),
+        currentMainUsdt: round2(u.balances?.USDT || 0),
+        currentBonusUsdt: round2(u.bonusBalanceUsdt || 0),
+      };
+    }
+    case 'period_report': {
+      const hours = Math.min(168, Math.max(1, Math.floor(Number(input.hours) || 24)));
+      const since = Date.now() - hours * 3_600_000;
+      const rows = store.transactions.filter((t) => t.createdAt >= since && (t.type === 'deposit' || t.type === 'withdrawal'));
+      const totals = (type: 'deposit' | 'withdrawal') => {
+        const out: Record<string, { count: number; usd: number }> = {};
+        for (const t of rows.filter((r) => r.type === type)) {
+          const k = t.status ?? 'approved';
+          out[k] = out[k] || { count: 0, usd: 0 };
+          out[k].count += 1;
+          out[k].usd = round2(out[k].usd + Math.abs(t.usdValue || t.amount || 0));
+        }
+        return out;
+      };
+      const top = (type: 'deposit' | 'withdrawal') => {
+        const by = new Map<string, number>();
+        for (const t of rows.filter((r) => r.type === type && (r.status ?? 'approved') !== 'rejected')) by.set(t.userId, (by.get(t.userId) || 0) + Math.abs(t.usdValue || t.amount || 0));
+        return [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, usd]) => ({ user: store.users[id]?.username || id, usd: round2(usd) }));
+      };
+      return { hours, deposits: totals('deposit'), withdrawals: totals('withdrawal'), topDepositors: top('deposit'), topWithdrawers: top('withdrawal') };
+    }
     case 'get_user_bets': {
       const u = resolveUser(input.user);
       if (!u) return missingUser(input.user);

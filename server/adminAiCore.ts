@@ -595,6 +595,18 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
     },
   },
   {
+    name: 'user_money_summary',
+    description:
+      'Totals for one user from their recent history (up to 500 transactions): approved deposits, approved withdrawals, pending withdrawals, how much they moved from the Bonus Wallet to the Main Wallet (bonus_unlock), and bonuses/admin credits received. Use this for questions like "how much did X convert from bonus to main".',
+    input_schema: { type: 'object', properties: { user: USER_REF }, required: ['user'] },
+  },
+  {
+    name: 'period_report',
+    description:
+      'Platform deposits and withdrawals over the last N hours (default 24, max 168): counts and totals by status, and the top 5 depositors and withdrawers. Based on the newest transactions held in memory.',
+    input_schema: { type: 'object', properties: { hours: { type: 'integer', description: 'Default 24, max 168.' } } },
+  },
+  {
     name: 'get_user_bets',
     description: 'A user\'s most recent bets (game, bet, multiplier, profit). Newest first.',
     input_schema: {
