@@ -1,3 +1,4 @@
+import { recordUserIp } from './userIpLog.ts';
 import crypto from 'node:crypto';
 import { STEPWISE_BY_KIT_ID, SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import {
@@ -377,6 +378,7 @@ async function issueSessionForUser(
     stage,
     expiresAtMs: Date.now() + ttlMs,
   });
+  recordUserIp(user.id, (req as unknown as { ip?: string }).ip);
   if (stage === 'full') {
     setSessionCookie(req, res, token, ttlMs);
   }
@@ -784,6 +786,11 @@ export function createApiRouter() {
         return;
       }
       void touchSessionDb(resolved.sessionId);
+      {
+        const rawReq = req as unknown as { headers: Record<string, string | string[] | undefined>; ip?: string };
+        const ua = rawReq.headers['user-agent'];
+        recordUserIp(resolved.user.id, rawReq.ip, Array.isArray(ua) ? ua[0] : ua);
+      }
       resolved.user.lastActiveAt = Date.now();
       req.authUser = resolved.user;
       req.sessionToken = resolved.token;
