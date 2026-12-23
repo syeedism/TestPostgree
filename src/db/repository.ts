@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
@@ -219,7 +219,9 @@ export async function upsertUserDb(user: UserRecord): Promise<void> {
           wagerLedger: row.wagerLedger,
           wagerMilestones: row.wagerMilestones,
           vipBadgeOverride: row.vipBadgeOverride,
-          kyc: row.kyc,
+          // Reuse the stored value when KYC is unchanged. KYC holds large document
+          // images; assigning it again writes a new copy on every account save.
+          kyc: sql`CASE WHEN ${users.kyc} IS DISTINCT FROM excluded.kyc THEN excluded.kyc ELSE ${users.kyc} END`,
           twoFactor: row.twoFactor,
           fairness: row.fairness,
           activeMines: row.activeMines,
