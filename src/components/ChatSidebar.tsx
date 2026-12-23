@@ -246,6 +246,25 @@ export function ChatSidebar({
     return () => clearInterval(id);
   }, []);
 
+  // Opening a tab or a conversation jumps straight to the newest message (the list is still laying out, so repeat
+  // once or twice). A new message while reading scrolls smoothly.
+  const jumpToBottom = useCallback((feed: HTMLDivElement | null) => {
+    if (!feed) return;
+    const go = () => { feed.scrollTop = feed.scrollHeight; };
+    go();
+    requestAnimationFrame(go);
+    window.setTimeout(go, 120);
+    window.setTimeout(go, 400);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'public') jumpToBottom(publicFeedRef.current);
+  }, [activeTab, jumpToBottom]);
+
+  useEffect(() => {
+    if (activeTab === 'support') jumpToBottom(supportFeedRef.current);
+  }, [activeTab, selectedAdminUserId, jumpToBottom]);
+
   useEffect(() => {
     if (activeTab === 'public') {
       const feed = publicFeedRef.current;
@@ -258,7 +277,16 @@ export function ChatSidebar({
       const feed = supportFeedRef.current;
       feed?.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
     }
-  }, [supportMessages.length, adminThreads.length, selectedAdminUserId, activeTab]);
+  }, [supportMessages.length, adminThreads.length, activeTab]);
+
+  // Messages that arrive after the panel opened (the first load) also land at the bottom.
+  const firstSupportLoad = useRef(true);
+  useEffect(() => {
+    if (supportMessages.length > 0 && firstSupportLoad.current) {
+      firstSupportLoad.current = false;
+      jumpToBottom(supportFeedRef.current);
+    }
+  }, [supportMessages.length, jumpToBottom]);
 
   const loadSupportData = useCallback(async () => {
     if (!user) {

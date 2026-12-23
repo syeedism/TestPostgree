@@ -54,7 +54,10 @@ export function PersonalChatBox({
 
   useEffect(() => {
     if (!open || !user || user.isAdmin) return;
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const jump = () => endRef.current?.scrollIntoView({ block: 'end' });
+    jump();
+    requestAnimationFrame(jump);
+    const t = window.setTimeout(jump, 150);
     if (unreadCount > 0) {
       void apiRequest('/api/support/read', { method: 'POST' })
         .then(() => {
@@ -62,6 +65,7 @@ export function PersonalChatBox({
         })
         .catch(() => {});
     }
+    return () => window.clearTimeout(t);
   }, [open, messages.length, unreadCount, user]);
 
   useEffect(() => {
