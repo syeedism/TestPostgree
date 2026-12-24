@@ -1055,10 +1055,11 @@ export default function App() {
 
   // Every poker button, promo and invite link ends up opening the poker window, so redirect from here.
   useEffect(() => {
-    if (!shouldSendToPoker || !openedGames.includes('poker')) return;
+    // Admin signs in with Google, which the poker address does not offer, so admin stays here.
+    if (!shouldSendToPoker || user?.isAdmin || !openedGames.includes('poker')) return;
     setOpenedGames((prev) => prev.filter((g) => g !== 'poker'));
     sendToPoker();
-  }, [openedGames]);
+  }, [openedGames, user?.isAdmin]);
 
   // The native app opens one game with ?game=<id> (e.g. originals_crash, poker, ludo) once the player is signed in.
   const deepLinkedGameRef = useRef(false);
