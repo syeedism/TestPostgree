@@ -131,7 +131,8 @@ function loadRoster(saved: Roster): void {
 
 /** Every bot name starts with the robot mark, whatever the admin types. */
 function botName(typed: string, ownId?: string): { username?: string; error?: string } {
-  const name = String(typed || '').replace(/(\s|_|-)*bot\s*$/i, '').trim();
+  // Drop a mark or a trailing "bot" that came with the input; the mark is added back below.
+  const name = String(typed || '').replace(/^\s*🤖/u, '').replace(/(\s|_|-)*bot\s*$/i, '').trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/.test(name)) {
     return { error: 'Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores.' };
   }
