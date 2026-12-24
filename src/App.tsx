@@ -1071,6 +1071,23 @@ export default function App() {
     handleLaunchGame(wanted as GameType);
   }, [user, handleLaunchGame]);
 
+  // studio.hourdrop.online sends players here with ?connect=studio to play with their HourDrop wallet.
+  const studioConnectRef = useRef(false);
+  useEffect(() => {
+    if (studioConnectRef.current) return;
+    if (new URLSearchParams(window.location.search).get('connect') !== 'studio') return;
+    if (!user) {
+      const t = window.setTimeout(() => {
+        if (!userRef.current) setAuthModalOpen(true);
+      }, 1500);
+      return () => window.clearTimeout(t);
+    }
+    studioConnectRef.current = true;
+    apiRequest<{ url: string }>('/api/studio/launch', { method: 'POST' })
+      .then((r) => window.location.replace(r.url))
+      .catch((e) => alert(e instanceof Error ? e.message : 'Could not open the studio.'));
+  }, [user]);
+
   // The native app can also open a lobby with ?open=original|pvp|studio.
   const deepLinkedZoneRef = useRef(false);
   useEffect(() => {
