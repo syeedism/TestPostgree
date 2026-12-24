@@ -3,6 +3,7 @@ import { AdminApiPort } from './AdminApiPort';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
 import { AdminPokerBots } from './AdminPokerBots';
+import { AdminKycExport } from './AdminKycExport';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -3700,6 +3701,7 @@ export function AdminConsoleView({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <AdminKycExport />
               <button
                 type="button"
                 disabled={filteredUsers.length === 0 || exportBusyId === 'all:png'}

@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
@@ -177,6 +177,54 @@ export function rowToUserRecord(row: typeof users.$inferSelect): UserRecord {
   };
 }
 
+/**
+ * KYC document images are large and only needed when an admin opens them, so users are loaded
+ * without them. They stay in the database.
+ */
+const userColumns = {
+  ...getTableColumns(users),
+  kyc: sql<typeof users.$inferSelect.kyc>`${users.kyc} - 'frontDocumentEncrypted' - 'backDocumentEncrypted'`,
+};
+
+/**
+ * A user loaded without documents must not erase them when saved. A save that carries new
+ * documents replaces the old ones; any other save keeps what is stored.
+ */
+const keepStoredKycDocuments = sql`case
+  when excluded.kyc ? 'frontDocumentEncrypted' then excluded.kyc
+  else jsonb_strip_nulls(jsonb_build_object(
+    'frontDocumentEncrypted', ${users.kyc} -> 'frontDocumentEncrypted',
+    'backDocumentEncrypted', ${users.kyc} -> 'backDocumentEncrypted'
+  )) || excluded.kyc
+end`;
+
+/** One user's KYC record including the encrypted documents, read only on demand. */
+export async function getKycWithDocumentsDb(userId: string): Promise<UserRecord['kyc'] | null> {
+  if (!isPostgresConfigured()) {
+    return localDb.getUserById(userId)?.kyc ?? null;
+  }
+  try {
+    const rows = await db.select({ kyc: users.kyc }).from(users).where(eq(users.id, userId)).limit(1);
+    return rows[0]?.kyc ?? null;
+  } catch (error) {
+    throw wrapDbError('getKycWithDocumentsDb', error);
+  }
+}
+
+/** IDs of users who have stored KYC documents. */
+export async function listKycDocumentUserIdsDb(): Promise<string[]> {
+  if (!isPostgresConfigured()) return [];
+  try {
+    const rows = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`${users.kyc} ? 'frontDocumentEncrypted'`);
+    return rows.map((r) => r.id);
+  } catch (error) {
+    throw wrapDbError('listKycDocumentUserIdsDb', error);
+  }
+}
+
 export async function upsertUserDb(user: UserRecord): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertUser(user);
@@ -219,7 +267,7 @@ export async function upsertUserDb(user: UserRecord): Promise<void> {
           wagerLedger: row.wagerLedger,
           wagerMilestones: row.wagerMilestones,
           vipBadgeOverride: row.vipBadgeOverride,
-          kyc: row.kyc,
+          kyc: keepStoredKycDocuments,
           twoFactor: row.twoFactor,
           fairness: row.fairness,
           activeMines: row.activeMines,
@@ -245,7 +293,7 @@ export async function getUserByIdDb(userId: string): Promise<UserRecord | null> 
     return localDb.getUserById(userId);
   }
   try {
-    const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    const rows = await db.select(userColumns).from(users).where(eq(users.id, userId)).limit(1);
     return rows[0] ? rowToUserRecord(rows[0]) : null;
   } catch (error) {
     throw wrapDbError('getUserByIdDb', error);
@@ -1411,7 +1459,7 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
       futuresRows,
     ] = await Promise.all([
       db.select().from(platformState).where(eq(platformState.key, 'default')).limit(1),
-      db.select().from(users),
+      db.select(userColumns).from(users),
       db.select().from(bots),
       db.select().from(promoBanners).orderBy(desc(promoBanners.createdAtMs)),
       db.select().from(depositCurrencies).orderBy(depositCurrencies.createdAtMs),

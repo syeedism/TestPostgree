@@ -1,3 +1,4 @@
+import { isPostgresConfigured } from '../src/db/index.ts';
 import { recordUserIp } from './userIpLog.ts';
 import crypto from 'node:crypto';
 import { STEPWISE_BY_KIT_ID, SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
@@ -79,6 +80,8 @@ import {
   upsertCoinDropDb,
   upsertDepositCurrencyDb,
   upsertKycHashDb,
+  getKycWithDocumentsDb,
+  listKycDocumentUserIdsDb,
   upsertPromoBannerDb,
   upsertRainRoundDb,
   upsertSupportMessageDb,
@@ -2262,6 +2265,11 @@ export function createApiRouter() {
     saveNow();
     await upsertKycHashDb(docHash, user.id);
     await upsertUserDb(user);
+    // Saved, so drop the images from memory.
+    if (isPostgresConfigured()) {
+      delete user.kyc.frontDocumentEncrypted;
+      delete user.kyc.backDocumentEncrypted;
+    }
 
     pushToAdmin('kyc', 'KYC submitted', `${user.username} sent identity documents for review.`, { screen: 'users' });
     res.json({ user: sanitizeUserForClient(user), status: 'pending' });
@@ -4117,33 +4125,58 @@ export function createApiRouter() {
     res.json({ ok: true, capUsd: cap });
   });
 
-  router.get('/admin/users/:userId/kyc-documents', requireAdmin, (req: AuthedRequest, res: Response) => {
+  router.get('/admin/kyc-documents', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    try {
+      const ids = await listKycDocumentUserIdsDb();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        users: ids.flatMap((id) => {
+          const u = store.users[id];
+          if (!u) return [];
+          const { fullName, country, dateOfBirth, documentType, documentNumberMasked, status } = u.kyc;
+          return [{ id, username: u.username, fullName, country, dateOfBirth, documentType, documentNumberMasked, status }];
+        }),
+      });
+    } catch (err) {
+      console.error('[KYC] Unable to list stored documents:', err instanceof Error ? err.message : err);
+      res.status(503).json({ error: 'Unable to list KYC documents.' });
+    }
+  });
+
+  router.get('/admin/users/:userId/kyc-documents', requireAdmin, async (req: AuthedRequest, res: Response) => {
     const target = store.users[req.params.userId];
     if (!target) {
       res.status(404).json({ error: 'User not found.' });
       return;
     }
-    if (!target.kyc.frontDocumentEncrypted || !target.kyc.frontDocumentMimeType) {
+    let kyc: Awaited<ReturnType<typeof getKycWithDocumentsDb>>;
+    try {
+      kyc = await getKycWithDocumentsDb(target.id);
+    } catch {
+      res.status(503).json({ error: 'Unable to load KYC documents.' });
+      return;
+    }
+    if (!kyc?.frontDocumentEncrypted || !kyc.frontDocumentMimeType) {
       res.status(404).json({ error: 'No KYC documents are available for this user.' });
       return;
     }
 
     try {
-      const front = decryptKycDocument(target.kyc.frontDocumentEncrypted);
+      const front = decryptKycDocument(kyc.frontDocumentEncrypted);
       const back =
-        target.kyc.backDocumentEncrypted && target.kyc.backDocumentMimeType
+        kyc.backDocumentEncrypted && kyc.backDocumentMimeType
           ? {
-              mimeType: target.kyc.backDocumentMimeType,
-              dataUrl: `data:${target.kyc.backDocumentMimeType};base64,${decryptKycDocument(
-                target.kyc.backDocumentEncrypted
+              mimeType: kyc.backDocumentMimeType,
+              dataUrl: `data:${kyc.backDocumentMimeType};base64,${decryptKycDocument(
+                kyc.backDocumentEncrypted
               ).toString('base64')}`,
             }
           : null;
       res.setHeader('Cache-Control', 'no-store');
       res.json({
         front: {
-          mimeType: target.kyc.frontDocumentMimeType,
-          dataUrl: `data:${target.kyc.frontDocumentMimeType};base64,${front.toString('base64')}`,
+          mimeType: kyc.frontDocumentMimeType,
+          dataUrl: `data:${kyc.frontDocumentMimeType};base64,${front.toString('base64')}`,
         },
         back,
       });
