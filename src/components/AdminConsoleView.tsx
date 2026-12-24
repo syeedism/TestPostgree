@@ -2,6 +2,7 @@ import { AdminAppRelease } from './AdminAppRelease';
 import { AdminApiPort } from './AdminApiPort';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
+import { AdminPokerBots } from './AdminPokerBots';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -187,7 +188,8 @@ type PlatformSubTab =
   | 'currencies'
   | 'banners'
   | 'bots'
-  | 'poker_tables';
+  | 'poker_tables'
+  | 'poker_bots';
 
 const ADMIN_GAME_EDGE_CONFIG: {
   id: GameType;
@@ -4911,6 +4913,7 @@ export function AdminConsoleView({
                 { id: 'banners', label: `Banners (${promoBanners.length})`, icon: Sparkles },
                 { id: 'bots', label: `Bots (${bots.length})`, icon: Bot },
                 { id: 'poker_tables', label: `Poker Tables (${pokerTables.length})`, icon: Spade },
+                { id: 'poker_bots', label: 'Poker Bots', icon: Spade },
               ] as const
             ).map((sub) => {
               const Icon = sub.icon;
@@ -8511,6 +8514,8 @@ export function AdminConsoleView({
             </form>
           </div>
           )}
+
+          {platformSubTab === 'poker_bots' && <AdminPokerBots />}
 
           {/* Poker Official Tournaments & Promo Cash Tables */}
           {platformSubTab === 'poker_tables' && (

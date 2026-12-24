@@ -790,3 +790,54 @@ export async function hydratePokerState(): Promise<void> {
   savePokerSnapshot('mtts', mtts);
   console.log(`[poker] state restored: ${pokerTables.length} tables, ${mtts.length} tournaments`);
 }
+
+// ---------------------------------------------------------------------------------------------
+// House bots (see pokerBots.ts). Bots pay no entry fee and add nothing to the prize pool.
+// ---------------------------------------------------------------------------------------------
+
+const isBotEntry = (userId: string) => userId.startsWith('bot:');
+
+export function listBotMtts() {
+  return mtts.map((m) => ({
+    id: m.id,
+    name: m.name,
+    status: m.status,
+    players: m.status === 'registering' ? m.registrations.length : aliveCount(m),
+    maxPlayers: m.maxPlayers,
+    botIds:
+      m.status === 'registering'
+        ? m.registrations.filter((r) => isBotEntry(r.userId)).map((r) => r.userId)
+        : mttTables(m).flatMap((t) => aliveSeats(t)).filter((s) => isBotEntry(s.userId)).map((s) => s.userId),
+  }));
+}
+
+export function addMttBots(
+  id: string,
+  bots: Array<{ userId: string; username: string; avatarUrl?: string }>,
+  chips = 0
+): { ok: boolean; added?: number; error?: string } {
+  const m = mtts.find((x) => x.id === id);
+  if (!m) return { ok: false, error: 'Table or tournament not found.' };
+  if (m.status !== 'registering') return { ok: false, error: 'Bots can only join a tournament before it starts.' };
+  const joining = bots.slice(0, Math.max(0, m.maxPlayers - m.registrations.length));
+  if (!joining.length) return { ok: false, error: 'Tournament is full.' };
+  if (chips > 0 && !m.registrations.length) m.startingStack = chips;
+  m.registrations.push(...joining.map((b) => ({ userId: b.userId, username: b.username, avatarUrl: b.avatarUrl })));
+  changed();
+  const botsOnly = !m.startsAt && m.registrations.every((r) => isBotEntry(r.userId));
+  if (m.registrations.length >= m.maxPlayers || (botsOnly && m.registrations.length >= MTT_MIN_PLAYERS)) {
+    startMtt(m, 'Tournament starting!');
+  }
+  return { ok: true, added: joining.length };
+}
+
+export function removeMttBots(id: string): { ok: boolean; removed?: number; error?: string } {
+  const m = mtts.find((x) => x.id === id);
+  if (!m) return { ok: false, error: 'Table or tournament not found.' };
+  if (m.status !== 'registering') return { ok: false, error: 'Bots cannot leave a running tournament.' };
+  const before = m.registrations.length;
+  m.registrations = m.registrations.filter((r) => !isBotEntry(r.userId));
+  if (before === m.registrations.length) return { ok: false, error: 'No bots in this tournament.' };
+  changed();
+  return { ok: true, removed: before - m.registrations.length };
+}
