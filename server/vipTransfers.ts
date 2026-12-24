@@ -2,6 +2,7 @@
  * VIP transfer requests — runtime binding (DB/memory storage, routes, approval → wager milestone).
  * Rules live in vipTransfersCore.ts.
  */
+import { registerPokerBotRoutes, startPokerBots } from './pokerBots.ts';
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response, Router } from 'express';
 import { and, desc, eq, inArray } from 'drizzle-orm';
@@ -436,6 +437,9 @@ function handle(fn: (req: AuthedRequest) => Promise<unknown>) {
 type Mw = (req: AuthedRequest, res: Response, next: NextFunction) => void;
 
 export function registerVipTransferRoutes(router: Router, requireAuth: Mw, requireAdmin: Mw) {
+  // House poker bot controls live in pokerBots.ts; they are registered here to share the admin guard.
+  registerPokerBotRoutes(router, requireAdmin as never);
+  startPokerBots();
   router.get('/vip-transfer/status', requireAuth, handle((req) => playerStatus(req.authUser!)));
 
   router.post(

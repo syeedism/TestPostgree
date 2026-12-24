@@ -2,6 +2,7 @@ import { AdminAppRelease } from './AdminAppRelease';
 import { AdminApiPort } from './AdminApiPort';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
+import { AdminPokerBots } from './AdminPokerBots';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -8511,6 +8512,8 @@ export function AdminConsoleView({
             </form>
           </div>
           )}
+
+          {platformSubTab === 'poker_tables' && <AdminPokerBots />}
 
           {/* Poker Official Tournaments & Promo Cash Tables */}
           {platformSubTab === 'poker_tables' && (

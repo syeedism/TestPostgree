@@ -816,8 +816,11 @@ export function PokerTableView({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-xs font-semibold text-white truncate">
-                          {seat.username}
+                        <span className="flex items-center gap-1 min-w-0 text-xs font-semibold text-white">
+                          {seat.avatarUrl && (
+                            <img src={seat.avatarUrl} alt="" className="w-5 h-5 shrink-0 rounded-full object-cover" />
+                          )}
+                          <span className="truncate">{seat.username}</span>
                         </span>
                         <div className="flex items-center gap-1 shrink-0 font-mono text-[10px]">
                           {seat.isDealer && (
