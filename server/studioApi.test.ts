@@ -17,6 +17,10 @@ function setup(origin = 'https://studio.example') {
       state.plays.push([gameId, amount, params]);
       return { payout: 0 };
     },
+    playFromWallet: async (_u, gameId, amount, params, wallet) => {
+      state.plays.push([gameId, amount, params, wallet]);
+      return { payout: 0 };
+    },
   });
   const call = (route: string, req: any = {}) =>
     new Promise<any>((done) => {
@@ -95,4 +99,14 @@ test('old, replaced and logged-out codes are refused, and guessing is limited', 
   assert.equal(await use(loggedOut), 401);
   for (let i = 0; i < 20; i++) await use('AAAAAAAA');
   assert.equal(await use('AAAAAAAA'), 429);
+});
+
+test('the wallet chosen with the code is the one that plays', async () => {
+  const s = setup();
+  const { code } = (await s.call('post /studio/code', { sessionToken: 'sess', body: { wallet: 'bonus' } })).body;
+  const auth = s.bearer((await s.call('post /studio/connect', { body: { code } })).body.token);
+  const res = await s.call('post /studio/play', { ...auth, body: { gameId: 'neon-drum', betAmount: 1, wallet: 'main' } });
+  assert.equal(res.body.wallet, 'bonus');
+  assert.equal(res.body.balance, 9);
+  assert.equal(s.state.plays[0][3], 'bonus');
 });

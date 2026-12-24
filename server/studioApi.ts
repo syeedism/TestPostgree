@@ -10,7 +10,9 @@
  */
 import crypto from 'node:crypto';
 import type { Request, Response, Router, RequestHandler } from 'express';
-import type { UserRecord } from './types.ts';
+import type { UserRecord, WalletType } from './types.ts';
+
+const toWallet = (raw: unknown): WalletType => (raw === 'rain' || raw === 'bonus' ? raw : 'main');
 
 export const STUDIO_GAME_IDS = ['iron-megaways', 'solar-hive', 'vault-breaker', 'forge-reactor', 'neon-drum', 'golden-keno'];
 const TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
@@ -24,6 +26,14 @@ export interface StudioApiDeps {
   requireAuth: RequestHandler;
   resolveUser: (sessionToken: string) => Promise<UserRecord | null>;
   play: (user: UserRecord, gameId: string, betAmount: number, params: unknown) => Promise<Record<string, unknown>>;
+  /** Plays from the rain or bonus wallet; defaults to the main site's game engine */
+  playFromWallet?: (
+    user: UserRecord,
+    gameId: string,
+    betAmount: number,
+    params: unknown,
+    wallet: WalletType
+  ) => Promise<Record<string, unknown>>;
   origin?: string;
   now?: () => number;
 }
@@ -32,7 +42,7 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
   const origin = (deps.origin ?? process.env.STUDIO_ORIGIN ?? '').trim().replace(/\/+$/, '');
   if (!origin) return;
   const now = deps.now ?? Date.now;
-  const tokens = new Map<string, { sessionToken: string; expires: number }>();
+  const tokens = new Map<string, { sessionToken: string; wallet: WalletType; expires: number }>();
   const playing = new Set<string>();
   const digest = (t: string) => crypto.createHash('sha256').update(t).digest('hex');
 
@@ -44,19 +54,24 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     res.setHeader('Cache-Control', 'no-store');
   };
 
-  const player = async (req: Request, res: Response): Promise<UserRecord | null> => {
+  const player = async (req: Request, res: Response): Promise<{ user: UserRecord; wallet: WalletType } | null> => {
     const raw = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
     const entry = raw ? tokens.get(digest(raw)) : undefined;
     const user = entry && entry.expires > now() ? await deps.resolveUser(entry.sessionToken) : null;
-    if (!user) res.status(401).json({ error: 'Session ended. Open the studio from HourDrop again.' });
-    return user;
+    if (!user) res.status(401).json({ error: 'Session ended. Connect again with a new code from HourDrop.' });
+    return user ? { user, wallet: entry!.wallet } : null;
   };
 
-  const snapshot = (user: UserRecord) => ({
+  const walletBalance = (user: UserRecord, wallet: WalletType) =>
+    (wallet === 'rain' ? user.rainBalanceUsdt : wallet === 'bonus' ? user.bonusBalanceUsdt : user.balances?.USDT) ?? 0;
+
+  const snapshot = (user: UserRecord, wallet: WalletType) => ({
     username: user.username,
-    balance: user.balances?.USDT ?? 0,
+    // The connected wallet: the one bets are taken from
+    wallet,
+    balance: walletBalance(user, wallet),
+    main: { balance: walletBalance(user, 'main') },
     currency: 'USDT',
-    // Shown to the player only: the studio plays from the main wallet
     rain: { balance: user.rainBalanceUsdt ?? 0, wagerLeft: user.rainWagerRemainingUsd ?? 0 },
     bonus: { balance: user.bonusBalanceUsdt ?? 0, wagerLeft: user.bonusWagerRemainingUsd ?? 0 },
     fairness: {
@@ -66,12 +81,12 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     },
   });
 
-  const issueToken = (sessionToken: string) => {
+  const issueToken = (sessionToken: string, wallet: WalletType = 'main') => {
     for (const [key, entry] of tokens) {
       if (entry.expires <= now() || tokens.size >= MAX_TOKENS) tokens.delete(key);
     }
     const token = crypto.randomBytes(32).toString('base64url');
-    tokens.set(digest(token), { sessionToken, expires: now() + TOKEN_TTL_MS });
+    tokens.set(digest(token), { sessionToken, wallet, expires: now() + TOKEN_TTL_MS });
     return token;
   };
 
@@ -84,7 +99,7 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     res.json({ url: `${origin}/#hd=${issueToken(req.sessionToken)}` });
   });
 
-  const codes = new Map<string, { sessionToken: string; expires: number }>();
+  const codes = new Map<string, { sessionToken: string; wallet: WalletType; expires: number }>();
   const attempts = new Map<string, { count: number; until: number }>();
 
   router.post('/studio/code', deps.requireAuth, (req: Request & { sessionToken?: string }, res: Response) => {
@@ -98,7 +113,8 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     }
     const code = Array.from({ length: 8 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('');
     const expiresAt = now() + CODE_TTL_MS;
-    codes.set(digest(code), { sessionToken: req.sessionToken, expires: expiresAt });
+    const wallet = toWallet((req.body as { wallet?: unknown })?.wallet);
+    codes.set(digest(code), { sessionToken: req.sessionToken, wallet, expires: expiresAt });
     res.setHeader('Cache-Control', 'no-store');
     res.json({ code, expiresAt });
   });
@@ -130,7 +146,7 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
         res.status(401).json({ error: 'That code is wrong or has expired. Get a new one on HourDrop.' });
         return;
       }
-      res.json({ token: issueToken(entry.sessionToken) });
+      res.json({ token: issueToken(entry.sessionToken, entry.wallet) });
     } catch {
       res.status(503).json({ error: 'HourDrop is busy. Please try again.' });
     }
@@ -139,8 +155,8 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
   router.get('/studio/session', async (req, res) => {
     cors(res);
     try {
-      const user = await player(req, res);
-      if (user) res.json(snapshot(user));
+      const who = await player(req, res);
+      if (who) res.json(snapshot(who.user, who.wallet));
     } catch {
       res.status(503).json({ error: 'HourDrop is busy. Please try again.' });
     }
@@ -149,8 +165,9 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
   router.post('/studio/play', async (req, res) => {
     cors(res);
     try {
-      const user = await player(req, res);
-      if (!user) return;
+      const who = await player(req, res);
+      if (!who) return;
+      const { user, wallet } = who;
       const { gameId, betAmount, params } = (req.body ?? {}) as Record<string, unknown>;
       if (!STUDIO_GAME_IDS.includes(String(gameId))) {
         res.status(400).json({ error: 'Unknown studio game.' });
@@ -162,9 +179,17 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
       }
       playing.add(user.id);
       try {
-        // Main wallet only. Bet limits, suspension, maintenance and house edge are enforced by the engine.
-        const result = await deps.play(user, String(gameId), Number(betAmount), params);
-        res.json({ ...result, ...snapshot(user) });
+        // The wallet was chosen on HourDrop. Its rules, bet limits, suspension, maintenance and house edge
+        // are enforced by the engine.
+        const playFromWallet =
+          deps.playFromWallet ??
+          (async (...args: Parameters<NonNullable<StudioApiDeps['playFromWallet']>>) =>
+            (await import('./gamesEngine.ts')).playOriginalsSingleShot(...args));
+        const result =
+          wallet === 'main'
+            ? await deps.play(user, String(gameId), Number(betAmount), params)
+            : await playFromWallet(user, String(gameId), Number(betAmount), params, wallet);
+        res.json({ ...result, ...snapshot(user, wallet) });
       } finally {
         playing.delete(user.id);
       }

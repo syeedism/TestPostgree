@@ -30,6 +30,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
   const [err, setErr] = useState<string | null>(null);
   const [target, setTarget] = useState<Target>('poker');
   const chosen = TARGETS.find((t) => t.id === target)!;
+  const [wallet, setWallet] = useState<'main' | 'rain' | 'bonus'>('main');
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!pair) return;
@@ -57,7 +58,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
     try {
       setPair(await apiRequest<{ code: string; expiresAt: number }>(target === 'studio' ? '/api/studio/code' : '/api/auth/app-pairing', {
         method: 'POST',
-        body: '{}',
+        body: JSON.stringify(target === 'studio' ? { wallet } : {}),
       }));
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not create a code.');
@@ -118,6 +119,26 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
           </p>
           {rel.notes && <p className="text-[11px] text-stone-600 dark:text-stone-300">What is new: {rel.notes}</p>}
         </div>
+      )}
+      {target === 'studio' && (
+        <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
+          Wallet to play with
+          <select
+            value={wallet}
+            onChange={(e) => {
+              // A code is tied to the wallet it was made for
+              setWallet(e.target.value as typeof wallet);
+              setPair(null);
+              setErr(null);
+            }}
+            disabled={busy}
+            className="mt-1 block w-full rounded-lg border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#1A1815] px-2 py-2"
+          >
+            <option value="main">Main Wallet</option>
+            <option value="rain">Rain Wallet</option>
+            <option value="bonus">Bonus Wallet</option>
+          </select>
+        </label>
       )}
       <button type="button" disabled={busy} onClick={() => void generate()} className={PRIMARY}>
         {busy ? 'Creating…' : target === 'app' ? 'Generate code & QR' : `Generate ${target} code`}
