@@ -3784,7 +3784,7 @@ export function createApiRouter() {
   });
 
   // =======================
-  // ADMIN OPERATIONS CONSOLE (syeedly@gmail.com Google Sign-In ONLY)
+  // ADMIN OPERATIONS CONSOLE (admin Google Sign-In only)
   // =======================
   // Older deposit / withdrawal requests, straight from the database (admin "Load older").
   router.get('/admin/wallet-requests', requireAdmin, async (req: AuthedRequest, res: Response) => {
