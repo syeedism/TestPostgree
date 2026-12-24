@@ -67,3 +67,30 @@ test('bad, expired and logged-out tokens are refused', async () => {
   assert.equal((await s.call('get /studio/session', auth)).status, 401);
   assert.equal(s.state.plays.length, 0);
 });
+
+test('a studio code connects once, then plays', async () => {
+  const s = setup();
+  const { code } = (await s.call('post /studio/code', { sessionToken: 'sess' })).body;
+  assert.match(code, /^[A-Z2-9]{8}$/);
+  const first = await s.call('post /studio/connect', { body: { code: code.toLowerCase() } });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers['Access-Control-Allow-Origin'], 'https://studio.example');
+  assert.equal((await s.call('get /studio/session', s.bearer(first.body.token))).status, 200);
+  assert.equal((await s.call('post /studio/connect', { body: { code } })).status, 401);
+});
+
+test('old, replaced and logged-out codes are refused, and guessing is limited', async () => {
+  const s = setup();
+  const get = async () => (await s.call('post /studio/code', { sessionToken: 'sess' })).body.code as string;
+  const use = async (code: string) => (await s.call('post /studio/connect', { body: { code } })).status;
+  const replaced = await get();
+  const expired = await get();
+  assert.equal(await use(replaced), 401);
+  s.state.time = 6 * 60 * 1000;
+  assert.equal(await use(expired), 401);
+  const loggedOut = await get();
+  s.state.loggedIn = false;
+  assert.equal(await use(loggedOut), 401);
+  for (let i = 0; i < 20; i++) await use('AAAAAAAA');
+  assert.equal(await use('AAAAAAAA'), 429);
+});

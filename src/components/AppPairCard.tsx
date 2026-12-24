@@ -18,7 +18,7 @@ const TARGETS: { id: Target; label: string; detail: string }[] = [
   {
     id: 'studio',
     label: 'Connect Studio',
-    detail: 'Open studio.hourdrop.online with your HourDrop wallet. No code needed.',
+    detail: 'Get a one-time code and type it on studio.hourdrop.online to play with your HourDrop wallet. It works once and expires in 5 minutes. Type it nowhere else.',
   },
 ];
 const PRIMARY = 'inline-block px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50';
@@ -55,7 +55,10 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
     setBusy(true);
     setErr(null);
     try {
-      setPair(await apiRequest<{ code: string; expiresAt: number }>('/api/auth/app-pairing', { method: 'POST', body: '{}' }));
+      setPair(await apiRequest<{ code: string; expiresAt: number }>(target === 'studio' ? '/api/studio/code' : '/api/auth/app-pairing', {
+        method: 'POST',
+        body: '{}',
+      }));
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not create a code.');
     } finally {
@@ -85,7 +88,13 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
             key={t.id}
             type="button"
             aria-pressed={target === t.id}
-            onClick={() => setTarget(t.id)}
+            disabled={busy}
+            onClick={() => {
+              // Studio codes and login codes are not interchangeable
+              setTarget(t.id);
+              setPair(null);
+              setErr(null);
+            }}
             className={`rounded-lg border px-2 py-2 text-xs font-bold cursor-pointer ${
               target === t.id
                 ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
@@ -110,16 +119,10 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
           {rel.notes && <p className="text-[11px] text-stone-600 dark:text-stone-300">What is new: {rel.notes}</p>}
         </div>
       )}
-      {target === 'studio' ? (
-        <a href="/?connect=studio" className={PRIMARY}>
-          Open Studio
-        </a>
-      ) : (
-        <button type="button" disabled={busy} onClick={() => void generate()} className={PRIMARY}>
-          {busy ? 'Creating…' : target === 'app' ? 'Generate code & QR' : 'Generate poker code'}
-        </button>
-      )}
-      {target !== 'studio' && pair && left > 0 && (
+      <button type="button" disabled={busy} onClick={() => void generate()} className={PRIMARY}>
+        {busy ? 'Creating…' : target === 'app' ? 'Generate code & QR' : `Generate ${target} code`}
+      </button>
+      {pair && left > 0 && (
         <div className="flex flex-wrap items-center gap-4">
           {target === 'app' && qr && (
             <svg
@@ -144,9 +147,9 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
                 <>In the app tap <b>Scan QR</b> and point the camera here, or type the code.</>
               ) : (
                 <>
-                  Type it in the login code box on{' '}
-                  <a href="https://poker.hourdrop.online" target="_blank" rel="noreferrer" className="underline">
-                    poker.hourdrop.online
+                  Type it in the code box on{' '}
+                  <a href={`https://${target}.hourdrop.online`} target="_blank" rel="noreferrer" className="underline">
+                    {target}.hourdrop.online
                   </a>
                   .
                 </>
@@ -155,8 +158,8 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
           </div>
         </div>
       )}
-      {target !== 'studio' && pair && left === 0 && <p className="text-xs text-stone-500">Code expired. Generate a new one.</p>}
-      {target !== 'studio' && err && <p className="text-xs text-rose-500">{err}</p>}
+      {pair && left === 0 && <p className="text-xs text-stone-500">Code expired. Generate a new one.</p>}
+      {err && <p className="text-xs text-rose-500">{err}</p>}
     </div>
   );
 }
