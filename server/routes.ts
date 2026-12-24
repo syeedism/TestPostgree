@@ -104,6 +104,7 @@ import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice
 import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
+import { registerStudioRoutes } from './studioApi.ts';
 import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
@@ -828,6 +829,15 @@ export function createApiRouter() {
   registerUserNotificationRoutes(router, requireAuth);
   registerTelegramRoutes(router, requireAdmin);
   registerTelegramAdminRoutes(router);
+  registerStudioRoutes(router, {
+    requireAuth,
+    resolveUser: async (token) => (await resolveUserFromToken(token))?.user ?? null,
+    play: async (user, gameId, betAmount, params) => {
+      const result = await playOriginalsSingleShot(user, gameId, betAmount, params, 'main');
+      broadcastBet(result.bet);
+      return result;
+    },
+  });
 
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
     reconcileSchedulersNow();

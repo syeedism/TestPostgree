@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerStudioRoutes } from './studioApi.ts';
+
+function setup(origin = 'https://studio.example') {
+  const routes: Record<string, any[]> = {};
+  const router: any = {};
+  for (const m of ['get', 'post', 'options']) router[m] = (p: string, ...h: any[]) => (routes[`${m} ${p}`] = h);
+  const user = { id: 'u1', username: 'p1', balances: { USDT: 50 }, fairness: { serverSeedHash: 'h', clientSeed: 'c', nonce: 0 } } as any;
+  const state = { loggedIn: true, time: 0, plays: [] as unknown[][] };
+  registerStudioRoutes(router, {
+    origin,
+    now: () => state.time,
+    requireAuth: ((_req: any, _res: any, next: any) => next()) as any,
+    resolveUser: async (t) => (state.loggedIn && t === 'sess' ? user : null),
+    play: async (_u, gameId, amount, params) => {
+      state.plays.push([gameId, amount, params]);
+      return { payout: 0 };
+    },
+  });
+  const call = (route: string, req: any = {}) =>
+    new Promise<any>((done) => {
+      const headers: Record<string, string> = {};
+      let status = 200;
+      const res: any = {
+        setHeader: (k: string, v: string) => (headers[k] = v),
+        status: (s: number) => ((status = s), res),
+        json: (body: any) => done({ status, headers, body }),
+        end: () => done({ status, headers }),
+      };
+      const hs = routes[route];
+      let i = 0;
+      const request = { headers: {}, ...req };
+      const next = () => hs[i++](request, res, next);
+      next();
+    });
+  const launch = async () => (await call('post /studio/launch', { sessionToken: 'sess' })).body.url.split('#hd=')[1] as string;
+  const bearer = (t: string) => ({ headers: { authorization: `Bearer ${t}` } });
+  return { routes, state, call, launch, bearer };
+}
+
+test('stays off when no studio origin is configured', () => {
+  assert.deepEqual(Object.keys(setup('').routes), []);
+});
+
+test('a launch token plays studio games and nothing else', async () => {
+  const s = setup();
+  const auth = s.bearer(await s.launch());
+  const ok = await s.call('post /studio/play', { ...auth, body: { gameId: 'neon-drum', betAmount: 1, params: {}, payout: 999 } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.balance, 50);
+  assert.equal(ok.headers['Access-Control-Allow-Origin'], 'https://studio.example');
+  assert.equal((await s.call('post /studio/play', { ...auth, body: { gameId: 'crash', betAmount: 1 } })).status, 400);
+  assert.equal(s.state.plays.length, 1);
+});
+
+test('bad, expired and logged-out tokens are refused', async () => {
+  const s = setup();
+  const body = { gameId: 'neon-drum', betAmount: 1 };
+  assert.equal((await s.call('post /studio/play', { body })).status, 401);
+  assert.equal((await s.call('post /studio/play', { ...s.bearer('sess'), body })).status, 401);
+  const auth = s.bearer(await s.launch());
+  s.state.loggedIn = false;
+  assert.equal((await s.call('post /studio/play', { ...auth, body })).status, 401);
+  s.state.loggedIn = true;
+  s.state.time = 3 * 60 * 60 * 1000;
+  assert.equal((await s.call('get /studio/session', auth)).status, 401);
+  assert.equal(s.state.plays.length, 0);
+});
