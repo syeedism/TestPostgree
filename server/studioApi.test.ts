@@ -6,7 +6,7 @@ function setup(origin = 'https://studio.example') {
   const routes: Record<string, any[]> = {};
   const router: any = {};
   for (const m of ['get', 'post', 'options']) router[m] = (p: string, ...h: any[]) => (routes[`${m} ${p}`] = h);
-  const user = { id: 'u1', username: 'p1', balances: { USDT: 50 }, fairness: { serverSeedHash: 'h', clientSeed: 'c', nonce: 0 } } as any;
+  const user = { id: 'u1', username: 'p1', balances: { USDT: 50 }, rainBalanceUsdt: 3, rainWagerRemainingUsd: 7, bonusBalanceUsdt: 9, fairness: { serverSeedHash: 'h', clientSeed: 'c', nonce: 0 } } as any;
   const state = { loggedIn: true, time: 0, plays: [] as unknown[][] };
   registerStudioRoutes(router, {
     origin,
@@ -49,6 +49,8 @@ test('a launch token plays studio games and nothing else', async () => {
   const ok = await s.call('post /studio/play', { ...auth, body: { gameId: 'neon-drum', betAmount: 1, params: {}, payout: 999 } });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.balance, 50);
+  assert.deepEqual(ok.body.rain, { balance: 3, wagerLeft: 7 });
+  assert.deepEqual(ok.body.bonus, { balance: 9, wagerLeft: 0 });
   assert.equal(ok.headers['Access-Control-Allow-Origin'], 'https://studio.example');
   assert.equal((await s.call('post /studio/play', { ...auth, body: { gameId: 'crash', betAmount: 1 } })).status, 400);
   assert.equal(s.state.plays.length, 1);

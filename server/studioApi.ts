@@ -56,6 +56,9 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     username: user.username,
     balance: user.balances?.USDT ?? 0,
     currency: 'USDT',
+    // Shown to the player only: the studio plays from the main wallet
+    rain: { balance: user.rainBalanceUsdt ?? 0, wagerLeft: user.rainWagerRemainingUsd ?? 0 },
+    bonus: { balance: user.bonusBalanceUsdt ?? 0, wagerLeft: user.bonusWagerRemainingUsd ?? 0 },
     fairness: {
       serverSeedHash: user.fairness.serverSeedHash,
       clientSeed: user.fairness.clientSeed,
