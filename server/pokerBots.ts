@@ -84,8 +84,7 @@ function avatarFor(i: number): string {
 
 export const POKER_BOTS: PokerBot[] = NAMES.map((name, i) => ({
   id: `bot:${String(i + 1).padStart(2, '0')}`,
-  // The robot mark is part of the name so it shows everywhere the name does.
-  username: `🤖 ${name}`,
+  username: name,
   avatarUrl: avatarFor(i),
   styleName: STYLES[i % STYLES.length][0],
   style: STYLES[i % STYLES.length][1],
@@ -129,14 +128,14 @@ function loadRoster(saved: Roster): void {
   }
 }
 
-/** Every bot name starts with the robot mark, whatever the admin types. */
+/** Normalises a bot name the admin types. */
 function botName(typed: string, ownId?: string): { username?: string; error?: string } {
-  // Drop a mark or a trailing "bot" that came with the input; the mark is added back below.
+  // Drop a mark or a trailing "bot" that came with the input.
   const name = String(typed || '').replace(/^\s*🤖/u, '').replace(/(\s|_|-)*bot\s*$/i, '').trim();
   if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/.test(name)) {
     return { error: 'Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores.' };
   }
-  const username = `🤖 ${name}`;
+  const username = name;
   if (POKER_BOTS.some((b) => b.id !== ownId && b.username.toLowerCase() === username.toLowerCase())) {
     return { error: 'Another bot already has this name.' };
   }

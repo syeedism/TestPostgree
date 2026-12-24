@@ -94,7 +94,7 @@ export function AdminPokerBots() {
       <div>
         <h3 className="text-sm font-bold">Poker Bots</h3>
         <p className="text-xs text-slate-500">
-          {data.freeBots} of {data.totalBots} free. Players see 🤖 before every bot name. Cash-table result for the house:{' '}
+          {data.freeBots} of {data.totalBots} free. Players see a BOT tag beside every bot. Cash-table result for the house:{' '}
           <span className={data.houseCashResult < 0 ? 'text-rose-500' : 'text-emerald-500'}>
             {data.houseCashResult.toFixed(2)} USDT
           </span>
@@ -151,7 +151,7 @@ export function AdminPokerBots() {
         <h4 className="text-sm font-bold">Bot players</h4>
         <p className="text-xs text-slate-500">
           Cash is what a bot sits down with at a cash table (0 = the table's usual amount). With real players seated it
-          stays within the table's buy-in limits. Every name starts with 🤖. Changes apply the next time a bot sits down.
+          stays within the table's buy-in limits. Changes apply the next time a bot sits down.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -202,7 +202,7 @@ export function AdminPokerBots() {
           return (
             <div key={b.id} className="flex flex-wrap items-center gap-2">
               <img src={b.avatarUrl} alt="" className="w-7 h-7 rounded-full" />
-              <span className="text-sm">🤖</span>
+              <span className="text-[10px] font-bold text-sky-500">BOT</span>
               <input
                 value={draft?.username ?? b.username.replace(/^🤖 /, '')}
                 onChange={(e) => setDrafts((d) => ({ ...d, [b.id]: { ...d[b.id], username: e.target.value } }))}

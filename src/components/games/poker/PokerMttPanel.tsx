@@ -1,3 +1,4 @@
+import { BotTag } from './BotTag';
 import { PokerTerms } from './PokerTerms';
 import { ArrowLeft, Layers, Link2, Lock, Plus, Trophy, Users, X } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
@@ -350,7 +351,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTa
             {standings.length === 0 && <li className="py-3 text-stone-500">Nobody registered yet.</li>}
             {standings.map((p, i) => (
               <li key={p.userId} className={`flex items-center justify-between py-1.5 gap-2 ${p.userId === user?.id ? 'text-amber-600 dark:text-amber-300 font-semibold' : 'text-stone-800 dark:text-slate-200'}`}>
-                <span className="truncate">{p.eliminated ? placeLabel(p.place ?? 0) : d.status === 'registering' ? i + 1 : `#${i + 1}`} · {p.username}</span>
+                <span className="truncate">{p.eliminated ? placeLabel(p.place ?? 0) : d.status === 'registering' ? i + 1 : `#${i + 1}`} · {p.username}<BotTag userId={p.userId} /></span>
                 <span className="shrink-0 text-stone-500 dark:text-slate-400">
                   {p.eliminated ? 'out' : d.status === 'running' ? `${p.stack.toLocaleString()} · T${p.tableNo ?? '-'}` : ''}
                 </span>

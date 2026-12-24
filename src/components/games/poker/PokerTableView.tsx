@@ -1,3 +1,4 @@
+import { BotTag } from './BotTag';
 import { PokerStartTime } from './PokerStartTime';
 import { PokerHandHint } from './PokerHandHint';
 import { ModalPortal } from '../../ModalPortal';
@@ -573,7 +574,7 @@ export function PokerTableView({
               <ul className="space-y-1.5 text-xs rounded-lg border border-slate-800 bg-slate-950/70 p-3">
                 {table.payouts.map((p) => (
                   <li key={p.userId} className="flex items-center justify-between font-mono tabular-nums">
-                    <span className="text-slate-200">#{p.place} {p.username}</span>
+                    <span className="text-slate-200">#{p.place} {p.username}<BotTag userId={p.userId} /></span>
                     <span className="text-amber-400 font-semibold">+${p.amount.toFixed(2)}</span>
                   </li>
                 ))}
@@ -821,6 +822,7 @@ export function PokerTableView({
                             <img src={seat.avatarUrl} alt="" className="w-5 h-5 shrink-0 rounded-full object-cover" />
                           )}
                           <span className="truncate">{seat.username}</span>
+                          <BotTag userId={seat.userId} />
                         </span>
                         <div className="flex items-center gap-1 shrink-0 font-mono text-[10px]">
                           {seat.isDealer && (
