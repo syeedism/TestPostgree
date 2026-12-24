@@ -80,8 +80,8 @@ function avatarFor(i: number): string {
 
 export const POKER_BOTS: PokerBot[] = NAMES.map((name, i) => ({
   id: `bot:${String(i + 1).padStart(2, '0')}`,
-  // The robot mark is part of the name so it shows everywhere the name does.
-  username: `🤖 ${name}`,
+  // The BOT label is part of the name so it shows everywhere the name does.
+  username: `${name} BOT`,
   avatarUrl: avatarFor(i),
   styleName: STYLES[i % STYLES.length][0],
   style: STYLES[i % STYLES.length][1],

@@ -63,9 +63,9 @@ export function AdminPokerBots() {
   return (
     <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
       <div>
-        <h3 className="text-sm font-bold">🤖 Poker Bots</h3>
+        <h3 className="text-sm font-bold">Poker Bots</h3>
         <p className="text-xs text-slate-500">
-          {data.freeBots} of {data.totalBots} free. Players see 🤖 next to every bot. Cash-table result for the house:{' '}
+          {data.freeBots} of {data.totalBots} free. Players see BOT after every bot name. Cash-table result for the house:{' '}
           <span className={data.houseCashResult < 0 ? 'text-rose-500' : 'text-emerald-500'}>
             {data.houseCashResult.toFixed(2)} USDT
           </span>

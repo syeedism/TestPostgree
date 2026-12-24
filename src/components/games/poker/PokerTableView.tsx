@@ -820,7 +820,15 @@ export function PokerTableView({
                           {seat.avatarUrl && (
                             <img src={seat.avatarUrl} alt="" className="w-5 h-5 shrink-0 rounded-full object-cover" />
                           )}
-                          <span className="truncate">{seat.username}</span>
+                          {seat.userId.startsWith('bot:') ? (
+                            <>
+                              {/* Kept outside the truncated name so the label is never cut off. */}
+                              <span className="truncate">{seat.username.replace(/ BOT$/, '')}</span>
+                              <span className="shrink-0 rounded bg-slate-700 px-1 text-[9px] font-bold text-slate-200">BOT</span>
+                            </>
+                          ) : (
+                            <span className="truncate">{seat.username}</span>
+                          )}
                         </span>
                         <div className="flex items-center gap-1 shrink-0 font-mono text-[10px]">
                           {seat.isDealer && (
