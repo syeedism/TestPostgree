@@ -141,6 +141,28 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
     }
   };
 
+  const addPlayer = async (m: PokerMttSummary, username: string): Promise<boolean> => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const d = await apiRequest<{ tournament: PokerMttDetail; tournaments: PokerMttSummary[] }>(
+        `/api/poker/mtt/${m.id}/add-player`,
+        { method: 'POST', body: JSON.stringify({ username }) },
+      );
+      setList(d.tournaments ?? []);
+      setDetail(d.tournament);
+      onNotify('Player added.');
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Request failed.';
+      setErr(msg);
+      onNotify(msg);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const clickRegister = (m: PokerMttSummary) => {
     if (!user) { onRequireAuth(); return; }
     if (m.isPasscodeProtected) { setPasscodeFor(m); return; }
@@ -162,6 +184,7 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
           onBack={() => { setOpenId(null); setDetail(null); }}
           onRegister={() => clickRegister(detail)}
           onAct={(a) => void act(detail, a)}
+          onAddPlayer={(username) => addPlayer(detail, username)}
           onOpenTable={onOpenTable}
           onNotify={onNotify}
         />
@@ -265,13 +288,14 @@ function PasscodeModal({ m, code, setCode, busy, onClose, onSubmit }: { m: Poker
   );
 }
 
-function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTable, onNotify }: {
+function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onAddPlayer, onOpenTable, onNotify }: {
   d: PokerMttDetail; user: ClientUser | null; busy: boolean; err: string | null;
-  onBack: () => void; onRegister: () => void; onAct: (a: 'unregister' | 'start' | 'cancel') => void; onOpenTable: (id: string) => void; onNotify: (msg: string) => void;
+  onBack: () => void; onRegister: () => void; onAct: (a: 'unregister' | 'start' | 'cancel') => void; onAddPlayer: (username: string) => Promise<boolean>; onOpenTable: (id: string) => void; onNotify: (msg: string) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t); }, []);
   const isHost = !!user && user.id === d.createdByUserId;
+  const [newPlayer, setNewPlayer] = useState('');
   const nextLevelMs = d.nextLevelAt ? new Date(d.nextLevelAt).getTime() - now : 0;
   const splits = d.payoutSplits ?? [100];
   const pool = Math.max(d.prizePool, d.guaranteedPrize);
@@ -342,6 +366,19 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onOpenTa
             </>
           )}
         </div>
+
+        {user?.isAdmin && d.buyIn === 0 && d.status === 'registering' && (
+          <form
+            className="flex gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await onAddPlayer(newPlayer.trim())) setNewPlayer('');
+            }}
+          >
+            <input value={newPlayer} onChange={(e) => setNewPlayer(e.target.value)} placeholder="Player username" autoCapitalize="none" autoCorrect="off" className="min-w-0 flex-1 rounded-lg border border-stone-300 dark:border-slate-700 bg-transparent px-3 py-2 text-xs text-stone-900 dark:text-white" />
+            <button type="submit" disabled={busy || !newPlayer.trim() || d.registeredCount >= d.maxPlayers} className="px-4 py-2 text-xs font-semibold rounded-lg border border-amber-500/50 text-amber-600 dark:text-amber-300 disabled:opacity-50 cursor-pointer">Add player</button>
+          </form>
+        )}
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-0 grid-rows-[minmax(0,1fr)_auto] lg:grid-rows-1">

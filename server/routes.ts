@@ -183,7 +183,7 @@ import {
   startPokerTournamentNow,
   unregisterFromPokerTournament,
 } from './pokerEngine.ts';
-import { findMtt, listMttSummaries, getMttDetail, createMtt, registerMtt, unregisterMtt, startMttNow, cancelMtt } from './pokerMtt.ts';
+import { findMtt, listMttSummaries, getMttDetail, createMtt, registerMtt, unregisterMtt, startMttNow, cancelMtt, addMttPlayer } from './pokerMtt.ts';
 import {
   applyWagerProgression,
   broadcastBet,
@@ -7927,6 +7927,8 @@ export function createApiRouter() {
 
   router.post('/poker/mtt/:id/register', requireAuth, mttAction((m, u, r) =>
     registerMtt(m, u, typeof r.body?.passcode === 'string' ? r.body.passcode : undefined)));
+  router.post('/poker/mtt/:id/add-player', requireAdmin, mttAction((m, u, r) =>
+    addMttPlayer(m, u, String(r.body?.username ?? ''))));
   router.post('/poker/mtt/:id/unregister', requireAuth, mttAction((m, u) => unregisterMtt(m, u)));
   router.post('/poker/mtt/:id/start', requireAuth, mttAction((m, u) => startMttNow(m, u)));
   router.post('/poker/mtt/:id/cancel', requireAuth, mttAction((m, u) => cancelMtt(m, u)));

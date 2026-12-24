@@ -420,6 +420,24 @@ export async function registerMtt(m: Mtt, user: UserRecord, passcode?: string): 
   return { ok: true };
 }
 
+/** Admin seats a player in a freeroll. Skips the passcode and entry requirements, never charges anyone. */
+export function addMttPlayer(m: Mtt, actor: UserRecord, username: string): { ok: boolean; error?: string } {
+  if (!actor.isAdmin) return { ok: false, error: 'Only admin can add players.' };
+  if (m.buyIn > 0) return { ok: false, error: 'Players can only be added to a freeroll.' };
+  if (m.status !== 'registering') return { ok: false, error: 'Registration is closed.' };
+  const wanted = username.trim().replace(/^@/, '').toLowerCase();
+  const user = wanted ? Object.values(store.users).find((u) => u.username.toLowerCase() === wanted) : undefined;
+  if (!user) return { ok: false, error: 'No player with that username.' };
+  if (m.registrations.some((r) => r.userId === user.id)) return { ok: false, error: `${user.username} is already registered.` };
+  if (m.registrations.length >= m.maxPlayers) return { ok: false, error: 'Tournament is full.' };
+  const gate = validateUserCanPlayPoker(user);
+  if (gate) return { ok: false, error: `${user.username} cannot play poker: ${gate}` };
+  m.registrations.push({ userId: user.id, username: user.username, avatarUrl: user.avatarUrl });
+  changed();
+  if (m.registrations.length >= m.maxPlayers) startMtt(m, 'Tournament is full: starting now!');
+  return { ok: true };
+}
+
 export async function unregisterMtt(m: Mtt, user: UserRecord): Promise<{ ok: boolean; error?: string }> {
   if (m.status !== 'registering') return { ok: false, error: 'Cannot unregister once the tournament has started.' };
   if (!m.registrations.some((r) => r.userId === user.id)) return { ok: false, error: 'You are not registered.' };
