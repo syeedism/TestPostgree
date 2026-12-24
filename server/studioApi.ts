@@ -119,7 +119,7 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     res.json({ code, expiresAt });
   });
 
-  for (const path of ['/studio/session', '/studio/play', '/studio/connect']) {
+  for (const path of ['/studio/session', '/studio/play', '/studio/connect', '/studio/wallet']) {
     router.options(path, (_req, res) => {
       cors(res);
       res.status(204).end();
@@ -147,6 +147,25 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
         return;
       }
       res.json({ token: issueToken(entry.sessionToken, entry.wallet) });
+    } catch {
+      res.status(503).json({ error: 'HourDrop is busy. Please try again.' });
+    }
+  });
+
+  // The player switches wallets inside the studio; bets follow the choice kept here
+  router.post('/studio/wallet', async (req, res) => {
+    cors(res);
+    try {
+      const who = await player(req, res);
+      if (!who) return;
+      if (playing.has(who.user.id)) {
+        res.status(429).json({ error: 'Finish the current round first.' });
+        return;
+      }
+      const raw = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      const entry = tokens.get(digest(raw))!;
+      entry.wallet = toWallet((req.body as { wallet?: unknown })?.wallet);
+      res.json(snapshot(who.user, entry.wallet));
     } catch {
       res.status(503).json({ error: 'HourDrop is busy. Please try again.' });
     }

@@ -110,3 +110,16 @@ test('the wallet chosen with the code is the one that plays', async () => {
   assert.equal(res.body.balance, 9);
   assert.equal(s.state.plays[0][3], 'bonus');
 });
+
+test('switching from bonus to main moves later bets to the main wallet', async () => {
+  const s = setup();
+  const { code } = (await s.call('post /studio/code', { sessionToken: 'sess', body: { wallet: 'bonus' } })).body;
+  const auth = s.bearer((await s.call('post /studio/connect', { body: { code } })).body.token);
+  const bet = { ...auth, body: { gameId: 'neon-drum', betAmount: 1 } };
+  await s.call('post /studio/play', bet);
+  const switched = await s.call('post /studio/wallet', { ...auth, body: { wallet: 'main' } });
+  assert.equal(switched.body.wallet, 'main');
+  assert.equal(switched.body.balance, 50);
+  await s.call('post /studio/play', bet);
+  assert.deepEqual(s.state.plays.map((p) => p[3]), ['bonus', undefined]);
+});
