@@ -25,6 +25,10 @@ export interface PokerBot {
   avatarUrl: string;
   style: BotStyle;
   styleName: string;
+  /** Cash this bot sits down with; 0 means the table's usual amount. */
+  chips: number;
+  /** Created by the admin, so it can also be deleted. */
+  custom?: boolean;
 }
 
 const STYLES: Array<[string, BotStyle]> = [
@@ -85,7 +89,104 @@ export const POKER_BOTS: PokerBot[] = NAMES.map((name, i) => ({
   avatarUrl: avatarFor(i),
   styleName: STYLES[i % STYLES.length][0],
   style: STYLES[i % STYLES.length][1],
+  chips: 0,
 }));
+
+// ---- roster edits -----------------------------------------------------------------------------
+
+interface Roster {
+  edits: Record<string, { username: string; chips: number }>;
+  created: Array<{ id: string; username: string; chips: number; styleName: string }>;
+}
+const roster: Roster = { edits: {}, created: [] };
+const saveRoster = () => savePokerSnapshot('bot-roster', roster);
+
+function createdBot(c: Roster['created'][number]): PokerBot {
+  const style = STYLES.find((s) => s[0] === c.styleName) ?? STYLES[0];
+  return {
+    id: c.id,
+    username: c.username,
+    avatarUrl: avatarFor(Number(c.id.slice(4)) - 1),
+    styleName: style[0],
+    style: style[1],
+    chips: c.chips,
+    custom: true,
+  };
+}
+
+function loadRoster(saved: Roster): void {
+  Object.assign(roster.edits, saved.edits || {});
+  for (const c of saved.created || []) {
+    if (botById.has(c.id)) continue;
+    roster.created.push(c);
+    const bot = createdBot(c);
+    POKER_BOTS.push(bot);
+    botById.set(bot.id, bot);
+  }
+  for (const [id, edit] of Object.entries(roster.edits)) {
+    const bot = botById.get(id);
+    if (bot) Object.assign(bot, edit);
+  }
+}
+
+/** Every bot name ends in BOT, whatever the admin types. */
+function botName(typed: string, ownId?: string): { username?: string; error?: string } {
+  const name = String(typed || '').replace(/(\s|_|-)*bot\s*$/i, '').trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/.test(name)) {
+    return { error: 'Use 2 to 16 letters, numbers, spaces, dots, dashes or underscores.' };
+  }
+  const username = `${name} BOT`;
+  if (POKER_BOTS.some((b) => b.id !== ownId && b.username.toLowerCase() === username.toLowerCase())) {
+    return { error: 'Another bot already has this name.' };
+  }
+  return { username };
+}
+
+const cashAmount = (value: unknown) => Math.min(1_000_000, Math.max(0, Math.round((Number(value) || 0) * 100) / 100));
+
+export function updateBot(id: string, input: { username?: string; chips?: number }): Result {
+  const bot = botById.get(id);
+  if (!bot) return { ok: false, error: 'Bot not found.' };
+  const named = botName(input.username ?? bot.username, id);
+  if (!named.username) return { ok: false, error: named.error };
+  bot.username = named.username;
+  bot.chips = input.chips === undefined ? bot.chips : cashAmount(input.chips);
+  const own = roster.created.find((c) => c.id === id);
+  if (own) Object.assign(own, { username: bot.username, chips: bot.chips });
+  else roster.edits[id] = { username: bot.username, chips: bot.chips };
+  saveRoster();
+  return { ok: true };
+}
+
+export function createBot(input: { username?: string; chips?: number; styleName?: string }): Result {
+  if (POKER_BOTS.length >= 200) return { ok: false, error: 'The bot limit is 200.' };
+  const named = botName(input.username ?? '');
+  if (!named.username) return { ok: false, error: named.error };
+  const next = 1 + Math.max(...POKER_BOTS.map((b) => Number(b.id.slice(4))));
+  const entry = {
+    id: `bot:${String(next).padStart(2, '0')}`,
+    username: named.username,
+    chips: cashAmount(input.chips),
+    styleName: String(input.styleName || STYLES[0][0]),
+  };
+  roster.created.push(entry);
+  const bot = createdBot(entry);
+  POKER_BOTS.push(bot);
+  botById.set(bot.id, bot);
+  saveRoster();
+  return { ok: true };
+}
+
+export function deleteBot(id: string): Result {
+  const bot = botById.get(id);
+  if (!bot?.custom) return { ok: false, error: 'Only bots you created can be deleted.' };
+  if (busyBotIds().has(id)) return { ok: false, error: 'Remove this bot from its table first.' };
+  roster.created = roster.created.filter((c) => c.id !== id);
+  POKER_BOTS.splice(POKER_BOTS.indexOf(bot), 1);
+  botById.delete(id);
+  saveRoster();
+  return { ok: true };
+}
 
 export const isBotId = (userId: string) => userId.startsWith('bot:');
 const botById = new Map(POKER_BOTS.map((b) => [b.id, b]));
@@ -171,11 +272,13 @@ export function assignBots(targetId: string, count: number, chips?: number): Res
   );
   if (!cash && custom && !table.seats.length) table.startingStack = custom;
   bots.forEach((bot, i) => {
-    table.seats.push(botSeat(bot, open[i], cash ? buyIn : table.startingStack, midHand));
+    // An amount typed for this table wins over the bot's own saved amount.
+    const own = custom || !bot.chips ? buyIn : humans ? Math.min(table.maxBuyIn, Math.max(table.minBuyIn, bot.chips)) : bot.chips;
+    table.seats.push(botSeat(bot, open[i], cash ? own : table.startingStack, midHand));
     if (!table.registeredUserIds.includes(bot.id)) table.registeredUserIds.push(bot.id);
     if (cash) {
-      ledger.boughtIn = roundUsdt(ledger.boughtIn + buyIn);
-      ledger.onTable[`${table.id}|${bot.id}`] = buyIn;
+      ledger.boughtIn = roundUsdt(ledger.boughtIn + own);
+      ledger.onTable[`${table.id}|${bot.id}`] = own;
     }
     pushLog(table, `${bot.username} (house bot) joined.`);
   });
@@ -347,6 +450,16 @@ export function botAdminOverview() {
   const inPlay = Object.values(ledger.onTable).reduce((a, b) => a + b, 0);
   return {
     totalBots: POKER_BOTS.length,
+    bots: POKER_BOTS.map((b) => ({
+      id: b.id,
+      username: b.username,
+      avatarUrl: b.avatarUrl,
+      chips: b.chips,
+      styleName: b.styleName,
+      custom: Boolean(b.custom),
+      playing: busyBotIds().has(b.id),
+    })),
+    styles: STYLES.map((s) => s[0]),
     freeBots: POKER_BOTS.length - busyBotIds().size,
     houseCashResult: roundUsdt(ledger.returned + inPlay - ledger.boughtIn),
     tables: [...tables, ...mtts],
@@ -354,6 +467,8 @@ export function botAdminOverview() {
 }
 
 let started = false;
+/** Set once the saved roster is read, so an early edit cannot overwrite it. */
+let ready = false;
 export function startPokerBots(): void {
   if (started) return;
   started = true;
@@ -361,8 +476,10 @@ export function startPokerBots(): void {
   const timer = setInterval(() => {
     if (!loaded) {
       loaded = true;
-      void loadPokerSnapshot<Ledger>('bot-ledger')
-        .then((saved) => {
+      void Promise.all([loadPokerSnapshot<Ledger>('bot-ledger'), loadPokerSnapshot<Roster>('bot-roster')])
+        .then(([saved, savedRoster]) => {
+          if (savedRoster) loadRoster(savedRoster);
+          ready = true;
           if (!saved) return;
           ledger.boughtIn = roundUsdt(ledger.boughtIn + (saved.boughtIn || 0));
           ledger.returned = roundUsdt(ledger.returned + (saved.returned || 0));
@@ -390,6 +507,17 @@ export function registerPokerBotRoutes(router: Router, requireAdmin: RequestHand
     }
     res.json({ ...result, ...botAdminOverview() });
   };
+  const edit = (fn: (body: { id?: string; username?: string; chips?: number; styleName?: string }) => Result) =>
+    (req: Request, res: Response) => {
+      if (!ready) {
+        res.status(503).json({ error: 'Bots are still loading. Try again in a moment.' });
+        return;
+      }
+      act(fn as never)(req, res);
+    };
+  router.post('/poker/admin/bots/update', requireAdmin, edit((b) => updateBot(String(b.id || ''), b)));
+  router.post('/poker/admin/bots/create', requireAdmin, edit((b) => createBot(b)));
+  router.post('/poker/admin/bots/delete', requireAdmin, edit((b) => deleteBot(String(b.id || ''))));
   router.post('/poker/admin/bots/assign', requireAdmin, act((b) => assignBots(String(b.targetId || ''), Number(b.count), Number(b.chips))));
   router.post('/poker/admin/bots/remove', requireAdmin, act((b) => removeBots(String(b.targetId || ''))));
 }

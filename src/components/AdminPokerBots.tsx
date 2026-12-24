@@ -11,7 +11,19 @@ interface BotTable {
   bots: number;
 }
 
+interface Bot {
+  id: string;
+  username: string;
+  avatarUrl: string;
+  chips: number;
+  styleName: string;
+  custom: boolean;
+  playing: boolean;
+}
+
 interface Overview {
+  bots: Bot[];
+  styles: string[];
   totalBots: number;
   freeBots: number;
   houseCashResult: number;
@@ -26,6 +38,8 @@ export function AdminPokerBots() {
   const [chips, setChips] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, { username?: string; chips?: string }>>({});
+  const [fresh, setFresh] = useState({ username: '', chips: '', styleName: '' });
 
   const load = useCallback(async () => {
     try {
@@ -57,6 +71,21 @@ export function AdminPokerBots() {
       setBusy(false);
     }
   };
+
+  const change = async (action: 'update' | 'create' | 'delete', body: object, done: () => void) => {
+    setBusy(true);
+    setMessage('');
+    try {
+      setData(await apiRequest<Overview>(`/api/poker/admin/bots/${action}`, { method: 'POST', body: JSON.stringify(body) }));
+      setMessage(action === 'create' ? 'Bot created.' : action === 'delete' ? 'Bot deleted.' : 'Bot saved.');
+      done();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field = 'rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent px-2 py-1 text-xs';
 
   if (!data) return <p className="text-xs text-slate-500">{message || 'Loading poker bots…'}</p>;
 
@@ -117,6 +146,107 @@ export function AdminPokerBots() {
           </button>
         </div>
       ))}
+
+      <div className="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+        <h4 className="text-sm font-bold">Bot players</h4>
+        <p className="text-xs text-slate-500">
+          Cash is what a bot sits down with at a cash table (0 = the table's usual amount). With real players seated it
+          stays within the table's buy-in limits. Every name ends in BOT. Changes apply the next time a bot sits down.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={fresh.username}
+            onChange={(e) => setFresh({ ...fresh, username: e.target.value })}
+            placeholder="New bot username"
+            maxLength={20}
+            className={`${field} flex-1 min-w-[9rem]`}
+          />
+          <input
+            type="number"
+            min={0}
+            value={fresh.chips}
+            onChange={(e) => setFresh({ ...fresh, chips: e.target.value })}
+            placeholder="Cash"
+            className={`${field} w-24`}
+          />
+          <select
+            value={fresh.styleName || data.styles[0]}
+            onChange={(e) => setFresh({ ...fresh, styleName: e.target.value })}
+            aria-label="Playing style"
+            className={field}
+          >
+            {data.styles.map((s) => (
+              <option key={s} value={s} className="text-black">
+                {s}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={busy || !fresh.username.trim()}
+            onClick={() =>
+              void change(
+                'create',
+                { username: fresh.username, chips: Number(fresh.chips) || 0, styleName: fresh.styleName },
+                () => setFresh({ username: '', chips: '', styleName: fresh.styleName })
+              )
+            }
+            className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            Create bot
+          </button>
+        </div>
+        {data.bots.map((b) => {
+          const draft = drafts[b.id];
+          const clear = () => setDrafts((d) => ({ ...d, [b.id]: {} }));
+          return (
+            <div key={b.id} className="flex flex-wrap items-center gap-2">
+              <img src={b.avatarUrl} alt="" className="w-7 h-7 rounded-full" />
+              <input
+                value={draft?.username ?? b.username.replace(/ BOT$/, '')}
+                onChange={(e) => setDrafts((d) => ({ ...d, [b.id]: { ...d[b.id], username: e.target.value } }))}
+                aria-label={`Username of ${b.username}`}
+                maxLength={20}
+                className={`${field} flex-1 min-w-[8rem]`}
+              />
+              <span className="text-[10px] font-bold text-slate-500">BOT</span>
+              <input
+                type="number"
+                min={0}
+                value={draft?.chips ?? String(b.chips)}
+                onChange={(e) => setDrafts((d) => ({ ...d, [b.id]: { ...d[b.id], chips: e.target.value } }))}
+                aria-label={`Cash of ${b.username}`}
+                className={`${field} w-24`}
+              />
+              <span className="w-14 text-[11px] text-slate-500">{b.playing ? 'playing' : 'free'}</span>
+              <button
+                type="button"
+                disabled={busy || (draft?.username === undefined && draft?.chips === undefined)}
+                onClick={() =>
+                  void change(
+                    'update',
+                    { id: b.id, username: draft?.username, chips: draft?.chips === undefined ? undefined : Number(draft.chips) },
+                    clear
+                  )
+                }
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs disabled:opacity-40"
+              >
+                Save
+              </button>
+              {b.custom && (
+                <button
+                  type="button"
+                  disabled={busy || b.playing}
+                  onClick={() => void change('delete', { id: b.id }, clear)}
+                  className="text-xs text-rose-500 disabled:opacity-40"
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
