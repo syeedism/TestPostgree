@@ -84,6 +84,7 @@ test('every registered single-shot game has a resolver and is deterministic', ()
     pump: { difficulty: 'expert', targetPumps: 3 },
   };
   for (const g of SINGLE_SHOT_GAMES) {
+    if (g.kitId === 'studio-live') continue; // played by the studio's live engine
     const a = resolveSingleShot(g.kitId, hexAt(7), sample[g.kitId], 1);
     const b = resolveSingleShot(g.kitId, hexAt(7), sample[g.kitId], 1);
     assert.deepEqual(a, b, g.kitId);
@@ -114,6 +115,7 @@ test('invalid parameters are rejected with a readable error', () => {
     ['crash', { autoCashout: 1 }, /Auto cashout/],
     ['blackjack', { standAt: 22 }, /Stand on/],
   ];
+  bad.push(['studio-live', {}, /HourDrop Studio/]);
   for (const [id, params, re] of bad) assert.throws(() => resolveSingleShot(id, hexAt(1), params, 1), re, id);
   assert.throws(() => resolveSingleShot('nope', hexAt(1), {}, 1), /Unknown originals game/);
   assert.throws(() => resolveSingleShot('limbo', hexAt(1), null, 1), /Target multiplier/);

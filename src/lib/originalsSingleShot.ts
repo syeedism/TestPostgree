@@ -36,6 +36,9 @@ export const SINGLE_SHOT_GAMES = [
   { kitId: 'forge-reactor', appGame: 'originals_forge_reactor', label: 'Forge Reactor', defaultEdge: 6 },
   { kitId: 'neon-drum', appGame: 'originals_neon_drum', label: 'Neon Drum', defaultEdge: 6 },
   { kitId: 'golden-keno', appGame: 'originals_golden_keno', label: 'Golden Keno', defaultEdge: 6 },
+  // Every newer HourDrop Studio slot. The studio's live engine plays the round from this site's seeds; the edge is
+  // fixed by each game's own maths (96.36% RTP), so the admin edge setting does not change these payouts.
+  { kitId: 'studio-live', appGame: 'originals_studio_live', label: 'HourDrop Studio', defaultEdge: 3.64 },
 ] as const;
 
 export type SingleShotAppGame = (typeof SINGLE_SHOT_GAMES)[number]['appGame'];

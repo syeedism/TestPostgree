@@ -11,6 +11,7 @@
 import crypto from 'node:crypto';
 import type { Request, Response, Router, RequestHandler } from 'express';
 import type { UserRecord, WalletType } from './types.ts';
+import type { StudioLiveGame } from './studioLive.ts';
 
 const toWallet = (raw: unknown): WalletType => (raw === 'rain' || raw === 'bonus' ? raw : 'main');
 
@@ -34,6 +35,9 @@ export interface StudioApiDeps {
     params: unknown,
     wallet: WalletType
   ) => Promise<Record<string, unknown>>;
+  /** Studio slots played by the studio's live engine (every slot the studio lists, cached) */
+  liveCatalog?: () => Promise<StudioLiveGame[]>;
+  playLive?: (user: UserRecord, game: StudioLiveGame, betAmount: number, wallet: WalletType) => Promise<Record<string, unknown>>;
   origin?: string;
   now?: () => number;
 }
@@ -61,6 +65,16 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     if (!user) res.status(401).json({ error: 'Session ended. Connect again with a new code from HourDrop.' });
     return user ? { user, wallet: entry!.wallet } : null;
   };
+
+  const liveGames = async (): Promise<StudioLiveGame[]> => {
+    if (!deps.liveCatalog || !deps.playLive) return [];
+    try {
+      return await deps.liveCatalog();
+    } catch {
+      return [];
+    }
+  };
+  const withLiveGames = async (body: Record<string, unknown>) => ({ ...body, liveGames: (await liveGames()).map((g) => g.id) });
 
   const walletBalance = (user: UserRecord, wallet: WalletType) =>
     (wallet === 'rain' ? user.rainBalanceUsdt : wallet === 'bonus' ? user.bonusBalanceUsdt : user.balances?.USDT) ?? 0;
@@ -165,7 +179,7 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
       const raw = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
       const entry = tokens.get(digest(raw))!;
       entry.wallet = toWallet((req.body as { wallet?: unknown })?.wallet);
-      res.json(snapshot(who.user, entry.wallet));
+      res.json(await withLiveGames(snapshot(who.user, entry.wallet)));
     } catch {
       res.status(503).json({ error: 'HourDrop is busy. Please try again.' });
     }
@@ -175,7 +189,7 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
     cors(res);
     try {
       const who = await player(req, res);
-      if (who) res.json(snapshot(who.user, who.wallet));
+      if (who) res.json(await withLiveGames(snapshot(who.user, who.wallet)));
     } catch {
       res.status(503).json({ error: 'HourDrop is busy. Please try again.' });
     }
@@ -188,7 +202,9 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
       if (!who) return;
       const { user, wallet } = who;
       const { gameId, betAmount, params } = (req.body ?? {}) as Record<string, unknown>;
-      if (!STUDIO_GAME_IDS.includes(String(gameId))) {
+      const native = STUDIO_GAME_IDS.includes(String(gameId));
+      const live = native ? undefined : (await liveGames()).find((g) => g.id === String(gameId));
+      if (!native && !live) {
         res.status(400).json({ error: 'Unknown studio game.' });
         return;
       }
@@ -204,8 +220,9 @@ export function registerStudioRoutes(router: Router, deps: StudioApiDeps): void 
           deps.playFromWallet ??
           (async (...args: Parameters<NonNullable<StudioApiDeps['playFromWallet']>>) =>
             (await import('./gamesEngine.ts')).playOriginalsSingleShot(...args));
-        const result =
-          wallet === 'main'
+        const result = live
+          ? await deps.playLive!(user, live, Number(betAmount), wallet)
+          : wallet === 'main'
             ? await deps.play(user, String(gameId), Number(betAmount), params)
             : await playFromWallet(user, String(gameId), Number(betAmount), params, wallet);
         res.json({ ...result, ...snapshot(user, wallet) });

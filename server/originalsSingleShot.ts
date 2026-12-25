@@ -624,6 +624,10 @@ const RESOLVERS: Record<SingleShotKitId, Resolver> = {
   'vault-breaker': studioResolver('vault-breaker', 'Vault Breaker'),
   'forge-reactor': studioResolver('forge-reactor', 'Forge Reactor'),
   'neon-drum': studioResolver('neon-drum', 'Neon Drum'),
+  // Played through playStudioLiveRound, which asks the studio's live engine for the round
+  'studio-live'() {
+    throw new ParamError('Play this game on HourDrop Studio.');
+  },
 
   pump(hex, p, edge) {
     const difficulty = oneOf(p.difficulty, ['easy', 'medium', 'hard', 'expert'] as const, 'Pressure risk');

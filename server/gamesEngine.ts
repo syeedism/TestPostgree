@@ -4,6 +4,7 @@ import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
 import { SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import { resolveSingleShot } from './originalsSingleShot.ts';
+import type { StudioLiveClient, StudioLiveGame } from './studioLive.ts';
 import { applyStep, nextStepOdds, startRound, StepError, type StepwiseContext } from './originalsStepwise.ts';
 import { STEPWISE_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import {
@@ -418,6 +419,95 @@ export async function playOriginalsSingleShot(
     houseEdge,
     summary: outcome.summary,
     data: outcome.replay ? { ...outcome.data, replay: outcome.replay } : outcome.data,
+    bet,
+  };
+}
+
+// ===================================================
+// 2c-bis. HOURDROP STUDIO LIVE SLOTS — the studio plays the round from this site's seeds
+// ===================================================
+/**
+ * One round of a studio slot this site has no maths for. The wallet, limits, pauses and seeds stay here: the studio
+ * only gets the round HMAC (which never reveals the server seed) and returns the round, so anyone can replay it
+ * once the seed is revealed. The nonce is taken before the studio is asked, so no other bet can reuse it.
+ */
+export async function playStudioLiveRound(
+  user: UserRecord,
+  liveGame: StudioLiveGame,
+  betAmount: number,
+  walletType: WalletType,
+  evaluate: StudioLiveClient['evaluate']
+) {
+  const def = SINGLE_SHOT_BY_KIT_ID['studio-live'];
+  const game = def.appGame as GameType;
+  const currency: Currency = 'USDT';
+  const err = validateBetParams(user, currency, betAmount, walletType, game);
+  if (err) throw new Error(err);
+
+  const houseEdge = def.defaultEdge;
+  const nonce = user.fairness.nonce;
+  const { serverSeed, serverSeedHash, clientSeed } = user.fairness;
+  const hex = hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:0`);
+  user.fairness.nonce = nonce + 1;
+
+  let played: Awaited<ReturnType<StudioLiveClient['evaluate']>>;
+  try {
+    played = await evaluate(liveGame, hex, clientSeed, nonce);
+    // Anything could have changed while the studio was playing the round
+    const later = user.fairness.serverSeed === serverSeed ? validateBetParams(user, currency, betAmount, walletType, game) : 'Your seed changed. Please spin again.';
+    if (later) throw new Error(later);
+  } catch (e) {
+    // Nobody saw this round, so the nonce can be handed back if no other bet took the next one
+    if (user.fairness.nonce === nonce + 1 && user.fairness.serverSeed === serverSeed) user.fairness.nonce = nonce;
+    throw e;
+  }
+
+  addWalletBalance(user, walletType, -betAmount);
+  await recordGameTx(user, 'bet', currency, -betAmount, `${liveGame.title} (${walletLabel(walletType)})`, walletType);
+
+  const multiplier = Math.round(played.multiplier * 10000) / 10000;
+  const payout = multiplier > 0 ? capGamePayout(currency, betAmount * multiplier) : 0;
+  if (payout > 0) {
+    addWalletBalance(user, walletType, payout);
+    await recordGameTx(
+      user,
+      'payout',
+      currency,
+      payout,
+      multiplier >= 1 ? `${liveGame.title} @ ${multiplier.toFixed(2)}x` : `${liveGame.title} partial refund @ ${multiplier.toFixed(2)}x`,
+      walletType
+    );
+  }
+  const won = multiplier > 1;
+  const summary = `${liveGame.title} ${multiplier.toFixed(2)}x`;
+
+  const bet = finalizeBetRecord({
+    user,
+    game,
+    currency,
+    walletType,
+    betAmount,
+    multiplier: won ? multiplier : 0,
+    effectiveOdd: 2,
+    payoutAmount: payout,
+    won,
+    qualifiesForWager: true,
+    summary,
+    serverSeedHash,
+    clientSeed,
+    nonce,
+    // The round itself is large and can be replayed from the seeds, so only the result is stored
+    gameData: { studioGameId: liveGame.id, title: liveGame.title, totalX: multiplier, maxWin: liveGame.maxWin, houseEdge },
+  });
+
+  await saveAndSyncPlayer(user, bet);
+  return {
+    won,
+    multiplier,
+    payout,
+    houseEdge,
+    summary,
+    data: { studioGameId: liveGame.id, totalX: multiplier, round: played.round },
     bet,
   };
 }
