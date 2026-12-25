@@ -1,0 +1,360 @@
+/**
+ * Live game streams in the browser. The streamer captures this tab (cropped to the open game
+ * where the browser allows it) and sends video straight to each viewer with WebRTC. Signals go
+ * through the site's /ws socket, which App.tsx hands to this module with bindStreamSocket().
+ * Kept outside React so a stream keeps running while the player moves between pages.
+ */
+import { useSyncExternalStore } from 'react';
+import { apiRequest } from './api';
+
+export interface LiveStreamSummary {
+  id: string;
+  hostUserId: string;
+  hostUsername: string;
+  hostAvatarUrl?: string;
+  title: string;
+  game: string;
+  startedAt: number;
+  viewerCount: number;
+  maxViewers: number;
+}
+
+export interface HostState {
+  streamId: string | null;
+  status: 'starting' | 'live';
+  title: string;
+  game: string;
+  viewers: number;
+  cropped: boolean;
+  preview: MediaStream;
+}
+
+export interface WatchState {
+  streamId: string;
+  status: 'connecting' | 'playing' | 'ended' | 'failed';
+  message?: string;
+  media: MediaStream | null;
+}
+
+export interface LiveStreamState {
+  streams: LiveStreamSummary[];
+  canStream: boolean;
+  userId: string | null;
+  host: HostState | null;
+  watch: WatchState | null;
+  notice: string;
+}
+
+let state: LiveStreamState = { streams: [], canStream: false, userId: null, host: null, watch: null, notice: '' };
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<LiveStreamState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((l) => l());
+}
+
+export function useLiveStreams(): LiveStreamState {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+    () => state
+  );
+}
+
+export function getLiveStreamState() {
+  return state;
+}
+
+// ---------- socket ----------
+
+let socket: WebSocket | null = null;
+
+function send(msg: Record<string, unknown>): boolean {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return false;
+  socket.send(JSON.stringify(msg));
+  return true;
+}
+
+export function bindStreamSocket(ws: WebSocket | null) {
+  if (socket && socket !== ws) {
+    // The old connection is gone, so the server already ended our stream and viewing.
+    if (state.host) stopHosting('The connection dropped, so your stream ended. Go live again when you are ready.');
+    if (state.watch && state.watch.status !== 'ended') closeViewer('The connection dropped. Press Watch to try again.');
+  }
+  socket = ws;
+}
+
+export function setStreamList(streams: LiveStreamSummary[] | undefined) {
+  if (Array.isArray(streams)) set({ streams });
+}
+
+export function setStreamUser(userId: string | null) {
+  if (state.userId === userId) return;
+  if (!userId) {
+    if (state.host) stopHosting();
+    if (state.watch) leaveStream();
+  }
+  set({ userId, canStream: false });
+  if (userId) void refreshStreamPermission();
+}
+
+export async function refreshStreamPermission() {
+  if (!state.userId) return;
+  try {
+    const r = await apiRequest<{ canStream: boolean }>('/api/streams/me');
+    set({ canStream: Boolean(r.canStream) });
+  } catch {
+    // Keep the last known value
+  }
+}
+
+export function clearStreamNotice() {
+  set({ notice: '' });
+}
+
+// ---------- host ----------
+
+let hostMedia: MediaStream | null = null;
+let hostIce: RTCIceServer[] = [];
+const hostPeers = new Map<string, RTCPeerConnection>();
+
+export function streamingSupported(): boolean {
+  return typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getDisplayMedia) && typeof RTCPeerConnection !== 'undefined';
+}
+
+export function regionCropSupported(): boolean {
+  return typeof window !== 'undefined' && 'CropTarget' in window;
+}
+
+/** The open game on screen, if any: the area a stream is cropped to. */
+export function findStreamTarget(): HTMLElement | null {
+  const list = document.querySelectorAll<HTMLElement>('[data-live-stream-target]');
+  return list.length ? list[list.length - 1] : null;
+}
+
+export function currentGameName(): string {
+  return findStreamTarget()?.dataset.liveStreamTarget || '';
+}
+
+export async function goLive(opts: { title?: string; game?: string } = {}) {
+  if (state.host) return;
+  if (!state.canStream) throw new Error('You do not have permission to stream. Ask the admin.');
+  if (!streamingSupported()) throw new Error('This browser cannot stream. Use Chrome or Edge on a computer.');
+  if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error('Live connection is not ready. Try again in a moment.');
+  const target = findStreamTarget();
+  const game = (opts.game || target?.dataset.liveStreamTarget || 'HourDrop').slice(0, 60);
+  const media = await navigator.mediaDevices.getDisplayMedia({
+    video: { frameRate: { ideal: 30, max: 30 }, displaySurface: 'browser' },
+    audio: true,
+    preferCurrentTab: true,
+    selfBrowserSurface: 'include',
+    surfaceSwitching: 'exclude',
+    monitorTypeSurfaces: 'exclude',
+  } as DisplayMediaStreamOptions);
+  const [track] = media.getVideoTracks();
+  let cropped = false;
+  const cropTo = (track as MediaStreamTrack & { cropTo?: (t: unknown) => Promise<void> }).cropTo;
+  const CropTargetCtor = (window as unknown as { CropTarget?: { fromElement: (el: Element) => Promise<unknown> } }).CropTarget;
+  if (target && track && typeof cropTo === 'function' && CropTargetCtor) {
+    try {
+      await cropTo.call(track, await CropTargetCtor.fromElement(target));
+      cropped = true;
+    } catch {
+      // A different tab was picked, or cropping failed; the whole picked surface is shared.
+    }
+  }
+  if (track) {
+    track.contentHint = 'motion';
+    track.addEventListener('ended', () => stopHosting());
+  }
+  hostMedia = media;
+  const title = (opts.title || '').trim() || `${game} live`;
+  set({ host: { streamId: null, status: 'starting', title, game, viewers: 0, cropped, preview: media }, notice: '' });
+  if (!send({ type: 'stream:start', title, game })) {
+    stopHosting('Live connection is not ready. Try again in a moment.');
+  }
+}
+
+export function stopHosting(notice = '') {
+  const id = state.host?.streamId;
+  if (id) send({ type: 'stream:stop', streamId: id });
+  for (const pc of hostPeers.values()) pc.close();
+  hostPeers.clear();
+  hostMedia?.getTracks().forEach((t) => t.stop());
+  hostMedia = null;
+  set({ host: null, notice });
+}
+
+async function offerTo(viewerId: string) {
+  const id = state.host?.streamId;
+  if (!hostMedia || !id) return;
+  hostPeers.get(viewerId)?.close();
+  const pc = new RTCPeerConnection({ iceServers: hostIce });
+  hostPeers.set(viewerId, pc);
+  for (const t of hostMedia.getTracks()) pc.addTrack(t, hostMedia);
+  pc.onicecandidate = (e) => {
+    if (e.candidate) send({ type: 'stream:signal', streamId: id, to: viewerId, data: { candidate: e.candidate.toJSON() } });
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      if (hostPeers.get(viewerId) === pc) hostPeers.delete(viewerId);
+    }
+  };
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  send({ type: 'stream:signal', streamId: id, to: viewerId, data: { sdp: pc.localDescription?.toJSON() } });
+  // Keep each viewer's copy light: the streamer uploads one per viewer.
+  for (const sender of pc.getSenders()) {
+    if (sender.track?.kind !== 'video') continue;
+    const p = sender.getParameters();
+    if (!p.encodings?.length) p.encodings = [{}];
+    p.encodings[0].maxBitrate = 1_500_000;
+    void sender.setParameters(p).catch(() => null);
+  }
+}
+
+// ---------- viewer ----------
+
+let viewerPc: RTCPeerConnection | null = null;
+let viewerIce: RTCIceServer[] = [];
+let viewerChain: Promise<unknown> = Promise.resolve();
+
+export function watchStream(streamId: string) {
+  if (state.host?.streamId === streamId) return;
+  closeViewer();
+  set({ watch: { streamId, status: 'connecting', media: null } });
+  if (!send({ type: 'stream:join', streamId })) closeViewer('Live connection is not ready. Try again in a moment.', streamId);
+}
+
+export function leaveStream() {
+  const id = state.watch?.streamId;
+  if (id) send({ type: 'stream:leave', streamId: id });
+  closeViewer();
+  set({ watch: null });
+}
+
+function closeViewer(message?: string, streamId?: string) {
+  viewerPc?.close();
+  viewerPc = null;
+  const id = streamId || state.watch?.streamId;
+  if (message && id) set({ watch: { streamId: id, status: 'ended', message, media: null } });
+}
+
+function handleViewerSignal(streamId: string, data: { sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit }) {
+  viewerChain = viewerChain
+    .then(async () => {
+      if (state.watch?.streamId !== streamId) return;
+      if (data.sdp?.type === 'offer') {
+        viewerPc?.close();
+        const pc = new RTCPeerConnection({ iceServers: viewerIce });
+        viewerPc = pc;
+        pc.ontrack = (e) => {
+          const media = e.streams[0] || new MediaStream([e.track]);
+          if (state.watch?.streamId === streamId) set({ watch: { streamId, status: 'playing', media } });
+        };
+        pc.onicecandidate = (e) => {
+          if (e.candidate) send({ type: 'stream:signal', streamId, data: { candidate: e.candidate.toJSON() } });
+        };
+        pc.onconnectionstatechange = () => {
+          if (viewerPc !== pc) return;
+          if (pc.connectionState === 'failed') {
+            set({
+              watch: {
+                streamId,
+                status: 'failed',
+                media: null,
+                message: 'The video could not reach you on this network. Try again, or try another network.',
+              },
+            });
+          }
+        };
+        await pc.setRemoteDescription(data.sdp);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        send({ type: 'stream:signal', streamId, data: { sdp: pc.localDescription?.toJSON() } });
+      } else if (data.candidate && viewerPc) {
+        await viewerPc.addIceCandidate(data.candidate).catch(() => null);
+      }
+    })
+    .catch(() => null);
+}
+
+// ---------- events from /ws ----------
+
+export function handleStreamEvent(event: string, data: any): boolean {
+  switch (event) {
+    case 'streams:list':
+      setStreamList(data?.streams);
+      if (state.host?.streamId) {
+        const mine = (data?.streams as LiveStreamSummary[] | undefined)?.find((s) => s.id === state.host?.streamId);
+        if (mine && state.host) set({ host: { ...state.host, viewers: mine.viewerCount } });
+      }
+      return true;
+    case 'streams:permission':
+      if (data?.userId && data.userId === state.userId) {
+        set({ canStream: Boolean(data.canStream) });
+        if (!data.canStream && state.host) stopHosting('Admin removed your stream permission.');
+      }
+      return true;
+    case 'stream:started':
+      if (state.host && state.host.status === 'starting') {
+        hostIce = Array.isArray(data?.iceServers) ? data.iceServers : [];
+        set({ host: { ...state.host, streamId: String(data.streamId), status: 'live' } });
+      }
+      return true;
+    case 'stream:viewer-joined':
+      if (data?.streamId === state.host?.streamId) void offerTo(String(data.viewerId)).catch(() => null);
+      return true;
+    case 'stream:viewer-left':
+      if (data?.streamId === state.host?.streamId) {
+        hostPeers.get(String(data.viewerId))?.close();
+        hostPeers.delete(String(data.viewerId));
+      }
+      return true;
+    case 'stream:joined':
+      if (data?.streamId === state.watch?.streamId) viewerIce = Array.isArray(data?.iceServers) ? data.iceServers : [];
+      return true;
+    case 'stream:signal': {
+      if (!data?.streamId || !data?.data) return true;
+      if (data.from === 'host') {
+        handleViewerSignal(data.streamId, data.data);
+      } else if (data.streamId === state.host?.streamId) {
+        const pc = hostPeers.get(String(data.from));
+        if (!pc) return true;
+        if (data.data.sdp?.type === 'answer') void pc.setRemoteDescription(data.data.sdp).catch(() => null);
+        else if (data.data.candidate) void pc.addIceCandidate(data.data.candidate).catch(() => null);
+      }
+      return true;
+    }
+    case 'stream:ended':
+      if (data?.host && data.streamId === state.host?.streamId) {
+        hostMedia?.getTracks().forEach((t) => t.stop());
+        for (const pc of hostPeers.values()) pc.close();
+        hostPeers.clear();
+        hostMedia = null;
+        set({ host: null, notice: data.reason && data.reason !== 'The streamer ended the stream.' ? String(data.reason) : '' });
+      } else if (data?.streamId === state.watch?.streamId) {
+        closeViewer(String(data.reason || 'The stream ended.'));
+      }
+      return true;
+    case 'stream:error':
+      if (state.host?.status === 'starting' && !data?.streamId) {
+        stopHosting(String(data.error || 'Could not start the stream.'));
+      } else if (data?.streamId && data.streamId === state.watch?.streamId) {
+        closeViewer(String(data.error || 'Could not open this stream.'));
+      } else {
+        set({ notice: String(data?.error || 'Something went wrong with live streams.') });
+      }
+      return true;
+    default:
+      return event.startsWith('stream');
+  }
+}
+
+/** Admin: end any live stream. */
+export async function adminStopStream(streamId: string) {
+  await apiRequest(`/api/admin/streams/${encodeURIComponent(streamId)}/stop`, { method: 'POST' });
+}

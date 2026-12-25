@@ -4,6 +4,8 @@ import {
   Bell,
   Bot,
   Check,
+  ChevronDown,
+  ChevronUp,
   CloudRain,
   Coins,
   Copy,
@@ -12,7 +14,9 @@ import {
   Gift,
   Headphones,
   HelpCircle,
+  Maximize2,
   MessageSquare,
+  PanelRight,
   Pin,
   PinOff,
   Send,
@@ -20,6 +24,7 @@ import {
   Ticket,
   Trash2,
   Trophy,
+  Tv,
   Users,
   X,
 } from 'lucide-react';
@@ -42,6 +47,8 @@ import { isSharedBetMeta } from '../lib/betDisplay';
 import { SharedBetCard } from './SharedBetCard';
 import { SupportImage } from './SupportImage';
 import { VipBadge } from './VipBadge';
+import { LiveStreamsPanel } from './LiveStreamsPanel';
+import { useLiveStreams } from '../lib/liveStreamClient';
 
 function canAdminTipUserBase(m: { userId: string }, selfId?: string): boolean {
   return Boolean(m.userId) && m.userId !== 'system' && m.userId !== 'rainbot' && !m.userId.startsWith('bot_') && m.userId !== selfId;
@@ -81,6 +88,25 @@ interface ChatSidebarProps {
   onCloseMobile: () => void;
   desktopOpen?: boolean;
   onToggleDesktop?: () => void;
+  /** The chat room: chat opened mostly full screen with the live streams beside it (desktop). */
+  roomOpen?: boolean;
+  onOpenRoom?: () => void;
+  onCloseRoom?: () => void;
+  onDockRoom?: () => void;
+}
+
+const RAIN_COLLAPSED_KEY = 'hd.chat.rainCollapsed';
+
+function useIsWide(): boolean {
+  const query = '(min-width: 1024px)';
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
 }
 
 const USERNAME_COLOR_CLASSES = [
@@ -152,6 +178,10 @@ export function ChatSidebar({
   onCloseMobile,
   desktopOpen = true,
   onToggleDesktop,
+  roomOpen = false,
+  onOpenRoom,
+  onCloseRoom,
+  onDockRoom,
 }: ChatSidebarProps) {
   const safeMessages = Array.isArray(messages)
     ? messages.filter(
@@ -166,7 +196,40 @@ export function ChatSidebar({
   const safeCoinDrops = Array.isArray(coinDrops) ? coinDrops : [];
   const safeTriviaDrops = Array.isArray(triviaDrops) ? triviaDrops : [];
 
-  const [activeTab, setActiveTab] = useState<'public' | 'support'>('public');
+  const [activeTab, setActiveTab] = useState<'public' | 'support' | 'live'>('public');
+  const isWide = useIsWide();
+  const liveStreams = useLiveStreams();
+  const liveCount = liveStreams.streams.length;
+  // In the wide chat room the live streams sit beside the chat, so the Live tab is not needed there.
+  const liveBeside = roomOpen && isWide;
+  useEffect(() => {
+    if (liveBeside && activeTab === 'live') setActiveTab('public');
+  }, [liveBeside, activeTab]);
+  useEffect(() => {
+    if (!roomOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseRoom?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [roomOpen, onCloseRoom]);
+  const [rainCollapsed, setRainCollapsed] = useState(() => {
+    try {
+      return window.localStorage.getItem(RAIN_COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleRainCollapsed = () => {
+    setRainCollapsed((v) => {
+      try {
+        window.localStorage.setItem(RAIN_COLLAPSED_KEY, v ? '0' : '1');
+      } catch {
+        // Private mode: keep it for this visit only
+      }
+      return !v;
+    });
+  };
   const [rainCardMode, setRainCardMode] = useState<'balance' | 'wager'>('balance');
   const [mobileMounted, setMobileMounted] = useState(mobileOpen);
   const [mobileClosing, setMobileClosing] = useState(false);
@@ -757,7 +820,7 @@ export function ChatSidebar({
           <button
             type="button"
             onClick={() => setActiveTab('public')}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'public'
                 ? 'bg-amber-700/12 text-amber-700 border border-amber-700/35 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/40'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border border-transparent'
@@ -773,7 +836,7 @@ export function ChatSidebar({
           <button
             type="button"
             onClick={() => setActiveTab('support')}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'support'
                 ? 'bg-amber-400/15 text-amber-700 dark:text-amber-300 border border-amber-400/40'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border border-transparent'
@@ -787,15 +850,59 @@ export function ChatSidebar({
               </span>
             )}
           </button>
+          {!liveBeside && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('live')}
+              data-testid="chat-live-tab"
+              className={`flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'live'
+                  ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/40'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border border-transparent'
+              }`}
+            >
+              <Tv className="w-3.5 h-3.5" />
+              <span>Live</span>
+              {liveCount > 0 && (
+                <span className="min-w-[16px] h-4 px-1 rounded bg-rose-600 text-white font-mono text-[10px] font-bold flex items-center justify-center">
+                  {liveCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
-        {onToggleDesktop && (
+        {!roomOpen && onOpenRoom && (
           <button
             type="button"
-            onClick={onToggleDesktop}
+            onClick={onOpenRoom}
+            data-testid="open-chat-room"
             className="hidden lg:inline-flex p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
-            aria-label="Hide chat panel"
-            title="Hide chat panel"
+            aria-label="Open the chat room full screen"
+            title="Open the chat room full screen"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
+        )}
+        {roomOpen && onDockRoom && (
+          <button
+            type="button"
+            onClick={onDockRoom}
+            className="hidden lg:inline-flex p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+            aria-label="Shrink chat to the side panel"
+            title="Shrink chat to the side panel"
+          >
+            <PanelRight className="w-4 h-4" />
+          </button>
+        )}
+
+        {(roomOpen ? onCloseRoom : onToggleDesktop) && (
+          <button
+            type="button"
+            onClick={roomOpen ? onCloseRoom : onToggleDesktop}
+            className="hidden lg:inline-flex p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+            aria-label={roomOpen ? 'Close the chat room' : 'Hide chat panel'}
+            title={roomOpen ? 'Close the chat room' : 'Hide chat panel'}
           >
             <X className="w-4 h-4" />
           </button>
@@ -811,8 +918,45 @@ export function ChatSidebar({
         </button>
       </div>
 
+      {rainCollapsed ? (
+        <div className="px-2.5 py-1.5 border-b border-[var(--wallet-border)] dark:border-night-850 bg-[var(--valence-inset)] dark:bg-night-900 shrink-0">
+          <button
+            type="button"
+            onClick={toggleRainCollapsed}
+            data-testid="rain-expand"
+            aria-expanded="false"
+            aria-label="Show the rain panel"
+            className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left font-mono text-[11px] tabular-nums hover:bg-slate-200/50 dark:hover:bg-white/[0.04] cursor-pointer"
+          >
+            <CloudRain className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <span className={`truncate ${isLive ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-mist-300'}`}>
+              Balance {isLive ? 'ends' : 'in'} {formatCountdown(countdownMs)}
+            </span>
+            <span className="text-slate-400 dark:text-mist-500" aria-hidden="true">·</span>
+            <span className={`truncate ${isWagerLive ? 'font-semibold text-teal-700 dark:text-[#2EC486]' : 'text-slate-600 dark:text-mist-300'}`}>
+              Wager {isWagerLive ? 'ends' : 'in'} {formatCountdown(wagerCountdownMs)}
+            </span>
+            <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-mist-400" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <>
       {/* Interactive Dual Claim Airdrop Card (Balance Rain + Wager Rain) */}
       <div className="p-2.5 border-b border-[var(--wallet-border)] dark:border-night-850 bg-[var(--valence-inset)] dark:bg-night-900 shrink-0 transition-colors duration-250">
+        <div className="mb-1.5 flex items-center justify-between px-0.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-mist-400">
+            <CloudRain className="h-3 w-3" aria-hidden="true" /> Rain
+          </span>
+          <button
+            type="button"
+            onClick={toggleRainCollapsed}
+            data-testid="rain-collapse"
+            aria-expanded="true"
+            className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[10px] font-semibold text-slate-500 hover:bg-slate-200/60 hover:text-slate-900 dark:text-mist-400 dark:hover:bg-white/[0.06] dark:hover:text-white cursor-pointer"
+          >
+            Minimize <ChevronUp className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </div>
         <div
           className={`rounded-xl p-3 space-y-2.5 border ${
             rainCardMode === 'wager'
@@ -1097,8 +1241,12 @@ export function ChatSidebar({
           )}
         </div>
       </div>
+        </>
+      )}
 
-      {activeTab === 'public' ? (
+      {activeTab === 'live' ? (
+        <LiveStreamsPanel user={user} onRequireAuth={onRequireAuth} showHeader={false} className="relative flex-1" />
+      ) : activeTab === 'public' ? (
         <>
           {/* Pinned Chat Message Banner */}
           {pinnedMessage && (
@@ -2194,9 +2342,33 @@ export function ChatSidebar({
   return (
     <>
       {/* Desktop docked sidebar with smooth opening animation */}
-      {desktopMounted && (
+      {desktopMounted && !roomOpen && (
         <div className={`hidden lg:block w-[300px] xl:w-[320px] 2xl:w-[340px] shrink-0 h-[calc(100dvh-var(--hd-header-h,59px))] sticky top-[var(--hd-header-h,59px)] ${desktopClosing ? 'animate-chat-close-right' : 'animate-chat-open-right'}`}>
           {content}
+        </div>
+      )}
+
+      {/* Desktop chat room: chat opened mostly full screen, live streams beside it */}
+      {roomOpen && (
+        <div className="fixed inset-0 z-[55] hidden lg:flex items-stretch justify-center p-3 xl:p-5" data-testid="chat-room">
+          <div
+            className="fixed inset-0 bg-slate-900/55 dark:bg-black/65 backdrop-blur-sm animate-backdrop-fade"
+            onClick={onCloseRoom}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Chat room"
+            className="relative z-10 grid h-full w-full max-w-[1560px] grid-cols-[minmax(0,1fr)_minmax(360px,38%)] overflow-hidden rounded-2xl border border-[var(--wallet-border)] dark:border-night-800 shadow-2xl animate-fade-up"
+          >
+            <div className="min-h-0 min-w-0 [&>aside]:border-l-0">{content}</div>
+            <LiveStreamsPanel
+              user={user}
+              onRequireAuth={onRequireAuth}
+              className="border-l border-[var(--wallet-border)] dark:border-night-850"
+            />
+          </div>
         </div>
       )}
 
@@ -2207,7 +2379,7 @@ export function ChatSidebar({
             className={`fixed inset-0 bg-slate-900/50 dark:bg-black/60 backdrop-blur-sm ${mobileClosing ? 'animate-backdrop-fade-out' : 'animate-backdrop-fade'}`}
             onClick={onCloseMobile}
           />
-          <div className={`relative w-full max-w-sm h-full min-h-0 z-10 ${mobileClosing ? 'animate-drawer-out-right' : 'animate-drawer-in-right'}`}>
+          <div className={`relative w-full sm:max-w-xl h-full min-h-0 z-10 pt-[env(safe-area-inset-top)] bg-[var(--valence-bg)] dark:bg-night-925 ${mobileClosing ? 'animate-drawer-out-right' : 'animate-drawer-in-right'}`}>
             {content}
           </div>
         </div>

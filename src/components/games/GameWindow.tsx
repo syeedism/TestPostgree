@@ -50,6 +50,7 @@ import { AutoBetPanel } from './AutoBetPanel';
 import { GameSpeedBar } from './GameSpeedBar';
 import { WagerMiniStrip } from '../WagerProgress';
 import { BrandIntro } from '../BrandIntro';
+import { GoLiveButton } from '../LiveStreamsPanel';
 import {
   accumulateGameSessionStats,
   createEmptyGameSessionStats,
@@ -291,6 +292,8 @@ export function GameWindow({
             </button>
           )}
 
+          {user && <GoLiveButton game={meta.label} />}
+
           {onOpenProvablyFair && (
             <button
               type="button"
@@ -340,6 +343,7 @@ export function GameWindow({
 
       {/* Focused Game Panel Container */}
       <main
+        data-live-stream-target={meta.label}
         className={`relative z-10 flex-1 flex flex-col justify-center ${
           game === 'poker' ? 'p-2.5 sm:p-4' : 'p-3 sm:p-6'
         }`}
