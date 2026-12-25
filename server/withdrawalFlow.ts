@@ -19,6 +19,10 @@ export function cancelError(
 
 /** Why an admin decision is not allowed right now, or null. */
 export function decisionError(tx: TransactionRecord, decision: string): string | null {
+  // An automatic payment that may still go through must not also be refunded or paid by hand.
+  if (tx.reviewedBy === 'auto-withdraw' && decision !== 'reject_no_refund') {
+    return 'This withdrawal is being paid automatically. Wait; if it fails it comes back to you.';
+  }
   if (decision === 'processing') {
     if (tx.type !== 'withdrawal') return 'Only withdrawals can be marked as processing.';
     if (tx.processingAt) return 'This withdrawal is already processing.';

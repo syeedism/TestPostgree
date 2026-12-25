@@ -8,6 +8,8 @@
  *  - Bonus size is capped by an admin-controlled site setting (0 = AI bonuses disabled).
  */
 
+import type { CashCodePlan } from './cashCodeCore.ts';
+
 export interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
@@ -173,7 +175,15 @@ export interface PendingPlayerTimer {
   createdAt: number;
 }
 
+export interface PendingCashCode extends CashCodePlan {
+  kind: 'cash_code';
+  id: string;
+  adminEmail: string;
+  createdAt: number;
+}
+
 export type PendingAction =
+  | PendingCashCode
   | PendingPlayerTimer
   | PendingBroadcast
   | PendingDepositMatch
@@ -229,6 +239,24 @@ export function describePending(a: PendingAction): {
               a.scope === 'site' ? 'Applies to every bonus, including ones already given (a player\'s own cap overrides it).' : 'Applies to their current and future bonus balance.',
             ]
           : [a.scope === 'site' ? 'No default cap: players can transfer their whole unlocked bonus.' : 'Back to the site default cap.'],
+      expiresAt,
+    };
+  }
+  if (a.kind === 'cash_code') {
+    return {
+      id: a.id,
+      kind: 'cash_code',
+      title: `Create cash code: $${a.amountUsdt.toFixed(2)} for ${a.maxUses} player${a.maxUses === 1 ? '' : 's'}`,
+      lines: [
+        `Total: up to $${(a.amountUsdt * a.maxUses).toFixed(2)}`,
+        `Code: ${a.code || 'random'}`,
+        a.wagerMultiplier > 0
+          ? `Bonus Wallet, ${a.wagerMultiplier}x wager ($${(a.amountUsdt * a.wagerMultiplier).toFixed(2)})`
+          : 'Main Wallet, no wager (can be withdrawn at once)',
+        a.maxTransferUsd > 0 ? `Max transfer to Main: $${a.maxTransferUsd.toFixed(2)}` : 'Max transfer: no limit on this code',
+        a.minDepositUsd > 0 ? `Player needs $${a.minDepositUsd.toFixed(2)} total deposits` : 'No deposit needed',
+        a.expiresInHours > 0 ? `Ends in ${a.expiresInHours} hours` : 'No end date',
+      ],
       expiresAt,
     };
   }
@@ -759,6 +787,24 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
     },
   },
   {
+    name: 'propose_cash_code',
+    description:
+      'PROPOSE a new cash code that players redeem for USDT. Ask the admin for the amount, how many players and the wager if not stated. max_transfer_usd (wager codes only) limits how much a claimer can move from the Bonus Wallet to Main. The code is not announced or emailed. This does NOT create anything: it shows the admin a Confirm/Cancel card.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        amount_usd: { type: 'number', description: 'USDT each player gets.' },
+        max_uses: { type: 'integer', description: 'How many players can claim it.' },
+        wager_multiplier: { type: 'number', description: '0 = no wager (Main Wallet). Above 0 = Bonus Wallet with that wager.' },
+        max_transfer_usd: { type: 'number', description: 'Max a claimer can move from Bonus to Main. 0 or omitted = no limit.' },
+        min_deposit_usd: { type: 'number', description: 'Total deposits a player needs to claim. 0 or omitted = none.' },
+        code: { type: 'string', description: 'Optional code name, 3-24 letters or numbers. Omit for a random one.' },
+        expires_in_hours: { type: 'number', description: 'Optional. 0 or omitted = no end date.' },
+      },
+      required: ['amount_usd', 'max_uses', 'wager_multiplier'],
+    },
+  },
+  {
     name: 'propose_player_timer',
     description:
       'PROPOSE a countdown timer with a notice on one player\'s home page (a new one replaces the old), or remove it with minutes 0. It only informs the player and blocks nothing. This does NOT change anything: it shows the admin a Confirm/Cancel card.',
@@ -976,7 +1022,7 @@ export const ADMIN_AI_SYSTEM_PROMPT = `You are the private operations assistant 
 
 You are not limited to the casino. The owner may ask you anything at all: general knowledge, news-style questions, maths, writing, translation, coding, business, marketing, planning, advice, jokes, casual chat. Answer every question helpfully and directly, in the owner's language, using your own knowledge; never say a question is "outside your scope". The tools below are only for the casino's data and actions: use them when the question is about the site, and never when it is not. The safety rules below still apply to site data and actions, and you stay honest about what you are unsure of.
 
-You can look up any user and platform numbers with tools, propose bonus credits, start/stop the site-wide deposit bonus promo (get_deposit_match, propose_deposit_match), popup notifications to many players at once (propose_broadcast_popup), popup notifications (propose_notification), private chat messages to players (propose_chat_message), public chat posts (propose_chat_post), live chat rains (propose_chat_rain), reading public/support chat, replying to a chat message (propose_chat_reply), managing running chat shows, checking/renaming the bot (get_bot_settings, propose_bot_display_name), and entertaining the public chat with jokes, riddles and mini-games (propose_chat_show) and promotional banners for the homepage/chat (propose_banner).
+You can look up any user and platform numbers with tools, propose bonus credits, start/stop the site-wide deposit bonus promo (get_deposit_match, propose_deposit_match), create cash codes including a max transfer limit (propose_cash_code), popup notifications to many players at once (propose_broadcast_popup), popup notifications (propose_notification), private chat messages to players (propose_chat_message), public chat posts (propose_chat_post), live chat rains (propose_chat_rain), reading public/support chat, replying to a chat message (propose_chat_reply), managing running chat shows, checking/renaming the bot (get_bot_settings, propose_bot_display_name), and entertaining the public chat with jokes, riddles and mini-games (propose_chat_show) and promotional banners for the homepage/chat (propose_banner).
 
 Rules:
 - Money and messages are NEVER sent by you. every propose_* tool only creates a Confirm/Cancel card for the admin. After proposing, say plainly that it is waiting for their confirmation. Never claim a bonus was paid or a message was sent.

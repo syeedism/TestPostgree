@@ -113,6 +113,7 @@ import type {
 import type { VipTierId } from '../lib/vip';
 import { AdminUserFinder } from './AdminUserFinder';
 import { AdminPlayerTimer } from './AdminPlayerTimer';
+import { AdminAutoWithdraw } from './AdminAutoWithdraw';
 import { AdminVipPanel } from './AdminVipPanel';
 import { SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../lib/originalsSingleShot';
 import { AdminFuturesPanel } from './AdminFuturesPanel';
@@ -440,6 +441,7 @@ export function AdminConsoleView({
   const [ccMaxUses, setCcMaxUses] = useState('25');
   const [ccWagerMultiplier, setCcWagerMultiplier] = useState('0');
   const [ccMinDeposit, setCcMinDeposit] = useState('');
+  const [ccMaxTransfer, setCcMaxTransfer] = useState('');
   const [ccMinWager, setCcMinWager] = useState('');
   const [ccWagerWindow, setCcWagerWindow] = useState('24');
   const [ccExpiresInHours, setCcExpiresInHours] = useState('');
@@ -2115,6 +2117,7 @@ export function AdminConsoleView({
             wagerMultiplier: Math.max(0, Number(ccWagerMultiplier) || 0),
             minDepositUsd: Math.max(0, Number(ccMinDeposit) || 0),
             minWagerUsd: Math.max(0, Number(ccMinWager) || 0),
+            maxTransferUsd: Number(ccWagerMultiplier) > 0 ? Math.max(0, Number(ccMaxTransfer) || 0) : 0,
             minWagerWindowHours: Math.min(168, Math.max(1, Math.round(Number(ccWagerWindow) || 24))),
             expiresInHours: ccExpiresInHours.trim() ? Number(ccExpiresInHours) : undefined,
             note: ccNote.trim() || undefined,
@@ -2124,6 +2127,7 @@ export function AdminConsoleView({
       );
       setCashCodes(res.cashCodes);
       setCcCode('');
+      setCcMaxTransfer('');
       setCcNote('');
       setCcExpiresInHours('');
       setCcMinDeposit('');
@@ -3043,6 +3047,7 @@ export function AdminConsoleView({
       {/* TAB 1: PENDING DEPOSITS & WITHDRAWALS QUEUE */}
       {activeTab === 'requests' && (
         <div id="admin-requests-queue" className="scroll-mt-24 space-y-6">
+          <AdminAutoWithdraw />
           <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -4575,6 +4580,11 @@ export function AdminConsoleView({
                             {(cc.minDepositUsd ?? 0) > 0 && (
                               <span className="text-[10px] font-mono text-sky-600 dark:text-sky-300">
                                 dep ≥ ${cc.minDepositUsd}
+                              </span>
+                            )}
+                            {(cc.maxTransferUsd ?? 0) > 0 && (
+                              <span className="text-[10px] font-mono text-rose-600 dark:text-rose-300">
+                                max transfer ${cc.maxTransferUsd}
                               </span>
                             )}
                             {(cc.minWagerUsd ?? 0) > 0 && (
@@ -7375,6 +7385,21 @@ export function AdminConsoleView({
                     onChange={(e) => setCcMinDeposit(e.target.value)}
                     placeholder="None"
                     className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Max transfer (USD, opt, wager codes)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={ccMaxTransfer}
+                    onChange={(e) => setCcMaxTransfer(e.target.value)}
+                    disabled={!(Number(ccWagerMultiplier) > 0)}
+                    placeholder="No limit"
+                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50"
                   />
                 </div>
                 <div>

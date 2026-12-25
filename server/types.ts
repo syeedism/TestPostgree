@@ -245,6 +245,8 @@ export interface UserRecord {
   bonusWagerTargetUsd?: number;
   /** Admin-set max the player can move from Bonus Wallet to Main in one transfer (0 / unset = site default). */
   bonusTransferCapUsd?: number;
+  /** Max transfer that came with a claimed cash code; cleared at the next Bonus Wallet transfer. */
+  codeTransferCapUsd?: number;
   wagerCompletedUsd: number;
   wagerLedger?: WagerLedgerEntry[];
   rainBypassRequirements?: boolean;
@@ -708,6 +710,8 @@ export interface CashCodeRecord {
   expiresAt?: number | null;
   /** Claimers must have deposited at least this much in total (0 = no requirement). */
   minDepositUsd?: number;
+  /** Bonus Wallet codes only: max the claimer can move to Main (0 = no limit). */
+  maxTransferUsd?: number;
   /** Claimers must have wagered at least this much (qualifying bets) within the window (0 = none). */
   minWagerUsd?: number;
   /** Rolling window in hours for minWagerUsd (1-168). */

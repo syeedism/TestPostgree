@@ -56,7 +56,8 @@
    "note",
    "expiresInHours",
    "enabled",
-   "notifyUsersByEmail"
+   "notifyUsersByEmail",
+   "maxTransferUsd"
   ]
  },
  {
@@ -70,7 +71,8 @@
    "note",
    "minDepositUsd",
    "minWagerUsd",
-   "minWagerWindowHours"
+   "minWagerWindowHours",
+   "maxTransferUsd"
   ]
  },
  {

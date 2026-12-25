@@ -524,6 +524,7 @@ export interface CashCodeRecord {
   enabled: boolean;
   expiresAt?: number | null;
   minDepositUsd?: number;
+  maxTransferUsd?: number;
   minWagerUsd?: number;
   minWagerWindowHours?: number;
   createdByUserId?: string;

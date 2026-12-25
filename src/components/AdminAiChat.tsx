@@ -8,7 +8,7 @@ import { apiRequest } from '../lib/api';
 
 interface ActionCard {
   id: string;
-  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name' | 'deposit_match' | 'bonus_cap' | 'broadcast' | 'player_timer';
+  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name' | 'deposit_match' | 'bonus_cap' | 'broadcast' | 'player_timer' | 'cash_code';
   title: string;
   lines: string[];
   expiresAt: number;
@@ -163,7 +163,7 @@ function RichReply({ text }: { text: string }) {
 }
 
 function ActionCardView({ card }: { card: ActionCard }) {
-  const Icon = card.kind === 'bonus' || card.kind === 'bonus_cap' || card.kind === 'deposit_match' ? Gift : card.kind === 'rain' ? CloudRain : card.kind === 'banner' ? Image : card.kind === 'dm' ? MessageSquare : Megaphone;
+  const Icon = card.kind === 'bonus' || card.kind === 'bonus_cap' || card.kind === 'deposit_match' || card.kind === 'cash_code' ? Gift : card.kind === 'rain' ? CloudRain : card.kind === 'banner' ? Image : card.kind === 'dm' ? MessageSquare : Megaphone;
   const settled = card.state === 'done' || card.state === 'cancelled';
   return (
     <div

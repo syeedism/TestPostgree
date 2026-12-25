@@ -30,3 +30,10 @@ test('admin goes processing first, then processed', () => {
   assert.equal(decisionError(wd({ type: 'deposit' }), 'approve'), null);
   assert.equal(decisionError(wd(), 'reject'), null);
 });
+
+test('an automatic payment in progress cannot be refunded or paid again by hand', () => {
+  const auto = wd({ processingAt: 5, reviewedBy: 'auto-withdraw' });
+  assert.ok(decisionError(auto, 'reject'));
+  assert.ok(decisionError(auto, 'approve'));
+  assert.equal(decisionError(auto, 'reject_no_refund'), null);
+});

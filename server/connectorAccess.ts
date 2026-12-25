@@ -9,7 +9,8 @@ const ALWAYS_BLOCKED = [
   /^\/admin\/telegram\/setup$/,
   /^\/admin\/hd-wallet\/(?!status$)/,
 ];
-const READ_ONLY = [/^\/admin\/(deposit-currencies|app-release)(\/|$)/, /^\/admin\/users\/[^/]+\/deposit-addresses$/];
+// Turning automatic payouts on or off stays in the admin panel only.
+const READ_ONLY = [/^\/admin\/auto-withdraw(\/|$)/, /^\/admin\/(deposit-currencies|app-release)(\/|$)/, /^\/admin\/users\/[^/]+\/deposit-addresses$/];
 
 export function isConnectorAllowed(method: string, path: string): boolean {
   if (!/^[A-Za-z0-9/_:-]+$/.test(path)) return false;

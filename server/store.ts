@@ -1,4 +1,5 @@
 import { SINGLE_SHOT_APP_GAMES, STEPWISE_APP_GAMES, ALL_KIT_EDGES } from '../src/lib/originalsSingleShot.ts';
+import { bonusCap } from './bonusCap.ts';
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import crypto from 'node:crypto';
 import { sanitizePromoAnimation } from '../src/lib/promoLinks.ts';
@@ -1114,12 +1115,9 @@ export function sanitizeTriviaForClient(t: TriviaDropRecord) {
   };
 }
 
-/** Max a player can move from Bonus Wallet to Main in one transfer. Their own cap wins over the site default. 0 = no cap. */
+/** Max a player can move from Bonus Wallet to Main in one transfer. 0 = no cap. See bonusCap.ts. */
 export function getBonusTransferCapUsd(user: UserRecord): number {
-  const own = Number(user.bonusTransferCapUsd);
-  if (Number.isFinite(own) && own > 0) return own;
-  const site = Number(store.rainConfig.siteSettings?.bonusMaxTransferUsd);
-  return Number.isFinite(site) && site > 0 ? site : 0;
+  return bonusCap(user.bonusTransferCapUsd, store.rainConfig.siteSettings?.bonusMaxTransferUsd, user.codeTransferCapUsd);
 }
 
 export function addWalletWagerRequirement(

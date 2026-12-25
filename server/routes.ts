@@ -120,6 +120,8 @@ import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
+import { bonusCap } from './bonusCap.ts';
+import { registerAutoWithdraw } from './autoWithdraw.ts';
 import { registerTelegramRoutes } from './telegramInbox.ts';
 import { adminBotInternalKey, registerTelegramAdminRoutes } from './telegramAdminBot.ts';
 import {
@@ -850,6 +852,40 @@ export function createApiRouter() {
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
   registerAppReleaseRoutes(router, requireAdmin);
   registerUserNotificationRoutes(router, requireAuth);
+
+  registerAutoWithdraw(router, requireAdmin, (adminEmail, action, reason) => appendAdminLog({ adminEmail, action, reason }), {
+    onChanged: (tx) => {
+      notifyUserWalletUpdated(tx.userId);
+      notifyAdminWalletQueueChanged();
+    },
+    onPaid: async (tx) => {
+      const target = store.users[tx.userId];
+      if (!target || tx.status !== 'pending') return;
+      const amount = Math.abs(tx.amount);
+      tx.status = 'approved';
+      tx.reviewedAt = Date.now();
+      tx.details = `USDT (BEP20) withdrawal paid: ${amount} USDT to ${tx.address?.slice(0, 10)}...${tx.address?.slice(-6)} · TX ${tx.txHash?.slice(0, 12)}`;
+      saveNow();
+      await upsertTransactionDb(tx);
+      await appendAdminLog({ adminEmail: 'system', action: 'AUTO_APPROVE_WITHDRAWAL', targetUserId: target.id, targetUsername: target.username, reason: `${amount} USDT (BEP20) TX ${tx.txHash}` });
+      notifyUserWalletUpdated(target.id);
+      notifyAdminWalletQueueChanged();
+      notifyUserTransactionEvent(target.id, {
+        id: `ntf_${crypto.randomUUID().slice(0, 10)}`,
+        txId: tx.id,
+        type: 'withdrawal',
+        status: 'approved',
+        amount,
+        network: tx.network,
+        address: tx.address,
+        txHash: tx.txHash,
+        message: `Withdrawal sent: ${amount.toFixed(2)} USDT (BEP20).`,
+        createdAt: Date.now(),
+      });
+      void sendWithdrawApprovedEmail(target, tx);
+      pushToAdmin('approvals', 'Auto withdrawal sent', `${target.username}: ${amount.toFixed(2)} USDT`, { screen: 'requests' });
+    },
+  });
 
   // Switch off timed rain bypasses once their time is over.
   setInterval(() => {
@@ -2085,6 +2121,7 @@ export function createApiRouter() {
     user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) + transferAmt);
     user.bonusBalanceUsdt = remainingBonus < 0.005 ? 0 : remainingBonus;
     user.bonusWagerRemainingUsd = 0;
+    user.codeTransferCapUsd = 0;
     if (user.bonusBalanceUsdt === 0) {
       user.bonusWagerTargetUsd = 0;
     }
@@ -3396,6 +3433,9 @@ export function createApiRouter() {
     if (hasWager) {
       user.bonusBalanceUsdt = roundCrypto('USDT', (user.bonusBalanceUsdt || 0) + amountUsdt);
       addWalletWagerRequirement(user, 'bonus', wagerRequiredUsd);
+      const codeCap = Number(target.maxTransferUsd) || 0;
+      // Two capped codes: the lower limit applies.
+      if (codeCap > 0) user.codeTransferCapUsd = bonusCap(user.codeTransferCapUsd, 0, codeCap);
     } else {
       user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) + amountUsdt);
     }
@@ -3925,7 +3965,7 @@ export function createApiRouter() {
         rainWagerTargetUsd: Number((u.rainWagerTargetUsd || 0).toFixed(4)),
         bonusWagerRemainingUsd: Number((u.bonusWagerRemainingUsd || 0).toFixed(4)),
         bonusWagerTargetUsd: Number((u.bonusWagerTargetUsd || 0).toFixed(4)),
-        bonusTransferCapUsd: Number(u.bonusTransferCapUsd || 0),
+        bonusTransferCapUsd: bonusCap(u.bonusTransferCapUsd, 0, u.codeTransferCapUsd),
         wagerRemainingUsd: Number((u.rainWagerRemainingUsd || 0).toFixed(4)),
         wagerCompletedUsd: Number((u.wagerCompletedUsd || 0).toFixed(4)),
         rainBypassRequirements: Boolean(u.rainBypassRequirements),
@@ -4139,6 +4179,7 @@ export function createApiRouter() {
         }
         if (typeof maxTransferUsd === 'number' && Number.isFinite(maxTransferUsd) && maxTransferUsd >= 0 && maxTransferUsd <= 10_000_000) {
           target.bonusTransferCapUsd = Number(maxTransferUsd.toFixed(2));
+          target.codeTransferCapUsd = 0;
         }
       } else if (targetWallet === 'rain') {
         target.rainBalanceUsdt = roundCrypto(currency, (target.rainBalanceUsdt || 0) + cleanAmt);
@@ -4187,6 +4228,7 @@ export function createApiRouter() {
     }
     const cap = Number(raw.toFixed(2));
     target.bonusTransferCapUsd = cap;
+    target.codeTransferCapUsd = 0;
     await appendAdminLog({
       adminEmail: admin.email,
       action: cap > 0 ? `SET BONUS MAX TRANSFER $${cap}` : 'CLEAR BONUS MAX TRANSFER (site default)',
@@ -5959,6 +6001,7 @@ export function createApiRouter() {
       minDepositUsd,
       minWagerUsd,
       minWagerWindowHours,
+      maxTransferUsd,
       note,
       expiresInHours,
       enabled,
@@ -5966,6 +6009,7 @@ export function createApiRouter() {
     } = req.body as {
       minWagerUsd?: number;
       minWagerWindowHours?: number;
+      maxTransferUsd?: number;
       minDepositUsd?: number;
       code?: string;
       amountUsdt?: number;
@@ -6001,6 +6045,16 @@ export function createApiRouter() {
     const parsedWagerMult = wagerMultiplier == null ? 0 : Number(wagerMultiplier);
     if (!Number.isFinite(parsedWagerMult) || parsedWagerMult < 0 || parsedWagerMult > 100) {
       res.status(400).json({ error: 'Wager multiplier must be between 0x (no wager) and 100x.' });
+      return;
+    }
+
+    const parsedMaxTransfer = maxTransferUsd == null || maxTransferUsd === ('' as unknown) ? 0 : Number(maxTransferUsd);
+    if (!Number.isFinite(parsedMaxTransfer) || parsedMaxTransfer < 0 || parsedMaxTransfer > 10_000_000) {
+      res.status(400).json({ error: 'Max transfer must be between $0 and $10,000,000.' });
+      return;
+    }
+    if (parsedMaxTransfer > 0 && parsedWagerMult <= 0) {
+      res.status(400).json({ error: 'Max transfer needs a wager: it limits moving money out of the Bonus Wallet.' });
       return;
     }
 
@@ -6047,6 +6101,7 @@ export function createApiRouter() {
       minDepositUsd: Number(parsedMinDeposit.toFixed(2)),
       minWagerUsd: Number(parsedMinWager.toFixed(2)),
       minWagerWindowHours: parsedWindow,
+      maxTransferUsd: Number(parsedMaxTransfer.toFixed(2)),
       note: (note || '').trim().slice(0, 140) || undefined,
       enabled: enabled !== false,
       expiresAt,
@@ -6095,7 +6150,8 @@ export function createApiRouter() {
       return;
     }
 
-    const { enabled, maxUses, amountUsdt, wagerMultiplier, note, minDepositUsd, minWagerUsd, minWagerWindowHours } = req.body as {
+    const { enabled, maxUses, amountUsdt, wagerMultiplier, note, minDepositUsd, minWagerUsd, minWagerWindowHours, maxTransferUsd } = req.body as {
+      maxTransferUsd?: number;
       minWagerUsd?: number;
       minWagerWindowHours?: number;
       minDepositUsd?: number;
@@ -6128,6 +6184,10 @@ export function createApiRouter() {
     if (typeof note === 'string') {
       target.note = note.trim().slice(0, 140) || undefined;
     }
+    if (typeof maxTransferUsd === 'number' && Number.isFinite(maxTransferUsd) && maxTransferUsd >= 0 && maxTransferUsd <= 10_000_000) {
+      target.maxTransferUsd = Number(maxTransferUsd.toFixed(2));
+    }
+    if (!(target.wagerMultiplier > 0)) target.maxTransferUsd = 0;
     target.updatedAt = Date.now();
 
     await appendAdminLog({

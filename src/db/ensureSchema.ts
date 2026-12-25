@@ -285,6 +285,8 @@ export const POSTGRES_BOOTSTRAP_STATEMENTS: readonly string[] = [
   `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "created_by_user_id" text`,
   `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "created_by_username" text`,
   `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "refunded_at_ms" bigint`,
+  `ALTER TABLE "cash_codes" ADD COLUMN IF NOT EXISTS "max_transfer_usd" double precision NOT NULL DEFAULT 0`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "code_transfer_cap_usd" double precision NOT NULL DEFAULT 0`,
   // Columns added after the first release: CREATE TABLE IF NOT EXISTS does not add them to existing tables.
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vip_badge_override" text`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "active_originals" jsonb`,

@@ -12,6 +12,7 @@ import {
   getUserBetsDb,
   getUserTransactionsDb,
   insertAdminLogDb,
+  upsertCashCodeDb,
   upsertPromoBannerDb,
   upsertSupportMessageDb,
   upsertTransactionDb,
@@ -53,6 +54,7 @@ import {
 } from './rainEngine.ts';
 import { callClaude, useClaude } from './claudeBrain.ts';
 import { validatePlayerTimer } from './playerTimerCore.ts';
+import { validateCashCodePlan } from './cashCodeCore.ts';
 import { removePlayerTimer, setPlayerTimer } from './playerTimers.ts';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -644,6 +646,19 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       return {
         status: 'WAITING_FOR_ADMIN_CONFIRMATION',
         note: 'Nothing has been paid. The admin must press Confirm on the card.',
+        proposal: describePending(action),
+      };
+    }
+    case 'propose_cash_code': {
+      const v = validateCashCodePlan(input, getAdminAiBonusCap());
+      if (!v.ok) return { error: v.error };
+      if (v.plan.code && (store.cashCodes || []).some((x) => x.code.toUpperCase() === v.plan.code)) {
+        return { error: `Cash code "${v.plan.code}" already exists.` };
+      }
+      const action = pending.add((id, createdAt) => ({ kind: 'cash_code' as const, id, adminEmail, ...v.plan, createdAt }));
+      return {
+        status: 'WAITING_FOR_ADMIN_CONFIRMATION',
+        note: 'No code has been created. The admin must press Confirm on the card.',
         proposal: describePending(action),
       };
     }
@@ -1239,7 +1254,10 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
               done.push(`❌ ${it.title}: ${e instanceof Error ? e.message : 'failed'}`);
             }
           }
-          await deliver(done.join('\n').slice(0, 900));
+          let result = done.join('\n');
+          // Never post a new code in the public chat by accident.
+          if (place.kind === 'public') result = result.replace(/Cash code [A-Z0-9_-]+ is ready/g, 'Your cash code is ready (see Cash codes in admin)');
+          await deliver(result.slice(0, 900));
           return;
         }
         if (/^(no|n|nope|cancel|stop|never mind|nevermind|dont|don't|na|nah)\b[\s.!]*$/i.test(question)) {
@@ -1330,7 +1348,10 @@ async function executeBonus(a: Extract<PendingAction, { kind: 'bonus' }>, adminE
   if (wallet === 'bonus') {
     target.bonusBalanceUsdt = roundCrypto('USDT', (target.bonusBalanceUsdt || 0) + amt);
     if (wagerUsd > 0) addWalletWagerRequirement(target, 'bonus', wagerUsd);
-    if (a.maxTransferUsd && a.maxTransferUsd > 0) target.bonusTransferCapUsd = a.maxTransferUsd;
+    if (a.maxTransferUsd && a.maxTransferUsd > 0) {
+      target.bonusTransferCapUsd = a.maxTransferUsd;
+      target.codeTransferCapUsd = 0;
+    }
   } else {
     target.balances.USDT = roundCrypto('USDT', (target.balances.USDT || 0) + amt);
   }
@@ -1586,6 +1607,7 @@ async function executeBonusCap(a: Extract<PendingAction, { kind: 'bonus_cap' }>,
     const target = a.userId ? store.users[a.userId] : undefined;
     if (!target) throw new Error('That user no longer exists.');
     target.bonusTransferCapUsd = a.capUsd;
+    target.codeTransferCapUsd = 0;
     await appendLog({
       adminEmail,
       action: a.capUsd > 0 ? `AI SET BONUS MAX TRANSFER $${a.capUsd}` : 'AI CLEAR BONUS MAX TRANSFER',
@@ -1687,6 +1709,42 @@ async function executeBanner(a: Extract<PendingAction, { kind: 'banner' }>, admi
   return `Banner "${a.title}" is live on ${places.join(' and ')}.`;
 }
 
+async function executeCashCode(a: Extract<PendingAction, { kind: 'cash_code' }>, adminEmail: string): Promise<string> {
+  if (!Array.isArray(store.cashCodes)) store.cashCodes = [];
+  if (store.cashCodes.filter((c) => !c.createdByUserId).length >= 100) {
+    throw new Error('There are already 100 cash codes. Delete old ones first.');
+  }
+  const code = a.code || `HD-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+  if (store.cashCodes.some((c) => c.code.toUpperCase() === code)) throw new Error(`Cash code "${code}" already exists.`);
+  const now = Date.now();
+  const record = {
+    id: `cc_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
+    code,
+    amountUsdt: a.amountUsdt,
+    maxUses: a.maxUses,
+    wagerMultiplier: a.wagerMultiplier,
+    minDepositUsd: a.minDepositUsd,
+    maxTransferUsd: a.maxTransferUsd,
+    minWagerUsd: 0,
+    minWagerWindowHours: 24,
+    enabled: true,
+    expiresAt: a.expiresInHours > 0 ? now + a.expiresInHours * 3_600_000 : null,
+    claims: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  // Save first: a code that is not in the database must not be claimable.
+  await upsertCashCodeDb(record);
+  store.cashCodes.unshift(record);
+  saveNow();
+  await appendLog({
+    adminEmail,
+    action: 'AI CREATE_CASH_CODE',
+    reason: `${code} ($${a.amountUsdt} x ${a.maxUses}, ${a.wagerMultiplier}x, max transfer $${a.maxTransferUsd})`,
+  });
+  return `Cash code ${code} is ready.`;
+}
+
 async function executePlayerTimer(a: Extract<PendingAction, { kind: 'player_timer' }>, adminEmail: string): Promise<string> {
   const target = store.users[a.userId];
   if (!target) throw new Error('That user no longer exists.');
@@ -1717,6 +1775,8 @@ export async function confirmAdminAiAction(adminEmail: string, id: string): Prom
   switch (v.kind) {
     case 'player_timer':
       return executePlayerTimer(v, adminEmail);
+    case 'cash_code':
+      return executeCashCode(v, adminEmail);
     case 'bonus':
       return executeBonus(v, adminEmail);
     case 'notify':
