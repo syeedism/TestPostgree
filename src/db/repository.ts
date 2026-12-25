@@ -106,6 +106,7 @@ export function userRecordToRow(user: UserRecord): typeof users.$inferInsert {
     bonusTransferCapUsd: Number(user.bonusTransferCapUsd || 0),
     wagerCompletedUsd: Number(user.wagerCompletedUsd || 0),
     rainBypassRequirements: Boolean(user.rainBypassRequirements),
+    rainBypassUntilMs: user.rainBypassUntil ?? null,
     wagerLedger: Array.isArray(user.wagerLedger) ? user.wagerLedger.slice(-600) : [],
     wagerMilestones: Array.isArray(user.wagerMilestones) ? user.wagerMilestones.slice(0, 40) : [],
     vipBadgeOverride: isVipTierId(user.vipBadgeOverride) ? user.vipBadgeOverride : null,
@@ -157,6 +158,7 @@ export function rowToUserRecord(row: typeof users.$inferSelect): UserRecord {
     bonusTransferCapUsd: Number(row.bonusTransferCapUsd || 0),
     wagerCompletedUsd: Number(row.wagerCompletedUsd || 0),
     rainBypassRequirements: Boolean(row.rainBypassRequirements),
+    rainBypassUntil: row.rainBypassUntilMs ?? undefined,
     wagerLedger: Array.isArray(row.wagerLedger) ? row.wagerLedger : [],
     wagerMilestones: Array.isArray(row.wagerMilestones) ? row.wagerMilestones : [],
     vipBadgeOverride: isVipTierId(row.vipBadgeOverride) ? row.vipBadgeOverride : undefined,
@@ -264,6 +266,7 @@ export async function upsertUserDb(user: UserRecord): Promise<void> {
           bonusWagerTargetUsd: row.bonusWagerTargetUsd,
           wagerCompletedUsd: row.wagerCompletedUsd,
           rainBypassRequirements: row.rainBypassRequirements,
+          rainBypassUntilMs: row.rainBypassUntilMs,
           wagerLedger: row.wagerLedger,
           wagerMilestones: row.wagerMilestones,
           vipBadgeOverride: row.vipBadgeOverride,
@@ -443,6 +446,7 @@ export async function upsertTransactionDb(tx: TransactionRecord): Promise<void> 
           reviewedAtMs: tx.reviewedAt ?? null,
           reviewedBy: tx.reviewedBy ?? null,
           adminNote: tx.adminNote ?? null,
+          processingAtMs: tx.processingAt ?? null,
         },
       });
   } catch (error) {
@@ -490,6 +494,7 @@ function transactionRow(tx: TransactionRecord): typeof transactions.$inferInsert
     reviewedAtMs: tx.reviewedAt ?? null,
     reviewedBy: tx.reviewedBy ?? null,
     adminNote: tx.adminNote ?? null,
+    processingAtMs: tx.processingAt ?? null,
     createdAtMs: Number(tx.createdAt),
   };
 }
@@ -546,6 +551,7 @@ export async function getUserTransactionsDb(
       reviewedAt: t.reviewedAtMs ?? undefined,
       reviewedBy: t.reviewedBy ?? undefined,
       adminNote: t.adminNote ?? undefined,
+      processingAt: t.processingAtMs ?? undefined,
       createdAt: Number(t.createdAtMs),
     }));
   } catch (error) {
@@ -592,6 +598,7 @@ export async function getWalletRequestsDb(opts: {
       reviewedAt: t.reviewedAtMs ?? undefined,
       reviewedBy: t.reviewedBy ?? undefined,
       adminNote: t.adminNote ?? undefined,
+      processingAt: t.processingAtMs ?? undefined,
       createdAt: Number(t.createdAtMs),
     }));
   } catch (error) {
@@ -1605,6 +1612,7 @@ export async function fetchAllSnapshotFromDb(): Promise<LoadedDbSnapshot> {
         reviewedAt: t.reviewedAtMs ?? undefined,
         reviewedBy: t.reviewedBy ?? undefined,
         adminNote: t.adminNote ?? undefined,
+        processingAt: t.processingAtMs ?? undefined,
         createdAt: Number(t.createdAtMs),
       })),
       bets: betRows.map((b) => ({

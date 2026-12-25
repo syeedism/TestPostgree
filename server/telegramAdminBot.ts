@@ -112,7 +112,7 @@ async function overviewText() {
   return `<b>Overview</b>\n\n${lines.join('\n') || 'No stats.'}`;
 }
 
-type Wr = { id: string; type: string; status?: string; amount?: number; usdValue?: number; username?: string; symbol?: string; network?: string; address?: string; txHash?: string; createdAt: number };
+type Wr = { id: string; type: string; status?: string; amount?: number; usdValue?: number; username?: string; symbol?: string; network?: string; address?: string; txHash?: string; createdAt: number; processingAt?: number };
 
 async function showRequests(chatId: number | string, messageId?: number) {
   const d = await api<any>('GET', '/admin/overview');
@@ -121,14 +121,22 @@ async function showRequests(chatId: number | string, messageId?: number) {
   if (messageId) await edit(chatId, messageId, pending.length ? head : `${head}\n\nNothing waiting. ✅`, BACK);
   else if (!pending.length) await send(chatId, `${head}\n\nNothing waiting. ✅`, BACK);
   else await send(chatId, head, BACK);
-  for (const t of pending) await send(chatId, requestCard(t), requestButtons(t.id));
+  for (const t of pending) await send(chatId, requestCard(t), requestButtons(t.id, t.type, Boolean(t.processingAt)));
 }
 function requestCard(t: Wr) {
   return `${t.type === 'deposit' ? '⬇️ <b>Deposit</b>' : '⬆️ <b>Withdrawal</b>'}  ${usd(t.usdValue ?? t.amount)}
 👤 ${esc(t.username)}  ·  ${ago(t.createdAt)}
 ${t.amount !== undefined ? `${esc(t.amount)} ${esc(t.symbol || '')} ${esc(t.network || '')}\n` : ''}${t.address ? `<code>${esc(t.address)}</code>\n` : ''}${t.txHash ? `tx <code>${esc(t.txHash)}</code>` : ''}`;
 }
-const requestButtons = (id: string): Kb => [[{ text: '✅ Approve', data: `rq:${id}:a` }, { text: '❌ Reject', data: `rq:${id}:r` }], [{ text: '🚫 Reject, no refund', data: `rq:${id}:n` }]];
+const requestButtons = (id: string, type = 'withdrawal', processing = false): Kb => [
+  [
+    type === 'withdrawal' && !processing
+      ? { text: '⏳ Processing', data: `rq:${id}:p` }
+      : { text: type === 'withdrawal' ? '✅ Processed' : '✅ Approve', data: `rq:${id}:a` },
+    { text: '❌ Reject', data: `rq:${id}:r` },
+  ],
+  [{ text: '🚫 Reject, no refund', data: `rq:${id}:n` }],
+];
 
 type UserRow = { id: string; username: string; email: string };
 async function findUsers(q: string): Promise<UserRow[]> {
@@ -318,8 +326,11 @@ async function callback(chatId: number | string, messageId: number, data: string
   }
   if (kind === 'rq') {
     const decision = c ?? b;
-    const map: Record<string, string> = { a: 'approve', r: 'reject', n: 'reject_no_refund' };
+    const map: Record<string, string> = { p: 'processing', a: 'approve', r: 'reject', n: 'reject_no_refund' };
     await api('POST', `/admin/transactions/${a}/decision`, { decision: map[decision] });
+    if (map[decision] === 'processing') {
+      return edit(chatId, messageId, '⏳ <b>Processing.</b> The player can no longer cancel. Send the money, then tap Processed.', requestButtons(a, 'withdrawal', true));
+    }
     return edit(chatId, messageId, `${map[decision] === 'approve' ? '✅ Approved' : map[decision] === 'reject' ? '❌ Rejected (refunded)' : '🚫 Rejected, no refund'}`);
   }
   if (kind === 'u') { const card = await userCard(a); return edit(chatId, messageId, card.text, card.kb); }

@@ -100,6 +100,7 @@ export interface ClientUser {
   wagerRemainingUsd: number;
   wagerCompletedUsd: number;
   rainBypassRequirements?: boolean;
+  rainBypassUntil?: number;
   wagerMilestones?: UserWagerMilestone[];
   vipBadgeOverride?: VipTierId;
   canChat: boolean;
@@ -663,6 +664,8 @@ export interface TransactionRecord {
   reviewedAt?: number;
   reviewedBy?: string;
   adminNote?: string;
+  /** Withdrawals: when the admin started paying it. The player can no longer cancel. */
+  processingAt?: number;
   createdAt: number;
 }
 
@@ -703,6 +706,7 @@ export interface AdminUserRow {
   wagerRemainingUsd?: number;
   wagerCompletedUsd?: number;
   rainBypassRequirements?: boolean;
+  rainBypassUntil?: number;
   wagerMilestones?: UserWagerMilestone[];
   vipBadgeOverride?: VipTierId;
   clientSeed?: string;

@@ -118,6 +118,8 @@ import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vip
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
+import { cancelError, decisionError } from './withdrawalFlow.ts';
+import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
 import { registerTelegramRoutes } from './telegramInbox.ts';
 import { adminBotInternalKey, registerTelegramAdminRoutes } from './telegramAdminBot.ts';
 import {
@@ -848,6 +850,22 @@ export function createApiRouter() {
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
   registerAppReleaseRoutes(router, requireAdmin);
   registerUserNotificationRoutes(router, requireAuth);
+
+  // Switch off timed rain bypasses once their time is over.
+  setInterval(() => {
+    for (const u of expireRainBypasses(Object.values(store.users), Date.now())) {
+      saveNow();
+      void upsertUserDb(u).catch((e) => console.error('[rain-bypass] save failed:', (e as Error)?.message));
+      void appendAdminLog({
+        adminEmail: 'system',
+        action: 'DISABLE_RAIN_BYPASS',
+        targetUserId: u.id,
+        targetUsername: u.username,
+        reason: 'Timer ended',
+      }).catch((e) => console.error('[rain-bypass] log failed:', (e as Error)?.message));
+      notifyUserWalletUpdated(u.id);
+    }
+  }, 5_000).unref();
   registerPlayerTimerRoutes(router, requireAuth, requireAdmin, (id) => store.users[id], (adminEmail, action, user, reason) =>
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
@@ -3911,6 +3929,7 @@ export function createApiRouter() {
         wagerRemainingUsd: Number((u.rainWagerRemainingUsd || 0).toFixed(4)),
         wagerCompletedUsd: Number((u.wagerCompletedUsd || 0).toFixed(4)),
         rainBypassRequirements: Boolean(u.rainBypassRequirements),
+        rainBypassUntil: u.rainBypassUntil,
         wagerMilestones: Array.isArray(u.wagerMilestones) ? u.wagerMilestones.slice(0, 40) : [],
         vipBadgeOverride: u.vipBadgeOverride,
         clientSeed: u.fairness?.clientSeed || '',
@@ -4375,8 +4394,12 @@ export function createApiRouter() {
         res.status(404).json({ error: 'User not found.' });
         return;
       }
-      const { enabled, bypass } = (req.body || {}) as { enabled?: boolean; bypass?: boolean };
-      target.rainBypassRequirements = Boolean(enabled ?? bypass);
+      const { enabled, bypass, minutes } = (req.body || {}) as { enabled?: boolean; bypass?: boolean; minutes?: number };
+      const problem = setRainBypass(target, Boolean(enabled ?? bypass), minutes, Date.now());
+      if (problem) {
+        res.status(400).json({ error: problem });
+        return;
+      }
 
       await appendAdminLog({
         adminEmail: admin.email,
@@ -4384,14 +4407,14 @@ export function createApiRouter() {
         targetUserId: target.id,
         targetUsername: target.username,
         reason: target.rainBypassRequirements
-          ? 'Allowed to join Balance Rain, Wager Rain, and Coin Drops without requirements'
+          ? `Allowed to join Balance Rain, Wager Rain, and Coin Drops without requirements${target.rainBypassUntil ? ` until ${new Date(target.rainBypassUntil).toISOString()}` : ''}`
           : 'Restored standard rain eligibility requirements',
       });
       saveNow();
       await upsertUserDb(target);
       notifyUserWalletUpdated(target.id);
 
-      res.json({ ok: true, rainBypassRequirements: target.rainBypassRequirements });
+      res.json({ ok: true, rainBypassRequirements: target.rainBypassRequirements, rainBypassUntil: target.rainBypassUntil ?? null });
     }
   );
 
@@ -4864,28 +4887,62 @@ export function createApiRouter() {
     }
   );
 
+  /**
+   * Memory keeps only the newest 2,500 transactions; an older request that is still pending lives only in the
+   * database. Load it back, keeping a single copy even if two calls load it at once (no double refund).
+   */
+  async function findWalletRequest(txId: string): Promise<TransactionRecord | undefined> {
+    const inMemory = store.transactions.find((t) => t.id === txId);
+    if (inMemory) return inMemory;
+    try {
+      const rows = await getWalletRequestsDb({ limit: 1000, pendingOnly: true });
+      const already = store.transactions.find((t) => t.id === txId);
+      if (already) return already;
+      const found = rows?.find((r) => r.id === txId);
+      if (found) {
+        store.transactions.push(found);
+        store.transactions.sort((a, b) => b.createdAt - a.createdAt);
+      }
+      return found;
+    } catch (err) {
+      console.error('[wallet] could not load the request from the database:', (err as Error)?.message);
+      return undefined;
+    }
+  }
+
+  // Player: take a withdrawal back while the admin has not started paying it.
+  router.post('/wallet/withdraw/:txId/cancel', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.authUser!;
+    const tx = await findWalletRequest(req.params.txId);
+    // Nothing may be awaited between this check and the status change below.
+    const problem = cancelError(tx, user.id, user.suspended);
+    if (problem || !tx) {
+      res.status(problem?.status ?? 404).json({ error: problem?.error ?? 'Withdrawal request not found.' });
+      return;
+    }
+    const amount = Math.abs(tx.amount);
+    const netLabel = tx.network ? ` (${tx.network})` : '';
+    user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) + amount);
+    tx.status = 'rejected';
+    tx.reviewedAt = Date.now();
+    tx.reviewedBy = 'player';
+    tx.details = `USDT${netLabel} withdrawal cancelled by you & refunded (${amount} USDT)`;
+    saveNow();
+    await upsertUserDb(user);
+    await upsertTransactionDb(tx);
+    notifyUserWalletUpdated(user.id);
+    notifyAdminWalletQueueChanged();
+    pushToAdmin('approvals', 'Withdrawal cancelled', `${user.username} cancelled ${amount.toFixed(2)} USDT`, { screen: 'requests' });
+    res.json({ user: sanitizeUserForClient(user), transaction: tx, transactions: await getUserTransactionsForClient(user.id) });
+  });
+
   router.post(
     '/admin/transactions/:txId/decision',
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
       const admin = req.authUser!;
       const { txId } = req.params;
-      let tx = store.transactions.find((t) => t.id === txId);
-      if (!tx) {
-        // Memory keeps only the newest 2,500 transactions; an older request that is still pending lives only in
-        // the database. Load it back so it can be approved or rejected instead of staying stuck.
-        try {
-          const rows = await getWalletRequestsDb({ limit: 1000, pendingOnly: true });
-          const found = rows?.find((r) => r.id === txId);
-          if (found) {
-            store.transactions.push(found);
-            store.transactions.sort((a, b) => b.createdAt - a.createdAt);
-            tx = found;
-          }
-        } catch (err) {
-          console.error('[admin] could not load the request from the database:', (err as Error)?.message);
-        }
-      }
+      const tx = await findWalletRequest(txId);
       if (!tx || (tx.type !== 'deposit' && tx.type !== 'withdrawal')) {
         res.status(404).json({ error: 'Deposit or withdrawal transaction not found.' });
         return;
@@ -4902,12 +4959,47 @@ export function createApiRouter() {
       }
 
       const { decision, note, txHash } = req.body as {
-        decision?: 'approve' | 'reject' | 'reject_no_refund';
+        decision?: 'processing' | 'approve' | 'reject' | 'reject_no_refund';
         note?: string;
         txHash?: string;
       };
-      if (decision !== 'approve' && decision !== 'reject' && decision !== 'reject_no_refund') {
-        res.status(400).json({ error: 'Decision must be approve, reject or reject_no_refund.' });
+      if (decision !== 'processing' && decision !== 'approve' && decision !== 'reject' && decision !== 'reject_no_refund') {
+        res.status(400).json({ error: 'Decision must be processing, approve, reject or reject_no_refund.' });
+        return;
+      }
+      const notAllowed = decisionError(tx, decision);
+      if (notAllowed) {
+        res.status(400).json({ error: notAllowed });
+        return;
+      }
+
+      if (decision === 'processing') {
+        const amount = Math.abs(tx.amount);
+        tx.processingAt = Date.now();
+        tx.details = `USDT${tx.network ? ` (${tx.network})` : ''} withdrawal processing: ${amount} USDT`;
+        await appendAdminLog({
+          adminEmail: admin.email,
+          action: 'PROCESSING_WITHDRAWAL',
+          targetUserId: target.id,
+          targetUsername: target.username,
+          reason: `${amount} USDT`,
+        });
+        saveNow();
+        await upsertTransactionDb(tx);
+        notifyUserWalletUpdated(target.id);
+        notifyAdminWalletQueueChanged();
+        notifyUserTransactionEvent(target.id, {
+          id: `ntf_${crypto.randomUUID().slice(0, 10)}`,
+          txId: tx.id,
+          type: 'withdrawal',
+          status: 'pending',
+          amount,
+          network: tx.network,
+          address: tx.address,
+          message: `Your withdrawal of ${amount.toFixed(2)} USDT is being processed.`,
+          createdAt: Date.now(),
+        });
+        res.json({ transaction: tx });
         return;
       }
 
@@ -6493,6 +6585,7 @@ export function createApiRouter() {
         bonusWagerTargetUsd: Number((u.bonusWagerTargetUsd || 0).toFixed(4)),
         wagerCompletedUsd: Number((u.wagerCompletedUsd || 0).toFixed(4)),
         rainBypassRequirements: Boolean(u.rainBypassRequirements),
+        rainBypassUntil: u.rainBypassUntil,
         wagerMilestones: Array.isArray(u.wagerMilestones) ? u.wagerMilestones.slice(0, 40) : [],
         vipBadgeOverride: u.vipBadgeOverride,
         kyc: {

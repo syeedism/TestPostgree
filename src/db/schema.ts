@@ -61,6 +61,7 @@ export const users = pgTable('users', {
   bonusTransferCapUsd: doublePrecision('bonus_transfer_cap_usd').notNull().default(0),
   wagerCompletedUsd: doublePrecision('wager_completed_usd').notNull().default(0),
   rainBypassRequirements: boolean('rain_bypass_requirements').notNull().default(false),
+  rainBypassUntilMs: bigint('rain_bypass_until_ms', { mode: 'number' }),
   wagerLedger: jsonb('wager_ledger').$type<WagerLedgerEntry[]>().notNull().default([]),
   wagerMilestones: jsonb('wager_milestones').$type<UserWagerMilestone[]>().notNull().default([]),
   vipBadgeOverride: text('vip_badge_override'),
@@ -117,6 +118,7 @@ export const transactions = pgTable('transactions', {
   reviewedAtMs: bigint('reviewed_at_ms', { mode: 'number' }),
   reviewedBy: text('reviewed_by'),
   adminNote: text('admin_note'),
+  processingAtMs: bigint('processing_at_ms', { mode: 'number' }),
   createdAtMs: bigint('created_at_ms', { mode: 'number' }).notNull(),
 }, (t) => [
   index('idx_transactions_user_created').on(t.userId, t.createdAtMs.desc()),

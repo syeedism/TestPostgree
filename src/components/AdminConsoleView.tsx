@@ -379,6 +379,8 @@ export function AdminConsoleView({
 
   // Per-user Rain Bypass / Adjust Wager / Milestone state
   const [rainBypassBusyId, setRainBypassBusyId] = useState<string | null>(null);
+  /** How long the next rain bypass lasts, in minutes. 0 = no end. */
+  const [rainBypassMinutes, setRainBypassMinutes] = useState(0);
   const [addWagerMode, setAddWagerMode] = useState<'add' | 'remove'>('add');
   const [addWagerScope, setAddWagerScope] = useState<'total' | 'bonus' | 'rain'>('total');
   const [addWagerAmount, setAddWagerAmount] = useState('100');
@@ -1928,21 +1930,22 @@ export function AdminConsoleView({
     setRainBypassBusyId(targetUserId);
     setError('');
     try {
-      await apiRequest(`/api/admin/users/${targetUserId}/rain-bypass`, {
+      const saved = await apiRequest<{ rainBypassUntil: number | null }>(`/api/admin/users/${targetUserId}/rain-bypass`, {
         method: 'POST',
         body: JSON.stringify({
           bypass: nextBypass,
+          minutes: nextBypass ? rainBypassMinutes : 0,
           reason: nextBypass ? 'Admin VIP Rain Pass enabled' : 'Admin VIP Rain Pass revoked',
         }),
       });
       setUsers((prev) =>
         prev.map((u) =>
-          u.id === targetUserId ? { ...u, rainBypassRequirements: nextBypass } : u
+          u.id === targetUserId ? { ...u, rainBypassRequirements: nextBypass, rainBypassUntil: saved.rainBypassUntil ?? undefined } : u
         )
       );
       setUserDetails((prev) =>
         prev && prev.user.id === targetUserId
-          ? { ...prev, user: { ...prev.user, rainBypassRequirements: nextBypass } }
+          ? { ...prev, user: { ...prev.user, rainBypassRequirements: nextBypass, rainBypassUntil: saved.rainBypassUntil ?? undefined } }
           : prev
       );
       void fetchOverview();
@@ -2337,6 +2340,23 @@ export function AdminConsoleView({
       setAddressMsg(err instanceof Error ? err.message : 'Failed to update deposit addresses.');
     } finally {
       setAddressSaving(false);
+    }
+  };
+
+  const [processingBusyId, setProcessingBusyId] = useState<string | null>(null);
+  const handleMarkProcessing = async (txId: string) => {
+    setProcessingBusyId(txId);
+    setActionError('');
+    try {
+      await apiRequest(`/api/admin/transactions/${txId}/decision`, {
+        method: 'POST',
+        body: JSON.stringify({ decision: 'processing' }),
+      });
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not mark it as processing.');
+    } finally {
+      setProcessingBusyId(null);
+      void fetchOverview();
     }
   };
 
@@ -3189,7 +3209,7 @@ export function AdminConsoleView({
                                 : 'text-emerald-600 dark:text-emerald-400'
                             }`}
                           >
-                            {reqRow.status}
+                            {reqRow.status === 'pending' && reqRow.processingAt ? 'processing' : reqRow.reviewedBy === 'player' ? 'cancelled' : reqRow.status}
                           </span>
                         </div>
                       </div>
@@ -3230,18 +3250,29 @@ export function AdminConsoleView({
                         </span>
                         {reqRow.status === 'pending' ? (
                           <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReviewTarget({ tx: reqRow, decision: 'approve' });
-                                setReviewTxHash(reqRow.txHash || '');
-                                setReviewNote('');
-                                setReviewError('');
-                              }}
-                              className="px-3.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer"
-                            >
-                              Approve
-                            </button>
+                            {reqRow.type === 'withdrawal' && !reqRow.processingAt ? (
+                              <button
+                                type="button"
+                                disabled={processingBusyId === reqRow.id}
+                                onClick={() => void handleMarkProcessing(reqRow.id)}
+                                className="px-3.5 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-semibold text-amber-700 dark:text-amber-300 cursor-pointer disabled:opacity-50"
+                              >
+                                Processing
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReviewTarget({ tx: reqRow, decision: 'approve' });
+                                  setReviewTxHash(reqRow.txHash || '');
+                                  setReviewNote('');
+                                  setReviewError('');
+                                }}
+                                className="px-3.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                              >
+                                {reqRow.type === 'withdrawal' ? 'Processed' : 'Approve'}
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -3350,24 +3381,35 @@ export function AdminConsoleView({
                                   : 'text-emerald-600 dark:text-emerald-400'
                               }
                             >
-                              {reqRow.status}
+                              {reqRow.status === 'pending' && reqRow.processingAt ? 'processing' : reqRow.reviewedBy === 'player' ? 'cancelled' : reqRow.status}
                             </span>
                           </td>
                           <td className="py-2.5 px-4 text-right whitespace-nowrap space-x-1.5">
                             {reqRow.status === 'pending' ? (
                               <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setReviewTarget({ tx: reqRow, decision: 'approve' });
-                                    setReviewTxHash(reqRow.txHash || '');
-                                    setReviewNote('');
-                                    setReviewError('');
-                                  }}
-                                  className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 cursor-pointer"
-                                >
-                                  Approve
-                                </button>
+                                {reqRow.type === 'withdrawal' && !reqRow.processingAt ? (
+                                  <button
+                                    type="button"
+                                    disabled={processingBusyId === reqRow.id}
+                                    onClick={() => void handleMarkProcessing(reqRow.id)}
+                                    className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-[11px] font-medium text-amber-700 dark:text-amber-300 cursor-pointer disabled:opacity-50"
+                                  >
+                                    Processing
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReviewTarget({ tx: reqRow, decision: 'approve' });
+                                      setReviewTxHash(reqRow.txHash || '');
+                                      setReviewNote('');
+                                      setReviewError('');
+                                    }}
+                                    className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                                  >
+                                    {reqRow.type === 'withdrawal' ? 'Processed' : 'Approve'}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -9174,6 +9216,22 @@ export function AdminConsoleView({
                         {userDetails.user.suspended ? 'Restore Account' : 'Suspend Account'}
                       </button>
                     )}
+                    {!userDetails.user.rainBypassRequirements && (
+                      <select
+                        aria-label="How long the rain bypass lasts"
+                        value={rainBypassMinutes}
+                        onChange={(e) => setRainBypassMinutes(Number(e.target.value))}
+                        className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                      >
+                        <option value={0}>Bypass: no end</option>
+                        <option value={60}>Bypass: 1 hour</option>
+                        <option value={360}>Bypass: 6 hours</option>
+                        <option value={1440}>Bypass: 1 day</option>
+                        <option value={4320}>Bypass: 3 days</option>
+                        <option value={10080}>Bypass: 7 days</option>
+                        <option value={43200}>Bypass: 30 days</option>
+                      </select>
+                    )}
                     <button
                       type="button"
                       disabled={rainBypassBusyId === userDetails.user.id}
@@ -9191,7 +9249,7 @@ export function AdminConsoleView({
                     >
                       <CloudRain className="w-3.5 h-3.5" />
                       {userDetails.user.rainBypassRequirements
-                        ? 'Rain Bypass: ENABLED'
+                        ? `Rain Bypass: ENABLED${userDetails.user.rainBypassUntil ? ` until ${new Date(userDetails.user.rainBypassUntil).toLocaleString()}` : ''}`
                         : 'Allow Rain Without Requirements'}
                     </button>
                   </div>

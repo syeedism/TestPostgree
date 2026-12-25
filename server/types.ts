@@ -139,6 +139,8 @@ export interface TransactionRecord {
   reviewedAt?: number;
   reviewedBy?: string;
   adminNote?: string;
+  /** Withdrawals: when the admin started paying it. The player can no longer cancel. */
+  processingAt?: number;
   createdAt: number;
 }
 
@@ -246,6 +248,8 @@ export interface UserRecord {
   wagerCompletedUsd: number;
   wagerLedger?: WagerLedgerEntry[];
   rainBypassRequirements?: boolean;
+  /** When a timed rain bypass ends (unset = no end). */
+  rainBypassUntil?: number;
   wagerMilestones?: UserWagerMilestone[];
   /** VIP badge granted by an admin. The displayed tier is max(earned by wager, this). */
   vipBadgeOverride?: VipTierId;

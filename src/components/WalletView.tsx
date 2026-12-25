@@ -62,6 +62,7 @@ export function WalletView({
   }, [user?.id]);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [checkingTxId, setCheckingTxId] = useState<string | null>(null);
+  const [cancellingTxId, setCancellingTxId] = useState<string | null>(null);
   const [pendingCheckMsg, setPendingCheckMsg] = useState<
     Record<string, { ok: boolean; text: string }>
   >({});
@@ -273,6 +274,23 @@ export function WalletView({
       setDetailExpanded(true);
     }
     onSelectWallet?.(walletId);
+  };
+
+  const handleCancelWithdrawal = async (txId: string, amount: number) => {
+    if (!window.confirm(`Cancel your ${amount} USDT withdrawal? The money goes back to your Main Wallet.`)) return;
+    setCancellingTxId(txId);
+    try {
+      const res = await apiRequest<{ user: ClientUser; transactions: TransactionRecord[] }>(
+        `/api/wallet/withdraw/${encodeURIComponent(txId)}/cancel`,
+        { method: 'POST' }
+      );
+      setTransactions(res.transactions);
+      onUserUpdate(res.user);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not cancel the withdrawal.');
+    } finally {
+      setCancellingTxId(null);
+    }
   };
 
   const handleCheckDepositOnchain = async (txId: string) => {
@@ -1321,8 +1339,18 @@ export function WalletView({
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="rounded-md border border-yellow-500/30 bg-yellow-500/10 px-2 py-1 font-mono text-[10px] font-semibold text-yellow-700 dark:text-yellow-300">
-                      {tx.type === 'deposit' ? 'Scanning on-chain' : 'Pending review'}
+                      {tx.type === 'deposit' ? 'Scanning on-chain' : tx.processingAt ? 'Processing' : 'Pending review'}
                     </span>
+                    {tx.type === 'withdrawal' && !tx.processingAt && (
+                      <button
+                        type="button"
+                        disabled={cancellingTxId === tx.id}
+                        onClick={() => void handleCancelWithdrawal(tx.id, Math.abs(tx.amount))}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 dark:text-red-300 disabled:opacity-50 cursor-pointer"
+                      >
+                        {cancellingTxId === tx.id ? 'Cancelling…' : 'Cancel'}
+                      </button>
+                    )}
                     {tx.type === 'deposit' && (
                       <button
                         type="button"
@@ -1529,7 +1557,7 @@ export function WalletView({
                                   : 'text-blue-600 dark:text-blue-400'
                             }`}
                           >
-                            {status}
+                            {status === 'pending' && tx.processingAt ? 'processing' : tx.reviewedBy === 'player' ? 'cancelled' : status}
                           </div>
                         </div>
                       </div>
@@ -1665,7 +1693,7 @@ export function WalletView({
                                     : 'text-blue-600 dark:text-blue-400 font-semibold'
                               }
                             >
-                              {status}
+                              {status === 'pending' && tx.processingAt ? 'processing' : tx.reviewedBy === 'player' ? 'cancelled' : status}
                             </span>
                           </td>
                           <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300 max-w-[340px] space-y-0.5">

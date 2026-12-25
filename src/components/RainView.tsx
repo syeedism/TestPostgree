@@ -295,7 +295,7 @@ export function RainView({
             {user.rainBypassRequirements && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border bg-amber-500/15 border-amber-400/45 text-amber-700 dark:text-amber-300 font-semibold">
                 <Sparkles className="w-3.5 h-3.5" />
-                VIP Rain Pass Active
+                VIP Rain Pass Active{user.rainBypassUntil ? ` until ${new Date(user.rainBypassUntil).toLocaleString()}` : ''}
               </span>
             )}
             <span

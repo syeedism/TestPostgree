@@ -455,7 +455,8 @@
   "path": "/admin/users/:userId/rain-bypass",
   "fields": [
    "enabled",
-   "bypass"
+   "bypass",
+   "minutes"
   ]
  },
  {
