@@ -5227,6 +5227,18 @@ export function AdminConsoleView({
                 </div>
                 <div>
                   <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                    Reason shown while withdrawals are off
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={240}
+                    value={siteDraft.withdrawalsPausedMessage}
+                    onChange={(e) => setSiteDraft((p) => ({ ...p, withdrawalsPausedMessage: e.target.value }))}
+                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
                     Maintenance Banner Message
                   </label>
                   <input

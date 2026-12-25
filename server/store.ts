@@ -141,6 +141,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   cashCodesEnabled: true,
   depositsEnabled: true,
   withdrawalsEnabled: true,
+  withdrawalsPausedMessage: 'We are upgrading to auto withdrawal. Withdrawals are paused for a short time.',
   minWithdrawalUsd: 1,
   maxWithdrawalUsd: 50_000,
   requireKycForWithdrawal: false,
@@ -467,6 +468,10 @@ export function sanitizeSiteSettings(
       typeof r.depositsEnabled === 'boolean' ? r.depositsEnabled : prev.depositsEnabled,
     withdrawalsEnabled:
       typeof r.withdrawalsEnabled === 'boolean' ? r.withdrawalsEnabled : prev.withdrawalsEnabled,
+    withdrawalsPausedMessage:
+      typeof r.withdrawalsPausedMessage === 'string' && r.withdrawalsPausedMessage.trim()
+        ? r.withdrawalsPausedMessage.trim().slice(0, 240)
+        : prev.withdrawalsPausedMessage,
     minWithdrawalUsd: minWd,
     maxWithdrawalUsd: maxWd,
     requireKycForWithdrawal:

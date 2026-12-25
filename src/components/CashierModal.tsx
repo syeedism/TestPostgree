@@ -721,7 +721,9 @@ export function CashierModal({
             <div className="mx-auto max-w-xl">
               {siteSettings?.withdrawalsEnabled === false ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600 dark:border-white/[0.09] dark:bg-[#11100E] dark:text-slate-400">
-                  Withdrawals are temporarily paused by Admin. Please check back shortly.
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">Withdrawals are paused</p>
+                  <p className="mt-2">{siteSettings.withdrawalsPausedMessage || 'We are upgrading to auto withdrawal. Withdrawals are paused for a short time.'}</p>
+                  <p className="mt-2">Your balance is safe. Please check back soon.</p>
                 </div>
               ) : (
                 <form onSubmit={handleWithdraw} className="space-y-4">

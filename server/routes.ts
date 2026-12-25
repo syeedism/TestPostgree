@@ -2168,7 +2168,7 @@ export function createApiRouter() {
       return;
     }
     if (!settings.withdrawalsEnabled && !user.isAdmin) {
-      res.status(403).json({ error: 'Withdrawals are temporarily paused by Admin.' });
+      res.status(403).json({ error: settings.withdrawalsPausedMessage });
       return;
     }
     if (settings.requireKycForWithdrawal && user.kyc.status !== 'verified' && !user.isAdmin) {

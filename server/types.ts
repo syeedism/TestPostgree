@@ -520,6 +520,8 @@ export interface SiteSettings {
   cashCodesEnabled: boolean;
   depositsEnabled: boolean;
   withdrawalsEnabled: boolean;
+  /** Reason players see on the withdraw page while withdrawals are off. */
+  withdrawalsPausedMessage: string;
   minWithdrawalUsd: number;
   maxWithdrawalUsd: number;
   requireKycForWithdrawal: boolean;

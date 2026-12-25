@@ -60,6 +60,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   cashCodesEnabled: true,
   depositsEnabled: true,
   withdrawalsEnabled: true,
+  withdrawalsPausedMessage: 'We are upgrading to auto withdrawal. Withdrawals are paused for a short time.',
   minWithdrawalUsd: 1,
   maxWithdrawalUsd: 50_000,
   requireKycForWithdrawal: false,
