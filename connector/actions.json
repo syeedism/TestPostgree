@@ -1,0 +1,567 @@
+[
+ {
+  "method": "GET",
+  "path": "/admin/app-release",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/bots",
+  "fields": [
+   "username",
+   "rainAmountUsd",
+   "chatEnabled",
+   "rainEnabled",
+   "customPhrases"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/admin/bots/:botId",
+  "fields": [
+   "rainAmountUsd",
+   "chatEnabled",
+   "rainEnabled",
+   "customPhrases"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/bots/:botId",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/bots/:botId/chat",
+  "fields": [
+   "text"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/bots/:botId/rain",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/cash-codes",
+  "fields": [
+   "code",
+   "amountUsdt",
+   "maxUses",
+   "wagerMultiplier",
+   "minDepositUsd",
+   "minWagerUsd",
+   "minWagerWindowHours",
+   "note",
+   "expiresInHours",
+   "enabled",
+   "notifyUsersByEmail"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/admin/cash-codes/:codeId",
+  "fields": [
+   "enabled",
+   "maxUses",
+   "amountUsdt",
+   "wagerMultiplier",
+   "note",
+   "minDepositUsd",
+   "minWagerUsd",
+   "minWagerWindowHours"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/cash-codes/:codeId",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/cash-codes/:codeId/share",
+  "fields": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/chat/:messageId",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/:messageId/pin",
+  "fields": [
+   "unpin"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/clear",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/coindrop",
+  "fields": [
+   "title",
+   "potUsdt",
+   "maxParticipants",
+   "durationMinutes",
+   "minBalanceUsd",
+   "minWagerUsd",
+   "lookbackDays",
+   "minOdd",
+   "wagerMultiplier"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/coindrop/:dropId/settle",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/notice",
+  "fields": [
+   "title",
+   "body",
+   "category",
+   "pinToTop",
+   "ctaLabel",
+   "ctaTarget"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/rainbot-say",
+  "fields": [
+   "text"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/trivia",
+  "fields": [
+   "question",
+   "answer",
+   "hint",
+   "rewardUsdt",
+   "maxWinners",
+   "wagerMultiplier",
+   "durationMinutes"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/chat/trivia/:triviaId/close",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/config",
+  "fields": [
+   "rewardPercent",
+   "minBalanceUsd",
+   "maxClaimUsd",
+   "dropIntervalMinutes",
+   "claimWindowMinutes",
+   "autoRainEnabled",
+   "wagerRainEnabled",
+   "wagerRainPotUsd",
+   "wagerRainMinWagerUsd",
+   "wagerRainMinOdd",
+   "wagerRainLookbackDays",
+   "wagerRainIntervalMinutes",
+   "wagerRainJoinWindowMinutes",
+   "wagerRainMinDepositUsd",
+   "wagerRainDepositWithinDays",
+   "wagerRainNextDropAt",
+   "applyFrom",
+   "botBalanceRainMinCount",
+   "botBalanceRainMaxCount",
+   "botBalanceRainShareMinUsd",
+   "botBalanceRainShareMaxUsd",
+   "botWagerRainMinCount",
+   "botWagerRainMaxCount",
+   "botWagerRainShareMinUsd",
+   "botWagerRainShareMaxUsd"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/deposits/scan-onchain",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/emails/send-promotion",
+  "fields": [
+   "badge",
+   "subject",
+   "headline",
+   "message",
+   "promoCode",
+   "ctaLabel",
+   "audience"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/emails/status",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/emails/test",
+  "fields": [
+   "recipientEmail"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/futures",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/futures/:id/close",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/game-edges",
+  "fields": [
+   "gameHouseEdges",
+   "resetDefaults"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/hd-wallet/status",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/maintenance/updates",
+  "fields": [
+   "text"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/maintenance/updates/:id",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/admin/overview",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/promo-banners",
+  "fields": [
+   "enabled",
+   "badge",
+   "title",
+   "subtitle",
+   "ctaText",
+   "ctaTarget",
+   "accentColor",
+   "notifyUsersByEmail"
+  ]
+ },
+ {
+  "method": "PATCH",
+  "path": "/admin/promo-banners/:bannerId",
+  "fields": [
+   "enabled",
+   "badge",
+   "title",
+   "subtitle",
+   "ctaText",
+   "ctaTarget",
+   "accentColor"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/promo-banners/:bannerId",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/rain/close",
+  "fields": [
+   "rainType"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/rain/trigger",
+  "fields": [
+   "windowMinutes",
+   "rainType"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/site-settings",
+  "fields": [
+   "resetDefaults"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/support/:userId/read",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/support/:userId/reply",
+  "fields": [
+   "text",
+   "image",
+   "file"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/support/threads",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/admin/telegram/chats",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/admin/telegram/chats/:chatId/messages",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/telegram/chats/:chatId/read",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/telegram/chats/:chatId/reply",
+  "fields": [
+   "text"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/telegram/status",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/tip",
+  "fields": [
+   "userId",
+   "username",
+   "amountUsdt",
+   "note"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/transactions/:txId/decision",
+  "fields": [
+   "decision",
+   "note",
+   "txHash"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/add-wager",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/balance",
+  "fields": [
+   "walletType",
+   "mode",
+   "amount",
+   "requiredWagerUsd",
+   "maxTransferUsd",
+   "reason"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/bonus-cap",
+  "fields": [
+   "capUsd"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/users/:userId/details",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/kyc",
+  "fields": [
+   "status",
+   "reason"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/milestones",
+  "fields": [
+   "title",
+   "targetWagerUsd",
+   "minOdd",
+   "rewardUsdt",
+   "walletType",
+   "wagerMultiplier"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/users/:userId/milestones/:milestoneId",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/rain-bypass",
+  "fields": [
+   "enabled",
+   "bypass"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/suspend",
+  "fields": [
+   "suspended",
+   "reason"
+  ]
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/vip-badge",
+  "fields": [
+   "tier",
+   "reason"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/users/:userId/vip-badge",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/wager",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/admin/vip-reloads",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/vip-reloads",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/admin/vip-transfers",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/admin/vip-transfers/:id/betslip",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/vip-transfers/:id/review",
+  "fields": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/wager-race/:raceId",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/wager-race/:raceId/settle",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/wager-race/start",
+  "fields": [
+   "title",
+   "prizePoolUsdt",
+   "prizeSplits",
+   "minOdd",
+   "durationMinutes",
+   "walletType",
+   "wagerMultiplier",
+   "notifyUsersByEmail"
+  ]
+ },
+ {
+  "method": "GET",
+  "path": "/admin/wallet-requests",
+  "fields": []
+ },
+ {
+  "method": "GET",
+  "path": "/poker/admin/bots",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/admin/bots/assign",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/admin/bots/create",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/admin/bots/delete",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/admin/bots/remove",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/admin/bots/update",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/admin/tables",
+  "fields": []
+ },
+ {
+  "method": "DELETE",
+  "path": "/poker/admin/tables/:id",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/poker/mtt/:id/add-player",
+  "fields": []
+ }
+]

@@ -1,4 +1,5 @@
 import { isPostgresConfigured } from '../src/db/index.ts';
+import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
 import { recordUserIp } from './userIpLog.ts';
 import crypto from 'node:crypto';
@@ -770,6 +771,21 @@ export function createApiRouter() {
         next();
         return;
       }
+    }
+
+    // The Claude admin connector (a separate service) acts as admin, only on the actions connectorAccess allows.
+    if (hasConnectorKey(raw.headers['x-hd-connector'])) {
+      const adminId = store.emailIndex[ADMIN_EMAIL];
+      const adminUser = adminId ? store.users[adminId] : undefined;
+      if (!adminUser?.isAdmin || !isConnectorAllowed(req.method, req.path)) {
+        res.status(403).json({ error: 'This action is not available through the connector.' });
+        return;
+      }
+      console.log(`[connector] ${req.method} ${req.path}`);
+      req.authUser = adminUser;
+      req.sessionToken = '';
+      next();
+      return;
     }
 
     try {
