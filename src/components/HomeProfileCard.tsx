@@ -1,7 +1,7 @@
-import { Crown } from 'lucide-react';
+import { Crown, Wallet } from 'lucide-react';
+import { requestProfileTab } from './ProfileView';
 import { resolveVipStatus } from '../lib/vip';
-import type { ClientUser, RainConfig, RainRound } from '../types';
-import { RainHourglass, formatClock, useRainClock } from './RainHourglass';
+import type { ClientUser } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { PlayerAvatar } from './PlayerAvatar';
 import { UpcomingTournaments } from './UpcomingTournaments';
@@ -9,9 +9,6 @@ import { VIP_TIER_STYLES, VipBadge } from './VipBadge';
 
 interface HomeProfileCardProps {
   user: ClientUser;
-  rainConfig: RainConfig;
-  currentRainRound: RainRound | null;
-  nextRainAt: number;
   onNavigateSection?: (s: AppSectionId) => void;
   onOpenTournament?: (code: string | null) => void;
 }
@@ -20,16 +17,15 @@ const money = (n: number) =>
   `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 /** Home page hero for signed-in players: who they are, their VIP climb, and the sand running to the next rain. */
-export function HomeProfileCard({ user, rainConfig, currentRainRound, nextRainAt, onNavigateSection, onOpenTournament }: HomeProfileCardProps) {
+export function HomeProfileCard({ user, onNavigateSection, onOpenTournament }: HomeProfileCardProps) {
   const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
   const nextStyle = vip.nextTier ? VIP_TIER_STYLES[vip.nextTier.id] : null;
   const barColor = (nextStyle ?? (vip.tier ? VIP_TIER_STYLES[vip.tier.id] : null))?.solid ?? 'bg-amber-500';
   const pct = Math.round(vip.progressPct);
-  const clock = useRainClock(rainConfig, currentRainRound, nextRainAt);
 
   return (
-    <section aria-label="Profile overview" className="hd-profile p-5 sm:p-7 animate-fade-up">
-      <div className="relative z-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-stretch">
+    <section aria-label="Profile overview" className="hd-profile h-full p-5 sm:p-7 animate-fade-up">
+      <div className="relative z-10 grid gap-6">
         <div className="min-w-0 space-y-5">
           <div className="flex items-center gap-4">
             <PlayerAvatar username={user.username} avatarUrl={user.avatarUrl} size="xl" isAdmin={user.isAdmin} />
@@ -80,6 +76,22 @@ export function HomeProfileCard({ user, rainConfig, currentRainRound, nextRainAt
             )}
           </div>
 
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => onNavigateSection?.('wallet')} className="hd-cta h-10 px-4 text-[13px]">
+              <Wallet className="h-4 w-4" /> Wallet
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                requestProfileTab('vip');
+                onNavigateSection?.('profile');
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-4 text-[13px] font-semibold text-white hover:border-violet-300/60"
+            >
+              <Crown className="h-4 w-4 text-violet-300" /> VIP Club
+            </button>
+          </div>
+
           {onOpenTournament && (
             <div className="hd-profile-tile p-4">
               <UpcomingTournaments
@@ -92,20 +104,6 @@ export function HomeProfileCard({ user, rainConfig, currentRainRound, nextRainAt
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigateSection?.('rain')}
-          className="hd-profile-tile group flex items-center gap-4 p-4 text-left cursor-pointer transition-colors hover:border-amber-400/40 lg:flex-col lg:justify-center lg:gap-3 lg:text-center"
-        >
-          <RainHourglass elapsed={clock.elapsed} className="h-28 w-auto shrink-0 lg:h-40" />
-          <span className="min-w-0">
-            <span className="block text-[13px] text-mist-400">{clock.joinOpen ? 'Rain is open to join' : 'Next rain in'}</span>
-            <span className="hd-countdown block text-4xl text-white">{formatClock(clock.remainingMs)}</span>
-            <span className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-amber-300 group-hover:text-amber-200">
-              {clock.joinOpen ? 'Join the rain' : 'See the rain'}
-            </span>
-          </span>
-        </button>
       </div>
     </section>
   );

@@ -7,6 +7,7 @@ import {
   Dices,
   ExternalLink,
   Gem,
+  Gift,
   Grid3X3,
   Coins,
   Crosshair,
@@ -218,38 +219,29 @@ export function AppSidebar({
     const pokerPaused = Boolean(siteSettings?.disabledGames?.includes('poker'));
     const ludoPaused = Boolean(siteSettings?.disabledGames?.includes('ludo'));
     const navCls = `hd-nav-item ${isMini ? 'justify-center !px-0' : ''}`;
-    const features = [
-      {
-        key: 'vip',
-        tint: '#C9A2FF',
-        Icon: Crown,
-        title: 'VIP Club',
-        sub: 'Tiers, rewards & rakeback',
-        run: () => {
-          requestProfileTab('vip');
-          onSelectSection('profile');
-        },
-      },
-      {
-        key: 'poker',
-        tint: '#2EC486',
-        Icon: Spade,
-        title: 'Poker',
-        sub: pokerPaused ? 'Paused for now' : "Live PvP Hold'em tables",
-        run: () => onSelectGame('poker'),
-      },
-      {
-        key: 'app',
-        tint: '#7FD8E6',
-        Icon: Smartphone,
-        title: 'Connect App',
-        sub: 'Pair the Android app',
-        run: () => {
-          requestProfileTab('app');
-          onSelectSection('profile');
-        },
-      },
-    ];
+    const navButton = (id: AppSectionId, labelOverride?: string) => {
+      const item = mainNav.find((n) => n.id === id);
+      if (!item) return null;
+      const Icon = item.icon;
+      const label = labelOverride ?? item.label;
+      return (
+        <button
+          key={id}
+          type="button"
+          title={isMini ? label : undefined}
+          aria-current={section === id ? 'page' : undefined}
+          onClick={() => {
+            onSelectSection(id);
+            close();
+          }}
+          className={navCls}
+        >
+          <Icon aria-hidden="true" />
+          {!isMini && <span className="truncate">{label}</span>}
+          {!isMini && item.badge && <span className="hd-nav-badge">{item.badge}</span>}
+        </button>
+      );
+    };
     return (
       <div className="relative flex flex-col h-full">
         {/* Brand row */}
@@ -291,73 +283,120 @@ export function AppSidebar({
           )}
         </div>
 
-        <div className={`flex-1 overflow-y-auto ${isMini ? 'px-2' : 'px-2.5'} pb-4 space-y-6`}>
-          {/* Main sections */}
-          <nav aria-label="Main sections" className="space-y-0.5">
-            {!isMini && <div className="hd-side-label">Menu</div>}
-            {mainNav.map((item) => {
-              const Icon = item.icon;
-              const active = section === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={isMini ? item.label : undefined}
-                  aria-current={active ? 'page' : undefined}
-                  onClick={() => {
-                    onSelectSection(item.id);
-                    close();
-                  }}
-                  className={navCls}
-                >
-                  <Icon aria-hidden="true" />
-                  {!isMini && <span className="truncate">{item.label}</span>}
-                  {!isMini && item.badge && <span className="hd-nav-badge">{item.badge}</span>}
-                </button>
-              );
-            })}
+        <div className={`flex-1 overflow-y-auto ${isMini ? 'px-2' : 'px-2.5'} pb-4 space-y-5`}>
+          {/* Casino / Poker switch */}
+          <div className={isMini ? 'space-y-1.5' : 'grid grid-cols-2 gap-2'}>
+            <button
+              type="button"
+              title={isMini ? 'Casino' : undefined}
+              aria-current={section === 'home' ? 'page' : undefined}
+              onClick={() => {
+                onSelectSection('home');
+                close();
+                window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'lobby' }));
+              }}
+              className={`hd-mode hd-mode-casino ${isMini ? '!min-h-11 w-full items-center justify-center !p-0' : ''}`}
+            >
+              <Dices aria-hidden="true" />
+              {!isMini && <span>Casino</span>}
+            </button>
+            <button
+              type="button"
+              title={isMini ? 'Poker' : undefined}
+              onClick={() => {
+                onSelectGame('poker');
+                close();
+              }}
+              className={`hd-mode hd-mode-poker ${isMini ? '!min-h-11 w-full items-center justify-center !p-0' : ''} ${pokerPaused ? 'opacity-60' : ''}`}
+            >
+              <Spade aria-hidden="true" />
+              {!isMini && <span>{pokerPaused ? 'Poker (paused)' : 'Poker'}</span>}
+            </button>
+          </div>
+
+          {/* Bonus hub */}
+          <nav aria-label="Bonus hub" className="space-y-0.5">
+            {!isMini && <div className="hd-side-label">Bonus hub</div>}
+            {navButton('rain')}
+            <button
+              type="button"
+              title={isMini ? 'VIP Club' : undefined}
+              onClick={() => {
+                requestProfileTab('vip');
+                onSelectSection('profile');
+                close();
+              }}
+              className={navCls}
+            >
+              <Crown className="hd-nav-icon !text-violet-300" aria-hidden="true" />
+              {!isMini && <span className="truncate">VIP Club</span>}
+              {!isMini && <span className="hd-nav-meta">Rakeback</span>}
+            </button>
+            {siteSettings?.affiliateEnabled && (
+              <button
+                type="button"
+                title={isMini ? 'Refer & Earn' : undefined}
+                onClick={() => {
+                  onSelectSection('wallet');
+                  close();
+                  window.setTimeout(() => document.getElementById('affiliate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+                }}
+                className={navCls}
+              >
+                <Gift className="hd-nav-icon !text-pink-300" aria-hidden="true" />
+                {!isMini && <span className="truncate">Refer &amp; Earn</span>}
+              </button>
+            )}
           </nav>
 
-          {/* Feature shortcuts */}
-          <div className="space-y-2">
-            {features.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                title={isMini ? t.title : undefined}
-                style={{ ['--hd-feature-tint' as string]: t.tint }}
-                onClick={() => {
-                  if (t.key === 'app' && !user) {
-                    onRequireAuth();
-                    return;
-                  }
-                  t.run();
-                  close();
-                }}
-                className={`hd-feature ${isMini ? 'justify-center !p-1.5' : ''}`}
-              >
-                <span className="hd-feature-icon">
-                  <t.Icon className="h-[1.15rem] w-[1.15rem]" />
-                </span>
-                {!isMini && (
-                  <span className="min-w-0">
-                    <span className="block truncate text-[0.85rem] font-bold text-stone-900 dark:text-white">{t.title}</span>
-                    <span className="block truncate text-[11px] text-stone-500 dark:text-stone-400">{t.sub}</span>
-                  </span>
-                )}
-              </button>
-            ))}
-            {apkAvailable && (
-              <a
-                href="/api/app/download/player"
-                title="Download Android app"
-                className={`hd-cta w-full ${isMini ? 'h-10' : 'h-11 text-sm'}`}
-              >
-                <Download className="h-4 w-4 shrink-0" />
-                {!isMini && <span>Download Android app</span>}
-              </a>
-            )}
-          </div>
+          {/* Games */}
+          <nav aria-label="Games" className="space-y-0.5">
+            {!isMini && <div className="hd-side-label">Games</div>}
+            {navButton('games', 'Originals lobby')}
+            <button
+              type="button"
+              title={isMini ? 'HourDrop Studio' : undefined}
+              onClick={() => {
+                onSelectSection('home');
+                close();
+                window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'studio' })), 60);
+              }}
+              className={navCls}
+            >
+              <Hourglass className="hd-nav-icon !text-amber-300" aria-hidden="true" />
+              {!isMini && <span className="truncate">HourDrop Studio</span>}
+              {!isMini && <span className="hd-nav-meta">Slots</span>}
+            </button>
+            <button
+              type="button"
+              title={isMini ? `PvP Ludo (${ludoPaused ? 'Paused' : '2P–4P'})` : undefined}
+              aria-current={activeGame === 'ludo' && section === 'games' ? 'page' : undefined}
+              onClick={() => {
+                onSelectGame('ludo');
+                close();
+              }}
+              className={`${navCls} ${ludoPaused ? 'opacity-55' : ''}`}
+            >
+              <Swords className="hd-nav-icon !text-cyan-400" aria-hidden="true" />
+              {!isMini && <span className="truncate">PvP Ludo</span>}
+              {!isMini && <span className="hd-nav-meta">{ludoPaused ? 'Paused' : '2P–4P'}</span>}
+            </button>
+            <button
+              type="button"
+              title={isMini ? `PvP Poker (${pokerPaused ? 'Paused' : 'Hold\x27em'})` : undefined}
+              aria-current={activeGame === 'poker' && section === 'games' ? 'page' : undefined}
+              onClick={() => {
+                onSelectGame('poker');
+                close();
+              }}
+              className={`${navCls} ${pokerPaused ? 'opacity-55' : ''}`}
+            >
+              <Spade className="hd-nav-icon !text-emerald-400" aria-hidden="true" />
+              {!isMini && <span className="truncate">PvP Poker</span>}
+              {!isMini && <span className="hd-nav-meta">{pokerPaused ? 'Paused' : "Hold'em"}</span>}
+            </button>
+            {navButton('futures')}
+          </nav>
 
           {/* HOURGINALS shortcuts */}
           <div className="space-y-0.5">
@@ -408,43 +447,32 @@ export function AppSidebar({
             )}
           </div>
 
-          {/* Skill Game Zone */}
-          <div className="space-y-0.5">
-            {!isMini && (
-              <div className="hd-side-label flex items-center justify-between">
-                <span>Skill Game Zone</span>
-                <span className="text-emerald-600 dark:text-emerald-400">PvP</span>
-              </div>
-            )}
+          {/* Account */}
+          <nav aria-label="Account" className="space-y-0.5">
+            {!isMini && <div className="hd-side-label">Account</div>}
+            {navButton('wallet')}
+            {navButton('profile')}
+            {navButton('security')}
+            {navButton('admin')}
             <button
               type="button"
-              title={isMini ? `PvP Ludo (${ludoPaused ? 'Paused' : '2P–4P'})` : undefined}
-              aria-current={activeGame === 'ludo' && section === 'games' ? 'page' : undefined}
+              title={isMini ? 'Connect App' : undefined}
               onClick={() => {
-                onSelectGame('ludo');
+                if (!user) {
+                  onRequireAuth();
+                  return;
+                }
+                requestProfileTab('app');
+                onSelectSection('profile');
                 close();
               }}
-              className={`${navCls} ${ludoPaused ? 'opacity-55' : ''}`}
+              className={navCls}
             >
-              <Swords className="hd-nav-icon !text-cyan-400" aria-hidden="true" />
-              {!isMini && <span className="truncate">PvP Ludo</span>}
-              {!isMini && <span className="hd-nav-meta">{ludoPaused ? 'Paused' : '2P–4P'}</span>}
+              <Smartphone aria-hidden="true" />
+              {!isMini && <span className="truncate">Connect App</span>}
+              {!isMini && <span className="hd-nav-meta">Android</span>}
             </button>
-            <button
-              type="button"
-              title={isMini ? `PvP Poker (${pokerPaused ? 'Paused' : 'Hold\x27em'})` : undefined}
-              aria-current={activeGame === 'poker' && section === 'games' ? 'page' : undefined}
-              onClick={() => {
-                onSelectGame('poker');
-                close();
-              }}
-              className={`${navCls} ${pokerPaused ? 'opacity-55' : ''}`}
-            >
-              <Spade className="hd-nav-icon !text-emerald-400" aria-hidden="true" />
-              {!isMini && <span className="truncate">PvP Poker</span>}
-              {!isMini && <span className="hd-nav-meta">{pokerPaused ? 'Paused' : "Hold'em"}</span>}
-            </button>
-          </div>
+          </nav>
 
           {/* Help */}
           <div className="space-y-0.5">
@@ -487,6 +515,12 @@ export function AppSidebar({
               {!isMini && <span>Live Support</span>}
               {!isMini && <ExternalLink className="!ml-auto !h-3.5 !w-3.5" aria-hidden="true" />}
             </a>
+            {apkAvailable && (
+              <a href="/api/app/download/player" title="Download Android app" className={`hd-cta mt-2 w-full ${isMini ? 'h-10' : 'h-11 text-sm'}`}>
+                <Download className="h-4 w-4 shrink-0" />
+                {!isMini && <span>Download Android app</span>}
+              </a>
+            )}
           </div>
         </div>
 

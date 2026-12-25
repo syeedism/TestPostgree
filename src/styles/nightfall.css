@@ -422,6 +422,127 @@
   background: rgba(7, 11, 23, 0.4);
 }
 
+
+/* ---------- Lobby: banners, tabs, search, shelves ---------- */
+.hd-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid var(--hd-line);
+  color: #EEF0FA;
+  cursor: pointer;
+  transition: border-color 180ms ease;
+}
+.hd-banner:hover { border-color: rgba(242, 184, 80, 0.45); }
+.hd-banner-rain {
+  background:
+    radial-gradient(90% 120% at 0% 100%, rgba(127, 216, 230, 0.12), transparent 60%),
+    linear-gradient(160deg, #142046 0%, #0B1226 80%);
+}
+.hd-lobbybar {
+  background: color-mix(in srgb, var(--valence-bg) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.hd-tabs { scrollbar-width: none; }
+.hd-tabs::-webkit-scrollbar { display: none; }
+.hd-tab-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.8rem;
+  color: color-mix(in srgb, var(--valence-text) 66%, transparent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.hd-tab-pill:hover { color: var(--valence-text); background: color-mix(in srgb, var(--valence-text) 6%, transparent); }
+.hd-tab-pill[aria-selected='true'] {
+  background: color-mix(in srgb, var(--valence-text) 10%, transparent);
+  color: var(--valence-text);
+}
+.hd-tab-pill[aria-selected='true'] > svg { color: var(--wallet-accent); }
+.hd-tab-pill:focus-visible,
+.hd-search:focus-within { outline: 2px solid var(--wallet-accent); outline-offset: 2px; }
+.hd-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--hd-line);
+  background: var(--valence-surface);
+  color: color-mix(in srgb, var(--valence-text) 55%, transparent);
+}
+.hd-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--valence-text);
+  font-size: 16px;
+}
+.hd-search input::placeholder { color: color-mix(in srgb, var(--valence-text) 45%, transparent); }
+.hd-shelf {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.hd-shelf::-webkit-scrollbar { display: none; }
+/* Banner strips: swipeable cards on phones and tablets, a grid on wide screens */
+.hd-strip { display: grid; }
+@media (max-width: 1023px) {
+  .hd-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    scroll-padding-inline: 0.75rem;
+  }
+  .hd-strip::-webkit-scrollbar { display: none; }
+  .hd-strip > * { flex: 0 0 88%; scroll-snap-align: start; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  .hd-strip { margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; }
+  .hd-strip > * { flex-basis: 62%; }
+}
+
+/* Top-of-menu switch between the casino and the poker room */
+.hd-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  min-height: 4.25rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--hd-line);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-align: left;
+  color: var(--valence-text);
+  cursor: pointer;
+  background-size: cover;
+  transition: border-color 160ms ease;
+}
+.hd-mode > svg { width: 1.2rem; height: 1.2rem; }
+.hd-mode:hover { border-color: rgba(242, 184, 80, 0.45); }
+.hd-mode[aria-current='page'] { border-color: rgba(242, 184, 80, 0.7); }
+.hd-mode-casino { background-image: linear-gradient(150deg, rgba(242, 184, 80, 0.22), rgba(242, 184, 80, 0.04)); }
+.hd-mode-casino > svg { color: #F2B850; }
+.hd-mode-poker { background-image: linear-gradient(150deg, rgba(46, 196, 134, 0.22), rgba(46, 196, 134, 0.04)); }
+.hd-mode-poker > svg { color: #2EC486; }
+
 /* Segmented control: the selected segment */
 .hd-seg-on {
   background: #FFFFFF;

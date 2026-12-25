@@ -54,7 +54,7 @@ import type {
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { HomeProfileCard } from './HomeProfileCard';
-import { RainHourglass, formatClock, useRainClock } from './RainHourglass';
+import { RainCard } from './RainHourglass';
 import { PlayerTimerCard } from './PlayerTimerCard';
 import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
@@ -350,90 +350,61 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
 
 let deepLinkConsumed = false;
 
-/** Guest hero: the hourglass is the page's one moving thing, and it counts down to the next rain. */
+/** Guest welcome banner. The hourglass sits in its own card beside it. */
 function GuestHero({
   brandName,
-  rainConfig,
-  currentRainRound,
-  nextRainAt,
   onSignIn,
   onLaunchGame,
-  onOpenRain,
 }: {
   brandName: string;
-  rainConfig: RainConfig;
-  currentRainRound: RainRound | null;
-  nextRainAt: number;
   onSignIn: () => void;
   onLaunchGame: (g: GameType) => void;
-  onOpenRain: () => void;
 }) {
-  const clock = useRainClock(rainConfig, currentRainRound, nextRainAt);
   return (
     <section className="hd-hero animate-fade-up">
-      <div className="relative z-10 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
-        <div className="space-y-6">
-          <div className="hidden sm:flex items-center gap-2.5 text-sm font-semibold text-amber-300">
-            <span className="hd-logo-mark !h-8 !w-8">
-              <video
-                src="/assets/startup-animation.mp4?v=2"
-                poster="/assets/aistudio/1797083378671_bf045f2e.jpg"
-                aria-label={`${brandName} animated emblem`}
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                className="h-full w-full object-cover"
-              />
-            </span>
-            {brandName}
-          </div>
-          <h1 className="hd-hero-title text-[2.6rem] sm:text-6xl xl:text-7xl text-white text-balance">
-            Every hour, the sand drops.
-          </h1>
-          <p className="max-w-lg text-[15px] sm:text-base leading-relaxed text-mist-200">
-            Provably fair originals, live PvP poker and Ludo, and an hourly rain that pays a share to everyone holding a balance.
-          </p>
-          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
-            <button type="button" onClick={onSignIn} className="hd-cta col-span-2 h-12 px-6 text-[15px]">
-              <Wallet className="h-[1.1rem] w-[1.1rem]" />
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => onLaunchGame('poker')}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-4 sm:px-5 text-sm font-semibold text-white transition-colors hover:border-emerald-400/60"
-            >
-              <Spade className="h-4 w-4 text-emerald-400" />
-              Play Poker
-            </button>
-            <button
-              type="button"
-              onClick={() => onLaunchGame('ludo')}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-4 sm:px-5 text-sm font-semibold text-white transition-colors hover:border-cyan-400/60"
-            >
-              <Swords className="h-4 w-4 text-cyan-400" />
-              Play PvP Ludo
-            </button>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenRain}
-          className="group flex items-center gap-5 rounded-3xl border border-white/10 bg-night-925/40 p-5 text-left transition-colors hover:border-amber-400/40 cursor-pointer sm:p-6 lg:justify-center"
-        >
-          <RainHourglass elapsed={clock.elapsed} className="h-36 w-auto shrink-0 sm:h-48" />
-          <span className="min-w-0">
-            <span className="block text-sm text-mist-400">{clock.joinOpen ? 'Rain is open to join' : 'Next rain in'}</span>
-            <span className="hd-countdown block text-[2.75rem] leading-none sm:text-6xl text-white">{formatClock(clock.remainingMs)}</span>
-            <span className="mt-2 block text-[13px] leading-snug text-mist-200">
-              {rainConfig.rewardPercent ? `${rainConfig.rewardPercent}% of balances, shared every hour` : 'Shared every hour'}
-            </span>
-            <span className="mt-3 inline-block text-[13px] font-semibold text-amber-300 group-hover:text-amber-200">How rain works</span>
+      <div className="relative z-10 flex h-full flex-col justify-center gap-5 p-6 sm:p-9">
+        <div className="hidden sm:flex items-center gap-2.5 text-sm font-semibold text-amber-300">
+          <span className="hd-logo-mark !h-8 !w-8">
+            <video
+              src="/assets/startup-animation.mp4?v=2"
+              poster="/assets/aistudio/1797083378671_bf045f2e.jpg"
+              aria-label={`${brandName} animated emblem`}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-cover"
+            />
           </span>
-        </button>
+          {brandName}
+        </div>
+        <h1 className="hd-hero-title text-[2.15rem] sm:text-5xl xl:text-6xl text-white text-balance">Every hour, the sand drops.</h1>
+        <p className="max-w-lg text-sm sm:text-[15px] leading-relaxed text-mist-200">
+          Provably fair originals, live PvP poker and Ludo, and an hourly rain that pays a share to everyone holding a balance.
+        </p>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+          <button type="button" onClick={onSignIn} className="hd-cta col-span-2 h-12 px-6 text-[15px]">
+            <Wallet className="h-[1.1rem] w-[1.1rem]" />
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => onLaunchGame('poker')}
+            className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-3 text-[13px] font-semibold text-white transition-colors hover:border-emerald-400/60 sm:px-5 sm:text-sm"
+          >
+            <Spade className="h-4 w-4 text-emerald-400" />
+            Play Poker
+          </button>
+          <button
+            type="button"
+            onClick={() => onLaunchGame('ludo')}
+            className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-3 text-[13px] font-semibold text-white transition-colors hover:border-cyan-400/60 sm:px-5 sm:text-sm"
+          >
+            <Swords className="h-4 w-4 text-cyan-400" />
+            Play PvP Ludo
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -469,6 +440,7 @@ export function HomeView({
     const open = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       if (id === 'original' || id === 'pvp' || id === 'studio') setCategory(id);
+      else if (id === 'lobby') setCategory(null);
     };
     window.addEventListener('hourdrop:open-category', open);
     return () => window.removeEventListener('hourdrop:open-category', open);
@@ -554,48 +526,36 @@ export function HomeView({
   };
 
   return (
-    <div className="space-y-8 pb-10 max-w-6xl mx-auto">
+    <div className="space-y-6 pb-10 w-full">
       {user && <PlayerTimerCard userId={user.id} />}
 
-      {/* Signed-in players see their profile overview; guests see the brand hero. */}
-      {category === 'studio' ? null : user ? (
-        <HomeProfileCard
-          user={user}
-          rainConfig={rainConfig}
-          currentRainRound={currentRainRound}
-          nextRainAt={nextRainAt}
-          onNavigateSection={onNavigateSection}
-          onOpenTournament={(code) => { if (code) openTournament(code); else { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } } onLaunchGame('poker'); }}
-        />
-      ) : (
-      <GuestHero
-        brandName={brandName}
-        rainConfig={rainConfig}
-        currentRainRound={currentRainRound}
-        nextRainAt={nextRainAt}
-        onSignIn={onRequireAuth}
-        onLaunchGame={onLaunchGame}
-        onOpenRain={() => onNavigateSection('rain')}
-      />
-      )}
-
-      {/* Guests have no profile card, so they get the same short list as its own card. */}
-      {!user && category === null && openFolder === null && (
-        <section className="rounded-2xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-4 sm:p-5 animate-fade-up">
-          <UpcomingTournaments
-            limit={3}
-            onOpen={(code) => { openTournament(code); onLaunchGame('poker'); }}
-            onSeeAll={() => { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } onLaunchGame('poker'); }}
+      {/* Banner row: who you are (or the welcome), and the sand running to the next rain. */}
+      {category === null && openFolder === null && (
+        <div className="hd-strip gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          {user ? (
+            <HomeProfileCard
+              user={user}
+              onNavigateSection={onNavigateSection}
+              onOpenTournament={(code) => { if (code) openTournament(code); else { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } } onLaunchGame('poker'); }}
+            />
+          ) : (
+            <GuestHero brandName={brandName} onSignIn={onRequireAuth} onLaunchGame={onLaunchGame} />
+          )}
+          <RainCard
+            rainConfig={rainConfig}
+            currentRainRound={currentRainRound}
+            nextRainAt={nextRainAt}
+            onOpen={() => onNavigateSection('rain')}
           />
-        </section>
+        </div>
       )}
 
+      {/* Offers: VIP transfer and the admin's promotions side by side. */}
       {openFolder === null && category === null && (
+      <div className="hd-strip gap-3 sm:gap-4 xl:grid-cols-2">
         <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
-      )}
-
       {/* Promotional Banners Section */}
-      {openFolder === null && category === null && activePromo && (
+      {activePromo && (
         <section
           aria-label="Promotional announcements"
           onMouseEnter={() => setPromoPaused(true)}
@@ -609,14 +569,14 @@ export function HomeView({
             return (
               <div
                 key={activePromo.id}
-                className={`${promoAnimClass} relative flex min-h-[150px] flex-col justify-center overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 p-5 sm:p-6`}
+                className={`${promoAnimClass} relative flex h-full min-h-[150px] flex-col justify-center overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 p-5 sm:p-6`}
               >
                 <div
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${style.glow}`}
                 />
 
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="relative z-10 flex flex-col justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-xl border ${style.iconBox} flex items-center justify-center shrink-0 mt-0.5`}
@@ -712,6 +672,8 @@ export function HomeView({
           })()}
         </section>
       )}
+      </div>
+      )}
 
       {openFolder === null ? (
         <>
@@ -726,6 +688,15 @@ export function HomeView({
             return `${(100 - edge).toFixed(1)}% RTP`;
           }}
         />
+        {category === null && !user && (
+          <section className="rounded-2xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-4 sm:p-5">
+            <UpcomingTournaments
+              limit={3}
+              onOpen={(code) => { openTournament(code); onLaunchGame('poker'); }}
+              onSeeAll={() => { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } onLaunchGame('poker'); }}
+            />
+          </section>
+        )}
         {category === null && <PartnerGames user={user} onRequireAuth={onRequireAuth} />}
         {category === null && <LiveBetsTable bets={recentBets} user={user} onRequireAuth={onRequireAuth} />}
         </>
