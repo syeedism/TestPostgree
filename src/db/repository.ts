@@ -780,6 +780,18 @@ export async function updateUserReferencesForProfileDb(
   }
 }
 
+export async function updateChatMessageMetaDb(id: string, meta: Record<string, unknown>): Promise<void> {
+  if (!isPostgresConfigured()) {
+    localDb.updateChatMessageMeta(id, meta);
+    return;
+  }
+  try {
+    await db.update(chatMessages).set({ meta }).where(eq(chatMessages.id, id));
+  } catch (error) {
+    throw wrapDbError('updateChatMessageMetaDb', error);
+  }
+}
+
 export async function upsertChatMessageDb(msg: ChatMessage): Promise<void> {
   if (!isPostgresConfigured()) {
     localDb.upsertChatMessage(msg);

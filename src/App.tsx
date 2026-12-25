@@ -868,6 +868,11 @@ export default function App() {
             }
           } else if (payload.event === 'poker:lobbies' || payload.event === 'poker:table') {
             setPokerRefreshTick((t) => t + 1);
+          } else if (payload.event === 'games:updated') {
+            window.dispatchEvent(new CustomEvent('chatgames:list', { detail: payload.data }));
+          } else if (payload.event === 'games:result') {
+            const d = payload.data as { messageId: string; meta: Record<string, unknown> };
+            setChatMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, meta: d.meta } : m)));
           } else if (payload.event === 'support:remove') {
             // Drop the cached newest message so no screen adds a deleted one back.
             setLatestSupportMessage(null);

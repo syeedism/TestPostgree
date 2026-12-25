@@ -618,6 +618,7 @@ export interface ChatMessage {
     | 'trivia_live'
     | 'trivia_winner'
     | 'admin_notice'
+    | 'chat_game'
     | 'system';
   text: string;
   meta?: Record<string, unknown>;

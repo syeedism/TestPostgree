@@ -1,3 +1,4 @@
+import AdminChatGames from './AdminChatGames';
 import { AdminAppRelease } from './AdminAppRelease';
 import { AdminApiPort } from './AdminApiPort';
 import { AdminAiChat } from './AdminAiChat';
@@ -4222,6 +4223,8 @@ export function AdminConsoleView({
                   </div>
                 )}
               </div>
+
+              <AdminChatGames />
 
               {/* 2. Chat Trivia Drop */}
               <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">

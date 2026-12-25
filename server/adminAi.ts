@@ -63,6 +63,8 @@ import { callClaude, useClaude } from './claudeBrain.ts';
 import { validatePlayerTimer } from './playerTimerCore.ts';
 import { validateCashCodePlan } from './cashCodeCore.ts';
 import { pickForDelete } from './chatDeleteCore.ts';
+import { validateChatGame } from './chatGamesCore.ts';
+import { createChatGame } from './chatGames.ts';
 import { removePlayerTimer, setPlayerTimer } from './playerTimers.ts';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -655,6 +657,16 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       return {
         status: 'WAITING_FOR_ADMIN_CONFIRMATION',
         note: 'Nothing has been paid. The admin must press Confirm on the card.',
+        proposal: describePending(action),
+      };
+    }
+    case 'propose_chat_game': {
+      const v = validateChatGame({ wager_multiplier: 1, ...input }, getAdminAiBonusCap());
+      if (!v.ok) return { error: v.error };
+      const action = pending.add((id, createdAt) => ({ kind: 'chat_game' as const, id, adminEmail, ...v.plan, createdAt }));
+      return {
+        status: 'WAITING_FOR_ADMIN_CONFIRMATION',
+        note: 'The game is not posted yet. The admin must press Confirm on the card.',
         proposal: describePending(action),
       };
     }
@@ -1857,6 +1869,11 @@ export async function confirmAdminAiAction(adminEmail: string, id: string): Prom
       return executeCashCode(v, adminEmail);
     case 'delete_messages':
       return executeDelete(v, adminEmail);
+    case 'chat_game': {
+      const game = createChatGame(v);
+      await appendLog({ adminEmail, action: 'AI CREATE CHAT GAME', reason: `${v.game} $${v.prizeUsd.toFixed(2)} (${game.id})` });
+      return `${game.game === 'race' ? 'Rocket Race' : game.game === 'chest' ? 'Treasure Chests' : 'Lucky Wheel'} is now live in chat.`;
+    }
     case 'bonus':
       return executeBonus(v, adminEmail);
     case 'notify':

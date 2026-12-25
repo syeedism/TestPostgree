@@ -1,4 +1,6 @@
 import { isPostgresConfigured } from '../src/db/index.ts';
+import { validateChatGame } from './chatGamesCore.ts';
+import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
 import { recordUserIp } from './userIpLog.ts';
@@ -3757,6 +3759,19 @@ export function createApiRouter() {
     }
   });
 
+  router.get('/chat/games', (_req: AuthedRequest, res: Response) => {
+    res.json(listChatGames());
+  });
+
+  router.post('/chat/games/:gameId/join', requireAuth, (req: AuthedRequest, res: Response) => {
+    try {
+      const ip = String(req.headers['cf-connecting-ip'] || req.ip || '').trim();
+      res.json({ game: joinChatGame(req.authUser!, req.params.gameId, (req.body as { option?: number })?.option, ip) });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to join.' });
+    }
+  });
+
   router.post('/chat/trivia/:triviaId/answer', requireAuth, (req: AuthedRequest, res: Response) => {
     try {
       const user = req.authUser!;
@@ -6890,6 +6905,34 @@ export function createApiRouter() {
       res.json({ drop });
     }
   );
+
+  router.post('/admin/chat/games', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const v = validateChatGame(req.body || {}, 10_000);
+    if (!v.ok) {
+      res.status(400).json({ error: v.error });
+      return;
+    }
+    try {
+      const game = createChatGame(v.plan);
+      await appendAdminLog({
+        adminEmail: req.authUser!.email,
+        action: 'CREATE_CHAT_GAME',
+        reason: `${v.plan.game} $${v.plan.prizeUsd.toFixed(2)} (${game.id})`,
+      });
+      res.json({ game });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to post the game.' });
+    }
+  });
+
+  router.post('/admin/chat/games/:gameId/cancel', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    if (!cancelChatGame(req.params.gameId)) {
+      res.status(404).json({ error: 'That game is not running.' });
+      return;
+    }
+    await appendAdminLog({ adminEmail: req.authUser!.email, action: 'CANCEL_CHAT_GAME', reason: req.params.gameId });
+    res.json({ ok: true });
+  });
 
   router.post('/admin/chat/trivia', requireAdmin, async (req: AuthedRequest, res: Response) => {
     const admin = req.authUser!;

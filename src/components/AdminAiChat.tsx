@@ -8,7 +8,7 @@ import { apiRequest } from '../lib/api';
 
 interface ActionCard {
   id: string;
-  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name' | 'deposit_match' | 'bonus_cap' | 'broadcast' | 'player_timer' | 'cash_code' | 'delete_messages';
+  kind: 'bonus' | 'notify' | 'dm' | 'chat_post' | 'rain' | 'banner' | 'chat_reply' | 'cancel_show' | 'bot_name' | 'deposit_match' | 'bonus_cap' | 'broadcast' | 'player_timer' | 'cash_code' | 'delete_messages' | 'chat_game';
   title: string;
   lines: string[];
   expiresAt: number;

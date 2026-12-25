@@ -1,3 +1,4 @@
+import ChatGameCard from './ChatGameCard';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Bell,
@@ -1500,6 +1501,10 @@ export function ChatSidebar({
                     )}
                   </div>
                 );
+              }
+
+              if (m.type === 'chat_game') {
+                return <ChatGameCard key={m.id} message={m} user={user} onRequireAuth={onRequireAuth} />;
               }
 
               // 3. Trivia Live & Winner Cards

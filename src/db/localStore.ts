@@ -330,6 +330,13 @@ export const localDb = {
     if (changed) scheduleFlush();
   },
 
+  updateChatMessageMeta(id: string, meta: Record<string, unknown>): void {
+    const msg = ensureLoaded().chatMessages[id];
+    if (!msg) return;
+    msg.meta = structuredClone(meta);
+    scheduleFlush();
+  },
+
   upsertChatMessage(msg: ChatMessage): void {
     const db = ensureLoaded();
     if (!db.chatMessages[msg.id]) {
