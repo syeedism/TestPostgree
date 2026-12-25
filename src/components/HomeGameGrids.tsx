@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { BrandIntro } from './BrandIntro';
 import { SlotPosterArt } from './games/studio/SlotPosterArt';
 import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
@@ -376,8 +375,7 @@ export function getStudioGameList(): Array<{ name: string; meta: string; game: G
 }
 
 /**
- * HourDrop Studio as its own page: the site's startup animation plays first, then a dedicated lobby opens
- * with every Studio game as a small thumbnail.
+ * HourDrop Studio as its own page: a dedicated lobby with every Studio game as a small thumbnail.
  */
 function StudioPage({
   onBack,
@@ -390,9 +388,7 @@ function StudioPage({
   isAdmin: boolean;
   launch: (g: GameType) => void;
 }) {
-  const [intro, setIntro] = useState(true);
   const entries = studioEntries();
-  if (intro) return <BrandIntro label="HourDrop Studio" onDone={() => setIntro(false)} />;
   return (
     <div className="animate-fade-up relative isolate space-y-4 overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-[radial-gradient(circle_at_50%_0%,#1E284A_0%,#0B1020_72%)] p-3 pb-6 sm:p-5">
       <div className="studio-bg" aria-hidden="true">

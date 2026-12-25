@@ -39,6 +39,13 @@ import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
 import { HOURGINALS_GAMES } from '../data/hourginals';
 import { requestProfileTab } from './ProfileView';
+import { requestPairTarget } from './AppPairCard';
+
+const CONNECT_ITEMS = [
+  { id: 'app' as const, label: 'Connect App', short: 'App', Icon: Smartphone, tone: 'app' },
+  { id: 'poker' as const, label: 'Connect Poker', short: 'Poker', Icon: Spade, tone: 'poker' },
+  { id: 'studio' as const, label: 'Connect Studio', short: 'Studio', Icon: Hourglass, tone: 'studio' },
+];
 
 export type AppSectionId =
   | 'home'
@@ -218,6 +225,16 @@ export function AppSidebar({
     };
     const pokerPaused = Boolean(siteSettings?.disabledGames?.includes('poker'));
     const ludoPaused = Boolean(siteSettings?.disabledGames?.includes('ludo'));
+    const openConnect = (target: 'app' | 'poker' | 'studio') => {
+      if (!user) {
+        onRequireAuth();
+        return;
+      }
+      requestPairTarget(target);
+      requestProfileTab('app');
+      onSelectSection('profile');
+      close();
+    };
     const navCls = `hd-nav-item ${isMini ? 'justify-center !px-0' : ''}`;
     const navButton = (id: AppSectionId, labelOverride?: string) => {
       const item = mainNav.find((n) => n.id === id);
@@ -313,6 +330,31 @@ export function AppSidebar({
               {!isMini && <span>{pokerPaused ? 'Poker (paused)' : 'Poker'}</span>}
             </button>
           </div>
+
+          {/* Connect: link this account to the app, the poker site or the Studio */}
+          <nav aria-label="Connect your account" className={isMini ? 'space-y-1.5' : 'hd-connect'}>
+            {!isMini && (
+              <div className="hd-connect-head">
+                <span>Connect your account</span>
+                <span className="hd-connect-sub">One-time code, works once</span>
+              </div>
+            )}
+            <div className={isMini ? 'space-y-1.5' : 'grid grid-cols-3 gap-1.5'}>
+              {CONNECT_ITEMS.map(({ id, label, short, Icon, tone }) => (
+                <button
+                  key={id}
+                  type="button"
+                  title={isMini ? label : undefined}
+                  aria-label={label}
+                  onClick={() => openConnect(id)}
+                  className={`hd-connect-tile hd-connect-${tone} ${isMini ? 'w-full !min-h-11 !flex-row' : ''}`}
+                >
+                  <Icon aria-hidden="true" />
+                  {!isMini && <span>{short}</span>}
+                </button>
+              ))}
+            </div>
+          </nav>
 
           {/* Bonus hub */}
           <nav aria-label="Bonus hub" className="space-y-0.5">
@@ -454,24 +496,6 @@ export function AppSidebar({
             {navButton('profile')}
             {navButton('security')}
             {navButton('admin')}
-            <button
-              type="button"
-              title={isMini ? 'Connect App' : undefined}
-              onClick={() => {
-                if (!user) {
-                  onRequireAuth();
-                  return;
-                }
-                requestProfileTab('app');
-                onSelectSection('profile');
-                close();
-              }}
-              className={navCls}
-            >
-              <Smartphone aria-hidden="true" />
-              {!isMini && <span className="truncate">Connect App</span>}
-              {!isMini && <span className="hd-nav-meta">Android</span>}
-            </button>
           </nav>
 
           {/* Help */}
