@@ -7,7 +7,7 @@
  *    Confirm in the UI, which calls a separate route that re-validates everything server-side.
  *  - Bonus size is capped by an admin-controlled site setting (0 = AI bonuses disabled).
  */
-import { CHAT_GAMES } from './chatGamesCore.ts';
+import { CHAT_GAMES, type ChatGameKind } from './chatGamesCore.ts';
 
 import type { CashCodePlan } from './cashCodeCore.ts';
 
@@ -203,10 +203,11 @@ export interface PendingChatGame {
   kind: 'chat_game';
   id: string;
   adminEmail: string;
-  game: 'race' | 'chest' | 'wheel';
+  game: ChatGameKind;
   prizeUsd: number;
   wagerMultiplier: number;
   seconds: number;
+  entryFeeUsd: number;
   createdAt: number;
 }
 
@@ -278,7 +279,7 @@ export function describePending(a: PendingAction): {
       kind: 'chat_game',
       title: `Post ${CHAT_GAMES[a.game].name} with a $${a.prizeUsd.toFixed(2)} prize`,
       lines: [
-        'Free to play, in the live chat',
+        a.entryFeeUsd ? `Entry fee $${a.entryFeeUsd.toFixed(2)}; all fees are shared by the winners` : 'Free to play, in the live chat',
         a.wagerMultiplier > 0 ? `Prize goes to bonus wallet, ${a.wagerMultiplier}x wager` : 'Prize goes to main wallet, no wager',
         `Open for ${a.seconds} seconds`,
       ],
@@ -842,12 +843,15 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
   {
     name: 'propose_chat_game',
     description:
-      'PROPOSE posting an animated game in the live chat that players join free to win a prize: race = Rocket Race (pick 1 of 4), chest = Treasure Chests (pick 1 of 6), wheel = Lucky Wheel (one winner). Only when the admin asks. Nothing is posted until the admin confirms.',
+      'PROPOSE posting an animated game in the live chat that players join (free, or with an entry fee that goes into the pot) to win a prize: ' +
+      Object.entries(CHAT_GAMES).map(([k, g]) => `${k} = ${g.name} (${g.options ? `pick 1 of ${g.options}` : 'one winner'})`).join(', ') +
+      '. Only when the admin asks. Nothing is posted until the admin confirms.',
     input_schema: {
       type: 'object',
       properties: {
-        game: { type: 'string', enum: ['race', 'chest', 'wheel'] },
+        game: { type: 'string', enum: Object.keys(CHAT_GAMES) },
         prize_usd: { type: 'number' },
+        entry_fee_usd: { type: 'number', description: 'Entry fee in USDT, 0 = free (default).' },
         wager_multiplier: { type: 'number', description: '0 = paid to main wallet. Default 1.' },
         seconds: { type: 'number', description: '20 to 600, default 60.' },
       },

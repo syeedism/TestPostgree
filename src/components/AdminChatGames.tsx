@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
+import { CHAT_GAMES } from '../../server/chatGamesCore';
 
-const NAMES: Record<string, string> = { race: 'Rocket Race', chest: 'Treasure Chests', wheel: 'Lucky Wheel' };
+const NAMES: Record<string, string> = Object.fromEntries(Object.entries(CHAT_GAMES).map(([k, g]) => [k, g.name]));
 interface Live {
   id: string;
   game: string;
@@ -13,6 +14,7 @@ export default function AdminChatGames() {
   const [game, setGame] = useState('race');
   const [prize, setPrize] = useState('1');
   const [wager, setWager] = useState('1');
+  const [fee, setFee] = useState('0');
   const [seconds, setSeconds] = useState('60');
   const [games, setGames] = useState<Live[]>([]);
   const [busy, setBusy] = useState(false);
@@ -42,12 +44,12 @@ export default function AdminChatGames() {
 
   return (
     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 text-slate-900 dark:text-white">
-      <h4 className="text-sm font-bold">Chat Room Games (free to play)</h4>
+      <h4 className="text-sm font-bold">Chat Room Games</h4>
       <form
         className="grid grid-cols-2 gap-2 text-[11px] font-semibold"
         onSubmit={(e) => {
           e.preventDefault();
-          void run('/api/admin/chat/games', { game, prize_usd: Number(prize), wager_multiplier: Number(wager), seconds: Number(seconds) }, 'Game posted in chat.');
+          void run('/api/admin/chat/games', { game, prize_usd: Number(prize), wager_multiplier: Number(wager), seconds: Number(seconds), entry_fee_usd: Number(fee) }, 'Game posted in chat.');
         }}
       >
         <label>Game
@@ -57,6 +59,9 @@ export default function AdminChatGames() {
         </label>
         <label>Prize (USDT)
           <input className={box} type="number" min="0.05" step="0.01" value={prize} onChange={(e) => setPrize(e.target.value)} />
+        </label>
+        <label>Entry fee (USDT, 0 = free)
+          <input className={box} type="number" min="0" step="0.01" value={fee} onChange={(e) => setFee(e.target.value)} />
         </label>
         <label>Wager (x, 0 = main wallet)
           <input className={box} type="number" min="0" step="1" value={wager} onChange={(e) => setWager(e.target.value)} />

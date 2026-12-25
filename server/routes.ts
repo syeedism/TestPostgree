@@ -1,5 +1,6 @@
 import { isPostgresConfigured } from '../src/db/index.ts';
-import { validateChatGame } from './chatGamesCore.ts';
+import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
+import { chatCommandReply, parseChatCommand, topChatters } from './chatCommandsCore.ts';
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
@@ -83,6 +84,7 @@ import {
   upsertBotDb,
   upsertCashCodeDb,
   upsertChatMessageDb,
+  getTopChattersDb,
   upsertCoinDropDb,
   upsertDepositCurrencyDb,
   upsertKycHashDb,
@@ -136,6 +138,7 @@ import {
   getAdminAiBonusCap,
   isAdminAiConfigured,
   botMentionedIn,
+  postBotChat,
   handleBotCall,
   isAssistantHandle,
 } from './adminAi.ts';
@@ -3502,6 +3505,37 @@ export function createApiRouter() {
     });
   });
 
+  // Fixed "zyp ..." commands for everyone. One answer per command every 20 s, so it cannot be used to flood chat.
+  const commandAnsweredAt = new Map<string, number>();
+  const answerChatCommand = async (command: NonNullable<ReturnType<typeof parseChatCommand>>) => {
+    const now = Date.now();
+    if (now - (commandAnsweredAt.get(command) || 0) < 20_000) return;
+    commandAnsweredAt.set(command, now);
+    const races = getWagerRaceSummaries();
+    const race = races.find((r) => r.status === 'LIVE' && r.endsAt > now);
+    const last = races.filter((r) => r.status === 'ENDED').sort((a, b) => b.endsAt - a.endsAt)[0];
+    let chatters: { username: string; count: number }[] = [];
+    if (command === 'lb') {
+      const since = now - 24 * 3_600_000;
+      const fromDb = await getTopChattersDb(since).catch((err) => {
+        console.error('[chat-command] count failed:', err);
+        return null;
+      });
+      chatters = fromDb || topChatters(store.chatMessages, since);
+    }
+    postBotChat(
+      chatCommandReply(command, {
+        now,
+        chatters,
+        race: race ? { title: race.title, endsAt: race.endsAt, top: race.leaderboard } : null,
+        lastRace: last ? { title: last.title, top: last.leaderboard } : null,
+        rainOn: !!store.rainConfig.autoRainEnabled,
+        nextRainAt: store.nextRainAt,
+        games: listChatGames().games.map((g) => CHAT_GAMES[g.game].name),
+      })
+    );
+  };
+
   router.post('/chat/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     const isVerifiedAdmin =
@@ -3589,7 +3623,10 @@ export function createApiRouter() {
     };
     broadcastChatMessage(msg);
     // Only the verified admin can call the assistant by name; for anyone else this is ignored.
-    if (isVerifiedAdmin && clean && botMentionedIn(clean)) {
+    const command = chatImageId ? null : parseChatCommand(clean);
+    if (command) {
+      void answerChatCommand(command);
+    } else if (isVerifiedAdmin && clean && botMentionedIn(clean)) {
       handleBotCall(user.email, clean, { kind: 'public' });
     }
     for (const t of mentions) {

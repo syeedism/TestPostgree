@@ -2,7 +2,7 @@ import { and, desc, eq, getTableColumns, gte, inArray, lt, or, sql } from 'drizz
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
-import { db, isPostgresConfigured } from './index.ts';
+import { createPool, db, isPostgresConfigured } from './index.ts';
 import { flushLocalDbSync, localDb } from './localStore.ts';
 import {
   adminLogs,
@@ -790,6 +790,40 @@ export async function updateChatMessageMetaDb(id: string, meta: Record<string, u
   } catch (error) {
     throw wrapDbError('updateChatMessageMetaDb', error);
   }
+}
+
+/** Messages per real player since a time, most first. Counts come from the full table, not the 200 kept in memory. */
+export async function getTopChattersDb(sinceMs: number): Promise<{ username: string; count: number }[] | null> {
+  if (!isPostgresConfigured()) return null;
+  const res = await createPool().query(
+    `SELECT max(username) AS username, count(*)::int AS count FROM chat_messages
+     WHERE created_at_ms >= $1 AND type = 'user' AND NOT is_admin AND user_id LIKE 'usr\\_%'
+       AND text !~* '^\\s*@?zyp[ ,:]+[a-z]+[ ?!.]*$'
+     GROUP BY user_id ORDER BY count(*) DESC LIMIT 5`,
+    [sinceMs]
+  );
+  return res.rows.map((r: { username: string; count: number }) => ({ username: String(r.username), count: Number(r.count) }));
+}
+
+/** Chat game entry fees with no payout or refund for that game: the game was lost to a restart. */
+export async function getUnsettledChatGameFeesDb(): Promise<{ userId: string; fee: number; gameId: string }[]> {
+  if (!isPostgresConfigured()) return [];
+  const res = await createPool().query(
+    `WITH g AS (
+       SELECT user_id, amount, substring(details from 'GAME-[0-9A-F]{8}') AS game_id, details FROM transactions
+       WHERE details LIKE 'Chat game %'
+     )
+     SELECT e.user_id, -e.amount AS fee, e.game_id FROM g e
+     WHERE e.details LIKE 'Chat game entry %' AND NOT EXISTS (
+       SELECT 1 FROM g p WHERE p.game_id = e.game_id AND p.details NOT LIKE 'Chat game entry %'
+         AND (p.details NOT LIKE 'Chat game refund %' OR p.user_id = e.user_id)
+     )`
+  );
+  return res.rows.map((r: { user_id: string; fee: number; game_id: string }) => ({
+    userId: String(r.user_id),
+    fee: Number(r.fee),
+    gameId: String(r.game_id),
+  }));
 }
 
 export async function upsertChatMessageDb(msg: ChatMessage): Promise<void> {

@@ -1,3 +1,4 @@
+import { refundUnfinishedChatGames } from './server/chatGames.ts';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -295,6 +296,8 @@ async function bootstrap() {
   startUserCashCodeSweep();
   startOnchainDepositWatcher();
   startHdWalletWorker();
+
+  await refundUnfinishedChatGames();
 
   ready = true;
   console.log('[boot] data loaded, serving players');

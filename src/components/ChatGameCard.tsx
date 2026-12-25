@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
 import type { ChatMessage, ClientUser } from '../types';
+import { CHAT_GAMES, type ChatGameKind } from '../../server/chatGamesCore';
+import ChatGamePicks, { type PickGame } from './ChatGamePicks';
 
-type Game = 'race' | 'chest' | 'wheel';
+type Game = ChatGameKind;
 interface LiveGame {
   id: string;
   endsAt: number;
@@ -16,11 +18,16 @@ interface Result {
   players: { username: string; option: number }[];
 }
 
-const NAMES: Record<Game, string> = { race: 'Rocket Race', chest: 'Treasure Chests', wheel: 'Lucky Wheel' };
+const FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+const SPOTS = ['Left', 'Middle', 'Right'];
 const COLORS = ['#10b981', '#6366f1', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#84cc16', '#8b5cf6'];
 const CSS = `
 @keyframes cg-bob{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}
 @keyframes cg-shake{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-8deg)}92%{transform:rotate(8deg)}}
+@keyframes cg-flip{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+@keyframes cg-toss{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-26px) rotateY(900deg)}100%{transform:translateY(0) rotateY(1800deg)}}
+@keyframes cg-roll{0%{transform:translateX(-70px) rotate(0)}70%{transform:translateX(12px) rotate(680deg)}100%{transform:translateX(0) rotate(720deg)}}
+@keyframes cg-drop{0%{top:0;left:50%}20%{left:38%}40%{left:60%}60%{left:42%}80%{left:var(--x)}100%{top:80%;left:var(--x)}}
 @keyframes cg-pop{0%{transform:translateY(8px) scale(.3);opacity:0}100%{transform:translateY(-6px) scale(1.2);opacity:1}}
 `;
 
@@ -33,8 +40,8 @@ export default function ChatGameCard({
   user: ClientUser | null | undefined;
   onRequireAuth: () => void;
 }) {
-  const meta = (message.meta || {}) as { gameId?: string; game?: Game; prizeUsd?: number; result?: Result };
-  const game: Game = meta.game && NAMES[meta.game] ? meta.game : 'race';
+  const meta = (message.meta || {}) as { gameId?: string; game?: Game; prizeUsd?: number; entryFeeUsd?: number; result?: Result };
+  const game: Game = meta.game && CHAT_GAMES[meta.game] ? meta.game : 'race';
   const [live, setLive] = useState<LiveGame | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [skew, setSkew] = useState(0);
@@ -42,6 +49,7 @@ export default function ChatGameCard({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const result = meta.result || null;
+  const fee = Number(meta.entryFeeUsd || 0);
 
   useEffect(() => {
     const take = (data: { games: LiveGame[]; now: number }) => {
@@ -80,6 +88,8 @@ export default function ChatGameCard({
 
   const join = async (option: number) => {
     if (!user) return onRequireAuth();
+    // Real money: one extra tap so nobody pays by accident.
+    if (fee && !window.confirm(`Join for $${fee.toFixed(2)} USDT from your main wallet?`)) return;
     setBusy(true);
     setError('');
     try {
@@ -95,6 +105,12 @@ export default function ChatGameCard({
   const count = (option: number) => entries.filter((e) => e.option === option).length;
   const won = (option: number) => Boolean(result) && result!.winningOption === option;
 
+  const revealed = Boolean(result) && !result!.cancelled && (result!.winningOption ?? -1) >= 0;
+  const target = revealed ? result!.winningOption! : -1;
+  // The keeper always dives the wrong way.
+  const keeper = revealed && played ? (target + 1) % 3 : 1;
+  const pickRing = (i: number) => `${mine?.option === i ? 'ring-2 ring-emerald-400' : ''} ${revealed && !won(i) ? 'opacity-40' : won(i) ? 'ring-2 ring-amber-400' : ''}`;
+
   // Wheel: one slice per player (at most 24 drawn; the winner is always among them).
   const winnerIndex = result?.winningOption ?? -1;
   const shown = Math.min(entries.length, 24);
@@ -106,8 +122,8 @@ export default function ChatGameCard({
     <div className="rounded-2xl border border-emerald-500/40 bg-slate-900 text-white p-3 space-y-2">
       <style>{CSS}</style>
       <div className="flex items-center justify-between text-xs font-bold">
-        <span>{NAMES[game]}</span>
-        <span className="text-emerald-400">${Number(meta.prizeUsd || 0).toFixed(2)} USDT</span>
+        <span>{CHAT_GAMES[game].name}</span>
+        <span className="text-emerald-400">${(Number(meta.prizeUsd || 0) + fee * entries.length).toFixed(2)} USDT{fee ? ` · entry $${fee.toFixed(2)}` : ' · free'}</span>
       </div>
 
       {game === 'race' && (
@@ -165,6 +181,92 @@ export default function ChatGameCard({
         </div>
       )}
 
+      {game === 'coin' && (
+        <div className="space-y-2">
+          <div className="h-20 flex items-end justify-center" style={{ perspective: 400 }}>
+            <span className="w-12 h-12 mb-1 rounded-full bg-amber-400 border-4 border-amber-200 text-slate-900 font-black text-lg flex items-center justify-center"
+              style={{ animation: revealed ? 'cg-toss 2.4s cubic-bezier(.3,.6,.4,1) both' : open ? 'cg-flip 2.2s linear infinite' : undefined }}>
+              {revealed ? (target === 0 ? 'H' : 'T') : '?'}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {['Heads', 'Tails'].map((label, i) => (
+              <button key={label} type="button" disabled={!canPick} onClick={() => void join(i)}
+                className={`py-2 rounded-lg bg-slate-800 text-xs font-bold ${pickRing(i)}`}>
+                {label} <span className="text-slate-400">· {count(i)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {game === 'dice' && (
+        <div className="space-y-2">
+          <div className="h-16 flex items-center justify-center overflow-hidden">
+            <span className="text-6xl leading-none inline-block" style={{ animation: revealed ? 'cg-roll 2.2s ease-out both' : open ? 'cg-shake 1.8s ease-in-out infinite' : undefined }}>
+              {revealed ? FACES[target] : '🎲'}
+            </span>
+          </div>
+          <div className="grid grid-cols-6 gap-1">
+            {FACES.map((face, i) => (
+              <button key={face} type="button" disabled={!canPick} onClick={() => void join(i)}
+                className={`py-1 rounded-lg bg-slate-800 ${pickRing(i)}`}>
+                <span className="block text-2xl leading-none">{face}</span>
+                <span className="text-[10px] text-slate-400">{count(i)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {game === 'penalty' && (
+        <div className="relative h-28 rounded-lg border-2 border-b-0 border-slate-300 bg-emerald-900/40 overflow-hidden">
+          <div className="grid grid-cols-3 h-16">
+            {SPOTS.map((label, i) => (
+              <button key={label} type="button" disabled={!canPick} onClick={() => void join(i)}
+                className={`text-[10px] font-bold pt-1 self-stretch flex justify-center ${pickRing(i)}`}>
+                {label} · {count(i)}
+              </button>
+            ))}
+          </div>
+          <span className="absolute top-7 text-2xl -translate-x-1/2 pointer-events-none" style={{ left: `${16.5 + keeper * 33.5}%`, transition: 'left .7s ease-out .25s' }}>🧤</span>
+          <span className="absolute text-2xl -translate-x-1/2 pointer-events-none" style={{
+            left: revealed && played ? `${16.5 + target * 33.5}%` : '50%',
+            top: revealed && played ? '18%' : '68%',
+            transform: `translateX(-50%) rotate(${revealed && played ? 720 : 0}deg)`,
+            transition: 'all .9s cubic-bezier(.3,.7,.4,1) .2s',
+          }}>⚽</span>
+        </div>
+      )}
+
+      {game === 'plinko' && (
+        <div className="space-y-1">
+          <div className="relative h-28 rounded-lg bg-slate-800 overflow-hidden"
+            style={{ backgroundImage: 'radial-gradient(#64748b 2px, transparent 2.5px)', backgroundSize: '20px 22px' }}>
+            <span className="absolute w-4 h-4 -ml-2 rounded-full bg-amber-400" style={{
+              left: '50%',
+              top: 4,
+              ['--x' as string]: `${10 + Math.max(0, target) * 20}%`,
+              animation: revealed ? 'cg-drop 3s ease-in forwards' : open ? 'cg-bob .7s ease-in-out infinite' : undefined,
+            }} />
+          </div>
+          <div className="grid grid-cols-5 gap-1">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <button key={i} type="button" disabled={!canPick} onClick={() => void join(i)}
+                className={`py-1.5 rounded-b-lg bg-slate-800 text-xs font-bold ${pickRing(i)}`}>
+                {i + 1}
+                <span className="block text-[10px] font-normal text-slate-400">{count(i)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!['race', 'chest', 'wheel', 'coin', 'dice', 'penalty', 'plinko'].includes(game) && (
+        <ChatGamePicks game={game as PickGame} target={target} played={played} open={open} canPick={canPick}
+          mine={mine?.option} count={count} onPick={(i) => void join(i)} />
+      )}
+
       <div className="text-[11px] text-slate-300">
         {result ? (
           result.cancelled ? 'This game was cancelled.'
@@ -175,7 +277,7 @@ export default function ChatGameCard({
             ) : 'Nobody played this time.'
         ) : open ? (
           <>
-            {mine ? "You're in. Good luck!" : user?.isAdmin ? 'Admins cannot play.' : game === 'wheel' ? 'Free to join.' : 'Tap one to play. Free.'}
+            {mine ? "You're in. Good luck!" : user?.isAdmin ? 'Admins cannot play.' : game === 'wheel' ? (fee ? `Entry $${fee.toFixed(2)}.` : 'Free to join.') : `Tap one to play. ${fee ? `Entry $${fee.toFixed(2)}.` : 'Free.'}`}
             {' '}· {entries.length} playing · {secondsLeft}s left
           </>
         ) : loaded ? (live ? 'Drawing…' : 'This game has ended.') : 'Loading…'}

@@ -63,7 +63,7 @@ import { callClaude, useClaude } from './claudeBrain.ts';
 import { validatePlayerTimer } from './playerTimerCore.ts';
 import { validateCashCodePlan } from './cashCodeCore.ts';
 import { pickForDelete } from './chatDeleteCore.ts';
-import { validateChatGame } from './chatGamesCore.ts';
+import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { createChatGame } from './chatGames.ts';
 import { removePlayerTimer, setPlayerTimer } from './playerTimers.ts';
 import {
@@ -1509,7 +1509,7 @@ async function executeDm(a: Extract<PendingAction, { kind: 'dm' }>, adminEmail: 
   return `Sent as ${botName} to ${names.length} player${names.length === 1 ? '' : 's'}. They will see it in their support chat.`;
 }
 
-function postBotChat(text: string) {
+export function postBotChat(text: string) {
   broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
     userId: 'ai-bot',
@@ -1872,7 +1872,7 @@ export async function confirmAdminAiAction(adminEmail: string, id: string): Prom
     case 'chat_game': {
       const game = createChatGame(v);
       await appendLog({ adminEmail, action: 'AI CREATE CHAT GAME', reason: `${v.game} $${v.prizeUsd.toFixed(2)} (${game.id})` });
-      return `${game.game === 'race' ? 'Rocket Race' : game.game === 'chest' ? 'Treasure Chests' : 'Lucky Wheel'} is now live in chat.`;
+      return `${CHAT_GAMES[game.game].name} is now live in chat.`;
     }
     case 'bonus':
       return executeBonus(v, adminEmail);

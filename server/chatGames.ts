@@ -1,6 +1,6 @@
 /**
- * Live chat games. A running game lives in memory (players stake nothing, so a restart
- * only cancels it); the finished result is saved on its chat message.
+ * Live chat games. A running game lives in memory, so a restart cancels it; entry fees of games that
+ * never finished are refunded at boot. The finished result is saved on its chat message.
  */
 import crypto from 'node:crypto';
 import {
@@ -8,12 +8,13 @@ import {
   MAX_LIVE_CHAT_GAMES,
   MAX_PLAYERS_PER_IP,
   drawChatGame,
+  potShare,
   type ChatGameEntry,
   type ChatGamePlan,
 } from './chatGamesCore.ts';
 import { addWalletWagerRequirement, getUsdValue, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import { broadcastChatMessage, broadcastEvent, notifyUserWalletUpdated } from './rainEngine.ts';
-import { updateChatMessageMetaDb, upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
+import { getUnsettledChatGameFeesDb, updateChatMessageMetaDb, upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import type { ChatMessage, UserRecord } from './types.ts';
 
 interface LiveGame extends ChatGamePlan {
@@ -28,6 +29,34 @@ interface LiveGame extends ChatGamePlan {
 
 const live = new Map<string, LiveGame>();
 
+/** Moves real money in the main wallet and writes the ledger line. Negative amounts are entry fees. */
+function moveMain(userId: string, amount: number, type: 'bet' | 'payout', details: string) {
+  const user = store.users[userId];
+  if (!user) return;
+  user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) + amount);
+  const tx = recordTransaction(userId, type, 'USDT', amount, details, { walletType: 'main', status: 'approved' });
+  void upsertUserDb(user).catch((err) => console.error('[games] user save failed:', err));
+  void upsertTransactionDb(tx).catch((err) => console.error('[games] tx save failed:', err));
+  notifyUserWalletUpdated(userId);
+}
+
+const refund = (userId: string, fee: number, game: ChatGamePlan['game'], id: string) =>
+  moveMain(userId, fee, 'payout', `Chat game refund ${CHAT_GAMES[game].name} (${id})`);
+
+/** A restart drops running games: give their entry fees back. Run once, after data is loaded. */
+export async function refundUnfinishedChatGames(): Promise<void> {
+  try {
+    const fees = await getUnsettledChatGameFeesDb();
+    for (const f of fees) moveMain(f.userId, f.fee, 'payout', `Chat game refund after restart (${f.gameId})`);
+    if (fees.length) {
+      saveNow();
+      console.log(`[games] refunded ${fees.length} entry fees from unfinished games`);
+    }
+  } catch (err) {
+    console.error('[games] refund check failed:', err);
+  }
+}
+
 function view(g: LiveGame) {
   return {
     id: g.id,
@@ -35,6 +64,7 @@ function view(g: LiveGame) {
     prizeUsd: g.prizeUsd,
     wagerMultiplier: g.wagerMultiplier,
     minBalanceUsd: g.minBalanceUsd,
+    entryFeeUsd: g.entryFeeUsd,
     endsAt: g.endsAt,
     entries: g.entries.map((e) => ({ userId: e.userId, username: e.username, option: e.option })),
   };
@@ -75,8 +105,8 @@ export function createChatGame(plan: ChatGamePlan) {
   post({
     id: g.messageId,
     type: 'chat_game',
-    text: `${CHAT_GAMES[g.game].name}: free to play, $${g.prizeUsd.toFixed(2)} USDT prize!`,
-    meta: { gameId: id, game: g.game, prizeUsd: g.prizeUsd },
+    text: `${CHAT_GAMES[g.game].name}: ${g.entryFeeUsd ? `entry $${g.entryFeeUsd.toFixed(2)}` : 'free to play'}, $${g.prizeUsd.toFixed(2)} USDT prize${g.entryFeeUsd ? ' + the entry pot' : ''}!`,
+    meta: { gameId: id, game: g.game, prizeUsd: g.prizeUsd, entryFeeUsd: g.entryFeeUsd },
   });
   push();
   return view(g);
@@ -89,13 +119,21 @@ export function joinChatGame(user: UserRecord, id: string, option: unknown, ip: 
   if (!g || Date.now() >= g.endsAt) throw new Error('This game has ended.');
   if (g.entries.some((e) => e.userId === user.id)) throw new Error('You are already in this game.');
   const balance = getUsdValue(user.balances);
-  if (!user.rainBypassRequirements && balance < g.minBalanceUsd) {
+  // Paid games only need the fee itself; the minimum balance rule is for free prizes.
+  if (!g.entryFeeUsd && !user.rainBypassRequirements && balance < g.minBalanceUsd) {
     throw new Error(`You need at least $${g.minBalanceUsd.toFixed(2)} in your wallet to play.`);
   }
   if (ip && (g.ips.get(ip) || 0) >= MAX_PLAYERS_PER_IP) throw new Error('Too many players from your network.');
   const options = CHAT_GAMES[g.game].options;
   const pick = options ? Number(option) : g.entries.length;
   if (options && !(Number.isInteger(pick) && pick >= 0 && pick < options)) throw new Error('Pick one first.');
+  if (g.entryFeeUsd) {
+    if ((user.balances.USDT || 0) < g.entryFeeUsd) {
+      throw new Error(`You need $${g.entryFeeUsd.toFixed(2)} USDT in your main wallet to join.`);
+    }
+    moveMain(user.id, -g.entryFeeUsd, 'bet', `Chat game entry ${CHAT_GAMES[g.game].name} (${g.id})`);
+    saveNow();
+  }
   g.entries.push({ userId: user.id, username: user.username, option: pick });
   g.ips.set(ip, (g.ips.get(ip) || 0) + 1);
   push();
@@ -103,7 +141,7 @@ export function joinChatGame(user: UserRecord, id: string, option: unknown, ip: 
 }
 
 function saveResult(g: LiveGame, result: Record<string, unknown>) {
-  const meta = { gameId: g.id, game: g.game, prizeUsd: g.prizeUsd, result };
+  const meta = { gameId: g.id, game: g.game, prizeUsd: g.prizeUsd, entryFeeUsd: g.entryFeeUsd, result };
   const msg = store.chatMessages.find((m) => m.id === g.messageId);
   if (msg) msg.meta = meta;
   void updateChatMessageMetaDb(g.messageId, meta).catch((err) => console.error('[games] result save failed:', err));
@@ -116,6 +154,10 @@ export function cancelChatGame(id: string): boolean {
   if (!g) return false;
   clearTimeout(g.timer);
   live.delete(id);
+  if (g.entryFeeUsd) {
+    for (const e of g.entries) refund(e.userId, g.entryFeeUsd, g.game, g.id);
+    saveNow();
+  }
   saveResult(g, { cancelled: true, winners: [], players: [] });
   push();
   return true;
@@ -130,6 +172,11 @@ function settle(id: string) {
   const draw = drawChatGame(g.game, eligible, g.prizeUsd, (n) => crypto.randomInt(n));
   const walletType: 'main' | 'bonus' = g.wagerMultiplier > 0 ? 'bonus' : 'main';
   const share = roundCrypto('USDT', draw.shareUsd);
+  const fromPot = roundCrypto('USDT', potShare(g.entryFeeUsd, eligible.length, draw.winners.length));
+  if (g.entryFeeUsd) {
+    // Anyone who may no longer play gets their fee back.
+    for (const e of g.entries) if (!eligible.includes(e)) refund(e.userId, g.entryFeeUsd, g.game, g.id);
+  }
 
   for (const w of draw.winners) {
     const user = store.users[w.userId];
@@ -146,11 +193,14 @@ function settle(id: string) {
     void upsertUserDb(user).catch((err) => console.error('[games] user save failed:', err));
     void upsertTransactionDb(tx).catch((err) => console.error('[games] tx save failed:', err));
     notifyUserWalletUpdated(user.id);
+    // Entry money is players' own money: it goes back to the main wallet with no wager.
+    if (fromPot) moveMain(w.userId, fromPot, 'payout', `Chat game pot ${CHAT_GAMES[g.game].name} (${g.id})`);
   }
+  const total = roundCrypto('USDT', share + fromPot);
 
   saveResult(g, {
     winningOption: draw.winningOption,
-    shareUsd: share,
+    shareUsd: total,
     walletType,
     winners: draw.winners.map((w) => w.username),
     players: eligible.map((e) => ({ username: e.username, option: e.option })),
@@ -159,7 +209,7 @@ function settle(id: string) {
   post({
     type: 'system',
     text: names.length
-      ? `${CHAT_GAMES[g.game].name}: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''} won $${share.toFixed(share < 0.01 ? 4 : 2)}${names.length > 1 ? ' each' : ''}!`
+      ? `${CHAT_GAMES[g.game].name}: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''} won $${total.toFixed(total < 0.01 ? 4 : 2)}${names.length > 1 ? ' each' : ''}!`
       : `${CHAT_GAMES[g.game].name} ended with no players.`,
     meta: { gameId: g.id },
   });
