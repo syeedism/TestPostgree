@@ -42,6 +42,8 @@ export default defineConfig({
     '!api_port_hooks',
     '!telegram_messages',
     '!user_ip_log',
+    '!user_device_log',
+    '!user_country_log',
   ],
   dbCredentials: connectionUrl
     ? {

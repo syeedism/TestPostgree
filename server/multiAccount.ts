@@ -14,10 +14,10 @@
  */
 import { store } from './store.ts';
 import type { BetRecord, UserRecord } from './types.ts';
-import { agentCrowd, agentGroups, ipCrowd, ipsOfUser, sharedIpGroups, usersByAgents, usersOnIps } from './userIpLog.ts';
+import { agentCrowd, agentGroups, ipCrowd, ipsOfUser, sharedIpGroups, usersByAgents, usersOnIps, sharedDeviceGroups, countriesOf } from './userIpLog.ts';
 
 type Cat = 'money' | 'identity' | 'device' | 'network' | 'referral' | 'timing' | 'behavior';
-const CAPS: Record<Cat, number> = { money: 60, identity: 45, device: 35, network: 14, referral: 30, timing: 14, behavior: 28 };
+const CAPS: Record<Cat, number> = { money: 60, identity: 45, device: 60, network: 14, referral: 30, timing: 14, behavior: 28 };
 /** Kinds of evidence that are independent of "they look the same" and count toward the two-kinds rule. */
 const STRONG_CATS: Cat[] = ['money', 'identity', 'device', 'referral', 'behavior'];
 
@@ -90,6 +90,8 @@ interface Evidence {
   text: string;
 }
 
+const SAME_DEVICE = 'logged in on the same phone/browser (same device ID)';
+
 function verdictOf(ev: Evidence[]): { score: number; verdict: 'very_likely' | 'likely' | 'possible' | 'weak'; kinds: Cat[] } {
   const byCat = new Map<Cat, number>();
   for (const e of ev) byCat.set(e.cat, Math.min(CAPS[e.cat], (byCat.get(e.cat) || 0) + e.pts));
@@ -98,8 +100,9 @@ function verdictOf(ev: Evidence[]): { score: number; verdict: 'very_likely' | 'l
   score = Math.min(100, score);
   const kinds = STRONG_CATS.filter((c) => (byCat.get(c) || 0) >= 14);
   const money = byCat.get('money') || 0;
+  const sameDevice = ev.some((e) => e.text === SAME_DEVICE);
   let verdict: 'very_likely' | 'likely' | 'possible' | 'weak' = 'weak';
-  if (money >= 35 || (score >= 60 && kinds.length >= 2)) verdict = 'very_likely';
+  if (sameDevice || money >= 35 || (score >= 60 && kinds.length >= 2)) verdict = 'very_likely';
   else if (score >= 40 && kinds.length >= 2) verdict = 'likely';
   else if (score >= 28 && kinds.length >= 1) verdict = 'possible';
   return { score, verdict, kinds };
@@ -160,6 +163,10 @@ export async function analyzeMultiAccount(u: UserRecord) {
     for (const sib of Object.values(store.users)) {
       if (sib.id !== u.id && referrerOf(sib)?.id === myRef.id) add(sib, { cat: 'referral', pts: 15, text: `signed up through the same referrer (@${myRef.username})` });
     }
+  }
+
+  for (const g of await sharedDeviceGroups(u.id).catch(() => [])) {
+    for (const id of g.userIds) add(store.users[id], { cat: 'device', pts: 55, text: SAME_DEVICE });
   }
 
   // --- device + network (needs the IP log; IPs shared by many accounts are VPN/carrier noise and are ignored)
@@ -227,13 +234,16 @@ export async function analyzeMultiAccount(u: UserRecord) {
     .slice(0, 6)
     .map((o) => ({ username: o.u.username, joined: iso(o.u.createdAt) }));
 
+  const countries = await countriesOf([u.id, ...rows.map((h) => h.user.id)]).catch(() => new Map<string, string[]>());
   const noDeposit = referees.filter((r) => !r.hasDeposited && (r.totalDepositedUsd || 0) <= 0).length;
   return {
     user: u.username,
+    countries: countries.get(u.id) || [],
     scannedAccounts: all.length,
     candidates: rows.map((h) => ({
       username: h.user.username,
       email: h.user.email,
+      countries: countries.get(h.user.id) || [],
       joined: iso(h.user.createdAt),
       suspended: !!h.user.suspended,
       depositedUsd: round2(h.user.totalDepositedUsd || 0),
@@ -253,7 +263,7 @@ export async function analyzeMultiAccount(u: UserRecord) {
           : null,
     },
     howToRead:
-      'very_likely/likely need two or more different kinds of evidence (or a shared payout wallet). IPs used by 5+ accounts are VPN/carrier noise and are ignored. A device signature is coarse, so it only counts when few accounts share it. Timing only supports other evidence.',
+      'very_likely means the same device ID, a shared payout wallet, or two or more different kinds of evidence. Device IDs and real IPs are only recorded from the date this was switched on. IPs used by 5+ accounts are VPN/carrier noise and are ignored. A device signature is coarse, so it only counts when few accounts share it. Timing only supports other evidence.',
   };
 }
 
@@ -314,6 +324,8 @@ export async function sweepMultiAccounts(limit = 10) {
     if (list.length >= 3 && dead.length >= Math.ceil(list.length * 0.6)) link([rid, ...dead.map((x) => x.id)], { cat: 'referral', pts: 25, text: `referral farm pattern (${dead.length} of ${list.length} invitees never deposited)` });
   }
 
+  for (const g of await sharedDeviceGroups().catch(() => [])) link(g.userIds, { cat: 'device', pts: 55, text: SAME_DEVICE });
+
   // rare device signatures and small shared IPs (crowded IPs are skipped)
   for (const g of await agentGroups(60).catch(() => [])) link(g.userIds, { cat: 'device', pts: 18, text: `same rare device/browser signature (${g.userIds.length} accounts)` });
   for (const g of await sharedIpGroups(60).catch(() => [])) if (g.userIds.length <= 4) link(g.userIds, { cat: 'network', pts: 8, text: `shared IP ${g.ip} (${g.userIds.length} accounts)` });
@@ -372,6 +384,6 @@ export async function sweepMultiAccounts(limit = 10) {
   return {
     scannedAccounts: all.length,
     clusters: out,
-    note: 'Groups need two or more different kinds of evidence (or a shared payout wallet). Shared IPs used by 5+ accounts (VPNs, carriers) are ignored. Advice only, not proof.',
+    note: 'Groups need the same device ID, a shared payout wallet, or two or more different kinds of evidence. Shared IPs used by 5+ accounts (VPNs, carriers) are ignored. Advice only, not proof.',
   };
 }

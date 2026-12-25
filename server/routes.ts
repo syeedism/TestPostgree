@@ -3,7 +3,9 @@ import { validateChatGame } from './chatGamesCore.ts';
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
-import { recordUserIp } from './userIpLog.ts';
+import { recordUserDevice, recordUserIp } from './userIpLog.ts';
+import { clientIp } from './clientIp.ts';
+import { analyzeMultiAccount, sweepMultiAccounts } from './multiAccount.ts';
 import crypto from 'node:crypto';
 import { STEPWISE_BY_KIT_ID, SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
 import {
@@ -396,7 +398,11 @@ async function issueSessionForUser(
     stage,
     expiresAtMs: Date.now() + ttlMs,
   });
-  recordUserIp(user.id, (req as unknown as { ip?: string }).ip);
+  {
+    const raw = req as unknown as { headers?: Record<string, unknown>; ip?: string };
+    recordUserIp(user.id, clientIp(raw), raw.headers?.['user-agent'] as string | undefined, raw.headers?.['cf-ipcountry']);
+    recordUserDevice(user.id, raw.headers?.['x-device-id']);
+  }
   if (stage === 'full') {
     setSessionCookie(req, res, token, ttlMs);
   }
@@ -822,7 +828,8 @@ export function createApiRouter() {
       {
         const rawReq = req as unknown as { headers: Record<string, string | string[] | undefined>; ip?: string };
         const ua = rawReq.headers['user-agent'];
-        recordUserIp(resolved.user.id, rawReq.ip, Array.isArray(ua) ? ua[0] : ua);
+        recordUserIp(resolved.user.id, clientIp(rawReq), Array.isArray(ua) ? ua[0] : ua, rawReq.headers['cf-ipcountry']);
+        recordUserDevice(resolved.user.id, rawReq.headers['x-device-id']);
       }
       resolved.user.lastActiveAt = Date.now();
       req.authUser = resolved.user;
@@ -3765,7 +3772,7 @@ export function createApiRouter() {
 
   router.post('/chat/games/:gameId/join', requireAuth, (req: AuthedRequest, res: Response) => {
     try {
-      const ip = String(req.headers['cf-connecting-ip'] || req.ip || '').trim();
+      const ip = clientIp(req as unknown as { headers: Record<string, unknown>; ip?: string });
       res.json({ game: joinChatGame(req.authUser!, req.params.gameId, (req.body as { option?: number })?.option, ip) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to join.' });
@@ -6905,6 +6912,27 @@ export function createApiRouter() {
       res.json({ drop });
     }
   );
+
+  router.get('/admin/multi-finder', requireAdmin, async (req: AuthedRequest, res: Response) => {
+    const q = String(req.query.user || '').trim().replace(/^@/, '').toLowerCase();
+    try {
+      if (!q) {
+        res.json({ sweep: await sweepMultiAccounts(20) });
+        return;
+      }
+      const user = Object.values(store.users).find(
+        (u) => u.username.toLowerCase() === q || u.email.toLowerCase() === q || u.id.toLowerCase() === q
+      );
+      if (!user) {
+        res.status(404).json({ error: 'No player with that username or email.' });
+        return;
+      }
+      res.json({ report: await analyzeMultiAccount(user) });
+    } catch (err) {
+      console.error('[multi-finder] failed:', err);
+      res.status(500).json({ error: 'The check failed. Try again.' });
+    }
+  });
 
   router.post('/admin/chat/games', requireAdmin, async (req: AuthedRequest, res: Response) => {
     const v = validateChatGame(req.body || {}, 10_000);

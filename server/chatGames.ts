@@ -92,7 +92,7 @@ export function joinChatGame(user: UserRecord, id: string, option: unknown, ip: 
   if (!user.rainBypassRequirements && balance < g.minBalanceUsd) {
     throw new Error(`You need at least $${g.minBalanceUsd.toFixed(2)} in your wallet to play.`);
   }
-  if ((g.ips.get(ip) || 0) >= MAX_PLAYERS_PER_IP) throw new Error('Too many players from your network.');
+  if (ip && (g.ips.get(ip) || 0) >= MAX_PLAYERS_PER_IP) throw new Error('Too many players from your network.');
   const options = CHAT_GAMES[g.game].options;
   const pick = options ? Number(option) : g.entries.length;
   if (options && !(Number.isInteger(pick) && pick >= 0 && pick < options)) throw new Error('Pick one first.');

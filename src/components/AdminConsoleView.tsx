@@ -115,6 +115,7 @@ import type { VipTierId } from '../lib/vip';
 import { AdminUserFinder } from './AdminUserFinder';
 import { AdminPlayerTimer } from './AdminPlayerTimer';
 import { AdminAutoWithdraw } from './AdminAutoWithdraw';
+import AdminMultiFinder from './AdminMultiFinder';
 import { AdminVipPanel } from './AdminVipPanel';
 import { SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../lib/originalsSingleShot';
 import { AdminFuturesPanel } from './AdminFuturesPanel';
@@ -3055,6 +3056,7 @@ export function AdminConsoleView({
       {activeTab === 'requests' && (
         <div id="admin-requests-queue" className="scroll-mt-24 space-y-6">
           <AdminAutoWithdraw />
+          <AdminMultiFinder />
           <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">

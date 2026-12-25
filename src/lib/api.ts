@@ -40,12 +40,28 @@ async function runSingleFlightResume(): Promise<boolean> {
   return activeResumePromise;
 }
 
+/** A random ID kept by this phone/browser, so one person running several accounts can be spotted. */
+function deviceId(): string {
+  try {
+    let id = localStorage.getItem('hd_device_id');
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem('hd_device_id', id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
   const buildHeaders = async (forceRefreshToken = false): Promise<Headers> => {
     const headers = new Headers(options.headers || {});
+    const device = deviceId();
+    if (device) headers.set('X-Device-Id', device);
     if (!headers.has('Content-Type') && options.body) {
       headers.set('Content-Type', 'application/json');
     }
