@@ -1749,7 +1749,7 @@ export default function App() {
             )}
           </div>
 
-          <footer className="hd-footer mt-14 pt-10 pb-4">
+          <footer className="hd-footer mt-8 pt-8 pb-4 sm:mt-12 sm:pt-10">
             <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-[1.25fr_0.8fr_0.9fr_1.45fr]">
               <div className="space-y-4">
                 <div className="flex items-center gap-2.5">

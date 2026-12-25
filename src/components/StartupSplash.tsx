@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+/** The 10-second logo animation plays at this speed on site start, so the splash lasts about 4 seconds. */
+const SPLASH_SPEED = 2.5;
+
 interface StartupSplashProps {
   siteName?: string;
 }
@@ -64,6 +67,12 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
             muted
             playsInline
             preload="auto"
+            ref={(v) => {
+              if (v) v.playbackRate = SPLASH_SPEED;
+            }}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.playbackRate = SPLASH_SPEED;
+            }}
             onEnded={handleSkip}
             onError={() => setVideoFailed(true)}
             aria-hidden="true"

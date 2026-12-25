@@ -526,7 +526,7 @@ export function HomeView({
   };
 
   return (
-    <div className="space-y-6 pb-10 w-full">
+    <div className="space-y-4 sm:space-y-6 pb-2 w-full">
       {user && <PlayerTimerCard userId={user.id} />}
 
       {/* Banner row: who you are (or the welcome), and the sand running to the next rain. */}
