@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { avatarReplacer } from './slimPayload.ts';
 import { storeUserNotification } from './userNotifications.ts';
 import type { WebSocket } from 'ws';
 import { pickRainBotCount, pickRainBotShareUsd, resolveRainBotSettings } from '../src/lib/rainBots.ts';
@@ -101,7 +102,7 @@ function safeWsSend(ws: WebSocket, payload: string) {
 }
 
 export function broadcastEvent(event: string, data: unknown) {
-  const payload = JSON.stringify({ event, data });
+  const payload = JSON.stringify({ event, data }, avatarReplacer);
   for (const client of clients) {
     safeWsSend(client.ws, payload);
   }

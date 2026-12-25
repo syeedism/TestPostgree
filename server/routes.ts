@@ -1,4 +1,5 @@
 import { isPostgresConfigured } from '../src/db/index.ts';
+import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
 import { recordUserIp } from './userIpLog.ts';
 import crypto from 'node:crypto';
 import { STEPWISE_BY_KIT_ID, SINGLE_SHOT_BY_KIT_ID } from '../src/lib/originalsSingleShot.ts';
@@ -842,7 +843,40 @@ export function createApiRouter() {
     },
   });
 
+  // Generous for shared mobile networks, but stops one address from flooding the heaviest endpoint.
+  const allowBootstrap = createRateLimiter(30, 2);
+  const sendSlimJson = async (req: Request, res: Response, data: unknown) => {
+    const { body, encoding } = await packJson(data, req.headers['accept-encoding']);
+    res.set({ 'Content-Type': 'application/json; charset=utf-8', Vary: 'Accept-Encoding', 'Cache-Control': 'no-store' });
+    if (encoding) res.set('Content-Encoding', encoding);
+    res.send(body);
+  };
+
+  function* storedAvatars() {
+    for (const u of Object.values(store.users)) yield u.avatarUrl;
+    for (const b of Object.values(store.bots || {})) yield b.avatarUrl;
+    for (const m of store.chatMessages) yield m.avatarUrl;
+    for (const b of store.bets) yield b.avatarUrl;
+  }
+
+  router.get('/avatar/:id', (req: Request, res: Response) => {
+    const hit = lookupAvatar(String(req.params.id), storedAvatars);
+    if (!hit) {
+      res.status(404).end();
+      return;
+    }
+    res.set({ 'Content-Type': hit.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+    res.send(hit.body);
+  });
+
   router.get('/bootstrap', async (req: AuthedRequest, res: Response) => {
+    const clientKey = String(
+      req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || req.ip
+    ).trim();
+    if (!allowBootstrap(clientKey)) {
+      res.set('Retry-After', '10').status(429).json({ error: 'Too many requests. Please wait a few seconds.' });
+      return;
+    }
     reconcileSchedulersNow();
     const token = extractSessionToken(req);
     let currentUser: ReturnType<typeof sanitizeUserForClient> | null = null;
@@ -860,7 +894,7 @@ export function createApiRouter() {
       const m = getActiveLudoMatchForUser(currentUser.id);
       if (m) activeLudoMatch = sanitizeLudoMatchForClient(m);
     }
-    res.json({
+    await sendSlimJson(req, res, {
       user: currentUser,
       rainConfig: store.rainConfig,
       siteSettings: getSiteSettings(),
@@ -2389,7 +2423,9 @@ export function createApiRouter() {
           changed = true;
         }
       } else if (typeof avatarUrl === 'string') {
-        const trimmed = avatarUrl.trim();
+        let trimmed = avatarUrl.trim();
+        // The app may send back the short link it was given for the current picture.
+        if (user.avatarUrl && trimmed === avatarLink(user.avatarUrl)) trimmed = user.avatarUrl;
         if (trimmed.length > MAX_AVATAR_DATA_URL_LENGTH) {
           res.status(400).json({
             error: 'Avatar image is too large after compression. Please choose a smaller image.',

@@ -78,7 +78,7 @@ function sanitizePlayerPayload(
     updatedAt: serverTimestamp(),
   };
 
-  if (user.avatarUrl && user.avatarUrl.length <= 180_000) {
+  if (user.avatarUrl?.startsWith('data:') && user.avatarUrl.length <= 180_000) {
     payload.avatarUrl = user.avatarUrl;
   }
   if (user.suspensionReason) {

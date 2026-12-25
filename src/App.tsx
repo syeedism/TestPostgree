@@ -464,7 +464,8 @@ export default function App() {
     return await promise;
   }, [syncWebSocketToken]);
 
-  const refreshBootstrap = useCallback(async () => {
+  const loadBootstrap = useCallback(async () => {
+    lastBootstrapAtRef.current = Date.now();
     try {
       const res = await apiRequest<{
         user: ClientUser | null;
@@ -625,6 +626,26 @@ export default function App() {
       console.error('Bootstrap error:', err);
     }
   }, [applySiteSettingsFromPayload, attemptAutoResume]);
+
+  // Only one reload at a time; calls made while it runs are folded into a single follow-up.
+  const bootstrapInFlightRef = useRef<Promise<void> | null>(null);
+  const bootstrapAgainRef = useRef(false);
+  const refreshBootstrap = useCallback((): Promise<void> => {
+    if (bootstrapInFlightRef.current) {
+      bootstrapAgainRef.current = true;
+      return bootstrapInFlightRef.current;
+    }
+    const run = (async () => {
+      do {
+        bootstrapAgainRef.current = false;
+        await loadBootstrap();
+      } while (bootstrapAgainRef.current);
+    })().finally(() => {
+      bootstrapInFlightRef.current = null;
+    });
+    bootstrapInFlightRef.current = run;
+    return run;
+  }, [loadBootstrap]);
 
   useEffect(() => {
     registerUnauthorizedResumeHandler(async () => {
