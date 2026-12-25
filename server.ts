@@ -3,7 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { WebSocketServer } from 'ws';
-import { createServer as createViteServer } from 'vite';
 import { verifySessionToken } from './server/cryptoUtils.ts';
 import { createApiRouter } from './server/routes.ts';
 import { registerTelegramWebhook } from './server/telegramInbox.ts';
@@ -107,11 +106,12 @@ async function bootstrap() {
 
   app.use('/api', createApiRouter());
 
+  // Vite is only needed for local development; loading it in production wastes memory.
   const vitePromise = !isProd
-    ? createViteServer({
+    ? import('vite').then(({ createServer }) => createServer({
         server: { middlewareMode: true, hmr: false, ws: false, watch: null },
         appType: 'spa',
-      }).catch((err) => {
+      })).catch((err) => {
         console.error('Vite dev middleware failed to initialize:', err);
         throw err;
       })
