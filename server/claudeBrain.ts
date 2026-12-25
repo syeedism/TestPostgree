@@ -1,12 +1,20 @@
 // Claude as the admin assistant's brain. Same tools and safety rules as before; only the model call differs.
-// On when ANTHROPIC_API_KEY is set. To go back to Gemini, set AI_BRAIN=gemini.
+// The site's zyp runs on Gemini when GEMINI_API_KEY is set. Claude is used if there is no Gemini key, or AI_BRAIN=claude.
 // Optional: CLAUDE_MODEL (default claude-sonnet-5-6), CLAUDE_EFFORT (default low, for quick answers).
 import type { ModelMessage, ModelResponse } from './adminAiCore.ts';
 
 const key = () => (process.env.ANTHROPIC_API_KEY || '').trim();
 
 export function useClaude(): boolean {
-  return key().length > 0 && (process.env.AI_BRAIN || '').trim().toLowerCase() !== 'gemini';
+  const brain = (process.env.AI_BRAIN || '').trim().toLowerCase();
+  if (!key() || brain === 'gemini') return false;
+  return brain === 'claude' || !(process.env.GEMINI_API_KEY || '').trim();
+}
+
+/** Which brain zyp will use, for the boot log (never prints a key). */
+export function aiBrainName(): string {
+  if (useClaude()) return 'claude';
+  return (process.env.GEMINI_API_KEY || '').trim() ? 'gemini' : 'none';
 }
 
 export async function callClaude(

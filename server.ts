@@ -1,3 +1,4 @@
+import { aiBrainName } from './server/claudeBrain.ts';
 import { refundUnfinishedChatGames } from './server/chatGames.ts';
 import http from 'node:http';
 import path from 'node:path';
@@ -301,6 +302,7 @@ async function bootstrap() {
 
   ready = true;
   console.log('[boot] data loaded, serving players');
+  console.log(`[ai] zyp brain: ${aiBrainName()}`);
 }
 
 bootstrap().catch((err) => {
