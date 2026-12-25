@@ -54,6 +54,7 @@ import type {
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { HomeProfileCard } from './HomeProfileCard';
+import { PlayerTimerCard } from './PlayerTimerCard';
 import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
@@ -462,6 +463,8 @@ export function HomeView({
 
   return (
     <div className="space-y-8 pb-10 max-w-6xl mx-auto">
+      {user && <PlayerTimerCard userId={user.id} />}
+
       {/* Signed-in players see their profile overview; guests see the brand hero. */}
       {category === 'studio' ? null : user ? (
         <HomeProfileCard

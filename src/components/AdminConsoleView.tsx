@@ -112,6 +112,7 @@ import type {
 } from '../types';
 import type { VipTierId } from '../lib/vip';
 import { AdminUserFinder } from './AdminUserFinder';
+import { AdminPlayerTimer } from './AdminPlayerTimer';
 import { AdminVipPanel } from './AdminVipPanel';
 import { SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../lib/originalsSingleShot';
 import { AdminFuturesPanel } from './AdminFuturesPanel';
@@ -9194,6 +9195,9 @@ export function AdminConsoleView({
                         : 'Allow Rain Without Requirements'}
                     </button>
                   </div>
+
+                  {/* Countdown and notice on this player's home page only */}
+                  <AdminPlayerTimer key={userDetails.user.id} userId={userDetails.user.id} />
 
                   {/* Admin: Add Qualified Wager + Individual Wager Milestones */}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">

@@ -160,7 +160,21 @@ export interface PendingDepositMatch {
   createdAt: number;
 }
 
+export interface PendingPlayerTimer {
+  kind: 'player_timer';
+  id: string;
+  adminEmail: string;
+  userId: string;
+  username: string;
+  /** 0 = remove the player's timer. */
+  minutes: number;
+  title: string;
+  message: string;
+  createdAt: number;
+}
+
 export type PendingAction =
+  | PendingPlayerTimer
   | PendingBroadcast
   | PendingDepositMatch
   | PendingBonusCap
@@ -215,6 +229,22 @@ export function describePending(a: PendingAction): {
               a.scope === 'site' ? 'Applies to every bonus, including ones already given (a player\'s own cap overrides it).' : 'Applies to their current and future bonus balance.',
             ]
           : [a.scope === 'site' ? 'No default cap: players can transfer their whole unlocked bonus.' : 'Back to the site default cap.'],
+      expiresAt,
+    };
+  }
+  if (a.kind === 'player_timer') {
+    const d = Math.floor(a.minutes / 1440);
+    const h = Math.floor((a.minutes % 1440) / 60);
+    const m = a.minutes % 60;
+    const span = [d ? `${d}d` : '', h ? `${h}h` : '', m ? `${m}m` : ''].filter(Boolean).join(' ');
+    return {
+      id: a.id,
+      kind: 'player_timer',
+      title: a.minutes > 0 ? `Put a ${span} timer on @${a.username}` : `Remove the timer of @${a.username}`,
+      lines:
+        a.minutes > 0
+          ? [`Title: ${a.title}`, `Notice: ${a.message}`, 'Shows on their home page. It does not block anything.']
+          : ['The countdown and notice disappear from their home page.'],
       expiresAt,
     };
   }
@@ -726,6 +756,21 @@ export const ADMIN_AI_TOOLS: ToolDef[] = [
         cap_usd: { type: 'number', description: 'Max USD per transfer. 0 = no cap (player: site default).' },
       },
       required: ['cap_usd'],
+    },
+  },
+  {
+    name: 'propose_player_timer',
+    description:
+      'PROPOSE a countdown timer with a notice on one player\'s home page (a new one replaces the old), or remove it with minutes 0. It only informs the player and blocks nothing. This does NOT change anything: it shows the admin a Confirm/Cancel card.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        user: USER_REF,
+        minutes: { type: 'integer', description: 'Countdown length in minutes, 1 to 43200 (30 days). 0 = remove the timer.' },
+        message: { type: 'string', description: 'The notice the player reads, max 300 characters. Required unless minutes is 0.' },
+        title: { type: 'string', description: 'Short heading, max 60 characters.' },
+      },
+      required: ['user', 'minutes'],
     },
   },
   {

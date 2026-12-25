@@ -403,6 +403,25 @@
  },
  {
   "method": "GET",
+  "path": "/admin/users/:userId/timer",
+  "fields": []
+ },
+ {
+  "method": "POST",
+  "path": "/admin/users/:userId/timer",
+  "fields": [
+   "title",
+   "message",
+   "minutes"
+  ]
+ },
+ {
+  "method": "DELETE",
+  "path": "/admin/users/:userId/timer",
+  "fields": []
+ },
+ {
+  "method": "GET",
   "path": "/admin/users/:userId/details",
   "fields": []
  },

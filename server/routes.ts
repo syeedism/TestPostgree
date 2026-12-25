@@ -117,6 +117,7 @@ import { startPlayerCoinDrop } from './playerCoinDrop.ts';
 import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vipUpgrade.ts';
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
+import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerTelegramRoutes } from './telegramInbox.ts';
 import { adminBotInternalKey, registerTelegramAdminRoutes } from './telegramAdminBot.ts';
 import {
@@ -847,6 +848,9 @@ export function createApiRouter() {
   registerVipTransferRoutes(router, requireAuth, requireAdmin);
   registerAppReleaseRoutes(router, requireAdmin);
   registerUserNotificationRoutes(router, requireAuth);
+  registerPlayerTimerRoutes(router, requireAuth, requireAdmin, (id) => store.users[id], (adminEmail, action, user, reason) =>
+    appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
+  );
   registerTelegramRoutes(router, requireAdmin);
   registerTelegramAdminRoutes(router);
   registerStudioRoutes(router, {

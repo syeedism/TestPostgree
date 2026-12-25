@@ -35,6 +35,7 @@ export default defineConfig({
     '!vip_reloads',
     '!vip_upgrade_bonuses',
     '!user_notifications',
+    '!player_timers',
     '!api_ports',
     '!api_port_games',
     '!api_port_hooks',

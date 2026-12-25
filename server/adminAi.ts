@@ -52,6 +52,8 @@ import {
   broadcastRainState,
 } from './rainEngine.ts';
 import { callClaude, useClaude } from './claudeBrain.ts';
+import { validatePlayerTimer } from './playerTimerCore.ts';
+import { removePlayerTimer, setPlayerTimer } from './playerTimers.ts';
 import {
   DEFAULT_SITE_SETTINGS,
   addWalletWagerRequirement,
@@ -642,6 +644,30 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
       return {
         status: 'WAITING_FOR_ADMIN_CONFIRMATION',
         note: 'Nothing has been paid. The admin must press Confirm on the card.',
+        proposal: describePending(action),
+      };
+    }
+    case 'propose_player_timer': {
+      const u = resolveUser(input.user);
+      if (!u) return missingUser(input.user);
+      let fields = { minutes: 0, title: '', message: '' };
+      if (Number(input.minutes) !== 0) {
+        const v = validatePlayerTimer(input, Date.now());
+        if (!v.ok) return { error: v.error };
+        fields = { minutes: v.minutes, title: v.timer.title, message: v.timer.message };
+      }
+      const action = pending.add((id, createdAt) => ({
+        kind: 'player_timer' as const,
+        id,
+        adminEmail,
+        userId: u.id,
+        username: u.username,
+        ...fields,
+        createdAt,
+      }));
+      return {
+        status: 'WAITING_FOR_ADMIN_CONFIRMATION',
+        note: 'Nothing has changed. The admin must press Confirm on the card.',
         proposal: describePending(action),
       };
     }
@@ -1661,11 +1687,36 @@ async function executeBanner(a: Extract<PendingAction, { kind: 'banner' }>, admi
   return `Banner "${a.title}" is live on ${places.join(' and ')}.`;
 }
 
+async function executePlayerTimer(a: Extract<PendingAction, { kind: 'player_timer' }>, adminEmail: string): Promise<string> {
+  const target = store.users[a.userId];
+  if (!target) throw new Error('That user no longer exists.');
+  let result: string;
+  if (a.minutes === 0) {
+    result = (await removePlayerTimer(target.id)) ? `Timer removed for @${target.username}.` : `@${target.username} had no timer.`;
+  } else {
+    // The countdown starts when the admin confirms, not when it was proposed.
+    const v = validatePlayerTimer(a, Date.now());
+    if (!v.ok) throw new Error(v.error);
+    await setPlayerTimer(target.id, v.timer);
+    result = `Timer is now on @${target.username}'s home page.`;
+  }
+  await appendLog({
+    adminEmail,
+    action: a.minutes === 0 ? 'AI REMOVE PLAYER TIMER' : 'AI SET PLAYER TIMER',
+    targetUserId: target.id,
+    targetUsername: target.username,
+    reason: `${a.title}: ${a.message}`.slice(0, 200),
+  });
+  return result;
+}
+
 export async function confirmAdminAiAction(adminEmail: string, id: string): Promise<string> {
   const taken = pending.take(String(id || ''), adminEmail);
   if (!taken.ok) throw new Error(taken.error);
   const v = taken.value;
   switch (v.kind) {
+    case 'player_timer':
+      return executePlayerTimer(v, adminEmail);
     case 'bonus':
       return executeBonus(v, adminEmail);
     case 'notify':
