@@ -4805,7 +4805,7 @@ export function createApiRouter() {
   router.post('/admin/ai/chat', requireAdmin, async (req: AuthedRequest, res: Response) => {
     if (!isAdminAiConfigured()) {
       res.status(503).json({
-        error: 'The AI is not set up yet. Add GEMINI_API_KEY in Render > Environment, then redeploy.',
+        error: 'The AI is not set up yet. Add ANTHROPIC_API_KEY or GEMINI_API_KEY in Render > Environment, then redeploy.',
       });
       return;
     }

@@ -51,6 +51,7 @@ import {
   startWagerRainRound,
   broadcastRainState,
 } from './rainEngine.ts';
+import { callClaude, useClaude } from './claudeBrain.ts';
 import {
   DEFAULT_SITE_SETTINGS,
   addWalletWagerRequirement,
@@ -90,13 +91,13 @@ function aiBotName(): string {
   return !n || n.toLowerCase() === 'hourbot' ? 'zyp' : n; // the old default name counts as unset
 }
 
-// Google Gemini is the AI brain. Set GEMINI_API_KEY (and optionally GEMINI_MODEL).
+// The AI brain is Claude when ANTHROPIC_API_KEY is set (claudeBrain.ts), otherwise Google Gemini.
 const GEMINI_KEY = () => (process.env.GEMINI_API_KEY || '').trim();
 const GEMINI_MODEL = () => (process.env.GEMINI_MODEL || 'gemini-3.6-flash').trim();
 const pending = createPendingStore();
 
 export function isAdminAiConfigured(): boolean {
-  return GEMINI_KEY().length > 0;
+  return useClaude() || GEMINI_KEY().length > 0;
 }
 
 function settings() {
@@ -1045,6 +1046,10 @@ async function callGemini(messages: ModelMessage[]): Promise<ModelResponse> {
   return { content: out, stop_reason: out.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end_turn' };
 }
 
+function callModel(messages: ModelMessage[]): Promise<ModelResponse> {
+  return useClaude() ? callClaude(messages, ADMIN_AI_SYSTEM_PROMPT, ADMIN_AI_TOOLS) : callGemini(messages);
+}
+
 export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
   const history: ChatMsg[] = sanitizeHistory(rawHistory);
   if (history.length === 0 || history[history.length - 1].role !== 'user') {
@@ -1056,7 +1061,7 @@ export async function chatWithAdminAi(adminEmail: string, rawHistory: unknown) {
     const proposals: ReturnType<typeof describePending>[] = [];
     const out = await runAdminAiTurn({
       history,
-      callModel: callGemini,
+      callModel,
       runTool: async (name, input) => {
         const result = await runTool(adminEmail, name, input);
         const p = (result as { proposal?: ReturnType<typeof describePending> }).proposal;
@@ -1151,7 +1156,7 @@ async function tellAdminInOwnThread(adminEmail: string, text: string): Promise<v
 
 export function handleBotCall(adminEmail: string, text: string, place: BotCallPlace): void {
   if (!isAdminAiConfigured()) {
-    void tellAdminInOwnThread(adminEmail, '⚠️ The AI is not configured: add GEMINI_API_KEY in Render → Environment, then redeploy.');
+    void tellAdminInOwnThread(adminEmail, '⚠️ The AI is not configured: add ANTHROPIC_API_KEY or GEMINI_API_KEY in Render → Environment, then redeploy.');
     return;
   }
   const busy = checkAdminAiRate(adminEmail);
@@ -1241,7 +1246,7 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
           ...((chatMemory.get(key) && Date.now() - (chatMemory.get(key)?.at || 0) < CHAT_MEMORY_MS ? chatMemory.get(key)?.turns : undefined) || []),
           { role: 'user' as const, content: framed },
         ],
-        callModel: callGemini,
+        callModel,
         runTool: async (toolName, input) => {
           const result = await runTool(adminEmail, toolName, input);
           const p = (result as { proposal?: ReturnType<typeof describePending> }).proposal;

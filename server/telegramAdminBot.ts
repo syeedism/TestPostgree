@@ -207,7 +207,7 @@ const aiHistory = new Map<string, { role: 'user' | 'assistant'; content: string 
 
 async function askAi(chatId: number | string, text: string) {
   if (!isAdminAiConfigured()) {
-    await send(chatId, 'The AI is not set up. In Render add <code>GEMINI_API_KEY</code> and deploy.', BACK);
+    await send(chatId, 'The AI is not set up. In Render add <code>ANTHROPIC_API_KEY</code> and deploy.', BACK);
     return;
   }
   const email = ADMIN_EMAIL_FOR_AI();
