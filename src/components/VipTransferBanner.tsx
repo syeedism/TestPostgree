@@ -85,8 +85,8 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
 
   return (
     <>
-      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 flex min-h-[96px] items-center px-4 py-4 sm:px-5">
-        <div className="flex w-full items-center gap-3.5">
+      <section className="vipt-card relative isolate h-full overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 flex min-h-[96px] items-center px-4 py-4 sm:px-5">
+        <div className="flex w-full flex-wrap items-center gap-3.5 sm:flex-nowrap">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-500 dark:text-violet-300">
             <Crown className="h-6 w-6" />
           </div>
@@ -102,7 +102,7 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
           <button
             type="button"
             onClick={() => (user ? setOpen(true) : onRequireAuth())}
-            className="hd-cta shrink-0 h-10 px-4 text-[13px]"
+            className="hd-cta shrink-0 h-10 px-4 text-[13px] max-sm:w-full"
           >
             {user ? 'Transfer' : 'Sign in'} <ArrowRight className="h-3.5 w-3.5" />
           </button>

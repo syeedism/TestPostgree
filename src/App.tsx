@@ -1,7 +1,7 @@
 import { isAdminApp, wantsLoginOnLoad } from './lib/appMode';
 import { useStudioOpen } from './lib/studioOpen';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Bell, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { applyWalletTheme } from './lib/walletTheme';
 import {
@@ -82,7 +82,7 @@ import { buildThemeCss } from './lib/uiTheme';
 type SectionId = AppSectionId;
 
 const SECTION_TITLES: Partial<Record<SectionId, string>> = {
-  home: 'Home',
+  home: 'Casino',
   games: 'Originals',
   rain: 'Hourly Rain & Race',
   futures: 'Futures',
@@ -1182,6 +1182,16 @@ export default function App() {
     setSection(destination === 'originals' ? 'games' : destination);
   };
 
+  const openGameSearch = () => {
+    setMobileQuickMenuOpen(false);
+    setSection('home');
+    window.setTimeout(() => {
+      const el = document.getElementById('hd-game-search') as HTMLInputElement | null;
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el?.focus({ preventScroll: true });
+    }, 150);
+  };
+
   const mobileQuickMenuItems: {
     id: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio';
     label: string;
@@ -1341,6 +1351,10 @@ export default function App() {
             <PWAInstallButton />
 
             {user?.isAdmin && <AdminAiHeaderButton />}
+
+            <button type="button" onClick={openGameSearch} className="hd-icon-btn !px-0 hidden sm:inline-flex" aria-label="Search games" title="Search games">
+              <Search className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
@@ -1916,7 +1930,10 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => setSection('home')}
+            onClick={() => {
+              setSection('home');
+              window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'lobby' }));
+            }}
             aria-current={section === 'home' ? 'page' : undefined}
             className="hd-tab"
           >
@@ -1944,11 +1961,11 @@ export default function App() {
           </button>
           <button
             type="button"
-            onClick={() => selectMobileQuickMenuItem('studio')}
+            onClick={openGameSearch}
             className="hd-tab"
           >
-            <Hourglass aria-hidden="true" />
-            <span>Studio</span>
+            <Search aria-hidden="true" />
+            <span>Search</span>
           </button>
           <button
             type="button"

@@ -3,7 +3,7 @@ import { BrandIntro } from './BrandIntro';
 import { SlotPosterArt } from './games/studio/SlotPosterArt';
 import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, ArrowRight, Gamepad2, Hourglass, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, Hourglass, LayoutGrid, Lock, Search, Swords } from 'lucide-react';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
 import type { ClientUser, GameType, SiteSettings } from '../types';
@@ -353,6 +353,28 @@ function CategoryPage({
 
 type StudioEntry = { name: string; meta: string; game: GameType; art: ReactNode; badge?: string };
 
+/** Every Studio game in lobby order. One list for the Studio page, the lobby row and search. */
+function studioEntries(): StudioEntry[] {
+  return [
+    { name: 'Gilded Hourglass', meta: '6x5 scatter pays', game: 'originals_slot', art: <SlotArt /> },
+    { name: 'Hourglass Vault', meta: 'Hold & Win', game: 'originals_vault', art: <VaultArt /> },
+    { name: 'Hexforge', meta: '720 ways', game: 'originals_hexforge', art: <HexforgeArt /> },
+    { name: 'Iron Verdict', meta: 'Megaways', game: 'originals_iron_megaways', art: <StudioPoster slotId="iron-megaways" /> },
+    { name: 'Solar Hive', meta: 'Clusters', game: 'originals_solar_hive', art: <StudioPoster slotId="solar-hive" /> },
+    { name: 'Vault Breaker', meta: 'Hold & Win', game: 'originals_vault_breaker', art: <StudioPoster slotId="vault-breaker" /> },
+    { name: 'Forge Reactor', meta: '7x7 clusters', game: 'originals_forge_reactor', art: <StudioPoster slotId="forge-reactor" /> },
+    { name: 'Neon Drum', meta: '3x3 arcade', game: 'originals_neon_drum', art: <StudioPoster slotId="neon-drum" /> },
+    { name: 'Golden Keno', meta: 'Golden ball', game: 'originals_golden_keno', art: <StudioPoster slotId="golden-keno" /> },
+    { name: 'Snakes & Ladders', meta: 'Roll to 100', game: 'originals_snakes_ladders', art: <StudioPoster slotId="snakes-ladders" /> },
+    { name: 'Ludo Arena', meta: 'Live PvP', game: 'ludo', art: <StudioPoster slotId="ludo-arena" />, badge: 'LIVE' },
+  ];
+}
+
+/** Names and ids only, for search outside this file. */
+export function getStudioGameList(): Array<{ name: string; meta: string; game: GameType }> {
+  return studioEntries().map(({ name, meta, game }) => ({ name, meta, game }));
+}
+
 /**
  * HourDrop Studio as its own page: the site's startup animation plays first, then a dedicated lobby opens
  * with every Studio game as a small thumbnail.
@@ -369,19 +391,7 @@ function StudioPage({
   launch: (g: GameType) => void;
 }) {
   const [intro, setIntro] = useState(true);
-  const entries: StudioEntry[] = [
-    { name: 'Gilded Hourglass', meta: '6x5 scatter pays', game: 'originals_slot', art: <SlotArt /> },
-    { name: 'Hourglass Vault', meta: 'Hold & Win', game: 'originals_vault', art: <VaultArt /> },
-    { name: 'Hexforge', meta: '720 ways', game: 'originals_hexforge', art: <HexforgeArt /> },
-    { name: 'Iron Verdict', meta: 'Megaways', game: 'originals_iron_megaways', art: <StudioPoster slotId="iron-megaways" /> },
-    { name: 'Solar Hive', meta: 'Clusters', game: 'originals_solar_hive', art: <StudioPoster slotId="solar-hive" /> },
-    { name: 'Vault Breaker', meta: 'Hold & Win', game: 'originals_vault_breaker', art: <StudioPoster slotId="vault-breaker" /> },
-    { name: 'Forge Reactor', meta: '7x7 clusters', game: 'originals_forge_reactor', art: <StudioPoster slotId="forge-reactor" /> },
-    { name: 'Neon Drum', meta: '3x3 arcade', game: 'originals_neon_drum', art: <StudioPoster slotId="neon-drum" /> },
-    { name: 'Golden Keno', meta: 'Golden ball', game: 'originals_golden_keno', art: <StudioPoster slotId="golden-keno" /> },
-    { name: 'Snakes & Ladders', meta: 'Roll to 100', game: 'originals_snakes_ladders', art: <StudioPoster slotId="snakes-ladders" /> },
-    { name: 'Ludo Arena', meta: 'Live PvP', game: 'ludo', art: <StudioPoster slotId="ludo-arena" />, badge: 'LIVE' },
-  ];
+  const entries = studioEntries();
   if (intro) return <BrandIntro label="HourDrop Studio" onDone={() => setIntro(false)} />;
   return (
     <div className="animate-fade-up relative isolate space-y-4 overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-[radial-gradient(circle_at_50%_0%,#1E284A_0%,#0B1020_72%)] p-3 pb-6 sm:p-5">
@@ -434,6 +444,95 @@ function StudioPage({
   );
 }
 
+const LOBBY_TABS: Array<{ id: CategoryId | null; label: string; Icon: LucideIcon }> = [
+  { id: null, label: 'Lobby', Icon: LayoutGrid },
+  { id: 'original', label: 'HOURGINALS', Icon: Gamepad2 },
+  { id: 'studio', label: 'Studio', Icon: Hourglass },
+  { id: 'pvp', label: 'PvP', Icon: Swords },
+];
+
+/** Lobby tabs with the game search beside them. */
+function LobbyBar({
+  open,
+  query,
+  onQuery,
+  onOpen,
+}: {
+  open: CategoryId | null;
+  query: string;
+  onQuery: (q: string) => void;
+  onOpen: (c: CategoryId | null) => void;
+}) {
+  return (
+    <div className="hd-lobbybar sticky top-[var(--hd-header-h,64px)] z-20 -mx-3 flex flex-col gap-2 px-3 py-2.5 sm:-mx-5 sm:px-5 lg:-mx-7 lg:flex-row lg:items-center lg:px-7">
+      <div role="tablist" aria-label="Game lobby" className="hd-tabs flex min-w-0 gap-1 overflow-x-auto">
+        {LOBBY_TABS.map(({ id, label, Icon }) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={open === id && !query.trim()}
+            onClick={() => onOpen(id)}
+            className="hd-tab-pill"
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </div>
+      <label className="hd-search lg:ml-auto lg:w-72">
+        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="sr-only">Search games</span>
+        <input
+          id="hd-game-search"
+          type="search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          placeholder="Search games"
+          autoComplete="off"
+        />
+      </label>
+    </div>
+  );
+}
+
+/** One horizontal shelf of games with arrows and a View all link. */
+function GameRow({ title, hint, onViewAll, children }: { title: string; hint?: string; onViewAll: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const scroll = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.8), behavior: 'smooth' });
+  };
+  return (
+    <section className="animate-fade-up space-y-3" aria-label={title}>
+      <div className="flex items-end justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h2 className="hd-section-title truncate">{title}</h2>
+          {hint ? <p className="truncate text-xs text-stone-500 dark:text-mist-400">{hint}</p> : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button type="button" onClick={onViewAll} className="hd-ghost h-9 px-3 text-xs">
+            View all
+          </button>
+          <button type="button" onClick={() => scroll(-1)} className="hd-ghost hidden h-9 w-9 sm:inline-flex" aria-label={`Scroll ${title} left`}>
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => scroll(1)} className="hd-ghost hidden h-9 w-9 sm:inline-flex" aria-label={`Scroll ${title} right`}>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+      <div ref={ref} className="hd-shelf flex gap-2.5 overflow-x-auto pb-1 sm:gap-3">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function RowItem({ wide, children }: { wide?: boolean; children: ReactNode }) {
+  return <div className={`shrink-0 snap-start ${wide ? 'w-[11rem] sm:w-[13rem]' : 'w-[7.75rem] sm:w-[9.25rem] lg:w-[10rem]'}`}>{children}</div>;
+}
+
 export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, category: open, onCategoryChange }: Props) {
   const isPaused = (id: GameType) => Boolean(siteSettings?.disabledGames?.includes(id));
   const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6';
@@ -460,45 +559,133 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   const launch = (g: GameType) => onLaunchGame(g);
 
   const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
-  const coverImage = HOURGINALS_GAMES.find((g) => g.image)?.image;
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const results: Array<{ key: string; name: string; meta: string; game: GameType; art: ReactNode; blocked: boolean }> = q
+    ? [
+        ...HOURGINALS_GAMES.filter((g) => g.appGame && `${g.name} ${g.category}`.toLowerCase().includes(q)).map((g, i) => ({
+          key: g.id,
+          name: g.name,
+          meta: g.tagline,
+          game: g.appGame as GameType,
+          blocked: isPaused(g.appGame as GameType),
+          art: <IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} />,
+        })),
+        ...studioEntries()
+          .filter((e) => `${e.name} ${e.meta} studio slot`.toLowerCase().includes(q))
+          .map((e) => ({ key: e.game, name: e.name, meta: e.meta, game: e.game, blocked: isPaused(e.game), art: e.art })),
+        ...[
+          { key: 'poker', name: 'PvP Poker', meta: "Hold'em · Tourneys", game: 'poker' as GameType, art: <PokerArt /> },
+          { key: 'ludo-pvp', name: 'PvP Ludo', meta: '2P · 3P · 4P', game: 'ludo' as GameType, art: <LudoArt /> },
+        ]
+          .filter((e) => `${e.name} pvp`.toLowerCase().includes(q))
+          .map((e) => ({ ...e, blocked: isPaused(e.game) })),
+      ]
+    : [];
+  // A search typed in the header search box arrives here.
+  useEffect(() => {
+    const onSearch = (e: Event) => setQuery(String((e as CustomEvent<string>).detail ?? ''));
+    window.addEventListener('hourdrop:search-games', onSearch);
+    return () => window.removeEventListener('hourdrop:search-games', onSearch);
+  }, []);
 
   return (
     <>
-      {open === null && (
-    <section className="animate-fade-up space-y-3" aria-label="Game categories">
-      <h2 className="hd-section-title px-1">Choose where to play</h2>
-      {/* Homepage: only the three categories, in one row */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <CategoryCard
-          title="HOURGINALS"
-          meta={`${liveOriginals} originals`}
-          a="#E5A93C"
-          b="#4d2f08"
-          onClick={() => openCategory('original')}
-        >
-          {coverImage ? <img src={coverImage} alt="" loading="lazy" /> : null}
-          <div className="hg-icon">
-            <Gamepad2 strokeWidth={1.6} />
-          </div>
-          <Sparks />
-        </CategoryCard>
-        <CategoryCard title="PvP" meta="Poker · Ludo" a="#2EC486" b="#0d3a2a" onClick={() => openCategory('pvp')}>
-          <span className="hg-fan f1" style={{ color: '#E55B4D' }}>A♥</span>
-          <span className="hg-fan f2" style={{ color: '#0B1020' }}>K♠</span>
-          <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
-          <Sparks n={3} />
-        </CategoryCard>
-        <CategoryCard title="HourDrop Studio" meta="Slots · Gilded Hourglass" a="#D6283C" b="#3a0c16" onClick={() => openCategory('studio')}>
-          <div className="hg-icon">
-            <Hourglass strokeWidth={1.6} />
-          </div>
-          <Sparks n={3} />
-        </CategoryCard>
-      </div>
-    </section>
+      <LobbyBar
+        open={open}
+        query={query}
+        onQuery={setQuery}
+        onOpen={(c) => {
+          setQuery('');
+          if (c === open) return;
+          if (c === null) closeCategory();
+          else if (open === null) openCategory(c);
+          else {
+            // Moving between tabs keeps one history entry, so Back always returns to the lobby.
+            try {
+              window.history.replaceState({ hgCat: c }, '');
+            } catch {
+              /* history unavailable */
+            }
+            window.scrollTo({ top: 0 });
+            onCategoryChange(c);
+          }
+        }}
+      />
+
+      {query.trim() ? (
+        <section aria-label="Search results" className="animate-fade-up space-y-3">
+          <h2 className="hd-section-title px-1">
+            {results.length ? `${results.length} ${results.length === 1 ? 'game' : 'games'} for “${query.trim()}”` : `No games match “${query.trim()}”`}
+          </h2>
+          {results.length ? (
+            <div className={grid}>
+              {results.map((r) => (
+                <GameTile
+                  key={r.key}
+                  name={r.name}
+                  meta={r.blocked && !user?.isAdmin ? 'Paused' : r.meta}
+                  disabled={r.blocked && !user?.isAdmin}
+                  art={r.art}
+                  onClick={() => launch(r.game)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="px-1 text-sm text-stone-500 dark:text-mist-400">Try a shorter name, like “dice” or “vault”.</p>
+          )}
+        </section>
+      ) : null}
+
+      {!query.trim() && open === null && (
+        <div className="space-y-8">
+          <GameRow title="HOURGINALS" hint={`${liveOriginals} provably fair originals`} onViewAll={() => openCategory('original')}>
+            {HOURGINALS_GAMES.filter((g) => g.appGame).map((g, i) => {
+              const paused = isPaused(g.appGame as GameType);
+              return (
+                <RowItem key={g.id}>
+                  <GameTile
+                    name={g.name}
+                    meta={paused ? 'Paused' : `${rtpFor(g.appGame as GameType)}`}
+                    disabled={paused && !user?.isAdmin}
+                    onClick={() => launch(g.appGame as GameType)}
+                    art={<IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} />}
+                  />
+                </RowItem>
+              );
+            })}
+          </GameRow>
+
+          <GameRow title="HourDrop Studio" hint="Slots built in-house" onViewAll={() => openCategory('studio')}>
+            {studioEntries().map((e) => {
+              const paused = isPaused(e.game);
+              return (
+                <RowItem key={e.game}>
+                  <GameTile
+                    name={e.name}
+                    meta={paused ? 'Paused' : e.meta}
+                    badge={paused ? 'PAUSED' : e.badge}
+                    disabled={paused && !user?.isAdmin}
+                    art={e.art}
+                    onClick={() => launch(e.game)}
+                  />
+                </RowItem>
+              );
+            })}
+          </GameRow>
+
+          <GameRow title="PvP" hint="Play real people for real USDT" onViewAll={() => openCategory('pvp')}>
+            <RowItem>
+              <GameTile name="PvP Poker" meta="Hold'em · All-in or Fold · Tourneys" badge="PvP" art={<PokerArt />} onClick={() => launch('poker')} />
+            </RowItem>
+            <RowItem>
+              <GameTile name="PvP Ludo" meta="2P · 3P · 4P · vs players or bots" badge="PvP" art={<LudoArt />} onClick={() => launch('ludo')} />
+            </RowItem>
+          </GameRow>
+        </div>
       )}
 
-      {open === 'original' && (
+      {!query.trim() && open === 'original' && (
         <CategoryPage title="HOURGINALS" hint="Provably fair originals made for HourDrop" onBack={closeCategory}>
           <div className={grid}>
             {HOURGINALS_GAMES.map((g, i) => {
@@ -529,7 +716,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
         </CategoryPage>
       )}
 
-      {open === 'pvp' && (
+      {!query.trim() && open === 'pvp' && (
         <CategoryPage title="PvP" hint="Play real people for real USDT" onBack={closeCategory}>
           <div className={grid}>
             <GameTile
@@ -550,7 +737,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
         </CategoryPage>
       )}
 
-      {open === 'studio' && (
+      {!query.trim() && open === 'studio' && (
         <StudioPage
           onBack={closeCategory}
           isPaused={isPaused}

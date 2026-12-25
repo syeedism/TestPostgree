@@ -95,3 +95,37 @@ export function RainHourglass({ elapsed, className = '' }: { elapsed: number; cl
     </svg>
   );
 }
+
+/** Lobby banner: the hourglass and the time left until the next rain. */
+export function RainCard({
+  rainConfig,
+  currentRainRound,
+  nextRainAt,
+  onOpen,
+}: {
+  rainConfig: RainConfig;
+  currentRainRound: RainRound | null;
+  nextRainAt: number;
+  onOpen: () => void;
+}) {
+  const clock = useRainClock(rainConfig, currentRainRound, nextRainAt);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="hd-banner hd-banner-rain group flex h-full w-full items-center gap-5 p-5 text-left sm:p-6"
+    >
+      <RainHourglass elapsed={clock.elapsed} className="h-32 w-auto shrink-0 sm:h-40" />
+      <span className="min-w-0">
+        <span className="block text-sm text-mist-400">{clock.joinOpen ? 'Rain is open to join' : 'Next rain in'}</span>
+        <span className="hd-countdown block text-[2.75rem] leading-none text-white sm:text-5xl">{formatClock(clock.remainingMs)}</span>
+        <span className="mt-2 block text-[13px] leading-snug text-mist-200">
+          {rainConfig.rewardPercent ? `${rainConfig.rewardPercent}% of balances, shared every hour` : 'Shared every hour'}
+        </span>
+        <span className="mt-3 inline-block text-[13px] font-semibold text-amber-300 group-hover:text-amber-200">
+          {clock.joinOpen ? 'Join the rain' : 'How rain works'}
+        </span>
+      </span>
+    </button>
+  );
+}
