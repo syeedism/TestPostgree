@@ -890,6 +890,12 @@ export function AdminConsoleView({
   }, [queueRefreshTick, fetchOverview, fetchSupportThreads, fetchEmailStatus, fetchPokerTables]);
 
   useEffect(() => {
+    const reload = () => void fetchSupportThreads();
+    window.addEventListener('support:remove', reload);
+    return () => window.removeEventListener('support:remove', reload);
+  }, [fetchSupportThreads]);
+
+  useEffect(() => {
     if (!latestSupportMessage) return;
     void fetchSupportThreads();
     if (activeTab === 'chat' && selectedChatUserId === latestSupportMessage.userId) {

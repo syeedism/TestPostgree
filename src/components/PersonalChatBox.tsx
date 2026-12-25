@@ -50,6 +50,9 @@ export function PersonalChatBox({
 
   useEffect(() => {
     void loadMessages();
+    const reload = () => void loadMessages();
+    window.addEventListener('support:remove', reload);
+    return () => window.removeEventListener('support:remove', reload);
   }, [loadMessages]);
 
   useEffect(() => {

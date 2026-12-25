@@ -376,6 +376,15 @@ export function broadcastChatRemoved(messageId: string, pinnedMessage: ChatMessa
   broadcastEvent('chat:remove', { messageId, pinnedMessage });
 }
 
+/** Tells the player's and admins' screens to reload a private thread after messages were deleted. */
+export function sendSupportRemovedWs(userId: string) {
+  const payload = JSON.stringify({ event: 'support:remove', data: { userId } });
+  for (const client of clients) {
+    if (client.ws.readyState !== 1 || !client.userId) continue;
+    if (client.userId === userId || store.users[client.userId]?.isAdmin) safeWsSend(client.ws, payload);
+  }
+}
+
 export function sendSupportMessageWs(
   userId: string,
   message: {

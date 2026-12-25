@@ -868,6 +868,10 @@ export default function App() {
             }
           } else if (payload.event === 'poker:lobbies' || payload.event === 'poker:table') {
             setPokerRefreshTick((t) => t + 1);
+          } else if (payload.event === 'support:remove') {
+            // Drop the cached newest message so no screen adds a deleted one back.
+            setLatestSupportMessage(null);
+            window.dispatchEvent(new Event('support:remove'));
           } else if (payload.event === 'support:message') {
             const msg = payload.data as SupportMessage;
             setLatestSupportMessage(msg);

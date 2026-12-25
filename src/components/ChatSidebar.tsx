@@ -321,6 +321,9 @@ export function ChatSidebar({
 
   useEffect(() => {
     void loadSupportData();
+    const reload = () => void loadSupportData();
+    window.addEventListener('support:remove', reload);
+    return () => window.removeEventListener('support:remove', reload);
   }, [loadSupportData]);
 
   // Mark messages read when Support tab is opened

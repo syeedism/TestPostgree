@@ -367,6 +367,17 @@ export const localDb = {
     scheduleFlush();
   },
 
+  deleteSupportMessages(userId: string, ids: string[] | undefined, mediaIds: string[]): void {
+    const db = ensureLoaded();
+    for (const [id, m] of Object.entries(db.supportMessages)) {
+      if (m.userId === userId && (!ids || ids.includes(id))) delete db.supportMessages[id];
+    }
+    for (const [id, m] of Object.entries(db.supportMedia)) {
+      if (ids ? mediaIds.includes(id) : m.userId === userId) delete db.supportMedia[id];
+    }
+    scheduleFlush();
+  },
+
   insertSupportMedia(media: { id: string; userId: string; mime: string; dataB64: string; createdAtMs: number }): void {
     const db = ensureLoaded();
     db.supportMedia[media.id] = { ...media };

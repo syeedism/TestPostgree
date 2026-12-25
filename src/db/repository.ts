@@ -863,6 +863,22 @@ export async function upsertSupportMessageDb(msg: SupportMessage): Promise<void>
   }
 }
 
+/** Removes one player's private messages (and their attachments). No ids = the whole thread. */
+export async function deleteSupportMessagesDb(userId: string, ids?: string[], mediaIds: string[] = []): Promise<void> {
+  if (!isPostgresConfigured()) {
+    localDb.deleteSupportMessages(userId, ids, mediaIds);
+    return;
+  }
+  try {
+    const mine = eq(supportMessages.userId, userId);
+    await db.delete(supportMessages).where(ids ? and(mine, inArray(supportMessages.id, ids)) : mine);
+    if (!ids) await db.delete(supportMedia).where(eq(supportMedia.userId, userId));
+    else if (mediaIds.length) await db.delete(supportMedia).where(inArray(supportMedia.id, mediaIds));
+  } catch (error) {
+    throw wrapDbError('deleteSupportMessagesDb', error);
+  }
+}
+
 export interface SupportMediaRow {
   id: string;
   userId: string;
