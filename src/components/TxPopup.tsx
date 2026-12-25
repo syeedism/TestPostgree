@@ -39,14 +39,14 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
         role="alertdialog"
         aria-live="assertive"
         aria-label={title}
-        className="txp-in pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-2xl border border-amber-500/30 bg-[#1A1815] p-5 text-[#F4F0E8] shadow-[0_24px_60px_-18px_rgba(0,0,0,.7)]"
+        className="txp-in pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-2xl border border-amber-500/30 bg-night-900 p-5 text-mist-50 shadow-[0_24px_60px_-18px_rgba(0,0,0,.7)]"
       >
         <div className="holo-layer" aria-hidden="true" />
         <button
           type="button"
           onClick={() => onDismiss(current.id)}
           aria-label="Close"
-          className="absolute right-3 top-3 rounded-lg p-1.5 text-[#A39A8C] hover:bg-white/5 hover:text-white"
+          className="absolute right-3 top-3 rounded-lg p-1.5 text-mist-400 hover:bg-white/5 hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
@@ -60,7 +60,7 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
           </div>
           <div className="min-w-0">
             <div className="font-display text-base font-extrabold">{title}</div>
-            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#A39A8C]">
+            <div className="flex items-center gap-1.5 text-[11px] font-mono text-mist-400">
               {isAdminMsg ? null : isDeposit ? (
                 <ArrowDownToLine className="h-3 w-3" />
               ) : (
@@ -77,15 +77,15 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
             }`}
           >
             {isDeposit || isAdminMsg ? '+' : '−'}${Math.abs(current.amount).toFixed(2)}
-            <span className="ml-1.5 text-sm font-bold text-[#A39A8C]">USDT</span>
+            <span className="ml-1.5 text-sm font-bold text-mist-400">USDT</span>
           </div>
         )}
-        <p className="mt-2 text-center text-xs leading-relaxed text-[#cfc7ba]">
+        <p className="mt-2 text-center text-xs leading-relaxed text-mist-200">
           {current.message}
           {!ok && current.adminNote ? ` Note: ${current.adminNote}` : ''}
         </p>
         {current.txHash ? (
-          <p className="mt-2 truncate text-center font-mono text-[10px] text-[#A39A8C]">TX {current.txHash}</p>
+          <p className="mt-2 truncate text-center font-mono text-[10px] text-mist-400">TX {current.txHash}</p>
         ) : null}
         <div className="mt-4 flex gap-2">
           {(!isAdminMsg || current.amount > 0) && (
@@ -95,7 +95,7 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
               onDismiss(current.id);
               onGoToWallet();
             }}
-            className="flex-1 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-4 py-2.5 text-sm font-extrabold text-stone-950 hover:brightness-105"
+            className="flex-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2.5 text-sm font-extrabold text-stone-950 hover:brightness-105"
           >
             View wallet
           </button>
@@ -103,13 +103,13 @@ export function TxPopup({ items, onDismiss, onGoToWallet }: Props) {
           <button
             type="button"
             onClick={() => onDismiss(current.id)}
-            className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-[#cfc7ba] hover:bg-white/5"
+            className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-mist-200 hover:bg-white/5"
           >
             OK
           </button>
         </div>
         {items.length > 1 ? (
-          <div className="mt-2 text-center text-[10px] font-mono text-[#A39A8C]">+{items.length - 1} more</div>
+          <div className="mt-2 text-center text-[10px] font-mono text-mist-400">+{items.length - 1} more</div>
         ) : null}
       </div>
     </div>

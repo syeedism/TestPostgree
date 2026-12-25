@@ -82,7 +82,7 @@ export function TopWalletBar({
       balActiveClass: 'text-amber-800 dark:text-amber-300',
       barClass: 'bg-amber-400',
       depositBtnClass:
-        'bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950',
+        'bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950',
     },
     {
       id: 'rain',
@@ -181,7 +181,7 @@ export function TopWalletBar({
     >
       {/* Pill: active wallet balance + chevron + gold "+" deposit button */}
       <div
-        className={`flex min-h-11 min-w-0 items-center gap-1 rounded-full border border-white/[0.08] bg-stone-900/95 p-1 pl-1.5 shadow-md shadow-black/20 transition-colors hover:border-[var(--wallet-accent-strong)]/60 dark:bg-[#1c1a17]/95 ${
+        className={`flex min-h-11 min-w-0 items-center gap-1 rounded-full border border-white/[0.08] bg-stone-900/95 p-1 pl-1.5 shadow-md shadow-black/20 transition-colors hover:border-[var(--wallet-accent-strong)]/60 dark:bg-night-900/95 ${
           compact ? 'w-full' : 'shrink-0'
         }`}
       >
@@ -253,7 +253,7 @@ export function TopWalletBar({
             : 'invisible grid-rows-[0fr] -translate-y-2 opacity-0'
         }`}
       >
-        <div className="min-h-0 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl shadow-black/30 dark:border-white/[0.1] dark:bg-[#1A1815]">
+        <div className="min-h-0 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl shadow-black/30 dark:border-white/[0.1] dark:bg-night-900">
           <ul className="divide-y divide-stone-100 dark:divide-white/[0.06]">
             {wallets.map((w, index) => {
               const isActive = selectedWallet === w.id;
@@ -337,7 +337,7 @@ export function TopWalletBar({
                 type="button"
                 aria-expanded={quick === 'deposit'}
                 onClick={() => setQuick((q) => (q === 'deposit' ? null : 'deposit'))}
-                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-2 py-2.5 text-xs font-bold text-stone-950 transition-all hover:brightness-105 ${quick === 'deposit' ? 'ring-2 ring-amber-300' : ''}`}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-2 py-2.5 text-xs font-bold text-stone-950 transition-all hover:brightness-105 ${quick === 'deposit' ? 'ring-2 ring-amber-300' : ''}`}
               >
                 <ArrowDownToLine className="h-4 w-4" />
                 Deposit
@@ -346,7 +346,7 @@ export function TopWalletBar({
                 type="button"
                 aria-expanded={quick === 'withdraw'}
                 onClick={() => setQuick((q) => (q === 'withdraw' ? null : 'withdraw'))}
-                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-[#23201C] dark:text-stone-200 dark:hover:bg-[#2C2823] ${quick === 'withdraw' ? 'ring-2 ring-rose-400/70' : ''}`}
+                className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2.5 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-200 dark:border-white/[0.1] dark:bg-night-850 dark:text-stone-200 dark:hover:bg-night-800 ${quick === 'withdraw' ? 'ring-2 ring-rose-400/70' : ''}`}
               >
                 <ArrowUpFromLine className="h-4 w-4 text-rose-500" />
                 Withdraw

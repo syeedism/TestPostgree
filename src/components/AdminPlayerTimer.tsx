@@ -48,7 +48,7 @@ export function AdminPlayerTimer({ userId }: { userId: string }) {
     setNote('Timer removed.');
   });
 
-  const field = 'w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white';
+  const field = 'w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white';
 
   return (
     <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">

@@ -206,7 +206,7 @@ export function FlappyStage({ round, idleGates }: { round: FlappyRound | null; i
         const fx = gateX(gates);
         if (fx > -30 && fx < w + 30) {
           for (let y = 0; y < H - 22; y += 12) {
-            ctx.fillStyle = (y / 12) % 2 ? '#f4f0e8' : '#111';
+            ctx.fillStyle = (y / 12) % 2 ? '#EEF0FA' : '#111';
             ctx.fillRect(fx - 6, y, 12, 12);
           }
         }

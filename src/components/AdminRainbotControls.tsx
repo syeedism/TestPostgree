@@ -13,7 +13,7 @@ interface Props {
 }
 
 const field =
-  'w-full bg-slate-50 dark:bg-[#111113] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white';
+  'w-full bg-slate-50 dark:bg-night-925 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white';
 
 export function AdminRainbotControls({ siteDraft, setSiteDraft }: Props) {
   const [say, setSay] = useState('');

@@ -81,6 +81,17 @@ import { buildThemeCss } from './lib/uiTheme';
 
 type SectionId = AppSectionId;
 
+const SECTION_TITLES: Partial<Record<SectionId, string>> = {
+  home: 'Home',
+  games: 'Originals',
+  rain: 'Hourly Rain & Race',
+  futures: 'Futures',
+  wallet: 'Wallet',
+  profile: 'Profile & VIP',
+  security: 'Security & KYC',
+  admin: 'Admin Console',
+};
+
 const DEFAULT_RAIN_CONFIG: RainConfig = {
   rewardPercent: 0.3,
   minBalanceUsd: 0.1,
@@ -1239,7 +1250,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--valence-bg)] dark:bg-[#11100E] text-stone-900 dark:text-stone-100 flex flex-col transition-colors duration-200">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip bg-[var(--valence-bg)] dark:bg-night-950 text-stone-900 dark:text-stone-100 flex flex-col transition-colors duration-200">
       <StartupSplash siteName={siteSettings.siteName || 'HourDrop'} />
       {winterEffects && (
         <div className="winter-snow" aria-hidden="true">
@@ -1258,24 +1269,47 @@ export default function App() {
           ))}
         </div>
       )}
-      <div className="h-[3px] w-full valence-spectrum-bar shrink-0" />
-      <header data-hd="header" className="sticky top-0 z-40 bg-white dark:bg-[#141210] border-b border-stone-200 dark:border-amber-500/[0.14]">
-        <div className="h-16 sm:h-[4.5rem] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
+      <div className="flex flex-1 min-w-0">
+      <AppSidebar
+        section={section}
+        activeGame={activeGame}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileSidebarOpen}
+        user={user}
+        siteSettings={siteSettings}
+        liveWagerRacesCount={liveWagerRacesCount}
+        liveRainWindowOpen={liveRainWindowOpen}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        onCloseMobile={() => setMobileSidebarOpen(false)}
+        onSelectSection={setSection}
+        onSelectGame={handleLaunchGame}
+        onOpenFairness={() => {
+          setInspectBet(null);
+          setFairnessModalOpen(true);
+        }}
+        onOpenSupport={() => setPersonalChatOpen(true)}
+        onRequireAuth={() => setAuthModalOpen(true)}
+      />
+      <div className="flex flex-1 min-w-0 flex-col">
+      <header data-hd="header" className="hd-header sticky top-0 z-40">
+        <div className="h-16 px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] border border-stone-200 dark:border-amber-500/[0.16] text-stone-700 dark:text-stone-200 cursor-pointer"
+              className="md:hidden hd-icon-btn !px-0"
               aria-label="Open navigation sidebar"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-[1.1rem] h-[1.1rem]" />
             </button>
             <button
               type="button"
               onClick={() => setSection('home')}
-              className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
+              className="md:hidden flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span className="w-10 h-10 rounded-xl bg-[#19191B] border border-amber-400/50 flex items-center justify-center shadow-[0_0_16px_-4px_rgba(245,158,11,0.45)] transition-transform duration-200 group-hover:scale-105 relative overflow-hidden shrink-0">
+              <span className="hd-logo-mark !h-9 !w-9">
                 <video
                   src="/assets/startup-animation.mp4?v=2"
                   autoPlay
@@ -1286,10 +1320,9 @@ export default function App() {
                   className="w-full h-full object-cover"
                 />
               </span>
-              <span className="font-display text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-red-600 via-amber-600 to-orange-500 dark:from-red-400 dark:via-amber-300 dark:to-orange-400 bg-clip-text text-transparent">
-                {siteSettings.siteName || 'HourDrop'}
-              </span>
+              <span className="hd-wordmark text-lg hidden min-[380px]:inline">{siteSettings.siteName || 'HourDrop'}</span>
             </button>
+            <div className="hidden md:block hd-wordmark text-xl truncate">{SECTION_TITLES[section] ?? 'HourDrop'}</div>
           </div>
 
           {user && (
@@ -1312,16 +1345,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => setDesktopChatOpen((v) => !v)}
-              className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                desktopChatOpen
-                  ? 'bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-300'
-                  : 'bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border-stone-200 dark:border-amber-500/[0.15] text-stone-700 dark:text-stone-300'
-              }`}
+              aria-pressed={desktopChatOpen}
+              className="hidden lg:inline-flex hd-icon-btn whitespace-nowrap shrink-0"
               title={desktopChatOpen ? 'Hide live chat panel' : 'Show live chat panel'}
             >
-              <MessageSquare className="w-3.5 h-3.5" />
+              <MessageSquare className="w-4 h-4" />
               <span>Chat</span>
-              <span className="font-mono tabular-nums text-[11px] opacity-80">{onlineCount}</span>
+              <span className="inline-flex items-center gap-1 tabular-nums text-[11px] opacity-80"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />{onlineCount}</span>
             </button>
 
             {user ? (
@@ -1341,7 +1371,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((open) => !open)}
-                    className="inline-flex items-center gap-2 px-1.5 sm:px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2C2823] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-medium text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="hd-icon-btn !h-11 !pl-1 !pr-2 sm:!pr-2.5 whitespace-nowrap shrink-0"
                     title="Open profile menu"
                     aria-label="Open profile menu"
                     aria-expanded={profileMenuOpen}
@@ -1360,13 +1390,13 @@ export default function App() {
                     <div
                       role="menu"
                       aria-label="Profile shortcuts"
-                      className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#1A1815] p-1.5 shadow-xl z-50 animate-fade-up"
+                      className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[var(--hd-line)] bg-[var(--valence-surface)] p-1.5 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.6)] z-50 animate-fade-up"
                     >
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => { setSection('wallet'); setProfileMenuOpen(false); }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                       >
                         <Wallet className="w-4 h-4 text-amber-500" /> Wallet
                       </button>
@@ -1379,7 +1409,7 @@ export default function App() {
                             setProfileMenuOpen(false);
                             window.setTimeout(() => document.getElementById('affiliate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                         >
                           <Gift className="w-4 h-4 text-fuchsia-500" /> Refer &amp; Earn
                         </button>
@@ -1388,7 +1418,7 @@ export default function App() {
                         type="button"
                         role="menuitem"
                         onClick={() => { setSection('profile'); setProfileMenuOpen(false); }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                       >
                         <Settings className="w-4 h-4 text-sky-500" /> Settings
                       </button>
@@ -1396,7 +1426,7 @@ export default function App() {
                         type="button"
                         role="menuitem"
                         onClick={handleToggleTheme}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                       >
                         {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-indigo-500" />}
                         {theme === 'dark' ? 'Light theme' : 'Dark theme'}
@@ -1410,7 +1440,7 @@ export default function App() {
                           requestProfileTab('kyc');
                           window.setTimeout(() => document.getElementById('identity-verification')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                       >
                         <ShieldCheck className="w-4 h-4 text-emerald-500" /> Verification
                       </button>
@@ -1423,16 +1453,16 @@ export default function App() {
                           requestProfileTab('profile');
                           window.setTimeout(() => document.getElementById('account-statistics')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
                         }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-[#2C2823]"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                       >
                         <BarChart3 className="w-4 h-4 text-cyan-500" /> Statistics
                       </button>
-                      <div className="my-1 h-px bg-stone-200 dark:bg-white/[0.08]" />
+                      <div className="my-1 h-px bg-[var(--hd-line)]" />
                       <button
                         type="button"
                         role="menuitem"
                         onClick={() => { setProfileMenuOpen(false); void handleLogout(); }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15"
                       >
                         <LogOut className="w-4 h-4" /> Sign out
                       </button>
@@ -1444,7 +1474,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAuthModalOpen(true)}
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer shadow-sm transition-all"
+                className="hd-cta px-4 h-10 text-[13px] whitespace-nowrap shrink-0"
               >
                 Sign In
               </button>
@@ -1454,7 +1484,7 @@ export default function App() {
         </div>
 
         {user && (
-          <div className="xl:hidden px-3 sm:px-5 pb-2 pt-1 border-t border-stone-200/70 dark:border-amber-500/[0.1]">
+          <div className="xl:hidden px-3 sm:px-5 pb-2.5 pt-0.5">
             <TopWalletBar
               user={user}
               selectedWallet={selectedWallet}
@@ -1526,30 +1556,8 @@ export default function App() {
       )}
 
       <div className="flex-1 flex min-w-0">
-        <AppSidebar
-          section={section}
-          activeGame={activeGame}
-          collapsed={sidebarCollapsed}
-          mobileOpen={mobileSidebarOpen}
-          user={user}
-          siteSettings={siteSettings}
-          liveWagerRacesCount={liveWagerRacesCount}
-          liveRainWindowOpen={liveRainWindowOpen}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
-          onCloseMobile={() => setMobileSidebarOpen(false)}
-          onSelectSection={setSection}
-          onSelectGame={handleLaunchGame}
-          onOpenFairness={() => {
-            setInspectBet(null);
-            setFairnessModalOpen(true);
-          }}
-          onOpenSupport={() => setPersonalChatOpen(true)}
-          onRequireAuth={() => setAuthModalOpen(true)}
-        />
 
-        <main className="flex-1 min-w-0 p-3 sm:p-4 lg:p-5 pb-24 md:pb-10 max-w-[1440px] mx-auto w-full flex flex-col justify-between">
+        <main className="flex-1 min-w-0 px-3 pt-4 sm:px-5 lg:px-7 lg:pt-6 pb-28 lg:pb-10 max-w-[1440px] mx-auto w-full flex flex-col justify-between">
           <div>
             {siteSettings.maintenanceMode && (
               <div className="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex items-start gap-3">
@@ -1705,7 +1713,7 @@ export default function App() {
                 onClick={() => setSection('admin')}
                 data-testid="admin-quick-access"
                 title="Open Admin Console"
-                className="fixed bottom-20 left-3 z-40 inline-flex items-center gap-1.5 rounded-full border border-fuchsia-500/50 bg-white/95 px-3 py-2 text-xs font-bold text-fuchsia-700 shadow-lg backdrop-blur-md transition-colors hover:bg-fuchsia-50 dark:bg-[#1A1815]/95 dark:text-fuchsia-300 dark:hover:bg-[#23201C] lg:bottom-4"
+                className="fixed bottom-24 left-3 md:left-[16.5rem] lg:bottom-6 z-40 inline-flex items-center gap-1.5 rounded-full border border-fuchsia-500/50 bg-white/95 px-3 py-2 text-xs font-bold text-fuchsia-700 shadow-lg backdrop-blur-md transition-colors hover:bg-fuchsia-50 dark:bg-night-900/95 dark:text-fuchsia-300 dark:hover:bg-night-850 lg:bottom-4"
               >
                 <Shield className="h-4 w-4" />
                 Admin
@@ -1727,85 +1735,102 @@ export default function App() {
             )}
           </div>
 
-          <footer className="casino-footer mt-10">
-            <div className="casino-footer-links">
+          <footer className="hd-footer mt-14 pt-10 pb-4">
+            <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-[1.25fr_0.8fr_0.9fr_1.45fr]">
+              <div className="space-y-4">
+                <div className="flex items-center gap-2.5">
+                  <span className="hd-logo-mark !h-9 !w-9">
+                    <img src="/assets/aistudio/1797083378671_bf045f2e.jpg" alt="" className="h-full w-full object-cover" />
+                  </span>
+                  <span className="hd-wordmark text-lg">{siteSettings.siteName || 'HourDrop'}</span>
+                </div>
+                <p className="max-w-xs text-sm leading-relaxed">
+                  Provably fair originals, live PvP tables and a rain of USDT every hour.
+                </p>
+                <div className="flex items-center gap-2.5">
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--hd-line)] px-3 py-2">
+                    <ShieldCheck className="h-5 w-5 text-emerald-500" aria-hidden="true" />
+                    <span className="leading-tight">
+                      <strong className="block text-[13px] text-stone-900 dark:text-white">Provably Fair</strong>
+                      <span className="block text-[11px]">{siteSettings.siteName || 'HourDrop'} Originals</span>
+                    </span>
+                  </div>
+                  <div className="hd-chip !h-11 !min-w-11 !rounded-full !border-2 !border-rose-500/70 !text-rose-500" aria-label="18 plus">18+</div>
+                </div>
+              </div>
               <div>
                 <h2>Support</h2>
-                <button type="button" onClick={() => setFooterPage('help')}>Help Center</button>
-                <button type="button" onClick={() => setFooterPage('support')}>Live Support</button>
-                <button type="button" onClick={() => setFooterPage('fair')}>Provably Fair</button>
-                <button type="button" onClick={() => setFooterPage('safezone')}>SafeZone</button>
-                <button type="button" onClick={() => setFooterPage('blog')}>Blog</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('help')}>Help Center</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('support')}>Live Support</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('fair')}>Provably Fair</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('safezone')}>SafeZone</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('blog')}>Blog</button>
                 {appDownloadable && (
-                  <a href="/api/app/download/player" className="casino-footer-download">Download Android app</a>
+                  <a href="/api/app/download/player" className="hd-footer-link font-semibold !text-[var(--wallet-accent)]">Download Android app</a>
                 )}
               </div>
               <div>
                 <h2>Legal</h2>
-                <button type="button" onClick={() => setFooterPage('terms')}>Terms of Service</button>
-                <button type="button" onClick={() => setFooterPage('privacy')}>Privacy Policy</button>
-                <button type="button" onClick={() => setFooterPage('cookies')}>Cookie Policy</button>
-                <button type="button" onClick={() => setFooterPage('aml')}>AML Policy</button>
-                <button type="button" onClick={() => setFooterPage('responsible')}>Responsible Gaming</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('terms')}>Terms of Service</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('privacy')}>Privacy Policy</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('cookies')}>Cookie Policy</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('aml')}>AML Policy</button>
+                <button type="button" className="hd-footer-link" onClick={() => setFooterPage('responsible')}>Responsible Gaming</button>
               </div>
-            </div>
-
-            <div className="casino-currency-row" aria-label="Supported currencies">
-              {[
-                ['₿', 'bitcoin'], ['◆', 'ethereum'], ['₮', 'tether'], ['$', 'usd coin'],
-                ['≋', 'solana'], ['BNB', 'binance coin'], ['TRX', 'tron'], ['Ł', 'litecoin'],
-                ['Ð', 'dogecoin'], ['POL', 'polygon'],
-              ].map(([symbol, label]) => (
-                <span key={label} title={label} aria-label={label}>{symbol}</span>
-              ))}
-            </div>
-
-            <div className="casino-payment-row" aria-label="Payment methods">
-              <span className="payment-visa">VISA</span>
-              <span className="payment-mastercard"><i /><i /></span>
-              <span className="payment-apple">●Pay</span>
-              <span className="payment-google">G Pay</span>
-            </div>
-
-            <div className="casino-trust-row">
-              <div className="casino-provably-fair">
-                <ShieldCheck aria-hidden="true" />
-                <div>
-                  <strong>Provably Fair</strong>
-                  <span>{siteSettings.siteName || 'HourDrop'} Originals</span>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 rounded-2xl border border-[var(--hd-line)] p-3.5">
+                  <Snowflake className="h-5 w-5 shrink-0 text-sky-400" aria-hidden="true" />
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <strong className="block text-[13px] text-stone-900 dark:text-white">Winter effects</strong>
+                    <span className="block text-[11px]">Snow on the page for the season.</span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={winterEffects}
+                    aria-label="Toggle winter effects"
+                    className="hd-switch"
+                    onClick={() => setWinterEffects((enabled) => !enabled)}
+                  >
+                    <span />
+                  </button>
+                </div>
+                <div className="flex items-center gap-3 rounded-2xl border border-[var(--hd-line)] p-3.5" aria-label="Game check">
+                  <div className="grid h-10 w-10 shrink-0 grid-cols-3 gap-[3px] rounded-md bg-white p-1" aria-hidden="true">
+                    {[1, 0, 1, 0, 1, 1, 1, 0, 1].map((on, i) => (
+                      <i key={i} className={on ? 'bg-night-925' : ''} />
+                    ))}
+                  </div>
+                  <div className="min-w-0 leading-tight">
+                    <strong className="block text-[13px] text-stone-900 dark:text-white">GameCheck</strong>
+                    <span className="block text-[11px]">Click or scan</span>
+                    <b className="block text-[11px] font-semibold">Member ID: {siteSettings.siteName?.slice(0, 3).toUpperCase() || 'HD'}-00381</b>
+                  </div>
                 </div>
               </div>
-              <div className="casino-age-badge" aria-label="18 plus">18+</div>
             </div>
 
-            <div className="casino-gamecheck">
-              <div className="casino-gamecheck-qr" aria-label="Game check QR code">
-                <i /><i /><i /><i /><i /><i /><i /><i /><i />
+            <div className="mt-8 flex flex-col gap-4 border-t border-[var(--hd-line)] pt-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap gap-1.5" aria-label="Supported currencies">
+                {[
+                  ['₿', 'bitcoin'], ['◆', 'ethereum'], ['₮', 'tether'], ['$', 'usd coin'],
+                  ['≋', 'solana'], ['BNB', 'binance coin'], ['TRX', 'tron'], ['Ł', 'litecoin'],
+                  ['Ð', 'dogecoin'], ['POL', 'polygon'],
+                ].map(([symbol, label]) => (
+                  <span key={label} title={label} aria-label={label} className="hd-chip">{symbol}</span>
+                ))}
               </div>
-              <div className="casino-gamecheck-copy">
-                <strong>GAMECHECK</strong>
-                <span>CLICK OR SCAN</span>
-                <b>Member ID: {siteSettings.siteName?.slice(0, 3).toUpperCase() || 'HD'}-00381</b>
+              <div className="flex flex-wrap items-center gap-1.5" aria-label="Payment methods">
+                <span className="hd-chip italic tracking-tight">VISA</span>
+                <span className="hd-chip !gap-0" aria-label="Mastercard">
+                  <i className="h-4 w-4 rounded-full bg-rose-500/90" />
+                  <i className="-ml-1.5 h-4 w-4 rounded-full bg-amber-400/90" />
+                </span>
+                <span className="hd-chip">●Pay</span>
+                <span className="hd-chip">G Pay</span>
               </div>
             </div>
-
-            <div className="casino-winter-panel">
-              <Snowflake aria-hidden="true" />
-              <div>
-                <strong>Winter effects</strong>
-                <span>Snow on the page and interface for the season.</span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={winterEffects}
-                aria-label="Toggle winter effects"
-                className={winterEffects ? 'is-on' : ''}
-                onClick={() => setWinterEffects((enabled) => !enabled)}
-              >
-                <span />
-              </button>
-            </div>
+            <p className="mt-6 text-[11px]">© {new Date().getFullYear()} {siteSettings.siteName || 'HourDrop'}. Play responsibly.</p>
           </footer>
         </main>
 
@@ -1850,13 +1875,15 @@ export default function App() {
           onToggleDesktop={() => setDesktopChatOpen((v) => !v)}
         />
       </div>
+      </div>
+      </div>
 
       <LiveBetsBar bets={recentBets} user={user} />
 
       {mobileQuickMenuOpen && (
         <div
           id="mobile-quick-menu"
-          className="mobile-quick-menu animate-fade-up lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+5.4rem)] left-3 right-3 z-50 grid grid-cols-5 gap-1 p-2"
+          className="hd-quick-menu animate-fade-up lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] left-3 right-3 z-50 grid grid-cols-5 gap-1 p-2"
           aria-label="Quick navigation"
         >
           {mobileQuickMenuItems.map(({ id, label, Icon }) => (
@@ -1864,20 +1891,17 @@ export default function App() {
               key={id}
               type="button"
               onClick={() => selectMobileQuickMenuItem(id)}
-              className="mobile-quick-menu-item"
+              className="hd-quick-item"
             >
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              <Icon aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
         </div>
       )}
 
-      <nav
-        aria-label="Mobile navigation"
-        className="mobile-bottom-nav lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom)+0.6rem)] left-3 right-3 z-40"
-      >
-        <div className="grid grid-cols-5 items-end h-[4.75rem] px-2">
+      <nav aria-label="Mobile navigation" className="hd-tabbar lg:hidden fixed bottom-0 left-0 right-0 z-40">
+        <div className="grid grid-cols-5 items-center px-1">
           <button
             type="button"
             onClick={() => {
@@ -1885,18 +1909,18 @@ export default function App() {
               setMobileSidebarOpen(true);
             }}
             aria-label="Open sidebar menu"
-            className="mobile-bottom-nav-item"
+            className="hd-tab"
           >
-            <Menu className="w-5 h-5" />
+            <Menu aria-hidden="true" />
             <span>Menu</span>
           </button>
           <button
             type="button"
             onClick={() => setSection('home')}
             aria-current={section === 'home' ? 'page' : undefined}
-            className={`mobile-bottom-nav-item ${section === 'home' ? 'is-active' : ''}`}
+            className="hd-tab"
           >
-            <Gamepad2 className="w-5 h-5" />
+            <Gamepad2 aria-hidden="true" />
             <span>Casino</span>
           </button>
           <button
@@ -1905,7 +1929,7 @@ export default function App() {
             aria-label="Open quick navigation"
             aria-expanded={mobileQuickMenuOpen}
             aria-controls="mobile-quick-menu"
-            className={`mobile-brand-tab ${mobileQuickMenuOpen ? 'is-active' : ''}`}
+            className="hd-tab-center"
           >
             <video
               src="/assets/startup-animation.mp4?v=2"
@@ -1915,31 +1939,30 @@ export default function App() {
               playsInline
               aria-hidden="true"
               draggable={false}
-              className="mobile-brand-logo object-cover"
             />
             <span className="sr-only">Quick navigation</span>
           </button>
           <button
             type="button"
             onClick={() => selectMobileQuickMenuItem('studio')}
-            className="mobile-bottom-nav-item"
+            className="hd-tab"
           >
-            <Hourglass className="w-5 h-5" />
+            <Hourglass aria-hidden="true" />
             <span>Studio</span>
           </button>
           <button
             type="button"
             onClick={() => setMobileChatOpen(true)}
-            className="mobile-bottom-nav-item"
+            className="hd-tab"
           >
-            <MessageSquare className="w-5 h-5 fill-current" />
+            <MessageSquare aria-hidden="true" />
             <span>Chat</span>
           </button>
         </div>
       </nav>
 
       {rainToast && (
-        <div className="fixed bottom-5 left-5 z-50 max-w-sm bg-white dark:bg-[#1A1815] border border-amber-500/50 dark:border-amber-400/50 shadow-2xl rounded-xl p-4 flex items-start gap-3 animate-fade-up">
+        <div className="fixed bottom-5 left-5 z-50 max-w-sm bg-white dark:bg-night-900 border border-amber-500/50 dark:border-amber-400/50 shadow-2xl rounded-xl p-4 flex items-start gap-3 animate-fade-up">
           <div className="p-2 rounded-lg bg-gradient-to-br from-red-500/20 via-amber-500/20 to-orange-500/20 text-amber-600 dark:text-amber-400 shrink-0">
             <Bell className="w-4 h-4" />
           </div>

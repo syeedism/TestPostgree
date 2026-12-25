@@ -80,7 +80,7 @@ export function AdminKycExport() {
         type="button"
         disabled={busy}
         onClick={() => void download()}
-        className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-emerald-500/40 text-xs font-medium text-emerald-700 dark:text-emerald-300 cursor-pointer disabled:opacity-45"
+        className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 border border-emerald-500/40 text-xs font-medium text-emerald-700 dark:text-emerald-300 cursor-pointer disabled:opacity-45"
       >
         Download KYC ZIP
       </button>

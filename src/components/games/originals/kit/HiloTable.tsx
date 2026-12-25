@@ -22,7 +22,7 @@ const CSS = `
 .hl-table::before{content:"";position:absolute;inset:8px;border-radius:16px;border:1px solid rgba(248,217,139,.18);pointer-events:none}
 .hl-stage{display:flex;align-items:center;justify-content:center;gap:22px;min-height:190px;position:relative}
 .hl-deck{position:relative;width:62px;height:88px;flex:0 0 auto}
-.hl-deck i{position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(45deg,#7a1f2a 0 6px,#5a1520 6px 12px);border:2px solid #f4f0e8;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.hl-deck i{position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(45deg,#7a1f2a 0 6px,#5a1520 6px 12px);border:2px solid #EEF0FA;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .hl-flip{animation:hl-flip .5s cubic-bezier(.2,.8,.3,1.1) both;transform-style:preserve-3d}
 .hl-glow{filter:drop-shadow(0 0 16px rgba(248,217,139,.8))}
 .hl-bad{filter:drop-shadow(0 0 18px rgba(255,90,70,.9))}

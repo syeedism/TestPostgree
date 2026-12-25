@@ -80,7 +80,7 @@ export function AdminVipTransfers() {
   const pendingCount = rows?.filter((r) => r.status === 'pending').length ?? 0;
 
   return (
-    <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-5 space-y-4">
+    <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -194,7 +194,7 @@ export function AdminVipTransfers() {
                     onChange={(e) => setNotes((p) => ({ ...p, [r.id]: e.target.value }))}
                     maxLength={300}
                     placeholder="Note to the player (required to reject)"
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-[#11100E] dark:text-white"
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 dark:border-slate-800 dark:bg-night-950 dark:text-white"
                   />
                   <div className="flex gap-2">
                     <button type="button" disabled={busyId === r.id} onClick={() => void decide(r, 'approve')} className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-60">

@@ -85,7 +85,7 @@ function ArtFrame({
   children: ReactNode;
 }) {
   const style = {
-    background: `linear-gradient(145deg, ${b}, #11100E 80%)`,
+    background: `linear-gradient(145deg, ${b}, #0B1020 82%)`,
     '--hg-a': a,
     '--hg-delay': `${delay}s`,
   } as CSSProperties;
@@ -127,7 +127,7 @@ function GameTile({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`hg-card group relative block w-full overflow-hidden rounded-xl border border-stone-200 bg-white text-left sm:rounded-2xl dark:border-amber-500/[0.14] dark:bg-[#1A1815] ${
+      className={`hg-card group relative block w-full overflow-hidden rounded-xl border border-stone-200 bg-white text-left sm:rounded-2xl dark:border-[var(--hd-line)] dark:bg-night-900 ${
         disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-500/55'
       }`}
     >
@@ -156,7 +156,7 @@ function PokerArt() {
   return (
     <ArtFrame a="#2EC486" b="#0d3a2a">
       <span className="hg-fan f1" style={{ color: '#E55B4D' }}>A♥</span>
-      <span className="hg-fan f2" style={{ color: '#11100E' }}>K♠</span>
+      <span className="hg-fan f2" style={{ color: '#0B1020' }}>K♠</span>
       <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
       <Sparks />
     </ArtFrame>
@@ -243,7 +243,7 @@ function VaultArt() {
 /** Poster art for the Studio pattern slots (shared with the in-game cabinets). */
 function StudioPoster({ slotId }: { slotId: GameId }) {
   return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#11100E]">
+    <div className="relative aspect-[4/5] w-full overflow-hidden bg-night-950">
       <div className="absolute inset-0 flex items-center justify-center">
         <SlotPosterArt slotId={slotId} />
       </div>
@@ -301,23 +301,18 @@ function CategoryCard({
   b: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-haspopup="dialog"
-      className="hg-card group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-stone-200 bg-white text-left hover:border-amber-500/55 sm:rounded-2xl dark:border-amber-500/[0.14] dark:bg-[#1A1815]"
-    >
-      <ArtFrame a={a} b={b} ratio="aspect-[4/5] sm:aspect-[5/4]">
+    <button type="button" onClick={onClick} aria-haspopup="dialog" className="hd-cat group bg-night-900">
+      <ArtFrame a={a} b={b} ratio="aspect-[3/4] sm:aspect-[16/11]">
         {children}
       </ArtFrame>
-      <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:px-4 sm:py-3">
-        <div className="min-w-0">
-          <div className="truncate font-display text-[12px] font-extrabold leading-tight text-stone-950 sm:text-lg dark:text-white">
-            {title}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-925 via-night-925/75 to-transparent px-2.5 pb-2.5 pt-10 sm:px-5 sm:pb-4 sm:pt-16">
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <div className="truncate font-display text-[13px] font-bold leading-tight text-white sm:text-2xl">{title}</div>
+            <div className="truncate text-[10px] text-mist-200 sm:text-[13px]">{meta}</div>
           </div>
-          <div className="truncate text-[9px] text-stone-500 sm:text-xs dark:text-stone-400">{meta}</div>
+          <ArrowRight className="hidden h-5 w-5 shrink-0 text-white/70 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-300" />
         </div>
-        <ArrowRight className="hidden h-4 w-4 shrink-0 text-stone-400 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-500" />
       </div>
     </button>
   );
@@ -342,7 +337,7 @@ function CategoryPage({
           type="button"
           onClick={onBack}
           aria-label="Back to home"
-          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition hover:border-amber-500/55 hover:text-amber-600 dark:border-amber-500/[0.18] dark:bg-[#1A1815] dark:text-stone-200"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-700 transition hover:border-amber-500/55 hover:text-amber-600 dark:border-[var(--hd-line)] dark:bg-night-900 dark:text-stone-200"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -389,7 +384,7 @@ function StudioPage({
   ];
   if (intro) return <BrandIntro label="HourDrop Studio" onDone={() => setIntro(false)} />;
   return (
-    <div className="animate-fade-up relative isolate space-y-4 overflow-hidden rounded-2xl border border-amber-500/[0.16] bg-[radial-gradient(circle_at_50%_0%,#2A241B_0%,#14120F_70%)] p-3 pb-6 sm:p-5">
+    <div className="animate-fade-up relative isolate space-y-4 overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-[radial-gradient(circle_at_50%_0%,#1E284A_0%,#0B1020_72%)] p-3 pb-6 sm:p-5">
       <div className="studio-bg" aria-hidden="true">
         <span className="orb o1" />
         <span className="orb o2" />
@@ -407,7 +402,7 @@ function StudioPage({
           type="button"
           onClick={onBack}
           aria-label="Back to home"
-          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-amber-500/[0.18] bg-[#1A1815] text-stone-200 transition hover:border-amber-500/55 hover:text-amber-400"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--hd-line)] bg-night-900 text-stone-200 transition hover:border-amber-500/55 hover:text-amber-400"
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -470,9 +465,10 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   return (
     <>
       {open === null && (
-    <div className="pt-1 animate-fade-up">
+    <section className="animate-fade-up space-y-3" aria-label="Game categories">
+      <h2 className="hd-section-title px-1">Choose where to play</h2>
       {/* Homepage: only the three categories, in one row */}
-      <div className="mx-auto grid max-w-4xl grid-cols-3 gap-2 sm:gap-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <CategoryCard
           title="HOURGINALS"
           meta={`${liveOriginals} originals`}
@@ -488,7 +484,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
         </CategoryCard>
         <CategoryCard title="PvP" meta="Poker · Ludo" a="#2EC486" b="#0d3a2a" onClick={() => openCategory('pvp')}>
           <span className="hg-fan f1" style={{ color: '#E55B4D' }}>A♥</span>
-          <span className="hg-fan f2" style={{ color: '#11100E' }}>K♠</span>
+          <span className="hg-fan f2" style={{ color: '#0B1020' }}>K♠</span>
           <span className="hg-fan f3" style={{ color: '#E55B4D' }}>Q♦</span>
           <Sparks n={3} />
         </CategoryCard>
@@ -499,7 +495,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
           <Sparks n={3} />
         </CategoryCard>
       </div>
-    </div>
+    </section>
       )}
 
       {open === 'original' && (

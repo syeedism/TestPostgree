@@ -228,7 +228,7 @@ export function AutoBetPanel({
     return (
       <section
         aria-label="Auto bet"
-        className="flex items-start gap-2.5 rounded-2xl border border-stone-200/90 bg-white/95 px-3.5 py-2.5 text-[11px] leading-snug text-stone-500 dark:border-amber-500/[0.16] dark:bg-[#17161A]/95 dark:text-stone-400"
+        className="flex items-start gap-2.5 rounded-2xl border border-stone-200/90 bg-white/95 px-3.5 py-2.5 text-[11px] leading-snug text-stone-500 dark:border-[var(--hd-line)] dark:bg-night-900/95 dark:text-stone-400"
       >
         <Bot className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>
@@ -248,7 +248,7 @@ export function AutoBetPanel({
   return (
     <section
       aria-label="Auto bet"
-      className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white/95 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.45)] dark:border-amber-500/[0.16] dark:bg-[#17161A]/95"
+      className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white/95 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.45)] dark:border-[var(--hd-line)] dark:bg-night-900/95"
     >
       <div className="flex items-center gap-2.5 px-3.5 py-2.5">
         <button
@@ -296,7 +296,7 @@ export function AutoBetPanel({
           <button
             type="button"
             onClick={() => void start()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 text-xs font-bold text-stone-950 transition-all hover:brightness-105 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-4 text-xs font-bold text-stone-950 transition-all hover:brightness-105 cursor-pointer"
           >
             <Play className="h-3 w-3 fill-current" />
             {userSignedIn ? 'Start' : 'Sign In'}
@@ -328,7 +328,7 @@ export function AutoBetPanel({
                 const n = Math.floor(Number(e.target.value));
                 setSettings((s) => ({ ...s, numberOfBets: Number.isFinite(n) && n > 0 ? n : 0 }));
               }}
-              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-mono tabular-nums text-stone-900 focus:border-amber-500 focus:outline-none disabled:opacity-60 dark:border-white/[0.1] dark:bg-[#11100E] dark:text-white dark:focus:border-amber-400"
+              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-sm font-mono tabular-nums text-stone-900 focus:border-amber-500 focus:outline-none disabled:opacity-60 dark:border-white/[0.1] dark:bg-night-950 dark:text-white dark:focus:border-amber-400"
             />
           </div>
 

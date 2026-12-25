@@ -53,7 +53,7 @@ const chip = (active: boolean) =>
   `${btn} ${
     active
       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
+      : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-[var(--hd-line)] text-slate-600 dark:text-slate-400'
   }`;
 const bigBtn =
   'w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 text-sm font-black cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-2';
@@ -333,7 +333,7 @@ function OriginalsStepwiseInner({
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="relative bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+      <div className="relative bg-white dark:bg-night-900 border border-slate-200 dark:border-[var(--hd-line)] rounded-2xl p-3 sm:p-4 space-y-3">
         <WinFx show={!!winFx} trigger={winFx?.k} multiplier={winFx?.m ?? 1} />
         <div className="flex items-center justify-between gap-3 px-1">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">{spec.name}</h2>
@@ -385,7 +385,7 @@ function OriginalsStepwiseInner({
         {/* Reserved height: the panels below must not jump when a round starts or ends (taps would land on the wrong control). */}
         <div className="min-h-[7.25rem]">
         {(live || finished) && (
-          <div className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] divide-y divide-slate-200 dark:divide-white/[0.06]">
+          <div className="rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-white/[0.06] divide-y divide-slate-200 dark:divide-white/[0.06]">
             <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
               <div>
                 <div className="text-[11px] text-slate-500">{finished ? (finished.multiplier > 0 ? 'Profit' : 'Result') : 'Current profit'}</div>
@@ -473,7 +473,7 @@ function OriginalsStepwiseInner({
                   value={autoSteps}
                   disabled={autoTarget !== null}
                   onChange={(e) => setAutoSteps(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
-                  className="w-14 rounded-md border border-slate-300 dark:border-amber-500/20 bg-white dark:bg-[#11100E] px-2 py-1 text-center font-mono"
+                  className="w-14 rounded-md border border-slate-300 dark:border-[var(--hd-line)] bg-white dark:bg-night-950 px-2 py-1 text-center font-mono"
                 />
                 safe {kitId === 'mines' ? 'tiles' : 'floors'}
               </label>

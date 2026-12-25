@@ -2684,7 +2684,7 @@ export function AdminConsoleView({
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-8 text-sm text-slate-600 dark:text-slate-400">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-8 text-sm text-slate-600 dark:text-slate-400">
         Loading Admin Operations Console...
       </div>
     );
@@ -2720,7 +2720,7 @@ export function AdminConsoleView({
               void fetchOverview();
               void fetchSupportThreads();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-[#1A1815] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-night-900 hover:bg-slate-100 dark:hover:bg-night-850 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh
@@ -2748,7 +2748,7 @@ export function AdminConsoleView({
       )}
 
       {/* Phone Notifications Strip for Admin Deposit/Withdrawal Alerts */}
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
@@ -2822,7 +2822,7 @@ export function AdminConsoleView({
               onClick={handleTogglePhoneAlerts}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
                 phoneAlertsEnabled
-                  ? 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#23201C]'
+                  ? 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-night-850'
                   : 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
               }`}
             >
@@ -2843,7 +2843,7 @@ export function AdminConsoleView({
             <button
               type="button"
               onClick={() => void handleSendTestPhoneAlert()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-xs font-medium text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-slate-300 dark:border-slate-700 text-xs font-medium text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <BellRing className="w-3.5 h-3.5" />
               Test Alert
@@ -2882,25 +2882,25 @@ export function AdminConsoleView({
 
       {/* KPI Metrics (2x2 on phones, 4-col on xl) */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
-        <div className="bg-gradient-to-br from-orange-500/12 via-white to-white dark:from-orange-500/18 dark:via-[#1A1815] dark:to-[#1A1815] border border-orange-500/35 rounded-xl p-3.5 sm:p-4">
+        <div className="bg-gradient-to-br from-orange-500/12 via-white to-white dark:from-orange-500/18 dark:via-night-900 dark:to-night-900 border border-orange-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Registered Users</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-0.5 sm:mt-1">
             {metrics.totalUsers}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-emerald-500/12 via-white to-white dark:from-emerald-500/18 dark:via-[#1A1815] dark:to-[#1A1815] border border-emerald-500/35 rounded-xl p-3.5 sm:p-4">
+        <div className="bg-gradient-to-br from-emerald-500/12 via-white to-white dark:from-emerald-500/18 dark:via-night-900 dark:to-night-900 border border-emerald-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Total USDT Deposits</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1">
             {formatUsd(metrics.totalDepositsUsd)}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-amber-500/12 via-white to-white dark:from-amber-500/18 dark:via-[#1A1815] dark:to-[#1A1815] border border-amber-500/35 rounded-xl p-3.5 sm:p-4">
+        <div className="bg-gradient-to-br from-amber-500/12 via-white to-white dark:from-amber-500/18 dark:via-night-900 dark:to-night-900 border border-amber-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Pending Requests</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-1">
             {pendingRequests.length}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-cyan-500/12 via-white to-white dark:from-cyan-500/18 dark:via-[#1A1815] dark:to-[#1A1815] border border-cyan-500/35 rounded-xl p-3.5 sm:p-4">
+        <div className="bg-gradient-to-br from-cyan-500/12 via-white to-white dark:from-cyan-500/18 dark:via-night-900 dark:to-night-900 border border-cyan-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Unread Chats</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-cyan-600 dark:text-cyan-400 mt-0.5 sm:mt-1">
             {totalSupportUnread}
@@ -2939,7 +2939,7 @@ export function AdminConsoleView({
 
       {/* Sticky Horizontally Scrollable Navigation (Mobile-Friendly) */}
       <div className="sticky top-[56px] sm:top-[64px] z-30 space-y-1.5">
-      <div className="relative z-10 flex flex-wrap items-center gap-2 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-lg shadow-black/20">
+      <div className="relative z-10 flex flex-wrap items-center gap-2 bg-white/95 dark:bg-night-900/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-lg shadow-black/20">
         <AdminUserFinder users={users} onOpen={(id) => void openUserDetails(id)} />
         <AdminAppPairButton />
         <button
@@ -2963,7 +2963,7 @@ export function AdminConsoleView({
           All players {users.length}
         </button>
       </div>
-      <div className="flex items-center gap-1.5 bg-white/95 dark:bg-[#1A1815]/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto shadow-lg shadow-black/20">
+      <div className="flex items-center gap-1.5 bg-white/95 dark:bg-night-900/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto shadow-lg shadow-black/20">
         {(
           [
             {
@@ -3017,7 +3017,7 @@ export function AdminConsoleView({
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 isActive
-                  ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
+                  ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -3034,7 +3034,7 @@ export function AdminConsoleView({
           }}
           className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
             activeTab === 'platform' && platformSubTab === 'email_alerts'
-              ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
+              ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -3057,7 +3057,7 @@ export function AdminConsoleView({
         <div id="admin-requests-queue" className="scroll-mt-24 space-y-6">
           <AdminAutoWithdraw />
           <AdminMultiFinder />
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <ArrowDownUp className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -3104,13 +3104,13 @@ export function AdminConsoleView({
                   <RefreshCw className={`w-3.5 h-3.5 ${scanningOnchain ? 'animate-spin' : ''}`} />
                   {scanningOnchain ? 'Scanning...' : 'Scan On-Chain'}
                 </button>
-                <div className="flex flex-wrap items-center gap-1 bg-slate-50 dark:bg-[#11100E] p-1 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
+                <div className="flex flex-wrap items-center gap-1 bg-slate-50 dark:bg-night-950 p-1 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
                 <button
                   type="button"
                   onClick={() => setRequestFilter('pending')}
                   className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
                     requestFilter === 'pending'
-                      ? 'bg-slate-100 dark:bg-[#23201C] text-amber-600 dark:text-amber-400'
+                      ? 'bg-slate-100 dark:bg-night-850 text-amber-600 dark:text-amber-400'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -3121,7 +3121,7 @@ export function AdminConsoleView({
                   onClick={() => setRequestFilter('pending_deposits')}
                   className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
                     requestFilter === 'pending_deposits'
-                      ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400'
+                      ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -3132,7 +3132,7 @@ export function AdminConsoleView({
                   onClick={() => setRequestFilter('pending_withdrawals')}
                   className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
                     requestFilter === 'pending_withdrawals'
-                      ? 'bg-slate-100 dark:bg-[#23201C] text-amber-700 dark:text-amber-300'
+                      ? 'bg-slate-100 dark:bg-night-850 text-amber-700 dark:text-amber-300'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -3143,7 +3143,7 @@ export function AdminConsoleView({
                   onClick={() => setRequestFilter('all')}
                   className={`px-2.5 py-1 rounded-md font-medium cursor-pointer ${
                     requestFilter === 'all'
-                      ? 'bg-slate-100 dark:bg-[#23201C] text-slate-900 dark:text-white'
+                      ? 'bg-slate-100 dark:bg-night-850 text-slate-900 dark:text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -3229,7 +3229,7 @@ export function AdminConsoleView({
                       </div>
 
                       {reqRow.address ? (
-                        <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-[11px]">
+                        <div className="flex items-center justify-between gap-2 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-[11px]">
                           <span className="truncate text-slate-700 dark:text-slate-300">{reqRow.address}</span>
                           <button
                             type="button"
@@ -3317,7 +3317,7 @@ export function AdminConsoleView({
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E]/60">
+                      <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950/60">
                         <th className="py-2.5 px-4">Type</th>
                         <th className="py-2.5 px-4">Player</th>
                         <th className="py-2.5 px-4 text-right">Amount / Chain</th>
@@ -3328,7 +3328,7 @@ export function AdminConsoleView({
                     </thead>
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-xs">
                       {visibleRequests.map((reqRow) => (
-                        <tr key={reqRow.id} className="hover:bg-slate-50 dark:hover:bg-[#23201C]/40">
+                        <tr key={reqRow.id} className="hover:bg-slate-50 dark:hover:bg-night-850/40">
                           <td className="py-2.5 px-4">
                             <span
                               className={`font-mono text-[11px] font-semibold uppercase ${
@@ -3456,7 +3456,7 @@ export function AdminConsoleView({
           </div>
 
           {logs.length > 0 && (
-            <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
+            <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
               <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800/80">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Recent Admin Audit Log</h2>
               </div>
@@ -3486,7 +3486,7 @@ export function AdminConsoleView({
 
       {/* TAB 2: FULL PLATFORM TRANSACTION HISTORY */}
       {activeTab === 'history' && (
-        <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800/80 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -3504,7 +3504,7 @@ export function AdminConsoleView({
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   placeholder="Player, TX ID, hash, address..."
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
             </div>
@@ -3513,7 +3513,7 @@ export function AdminConsoleView({
               <select
                 value={historyTypeFilter}
                 onChange={(e) => setHistoryTypeFilter(e.target.value)}
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
               >
                 <option value="all">All Types</option>
                 <option value="deposit">Deposits</option>
@@ -3529,7 +3529,7 @@ export function AdminConsoleView({
               <select
                 value={historyStatusFilter}
                 onChange={(e) => setHistoryStatusFilter(e.target.value)}
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
               >
                 <option value="all">All Statuses</option>
                 <option value="pending">Pending</option>
@@ -3540,7 +3540,7 @@ export function AdminConsoleView({
               <select
                 value={historyChainFilter}
                 onChange={(e) => setHistoryChainFilter(e.target.value)}
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200"
               >
                 <option value="all">All Chains</option>
                 {Array.from(
@@ -3603,7 +3603,7 @@ export function AdminConsoleView({
                     </div>
                     <div className="text-[11px] text-slate-700 dark:text-slate-300 break-words">{tx.details}</div>
                     {tx.address && (
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E] rounded px-2 py-1">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950 rounded px-2 py-1">
                         <span className="truncate">{tx.address}</span>
                         <button
                           type="button"
@@ -3638,7 +3638,7 @@ export function AdminConsoleView({
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E]/60">
+                    <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950/60">
                       <th className="py-2.5 px-4">Type &amp; Time</th>
                       <th className="py-2.5 px-4">Player</th>
                       <th className="py-2.5 px-4">Details / Address / Hash</th>
@@ -3648,7 +3648,7 @@ export function AdminConsoleView({
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-xs">
                     {filteredHistory.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-slate-50 dark:hover:bg-[#23201C]/40">
+                      <tr key={tx.id} className="hover:bg-slate-50 dark:hover:bg-night-850/40">
                         <td className="py-2.5 px-4 whitespace-nowrap">
                           <div className="font-mono text-[11px] font-semibold uppercase text-slate-800 dark:text-slate-200">
                             {tx.type.replace('_', ' ')}
@@ -3747,7 +3747,7 @@ export function AdminConsoleView({
 
       {/* TAB 3: ALL USERS & FULL DETAILS INSPECTOR */}
       {activeTab === 'users' && (
-        <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -3766,7 +3766,7 @@ export function AdminConsoleView({
                   setExportBusyId('all:png');
                   void downloadAllUsersStatsImage(filteredUsers).finally(() => setExportBusyId(null));
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-cyan-500/40 text-xs font-medium text-cyan-700 dark:text-cyan-300 cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-cyan-500/40 text-xs font-medium text-cyan-700 dark:text-cyan-300 cursor-pointer disabled:opacity-45"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
                 Export All PNG
@@ -3775,7 +3775,7 @@ export function AdminConsoleView({
                 type="button"
                 disabled={filteredUsers.length === 0}
                 onClick={() => downloadAllUsersStatsPdf(filteredUsers)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-amber-500/40 text-xs font-medium text-amber-700 dark:text-amber-300 cursor-pointer disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-amber-500/40 text-xs font-medium text-amber-700 dark:text-amber-300 cursor-pointer disabled:opacity-45"
               >
                 <FileText className="w-3.5 h-3.5" />
                 Export All PDF
@@ -3787,14 +3787,14 @@ export function AdminConsoleView({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search username, email, ID..."
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
               <select
                 value={userSort}
                 onChange={(e) => setUserSort(e.target.value as typeof userSort)}
                 aria-label="Sort players"
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-white"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-white"
               >
                 <option value="newest">Newest</option>
                 <option value="active">Recently active</option>
@@ -3807,7 +3807,7 @@ export function AdminConsoleView({
                 value={userFilter}
                 onChange={(e) => setUserFilter(e.target.value as typeof userFilter)}
                 aria-label="Filter players"
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-white"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-900 dark:text-white"
               >
                 <option value="all">All players</option>
                 <option value="depositors">Depositors</option>
@@ -3823,7 +3823,7 @@ export function AdminConsoleView({
               <div
                 key={`mu_${u.id}`}
                 onClick={() => void openUserDetails(u.id)}
-                className="p-3.5 space-y-3 text-xs cursor-pointer active:bg-slate-50 dark:active:bg-[#23201C]/40"
+                className="p-3.5 space-y-3 text-xs cursor-pointer active:bg-slate-50 dark:active:bg-night-850/40"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -3857,7 +3857,7 @@ export function AdminConsoleView({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800/80 rounded-lg p-2 font-mono tabular-nums text-[11px]">
+                <div className="grid grid-cols-3 gap-1.5 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800/80 rounded-lg p-2 font-mono tabular-nums text-[11px]">
                   <div>
                     <div className="text-[10px] text-slate-500">Main</div>
                     <div className="text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -3886,7 +3886,7 @@ export function AdminConsoleView({
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E]/60">
+                <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950/60">
                   <th className="py-2.5 px-4">Player</th>
                   <th className="py-2.5 px-4 text-right">Main / Rain / Bonus</th>
                   <th className="py-2.5 px-4 text-right">Deposited / Withdrawn</th>
@@ -3898,7 +3898,7 @@ export function AdminConsoleView({
                   <tr
                     key={u.id}
                     onClick={() => void openUserDetails(u.id)}
-                    className="hover:bg-slate-50 dark:hover:bg-[#23201C]/40 cursor-pointer"
+                    className="hover:bg-slate-50 dark:hover:bg-night-850/40 cursor-pointer"
                   >
                     <td className="py-2.5 px-4">
                       <div className="flex items-center gap-2.5">
@@ -4002,13 +4002,13 @@ export function AdminConsoleView({
 
       {activeTab === 'chat' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-[#1A1815] p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
+          <div className="flex items-center gap-1.5 bg-white dark:bg-night-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
             <button
               type="button"
               onClick={() => setChatSubTab('studio')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 chatSubTab === 'studio'
-                  ? 'bg-slate-100 dark:bg-[#23201C] text-amber-700 dark:text-amber-300 border border-slate-300 dark:border-slate-700/80'
+                  ? 'bg-slate-100 dark:bg-night-850 text-amber-700 dark:text-amber-300 border border-slate-300 dark:border-slate-700/80'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -4020,7 +4020,7 @@ export function AdminConsoleView({
               onClick={() => setChatSubTab('inbox')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 chatSubTab === 'inbox'
-                  ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
+                  ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -4033,7 +4033,7 @@ export function AdminConsoleView({
           {chatSubTab === 'studio' ? (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
               {/* 1. Coin Drop Launcher */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -4058,7 +4058,7 @@ export function AdminConsoleView({
                         value={cdTitle}
                         onChange={(e) => setCdTitle(e.target.value)}
                         placeholder="Flash Coin Drop"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
                     <div>
@@ -4071,7 +4071,7 @@ export function AdminConsoleView({
                         required
                         value={cdPot}
                         onChange={(e) => setCdPot(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4083,7 +4083,7 @@ export function AdminConsoleView({
                         required
                         value={cdMaxParticipants}
                         onChange={(e) => setCdMaxParticipants(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4095,7 +4095,7 @@ export function AdminConsoleView({
                         required
                         value={cdDuration}
                         onChange={(e) => setCdDuration(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4108,7 +4108,7 @@ export function AdminConsoleView({
                         min="0"
                         value={cdMinBalance}
                         onChange={(e) => setCdMinBalance(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4121,7 +4121,7 @@ export function AdminConsoleView({
                         min="0"
                         value={cdMinWager}
                         onChange={(e) => setCdMinWager(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -4133,7 +4133,7 @@ export function AdminConsoleView({
                           max="365"
                           value={cdLookbackDays}
                           onChange={(e) => setCdLookbackDays(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                       </div>
                       <div>
@@ -4144,7 +4144,7 @@ export function AdminConsoleView({
                           min="1.01"
                           value={cdMinOdd}
                           onChange={(e) => setCdMinOdd(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                       </div>
                     </div>
@@ -4161,7 +4161,7 @@ export function AdminConsoleView({
                           className={`px-2 py-1 rounded border font-mono cursor-pointer ${
                             Number(cdWagerMult) === mult
                               ? 'bg-amber-500/20 border-amber-500/60 text-amber-700 dark:text-amber-300'
-                              : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              : 'bg-slate-50 dark:bg-night-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           {mult === 0 ? '0x Main' : `${mult}x Bonus`}
@@ -4193,7 +4193,7 @@ export function AdminConsoleView({
                     {coinDrops.slice(0, 6).map((d) => (
                       <div
                         key={d.id}
-                        className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
@@ -4229,7 +4229,7 @@ export function AdminConsoleView({
               <AdminChatGames />
 
               {/* 2. Chat Trivia Drop */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <HelpCircle className="w-4 h-4 text-sky-600 dark:text-sky-400" />
@@ -4255,7 +4255,7 @@ export function AdminConsoleView({
                         setTrAnswer(p.answer);
                         setTrHint(p.hint);
                       }}
-                      className="px-2 py-1 rounded bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-slate-200 dark:border-slate-800 text-[11px] text-sky-700 dark:text-sky-300 cursor-pointer"
+                      className="px-2 py-1 rounded bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-slate-200 dark:border-slate-800 text-[11px] text-sky-700 dark:text-sky-300 cursor-pointer"
                     >
                       {p.label}
                     </button>
@@ -4273,7 +4273,7 @@ export function AdminConsoleView({
                       value={trQuestion}
                       onChange={(e) => setTrQuestion(e.target.value)}
                       placeholder="Which token pays gas on the BEP20 network?"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4288,7 +4288,7 @@ export function AdminConsoleView({
                         value={trAnswer}
                         onChange={(e) => setTrAnswer(e.target.value)}
                         placeholder="BNB"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4301,7 +4301,7 @@ export function AdminConsoleView({
                         value={trHint}
                         onChange={(e) => setTrHint(e.target.value)}
                         placeholder="3-letter ticker"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4315,7 +4315,7 @@ export function AdminConsoleView({
                         required
                         value={trReward}
                         onChange={(e) => setTrReward(e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -4328,7 +4328,7 @@ export function AdminConsoleView({
                           required
                           value={trMaxWinners}
                           onChange={(e) => setTrMaxWinners(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                       </div>
                       <div>
@@ -4340,7 +4340,7 @@ export function AdminConsoleView({
                           required
                           value={trDuration}
                           onChange={(e) => setTrDuration(e.target.value)}
-                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                       </div>
                     </div>
@@ -4357,7 +4357,7 @@ export function AdminConsoleView({
                           className={`px-2 py-1 rounded border font-mono cursor-pointer ${
                             Number(trWagerMult) === mult
                               ? 'bg-sky-500/20 border-sky-500/60 text-sky-700 dark:text-sky-300'
-                              : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                              : 'bg-slate-50 dark:bg-night-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           {mult === 0 ? '0x Main' : `${mult}x Bonus`}
@@ -4389,7 +4389,7 @@ export function AdminConsoleView({
                     {triviaDrops.slice(0, 6).map((t) => (
                       <div
                         key={t.id}
-                        className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
@@ -4423,7 +4423,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 3. Notice Post Publisher */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex items-center gap-2">
                   <Megaphone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <div>
@@ -4447,7 +4447,7 @@ export function AdminConsoleView({
                         value={ntTitle}
                         onChange={(e) => setNtTitle(e.target.value)}
                         placeholder="Weekend Wager Race & $25 Rain!"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                       />
                     </div>
                     <div>
@@ -4459,7 +4459,7 @@ export function AdminConsoleView({
                             e.target.value as 'info' | 'promo' | 'maintenance' | 'alert'
                           )
                         }
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                       >
                         <option value="promo">Promo / Bonus</option>
                         <option value="info">Announcement</option>
@@ -4478,7 +4478,7 @@ export function AdminConsoleView({
                       value={ntBody}
                       onChange={(e) => setNtBody(e.target.value)}
                       placeholder="Write your notice message for all online players..."
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
 
@@ -4493,7 +4493,7 @@ export function AdminConsoleView({
                         value={ntCtaLabel}
                         onChange={(e) => setNtCtaLabel(e.target.value)}
                         placeholder="Open Rain / Deposit Now"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -4505,7 +4505,7 @@ export function AdminConsoleView({
                         onChange={(e) =>
                           setNtCtaTarget(e.target.value as 'wallet' | 'rain' | 'games')
                         }
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                       >
                         <option value="wallet">Wallet &amp; Cash Codes</option>
                         <option value="rain">Rain Pool</option>
@@ -4543,7 +4543,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 4. Quick Share Cash Codes in Chat */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Ticket className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -4562,14 +4562,14 @@ export function AdminConsoleView({
                       setActiveTab('platform');
                       setPlatformSubTab('cash_codes');
                     }}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-[11px] text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-slate-300 dark:border-slate-700 text-[11px] text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Create / Manage
                   </button>
                 </div>
 
                 {cashCodes.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E] rounded-lg border border-slate-200 dark:border-slate-800">
+                  <div className="p-6 text-center text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950 rounded-lg border border-slate-200 dark:border-slate-800">
                     No cash codes yet — click Create / Manage to generate one.
                   </div>
                 ) : (
@@ -4577,7 +4577,7 @@ export function AdminConsoleView({
                     {cashCodes.slice(0, 10).map((cc) => (
                       <div
                         key={`quick_${cc.id}`}
-                        className="px-3 py-2.5 bg-slate-50/80 dark:bg-[#11100E]/50 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="px-3 py-2.5 bg-slate-50/80 dark:bg-night-950/50 flex flex-wrap items-center justify-between gap-2 text-xs"
                       >
                         <div>
                           <div className="flex items-center gap-2">
@@ -4621,7 +4621,7 @@ export function AdminConsoleView({
                               setCcCopiedId(cc.id);
                               setTimeout(() => setCcCopiedId(null), 1500);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                           >
                             <Copy className="w-3 h-3" />
                             {ccCopiedId === cc.id ? 'Copied' : 'Copy'}
@@ -4642,7 +4642,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 5. Public Chat Moderation */}
-              <div className="xl:col-span-2 bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="xl:col-span-2 bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                     <Trash2 className="w-4 h-4 text-rose-500" />
@@ -4678,7 +4678,7 @@ export function AdminConsoleView({
                         type="button"
                         disabled={clearChatBusy}
                         onClick={() => setClearChatConfirm(false)}
-                        className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
+                        className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -4700,11 +4700,11 @@ export function AdminConsoleView({
               </div>
             </div>
           ) : (
-            <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] min-h-[500px]">
+            <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] min-h-[500px]">
               <div
                 className={`${
                   mobileThreadView ? 'hidden lg:flex' : 'flex'
-                } border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800/80 flex-col bg-slate-50/80 dark:bg-[#11100E]/50`}
+                } border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800/80 flex-col bg-slate-50/80 dark:bg-night-950/50`}
               >
                 <div className="p-3 border-b border-slate-200 dark:border-slate-800/80 space-y-2">
                   <div className="flex items-center justify-between">
@@ -4724,7 +4724,7 @@ export function AdminConsoleView({
                       value={chatSearch}
                       onChange={(e) => setChatSearch(e.target.value)}
                       placeholder="Find player..."
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                 </div>
@@ -4749,7 +4749,7 @@ export function AdminConsoleView({
                               .catch(() => {});
                           }}
                           className={`w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition-colors cursor-pointer ${
-                            isSel ? 'bg-slate-100 dark:bg-[#23201C]' : 'hover:bg-slate-100 dark:hover:bg-[#1A1815]'
+                            isSel ? 'bg-slate-100 dark:bg-night-850' : 'hover:bg-slate-100 dark:hover:bg-night-900'
                           }`}
                         >
                           <PlayerAvatar username={t.username} avatarUrl={t.avatarUrl} size="sm" />
@@ -4789,12 +4789,12 @@ export function AdminConsoleView({
               >
                 {activeThread ? (
                   <>
-                    <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-[#1A1815]">
+                    <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-night-900">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <button
                           type="button"
                           onClick={() => setMobileThreadView(false)}
-                          className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 shrink-0 cursor-pointer"
+                          className="lg:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 shrink-0 cursor-pointer"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           Players
@@ -4819,7 +4819,7 @@ export function AdminConsoleView({
                         <button
                           type="button"
                           onClick={() => void openUserDetails(activeThread.userId)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-xs text-sky-700 dark:text-sky-300 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-slate-300 dark:border-slate-700 text-xs text-sky-700 dark:text-sky-300 cursor-pointer"
                         >
                           <UserCheck className="w-3.5 h-3.5" />
                           Details
@@ -4843,7 +4843,7 @@ export function AdminConsoleView({
                       </div>
                     </div>
 
-                    <div className="flex-1 p-4 sm:p-5 space-y-3 overflow-y-auto max-h-[360px] bg-slate-50 dark:bg-[#11100E]/30">
+                    <div className="flex-1 p-4 sm:p-5 space-y-3 overflow-y-auto max-h-[360px] bg-slate-50 dark:bg-night-950/30">
                       {activeThread.messages.length === 0 ? (
                         <div className="text-center text-xs text-slate-600 dark:text-slate-400 py-10">
                           No direct messages with {activeThread.username} yet. Send a personal message
@@ -4861,7 +4861,7 @@ export function AdminConsoleView({
                                 className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-xs ${
                                   isAdminMsg
                                     ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-950 dark:text-emerald-100'
-                                    : 'bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
+                                    : 'bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
                                 }`}
                               >
                                 <div className="text-[10px] font-mono text-slate-600 dark:text-slate-400 mb-0.5">
@@ -4887,7 +4887,7 @@ export function AdminConsoleView({
 
                     <form
                       onSubmit={handleSendPersonalReply}
-                      className="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-[#1A1815] space-y-2"
+                      className="p-3.5 sm:p-4 border-t border-slate-200 dark:border-slate-800/80 bg-white dark:bg-night-900 space-y-2"
                     >
                       {(chatReplyError || chatPic.error) && <p className="text-xs text-rose-600 dark:text-rose-400">{chatReplyError || chatPic.error}</p>}
                       {chatPic.image && (
@@ -4916,7 +4916,7 @@ export function AdminConsoleView({
                           value={chatReplyText}
                           onChange={(e) => setChatReplyText(e.target.value)}
                           placeholder={`Message ${activeThread.username}...`}
-                          className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                          className="flex-1 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                         />
                         <button
                           type="submit"
@@ -4942,7 +4942,7 @@ export function AdminConsoleView({
 
       {/* TAB 5: PLATFORM CONTROLS (SUB-TABBED FOR MOBILE CONVENIENCE) */}
       {activeTab === 'ai' && (
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800/80 dark:bg-[#1A1815]">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800/80 dark:bg-night-900">
           <div className="border-b border-slate-200 px-4 py-3 dark:border-slate-800/80">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
               <Bot className="h-4 w-4 text-amber-500" /> AI Assistant
@@ -4958,7 +4958,7 @@ export function AdminConsoleView({
 
       {activeTab === 'platform' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-[#1A1815] p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
+          <div className="flex items-center gap-1.5 bg-white dark:bg-night-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
             {(
               [
                 { id: 'site_cms', label: 'Site & CMS', icon: Globe },
@@ -4991,7 +4991,7 @@ export function AdminConsoleView({
                   onClick={() => setPlatformSubTab(sub.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                     isAct
-                      ? 'bg-slate-100 dark:bg-[#23201C] text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
+                      ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -5006,7 +5006,7 @@ export function AdminConsoleView({
           {platformSubTab === 'site_cms' && (
             <form
               onSubmit={handleSaveSiteSettings}
-              className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-6"
+              className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-6"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -5045,7 +5045,7 @@ export function AdminConsoleView({
                       maxLength={40}
                       value={siteDraft.siteName}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, siteName: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5057,7 +5057,7 @@ export function AdminConsoleView({
                       maxLength={40}
                       value={siteDraft.heroCtaLabel}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, heroCtaLabel: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -5069,7 +5069,7 @@ export function AdminConsoleView({
                       maxLength={120}
                       value={siteDraft.heroHeadline}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, heroHeadline: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -5081,7 +5081,7 @@ export function AdminConsoleView({
                       maxLength={240}
                       value={siteDraft.heroSubtitle}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, heroSubtitle: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -5093,7 +5093,7 @@ export function AdminConsoleView({
                       maxLength={140}
                       value={siteDraft.footerTagline}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, footerTagline: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -5130,7 +5130,7 @@ export function AdminConsoleView({
                         setSiteDraft((p) => ({ ...p, announcementText: e.target.value }))
                       }
                       placeholder="Double Hourly Rain & Zero-Fee Deposits this weekend!"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5145,7 +5145,7 @@ export function AdminConsoleView({
                           announcementTone: e.target.value as AnnouncementTone,
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="emerald">Emerald</option>
                       <option value="cyan">Cyan</option>
@@ -5165,7 +5165,7 @@ export function AdminConsoleView({
                           announcementCtaTarget: e.target.value as AnnouncementCtaTarget,
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="none">No CTA Button</option>
                       <option value="wallet">Wallet &amp; Cash</option>
@@ -5185,7 +5185,7 @@ export function AdminConsoleView({
                         setSiteDraft((p) => ({ ...p, announcementCtaLabel: e.target.value }))
                       }
                       placeholder="View Pools"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -5211,7 +5211,7 @@ export function AdminConsoleView({
                   ).map((item) => (
                     <label
                       key={item.key}
-                      className="flex items-center gap-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 cursor-pointer"
+                      className="flex items-center gap-2.5 p-3 rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -5234,7 +5234,7 @@ export function AdminConsoleView({
                     maxLength={240}
                     value={siteDraft.withdrawalsPausedMessage}
                     onChange={(e) => setSiteDraft((p) => ({ ...p, withdrawalsPausedMessage: e.target.value }))}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -5248,7 +5248,7 @@ export function AdminConsoleView({
                     onChange={(e) =>
                       setSiteDraft((p) => ({ ...p, maintenanceMessage: e.target.value }))
                     }
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -5261,7 +5261,7 @@ export function AdminConsoleView({
                       maxLength={60}
                       value={siteDraft.maintenanceHeadline ?? ''}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, maintenanceHeadline: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5278,7 +5278,7 @@ export function AdminConsoleView({
                             maintenanceComebackAt: e.target.value ? new Date(e.target.value).toISOString() : '',
                           }))
                         }
-                        className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="flex-1 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                       {siteDraft.maintenanceComebackAt && (
                         <button
@@ -5302,7 +5302,7 @@ export function AdminConsoleView({
                       maxLength={60}
                       value={siteDraft.maintenanceStatusText ?? ''}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, maintenanceStatusText: e.target.value }))}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5320,7 +5320,7 @@ export function AdminConsoleView({
                           maintenanceProgressPct: e.target.value === '' ? null : Number(e.target.value),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -5338,7 +5338,7 @@ export function AdminConsoleView({
                     rows={2}
                     placeholder="Write an update for players"
                     onChange={(e) => setMaintNote(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
                   <button
                     type="button"
@@ -5391,7 +5391,7 @@ export function AdminConsoleView({
                           minWithdrawalUsd: Math.max(0.01, Number(e.target.value) || 0.01),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5409,7 +5409,7 @@ export function AdminConsoleView({
                           maxWithdrawalUsd: Math.max(1, Number(e.target.value) || 1),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5427,7 +5427,7 @@ export function AdminConsoleView({
                           minBetUsdt: Math.max(0.01, Number(e.target.value) || 0.01),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5445,7 +5445,7 @@ export function AdminConsoleView({
                           maxBetUsdt: Math.max(1, Number(e.target.value) || 1),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5463,7 +5463,7 @@ export function AdminConsoleView({
                           maxPayoutUsdt: Math.max(10, Number(e.target.value) || 10),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="col-span-full mt-2 pt-3 border-t border-slate-200 dark:border-slate-800">
@@ -5489,7 +5489,7 @@ export function AdminConsoleView({
                         min="0.01"
                         value={siteDraft[key] ?? fallback}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Number(e.target.value) || 0 }))}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                   ))}
@@ -5518,7 +5518,7 @@ export function AdminConsoleView({
                         min="0"
                         value={siteDraft[key] ?? fallback}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                   ))}
@@ -5559,7 +5559,7 @@ export function AdminConsoleView({
                         min="0"
                         value={siteDraft[key] ?? fallback}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                   ))}
@@ -5586,7 +5586,7 @@ export function AdminConsoleView({
                           userCashCodeMaxTotalUsd: Math.max(1, Number(e.target.value) || 1),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5603,7 +5603,7 @@ export function AdminConsoleView({
                           userCashCodeMaxUses: Math.min(1000, Math.max(1, Number(e.target.value) || 1)),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5619,7 +5619,7 @@ export function AdminConsoleView({
                           userCashCodeDailyCapUsd: Math.max(1, Number(e.target.value) || 1),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5636,7 +5636,7 @@ export function AdminConsoleView({
                           userCashCodeWagerMultiplier: Math.min(100, Math.max(0, Number(e.target.value) || 0)),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5653,7 +5653,7 @@ export function AdminConsoleView({
                           userCashCodeExpiryHours: Math.min(720, Math.max(1, Number(e.target.value) || 1)),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <AdminRainbotControls siteDraft={siteDraft} setSiteDraft={setSiteDraft} />
@@ -5681,7 +5681,7 @@ export function AdminConsoleView({
                           futuresMaxLeverage: Math.min(1000, Math.max(1, Number(e.target.value) || 1)),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5697,7 +5697,7 @@ export function AdminConsoleView({
                           futuresMaxMarginUsd: Math.max(1, Number(e.target.value) || 1),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5714,7 +5714,7 @@ export function AdminConsoleView({
                           futuresFeePercent: Math.min(2, Math.max(0, Number(e.target.value) || 0)),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -5782,7 +5782,7 @@ export function AdminConsoleView({
                           welcomeBonusUsdt: Math.max(0, Number(e.target.value) || 0),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -5797,7 +5797,7 @@ export function AdminConsoleView({
                           welcomeBonusWallet: e.target.value as 'bonus' | 'main',
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="bonus">Bonus Wallet</option>
                       <option value="main">Main Wallet</option>
@@ -5818,7 +5818,7 @@ export function AdminConsoleView({
                           welcomeBonusWagerMult: Math.max(0, Number(e.target.value) || 0),
                         }))
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -5842,7 +5842,7 @@ export function AdminConsoleView({
                         min="0"
                         value={siteDraft.appBonusUsdt ?? 5}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusUsdt: Math.max(0, Number(e.target.value) || 0) }))}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -5853,7 +5853,7 @@ export function AdminConsoleView({
                         min="0"
                         value={siteDraft.appBonusWagerMult ?? 5}
                         onChange={(e) => setSiteDraft((p) => ({ ...p, appBonusWagerMult: Math.max(0, Number(e.target.value) || 0) }))}
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                   </div>
@@ -5884,7 +5884,7 @@ export function AdminConsoleView({
                               vipUpgradeBonusUsd: { ...(p.vipUpgradeBonusUsd ?? {}), [tid]: Math.max(0, Number(e.target.value) || 0) },
                             }))
                           }
-                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                       </div>
                     ))}
@@ -5901,7 +5901,7 @@ export function AdminConsoleView({
                     value={siteDraft.aiBotName ?? 'zyp'}
                     onChange={(e) => setSiteDraft((p) => ({ ...p, aiBotName: e.target.value }))}
                     placeholder="zyp"
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   />
                 </div>
 
@@ -5932,7 +5932,7 @@ export function AdminConsoleView({
                           step="1"
                           value={siteDraft[key] ?? 0}
                           onChange={(e) => setSiteDraft((p) => ({ ...p, [key]: Math.max(0, Number(e.target.value) || 0) }))}
-                          className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                       </div>
                     ))}
@@ -5955,7 +5955,7 @@ export function AdminConsoleView({
                         adminAiMaxBonusUsd: Math.max(0, Number(e.target.value) || 0),
                       }))
                     }
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
 
@@ -5971,7 +5971,7 @@ export function AdminConsoleView({
                     onChange={(e) =>
                       setSiteDraft((p) => ({ ...p, bonusMaxTransferUsd: Math.max(0, Number(e.target.value) || 0) }))
                     }
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                   <p className="text-[10px] text-slate-500 mt-1">
                     Applies to every bonus, including ones already given. Bonus balances stay as they are until a player transfers; only up to this amount moves to Main and the rest is removed. A player&apos;s own cap overrides it.
@@ -5990,7 +5990,7 @@ export function AdminConsoleView({
                         setSiteDraft((p) => ({ ...p, supportEmail: e.target.value }))
                       }
                       placeholder="support@hourdrop.casino"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -6004,7 +6004,7 @@ export function AdminConsoleView({
                         setSiteDraft((p) => ({ ...p, telegramUrl: e.target.value }))
                       }
                       placeholder="https://t.me/..."
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -6018,7 +6018,7 @@ export function AdminConsoleView({
                         setSiteDraft((p) => ({ ...p, discordUrl: e.target.value }))
                       }
                       placeholder="https://discord.gg/..."
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -6030,7 +6030,7 @@ export function AdminConsoleView({
                       value={siteDraft.xUrl}
                       onChange={(e) => setSiteDraft((p) => ({ ...p, xUrl: e.target.value }))}
                       placeholder="https://x.com/..."
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -6068,7 +6068,7 @@ export function AdminConsoleView({
           {platformSubTab === 'email_alerts' && (
             <div className="space-y-5">
               {/* 1. Provider Status & Test Email */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-2.5">
                     <Mail className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
@@ -6097,7 +6097,7 @@ export function AdminConsoleView({
                       type="button"
                       onClick={() => void fetchEmailStatus(true)}
                       disabled={emailStatusLoading}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-200 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3 h-3 ${emailStatusLoading ? 'animate-spin' : ''}`} />
                       Refresh
@@ -6120,7 +6120,7 @@ export function AdminConsoleView({
 
                 {emailProviderInfo?.configured && (
                   <div className="space-y-2">
-                    <div className="text-xs font-mono text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-mono text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
                       <span>
                         Sender Identity:{' '}
                         <span className="text-slate-900 dark:text-white font-semibold">
@@ -6174,7 +6174,7 @@ export function AdminConsoleView({
                       value={testEmailTo}
                       onChange={(e) => setTestEmailTo(e.target.value)}
                       placeholder="delivered@resend.dev"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     />
                   </div>
                   <button
@@ -6201,7 +6201,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 2. Automatic Trigger Switches */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                     Automatic Email Triggers
@@ -6212,7 +6212,7 @@ export function AdminConsoleView({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
                         Deposit Requested &amp; Approved/Rejected
@@ -6231,7 +6231,7 @@ export function AdminConsoleView({
                     />
                   </label>
 
-                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
                         Withdrawal Requested &amp; Approved/Refunded
@@ -6250,7 +6250,7 @@ export function AdminConsoleView({
                     />
                   </label>
 
-                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
                         Promotional &amp; Bonus Email Campaigns
@@ -6269,7 +6269,7 @@ export function AdminConsoleView({
                     />
                   </label>
 
-                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <label className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 cursor-pointer">
                     <div>
                       <div className="font-semibold text-slate-900 dark:text-white">
                         Auto-Email on New Homepage Banner
@@ -6311,7 +6311,7 @@ export function AdminConsoleView({
               {/* 3. Promotional Email Blast Composer */}
               <form
                 onSubmit={handleSendPromoEmailBlast}
-                className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4"
+                className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -6337,7 +6337,7 @@ export function AdminConsoleView({
                       onChange={(e) =>
                         setPromoEmailAudience(e.target.value as 'all' | 'deposited' | 'no_deposit')
                       }
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="all">All Subscribed Players</option>
                       <option value="deposited">Deposited Players Only</option>
@@ -6354,7 +6354,7 @@ export function AdminConsoleView({
                       value={promoEmailBadge}
                       onChange={(e) => setPromoEmailBadge(e.target.value)}
                       placeholder="SPECIAL PROMOTION"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -6368,7 +6368,7 @@ export function AdminConsoleView({
                         value={promoEmailCode}
                         onChange={(e) => setPromoEmailCode(e.target.value.toUpperCase())}
                         placeholder="VAL-DROP10"
-                        className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-white"
+                        className="flex-1 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-white"
                       />
                       {cashCodes.filter((c) => c.enabled).length > 0 && (
                         <select
@@ -6376,7 +6376,7 @@ export function AdminConsoleView({
                           onChange={(e) => {
                             if (e.target.value) setPromoEmailCode(e.target.value);
                           }}
-                          className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 max-w-[110px]"
+                          className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-2 text-[11px] text-slate-700 dark:text-slate-200 max-w-[110px]"
                         >
                           <option value="">Pick code...</option>
                           {cashCodes
@@ -6404,7 +6404,7 @@ export function AdminConsoleView({
                       value={promoEmailSubject}
                       onChange={(e) => setPromoEmailSubject(e.target.value)}
                       placeholder="Weekend 50% Deposit Bonus + Free Cash Code Inside!"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -6418,7 +6418,7 @@ export function AdminConsoleView({
                       value={promoEmailHeadline}
                       onChange={(e) => setPromoEmailHeadline(e.target.value)}
                       placeholder="Claim Your Exclusive Weekend USDT Bonus"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -6435,7 +6435,7 @@ export function AdminConsoleView({
                       value={promoEmailMessage}
                       onChange={(e) => setPromoEmailMessage(e.target.value)}
                       placeholder="Deposit USDT today with 0x wager and join our Hourly Rain & Wager Races!"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="space-y-3">
@@ -6449,7 +6449,7 @@ export function AdminConsoleView({
                         value={promoEmailCta}
                         onChange={(e) => setPromoEmailCta(e.target.value)}
                         placeholder="Claim Bonus Now"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <button
@@ -6477,7 +6477,7 @@ export function AdminConsoleView({
               </form>
 
               {/* 4. Email Delivery Outbox Log */}
-              <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
+              <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -6496,7 +6496,7 @@ export function AdminConsoleView({
                 ) : (
                   <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 dark:bg-[#11100E] text-[10px] uppercase font-mono text-slate-500">
+                      <thead className="bg-slate-50 dark:bg-night-950 text-[10px] uppercase font-mono text-slate-500">
                         <tr>
                           <th className="px-3 py-2.5">Time</th>
                           <th className="px-3 py-2.5">Recipient</th>
@@ -6552,7 +6552,7 @@ export function AdminConsoleView({
 
           {/* Legacy Firestore -> Cloud SQL PostgreSQL Data Recovery */}
           {platformSubTab === 'data_recovery' && (
-            <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
+            <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
                   <Database className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -6570,7 +6570,7 @@ export function AdminConsoleView({
                     type="button"
                     disabled={legacyGoogleBusy || legacyScanning || legacyImporting}
                     onClick={() => void handleGoogleUnlockFirestore()}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer disabled:opacity-50"
                   >
                     <KeyRound className="w-3.5 h-3.5" />
                     {legacyGoogleBusy ? 'Signing In...' : 'Re-Auth Google'}
@@ -6602,25 +6602,25 @@ export function AdminConsoleView({
               {legacyPayload && (
                 <div className="space-y-4 border-t border-slate-200 dark:border-slate-800/80 pt-4">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-[10px] text-slate-500 uppercase">Admin / Player Docs</div>
                       <div className="text-base font-mono font-bold text-slate-900 dark:text-white mt-0.5">
                         {legacyPayload.summary.adminUsersCount} / {legacyPayload.summary.playersCount}
                       </div>
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-[10px] text-slate-500 uppercase">Combined Balances</div>
                       <div className="text-base font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                         ${legacyPayload.summary.totalUsdBalancesPreview.toFixed(2)}
                       </div>
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-[10px] text-slate-500 uppercase">Total Wagered</div>
                       <div className="text-base font-mono font-bold text-amber-600 dark:text-amber-400 mt-0.5">
                         ${legacyPayload.summary.totalWageredPreview.toFixed(2)}
                       </div>
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-[10px] text-slate-500 uppercase">Txs / Bets / Codes</div>
                       <div className="text-base font-mono font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">
                         {legacyPayload.summary.adminTransactionsCount +
@@ -6654,7 +6654,7 @@ export function AdminConsoleView({
                             e.target.value === 'overwrite' ? 'overwrite' : 'merge_restore'
                           )
                         }
-                        className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                        className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                       >
                         <option value="merge_restore">
                           Merge &amp; Restore Empty/Missing Accounts (Safe)
@@ -6684,7 +6684,7 @@ export function AdminConsoleView({
 
           {/* Reward & Rain Configuration Panel */}
           {platformSubTab === 'balance_rain' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -6695,7 +6695,7 @@ export function AdminConsoleView({
                   type="button"
                   disabled={triggering}
                   onClick={handleCloseRain}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold text-xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold text-xs cursor-pointer disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Drop Rain to Joiners Now
@@ -6734,7 +6734,7 @@ export function AdminConsoleView({
                     max="25"
                     value={rewardPercent}
                     onChange={(e) => setRewardPercent(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6747,7 +6747,7 @@ export function AdminConsoleView({
                     min="0.01"
                     value={minBalanceUsd}
                     onChange={(e) => setMinBalanceUsd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6760,7 +6760,7 @@ export function AdminConsoleView({
                     min="0.01"
                     value={maxClaimUsd}
                     onChange={(e) => setMaxClaimUsd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6773,7 +6773,7 @@ export function AdminConsoleView({
                     max="1440"
                     value={dropIntervalMinutes}
                     onChange={(e) => setDropIntervalMinutes(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6786,10 +6786,10 @@ export function AdminConsoleView({
                     max={Math.max(1, Number(dropIntervalMinutes) || 60)}
                     value={claimWindowMinutes}
                     onChange={(e) => setClaimWindowMinutes(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
-                <label className="flex items-center gap-2.5 h-[34px] px-3 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-center gap-2.5 h-[34px] px-3 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoRainEnabled}
@@ -6836,7 +6836,7 @@ export function AdminConsoleView({
 
           {/* Wager-Based Rain Controls ($5 Pot · Auto Bots) */}
           {platformSubTab === 'wager_rain' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Trophy className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -6854,7 +6854,7 @@ export function AdminConsoleView({
                   type="button"
                   disabled={wagerTriggering}
                   onClick={handleCloseWagerRain}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold text-xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-emerald-700 dark:text-emerald-300 font-semibold text-xs cursor-pointer disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Drop Wager Rain Now
@@ -6902,7 +6902,7 @@ export function AdminConsoleView({
                     max="10000"
                     value={wagerRainPotUsd}
                     onChange={(e) => setWagerRainPotUsd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6916,7 +6916,7 @@ export function AdminConsoleView({
                     max="10000000"
                     value={wagerRainMinWagerUsd}
                     onChange={(e) => setWagerRainMinWagerUsd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6930,7 +6930,7 @@ export function AdminConsoleView({
                     max="100"
                     value={wagerRainMinOdd}
                     onChange={(e) => setWagerRainMinOdd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6943,7 +6943,7 @@ export function AdminConsoleView({
                     max="365"
                     value={wagerRainLookbackDays}
                     onChange={(e) => setWagerRainLookbackDays(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6956,7 +6956,7 @@ export function AdminConsoleView({
                     max="1440"
                     value={wagerRainIntervalMinutes}
                     onChange={(e) => setWagerRainIntervalMinutes(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -6969,10 +6969,10 @@ export function AdminConsoleView({
                     max={Math.max(1, Number(wagerRainIntervalMinutes) || 60)}
                     value={wagerRainJoinWindowMinutes}
                     onChange={(e) => setWagerRainJoinWindowMinutes(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
-                <label className="flex items-center gap-2.5 h-[34px] px-3 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-center gap-2.5 h-[34px] px-3 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={wagerRainEnabled}
@@ -6995,7 +6995,7 @@ export function AdminConsoleView({
                     max="1000000"
                     value={wagerRainMinDepositUsd}
                     onChange={(e) => setWagerRainMinDepositUsd(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div>
@@ -7008,7 +7008,7 @@ export function AdminConsoleView({
                     max="365"
                     value={wagerRainDepositDays}
                     onChange={(e) => setWagerRainDepositDays(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -7021,7 +7021,7 @@ export function AdminConsoleView({
                       value={wagerRainDropAt}
                       min={toLocalDateTimeInput(Date.now() + 120_000)}
                       onChange={(e) => setWagerRainDropAt(e.target.value)}
-                      className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="flex-1 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                     {wagerRainDropAt && (
                       <button
@@ -7077,7 +7077,7 @@ export function AdminConsoleView({
 
           {/* Admin Wager Race Manager */}
           {platformSubTab === 'wager_race' && (
-            <div className="bg-white dark:bg-[#1A1815] border border-indigo-500/35 rounded-xl p-4 sm:p-5 space-y-5">
+            <div className="bg-white dark:bg-night-900 border border-indigo-500/35 rounded-xl p-4 sm:p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Trophy className="w-4 h-4 text-amber-500" />
@@ -7094,7 +7094,7 @@ export function AdminConsoleView({
 
               <form
                 onSubmit={handleStartWagerRace}
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="sm:col-span-2">
@@ -7108,7 +7108,7 @@ export function AdminConsoleView({
                       value={wrTitle}
                       onChange={(e) => setWrTitle(e.target.value)}
                       placeholder="Hourly USDT Wager Sprint"
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -7122,7 +7122,7 @@ export function AdminConsoleView({
                       required
                       value={wrPrizePool}
                       onChange={(e) => setWrPrizePool(e.target.value)}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -7136,7 +7136,7 @@ export function AdminConsoleView({
                       required
                       value={wrDurationMins}
                       onChange={(e) => setWrDurationMins(e.target.value)}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -7149,7 +7149,7 @@ export function AdminConsoleView({
                       value={wrPrizeSplits}
                       onChange={(e) => setWrPrizeSplits(e.target.value)}
                       placeholder="50, 30, 20"
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -7163,7 +7163,7 @@ export function AdminConsoleView({
                       required
                       value={wrMinOdd}
                       onChange={(e) => setWrMinOdd(e.target.value)}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -7173,7 +7173,7 @@ export function AdminConsoleView({
                     <select
                       value={wrWalletType}
                       onChange={(e) => setWrWalletType(e.target.value as 'main' | 'bonus')}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="main">Main Wallet (0x Wager)</option>
                       <option value="bonus">Bonus Wallet</option>
@@ -7190,7 +7190,7 @@ export function AdminConsoleView({
                       disabled={wrWalletType === 'main'}
                       value={wrWalletType === 'main' ? '0' : wrWagerMult}
                       onChange={(e) => setWrWagerMult(e.target.value)}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white disabled:opacity-50"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white disabled:opacity-50"
                     />
                   </div>
                 </div>
@@ -7244,7 +7244,7 @@ export function AdminConsoleView({
                     return (
                       <div
                         key={race.id}
-                        className="p-4 bg-slate-50/70 dark:bg-[#11100E]/50 space-y-2.5 text-xs"
+                        className="p-4 bg-slate-50/70 dark:bg-night-950/50 space-y-2.5 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="space-y-0.5">
@@ -7299,7 +7299,7 @@ export function AdminConsoleView({
                             {topEntries.map((ent, idx) => (
                               <span
                                 key={ent.userId}
-                                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 font-mono text-[11px]"
+                                className="px-2.5 py-1 rounded-lg bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 font-mono text-[11px]"
                               >
                                 #{idx + 1} {ent.username}:{' '}
                                 <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -7319,7 +7319,7 @@ export function AdminConsoleView({
 
           {/* Admin Cash Codes Manager */}
           {platformSubTab === 'cash_codes' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Ticket className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -7336,7 +7336,7 @@ export function AdminConsoleView({
 
             <form
               onSubmit={handleCreateCashCode}
-              className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+              className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 <div>
@@ -7349,7 +7349,7 @@ export function AdminConsoleView({
                     value={ccCode}
                     onChange={(e) => setCcCode(e.target.value.toUpperCase())}
                     placeholder="VAL-DROP10"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono uppercase text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7364,7 +7364,7 @@ export function AdminConsoleView({
                     required
                     value={ccAmount}
                     onChange={(e) => setCcAmount(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7378,7 +7378,7 @@ export function AdminConsoleView({
                     required
                     value={ccMaxUses}
                     onChange={(e) => setCcMaxUses(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7393,7 +7393,7 @@ export function AdminConsoleView({
                     required
                     value={ccWagerMultiplier}
                     onChange={(e) => setCcWagerMultiplier(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7407,7 +7407,7 @@ export function AdminConsoleView({
                     value={ccMinDeposit}
                     onChange={(e) => setCcMinDeposit(e.target.value)}
                     placeholder="None"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7422,7 +7422,7 @@ export function AdminConsoleView({
                     onChange={(e) => setCcMaxTransfer(e.target.value)}
                     disabled={!(Number(ccWagerMultiplier) > 0)}
                     placeholder="No limit"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-50"
                   />
                 </div>
                 <div>
@@ -7436,7 +7436,7 @@ export function AdminConsoleView({
                     value={ccMinWager}
                     onChange={(e) => setCcMinWager(e.target.value)}
                     placeholder="None"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7450,7 +7450,7 @@ export function AdminConsoleView({
                     max="168"
                     value={ccWagerWindow}
                     onChange={(e) => setCcWagerWindow(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7465,7 +7465,7 @@ export function AdminConsoleView({
                     value={ccExpiresInHours}
                     onChange={(e) => setCcExpiresInHours(e.target.value)}
                     placeholder="Never"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <button
@@ -7485,7 +7485,7 @@ export function AdminConsoleView({
                   value={ccNote}
                   onChange={(e) => setCcNote(e.target.value)}
                   placeholder="Optional admin note (e.g. Community flash drop)"
-                  className="flex-1 min-w-[220px] bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="flex-1 min-w-[220px] bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
                 <div className="flex items-center gap-1.5 text-[11px]">
                   {[0, 1, 3, 5, 10].map((mult) => (
@@ -7496,7 +7496,7 @@ export function AdminConsoleView({
                       className={`px-2 py-1 rounded border font-mono cursor-pointer ${
                         Number(ccWagerMultiplier) === mult
                           ? 'bg-emerald-500/20 border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-white dark:bg-[#1A1815] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                          : 'bg-white dark:bg-night-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       {mult === 0 ? '0x (Main)' : `${mult}x`}
@@ -7530,7 +7530,7 @@ export function AdminConsoleView({
                   const isExpanded = ccExpandedId === cc.id;
                   const isExpired = Boolean(cc.expiresAt && cc.expiresAt <= Date.now());
                   return (
-                    <div key={cc.id} className="bg-slate-50 dark:bg-[#11100E]/40 text-xs">
+                    <div key={cc.id} className="bg-slate-50 dark:bg-night-950/40 text-xs">
                       <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="space-y-1 min-w-[240px] flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -7578,7 +7578,7 @@ export function AdminConsoleView({
                               setCcCopiedId(cc.id);
                               setTimeout(() => setCcCopiedId(null), 1500);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                           >
                             <Copy className="w-3 h-3" />
                             {ccCopiedId === cc.id ? 'Copied' : 'Copy'}
@@ -7594,7 +7594,7 @@ export function AdminConsoleView({
                           <button
                             type="button"
                             onClick={() => void handleToggleCashCode(cc)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                           >
                             {cc.enabled ? 'Pause' : 'Enable'}
                           </button>
@@ -7602,7 +7602,7 @@ export function AdminConsoleView({
                             <button
                               type="button"
                               onClick={() => setCcExpandedId(isExpanded ? null : cc.id)}
-                              className="px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-sky-700 dark:text-sky-300 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-sky-700 dark:text-sky-300 cursor-pointer"
                             >
                               {isExpanded ? 'Hide Claims' : `Claims (${cc.claims.length})`}
                             </button>
@@ -7619,13 +7619,13 @@ export function AdminConsoleView({
                       </div>
 
                       {isExpanded && cc.claims.length > 0 && (
-                        <div className="px-4 pb-3 pt-1 border-t border-slate-200 dark:border-slate-800/60 bg-slate-50/90 dark:bg-[#11100E]/70">
+                        <div className="px-4 pb-3 pt-1 border-t border-slate-200 dark:border-slate-800/60 bg-slate-50/90 dark:bg-night-950/70">
                           <div className="text-[11px] text-slate-600 dark:text-slate-400 mb-1.5">Claimed Players:</div>
                           <div className="flex flex-wrap gap-2">
                             {cc.claims.map((cl) => (
                               <span
                                 key={`${cc.id}-${cl.userId}`}
-                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-800 dark:text-slate-200"
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 text-[11px] font-mono text-slate-800 dark:text-slate-200"
                               >
                                 <span className="text-emerald-600 dark:text-emerald-400">{cl.username}</span>
                                 <span className="text-slate-500">
@@ -7646,7 +7646,7 @@ export function AdminConsoleView({
 
           {/* Deposit Currencies & Chains Manager */}
           {platformSubTab === 'currencies' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Coins className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -7663,7 +7663,7 @@ export function AdminConsoleView({
                 <button
                   type="button"
                   onClick={resetCurrencyForm}
-                  className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                 >
                   Cancel Edit (Add New)
                 </button>
@@ -7672,7 +7672,7 @@ export function AdminConsoleView({
 
             <form
               onSubmit={handleSaveDepositCurrency}
-              className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+              className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -7702,7 +7702,7 @@ export function AdminConsoleView({
                     value={curSymbol}
                     onChange={(e) => setCurSymbol(e.target.value.toUpperCase())}
                     placeholder="BTC, ETH, SOL, TRX"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                   />
                 </div>
                 <div>
@@ -7713,7 +7713,7 @@ export function AdminConsoleView({
                     value={curName}
                     onChange={(e) => setCurName(e.target.value)}
                     placeholder="Bitcoin, Solana, TRON"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7726,7 +7726,7 @@ export function AdminConsoleView({
                     value={curNetwork}
                     onChange={(e) => setCurNetwork(e.target.value)}
                     placeholder="Bitcoin, TRC20, SOL"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-60"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 disabled:opacity-60"
                   />
                 </div>
                 <div>
@@ -7741,7 +7741,7 @@ export function AdminConsoleView({
                     value={curUsdRate}
                     onChange={(e) => setCurUsdRate(e.target.value)}
                     placeholder="1"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -7756,7 +7756,7 @@ export function AdminConsoleView({
                     value={curMinDepositUsd}
                     onChange={(e) => setCurMinDepositUsd(e.target.value)}
                     placeholder="1"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -7774,7 +7774,7 @@ export function AdminConsoleView({
                     value={curAddress}
                     onChange={(e) => setCurAddress(e.target.value)}
                     placeholder="Paste receiving wallet address for this currency & chain"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <button
@@ -7803,7 +7803,7 @@ export function AdminConsoleView({
                 {depositCurrencies.map((c) => (
                   <div
                     key={c.id}
-                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-[#11100E]/40 text-xs"
+                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-night-950/40 text-xs"
                   >
                     <div className="space-y-1 min-w-[240px] flex-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -7835,7 +7835,7 @@ export function AdminConsoleView({
                       <button
                         type="button"
                         onClick={() => void handleToggleDepositCurrency(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                       >
                         {c.enabled ? (
                           <EyeOff className="w-3 h-3" />
@@ -7858,7 +7858,7 @@ export function AdminConsoleView({
                           setCurEnabled(c.enabled);
                           setCurMsg(null);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
                         Edit
@@ -7883,7 +7883,7 @@ export function AdminConsoleView({
 
           {/* Multi-Banner Promotional Manager */}
           {platformSubTab === 'banners' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -7900,14 +7900,14 @@ export function AdminConsoleView({
                 <button
                   type="button"
                   onClick={resetBannerForm}
-                  className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                 >
                   Cancel Edit (New Banner)
                 </button>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3">
               <div>
                 <div className="text-xs font-semibold text-slate-900 dark:text-white">Rotation Animation</div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400">
@@ -7925,7 +7925,7 @@ export function AdminConsoleView({
                     className={`px-4 py-1.5 text-xs font-semibold capitalize cursor-pointer disabled:opacity-60 ${
                       sanitizePromoAnimation(siteDraft.promoAnimation) === mode
                         ? 'bg-emerald-500 text-slate-950'
-                        : 'bg-white dark:bg-[#1A1815] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#23201C]'
+                        : 'bg-white dark:bg-night-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-night-850'
                     }`}
                   >
                     {mode}
@@ -7936,7 +7936,7 @@ export function AdminConsoleView({
 
             <form
               onSubmit={handleSavePromo}
-              className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+              className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-900 dark:text-white">
@@ -7975,7 +7975,7 @@ export function AdminConsoleView({
                     value={promoBadge}
                     onChange={(e) => setPromoBadge(e.target.value)}
                     placeholder="DEPOSIT BONUS"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -7986,7 +7986,7 @@ export function AdminConsoleView({
                     value={promoTitle}
                     onChange={(e) => setPromoTitle(e.target.value)}
                     placeholder="100% USDT Deposit Bonus up to $500"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
@@ -8000,7 +8000,7 @@ export function AdminConsoleView({
                   value={promoSubtitle}
                   onChange={(e) => setPromoSubtitle(e.target.value)}
                   placeholder="Deposit USDT (ERC20 / BEP20) with 0x wager, plus optional Bonus Credits in your separate wallet."
-                  className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -8015,7 +8015,7 @@ export function AdminConsoleView({
                     value={promoCtaText}
                     onChange={(e) => setPromoCtaText(e.target.value)}
                     placeholder="Deposit Now"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -8025,7 +8025,7 @@ export function AdminConsoleView({
                     onChange={(e) =>
                       setPromoCtaTarget(e.target.value as 'wallet' | 'rain' | 'games' | 'custom')
                     }
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="wallet">Wallet &amp; Deposit</option>
                     <option value="rain">Hourly Rain</option>
@@ -8040,7 +8040,7 @@ export function AdminConsoleView({
                     onChange={(e) =>
                       setPromoAccent(e.target.value as 'aurora' | 'emerald' | 'amber')
                     }
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                   >
                     <option value="aurora">Aurora (Colorful Multicolor)</option>
                     <option value="emerald">Emerald (Deposit Promo)</option>
@@ -8060,7 +8060,7 @@ export function AdminConsoleView({
                     value={promoCtaUrl}
                     onChange={(e) => setPromoCtaUrl(e.target.value)}
                     placeholder="https://example.com/offer"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               )}
@@ -8083,7 +8083,7 @@ export function AdminConsoleView({
                 {promoBanners.map((b) => (
                   <div
                     key={b.id}
-                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-[#11100E]/40 text-xs"
+                    className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-night-950/40 text-xs"
                   >
                     <div className="space-y-0.5 min-w-[220px] flex-1">
                       <div className="flex items-center gap-2">
@@ -8114,7 +8114,7 @@ export function AdminConsoleView({
                       <button
                         type="button"
                         onClick={() => void handleToggleBanner(b)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                       >
                         {b.enabled ? (
                           <EyeOff className="w-3 h-3" />
@@ -8142,7 +8142,7 @@ export function AdminConsoleView({
                           setPromoAccent(b.accentColor);
                           setPromoMsg('');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
                         Edit
@@ -8165,7 +8165,7 @@ export function AdminConsoleView({
 
           {/* Bot Users Panel */}
           {platformSubTab === 'bots' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Bot className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -8183,7 +8183,7 @@ export function AdminConsoleView({
 
             <form
               onSubmit={handleCreateBot}
-              className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+              className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <div>
@@ -8194,7 +8194,7 @@ export function AdminConsoleView({
                     value={botUsername}
                     onChange={(e) => setBotUsername(e.target.value)}
                     placeholder="CryptoWhale_99"
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <div>
@@ -8209,10 +8209,10 @@ export function AdminConsoleView({
                     required
                     value={botRainUsd}
                     onChange={(e) => setBotRainUsd(e.target.value)}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
-                <label className="flex items-center gap-2 h-[34px] px-3 bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-center gap-2 h-[34px] px-3 bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={botChatEnabled}
@@ -8221,7 +8221,7 @@ export function AdminConsoleView({
                   />
                   <span>Auto Random Chat</span>
                 </label>
-                <label className="flex items-center gap-2 h-[34px] px-3 bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-center gap-2 h-[34px] px-3 bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={botRainEnabled}
@@ -8242,7 +8242,7 @@ export function AdminConsoleView({
                     value={botPhrasesInput}
                     onChange={(e) => setBotPhrasesInput(e.target.value)}
                     placeholder={'Just hit 3.5x on Mines!\nWaiting for next Rainbot drop...'}
-                    className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                   />
                 </div>
                 <button
@@ -8261,7 +8261,7 @@ export function AdminConsoleView({
                 {/* Mobile Bot Cards */}
                 <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800/70 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
                   {bots.map((b) => (
-                    <div key={`mb_${b.id}`} className="p-3 bg-slate-50 dark:bg-[#11100E]/40 space-y-2.5 text-xs">
+                    <div key={`mb_${b.id}`} className="p-3 bg-slate-50 dark:bg-night-950/40 space-y-2.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <PlayerAvatar username={b.username} avatarUrl={b.avatarUrl} size="sm" />
@@ -8296,7 +8296,7 @@ export function AdminConsoleView({
                             onChange={(e) =>
                               setBotRainDrafts((prev) => ({ ...prev, [b.id]: e.target.value }))
                             }
-                            className="w-20 bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono text-amber-600 dark:text-amber-400"
+                            className="w-20 bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono text-amber-600 dark:text-amber-400"
                           />
                           <button
                             type="button"
@@ -8305,7 +8305,7 @@ export function AdminConsoleView({
                                 rainAmountUsd: Number(botRainDrafts[b.id] ?? b.rainAmountUsd),
                               })
                             }
-                            className="px-2 py-1 rounded bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-[11px] text-emerald-600 dark:text-emerald-400 cursor-pointer"
+                            className="px-2 py-1 rounded bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-[11px] text-emerald-600 dark:text-emerald-400 cursor-pointer"
                           >
                             Save
                           </button>
@@ -8317,7 +8317,7 @@ export function AdminConsoleView({
                             className={`px-2 py-1 rounded border text-[11px] font-mono cursor-pointer ${
                               b.chatEnabled
                                 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                                : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                             }`}
                           >
                             Chat: {b.chatEnabled ? 'ON' : 'OFF'}
@@ -8328,7 +8328,7 @@ export function AdminConsoleView({
                             className={`px-2 py-1 rounded border text-[11px] font-mono cursor-pointer ${
                               b.rainEnabled
                                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                                : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                                : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                             }`}
                           >
                             Rain: {b.rainEnabled ? 'ON' : 'OFF'}
@@ -8340,7 +8340,7 @@ export function AdminConsoleView({
                         <button
                           type="button"
                           onClick={() => void handleTriggerBotChat(b)}
-                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                         >
                           <MessageSquarePlus className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                           Post Chat
@@ -8348,7 +8348,7 @@ export function AdminConsoleView({
                         <button
                           type="button"
                           onClick={() => void handleTriggerBotRain(b)}
-                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
+                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
                         >
                           <CloudRain className="w-3 h-3" />
                           Join Rain
@@ -8362,7 +8362,7 @@ export function AdminConsoleView({
                 <div className="hidden md:block overflow-x-auto border border-slate-200 dark:border-slate-800/80 rounded-xl">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E]/60">
+                      <tr className="border-b border-slate-200 dark:border-slate-800/80 text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950/60">
                         <th className="py-2.5 px-4">Bot Player</th>
                         <th className="py-2.5 px-4">Manual Join (USDT)</th>
                         <th className="py-2.5 px-4">Auto Chat</th>
@@ -8372,7 +8372,7 @@ export function AdminConsoleView({
                     </thead>
                     <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 text-xs">
                       {bots.map((b) => (
-                        <tr key={b.id} className="hover:bg-slate-50 dark:hover:bg-[#23201C]/40">
+                        <tr key={b.id} className="hover:bg-slate-50 dark:hover:bg-night-850/40">
                           <td className="py-2.5 px-4">
                             <div className="flex items-center gap-2.5">
                               <PlayerAvatar
@@ -8402,7 +8402,7 @@ export function AdminConsoleView({
                                 onChange={(e) =>
                                   setBotRainDrafts((prev) => ({ ...prev, [b.id]: e.target.value }))
                                 }
-                                className="w-24 bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono text-amber-600 dark:text-amber-400"
+                                className="w-24 bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs font-mono text-amber-600 dark:text-amber-400"
                               />
                               <button
                                 type="button"
@@ -8411,7 +8411,7 @@ export function AdminConsoleView({
                                     rainAmountUsd: Number(botRainDrafts[b.id] ?? b.rainAmountUsd),
                                   })
                                 }
-                                className="px-2 py-1 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-emerald-600 dark:text-emerald-400 cursor-pointer"
+                                className="px-2 py-1 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-emerald-600 dark:text-emerald-400 cursor-pointer"
                               >
                                 Save
                               </button>
@@ -8424,7 +8424,7 @@ export function AdminConsoleView({
                               className={`px-2 py-1 rounded border text-[11px] font-mono cursor-pointer ${
                                 b.chatEnabled
                                   ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                                  : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                               }`}
                             >
                               {b.chatEnabled ? 'ON' : 'OFF'}
@@ -8437,7 +8437,7 @@ export function AdminConsoleView({
                               className={`px-2 py-1 rounded border text-[11px] font-mono cursor-pointer ${
                                 b.rainEnabled
                                   ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300'
-                                  : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                                  : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                               }`}
                             >
                               {b.rainEnabled ? 'ON' : 'OFF'}
@@ -8447,7 +8447,7 @@ export function AdminConsoleView({
                             <button
                               type="button"
                               onClick={() => void handleTriggerBotChat(b)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-800 dark:text-slate-200 cursor-pointer"
                               title="Post random chat message now"
                             >
                               <MessageSquarePlus className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
@@ -8456,7 +8456,7 @@ export function AdminConsoleView({
                             <button
                               type="button"
                               onClick={() => void handleTriggerBotRain(b)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer"
                               title="Join active rain round for this bot"
                             >
                               <CloudRain className="w-3 h-3" />
@@ -8483,7 +8483,7 @@ export function AdminConsoleView({
 
           {/* House Edge & RTP Control Panel */}
           {platformSubTab === 'house_edge' && (
-          <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
+          <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Percent className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -8509,7 +8509,7 @@ export function AdminConsoleView({
                       }
                       setGameEdgesDraft(next);
                     }}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-night-850 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[11px] font-mono text-slate-700 dark:text-slate-300 cursor-pointer"
                   >
                     Set All {preset}%
                   </button>
@@ -8534,7 +8534,7 @@ export function AdminConsoleView({
                   return (
                     <div
                       key={item.id}
-                      className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5"
+                      className="rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-slate-900 dark:text-white">
@@ -8575,7 +8575,7 @@ export function AdminConsoleView({
                                 [item.id]: e.target.value,
                               }))
                             }
-                            className="w-full bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-right text-slate-900 dark:text-white"
+                            className="w-full bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-right text-slate-900 dark:text-white"
                           />
                           <span className="text-xs font-mono text-slate-500">%</span>
                         </div>
@@ -8612,7 +8612,7 @@ export function AdminConsoleView({
 
           {/* Poker Official Tournaments & Promo Cash Tables */}
           {platformSubTab === 'poker_tables' && (
-            <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
+            <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Spade className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -8629,7 +8629,7 @@ export function AdminConsoleView({
                   type="button"
                   onClick={() => void fetchPokerTables()}
                   disabled={pokerLoading}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${pokerLoading ? 'animate-spin' : ''}`} />
                   Refresh
@@ -8638,7 +8638,7 @@ export function AdminConsoleView({
 
               <form
                 onSubmit={handleCreateAdminPokerTable}
-                className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
+                className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3"
               >
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div className="md:col-span-2">
@@ -8649,7 +8649,7 @@ export function AdminConsoleView({
                       value={pokerName}
                       onChange={(e) => setPokerName(e.target.value)}
                       placeholder="Sunday Major $500 GTD"
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -8665,7 +8665,7 @@ export function AdminConsoleView({
                           setPokerName('Hourdrop Official Buy-In');
                         }
                       }}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="tournament">Buy-In Tournament</option>
                       <option value="cash">Promotional Cash Table</option>
@@ -8676,7 +8676,7 @@ export function AdminConsoleView({
                     <select
                       value={pokerVariant}
                       onChange={(e) => setPokerVariant(e.target.value as PokerTableVariant)}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     >
                       <option value="texas_holdem">Texas Hold&apos;em</option>
                       <option value="all_in_fold">All-In or Fold (AoF)</option>
@@ -8694,7 +8694,7 @@ export function AdminConsoleView({
                         step="0.5"
                         value={pokerBuyIn}
                         onChange={(e) => setPokerBuyIn(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -8705,7 +8705,7 @@ export function AdminConsoleView({
                         step="1"
                         value={pokerGuaranteed}
                         onChange={(e) => setPokerGuaranteed(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -8716,7 +8716,7 @@ export function AdminConsoleView({
                         step="500"
                         value={pokerStartingStack}
                         onChange={(e) => setPokerStartingStack(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -8727,7 +8727,7 @@ export function AdminConsoleView({
                         max="30"
                         value={pokerBlindInterval}
                         onChange={(e) => setPokerBlindInterval(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="col-span-2 sm:col-span-3">
@@ -8739,7 +8739,7 @@ export function AdminConsoleView({
                           type="datetime-local"
                           value={pokerStartsAt}
                           onChange={(e) => setPokerStartsAt(e.target.value)}
-                          className="flex-1 bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                          className="flex-1 bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                         />
                         {pokerStartsAt && (
                           <button
@@ -8763,7 +8763,7 @@ export function AdminConsoleView({
                         step="0.05"
                         value={pokerSmallBlind}
                         onChange={(e) => setPokerSmallBlind(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -8774,7 +8774,7 @@ export function AdminConsoleView({
                         step="0.1"
                         value={pokerBigBlind}
                         onChange={(e) => setPokerBigBlind(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -8785,7 +8785,7 @@ export function AdminConsoleView({
                         step="1"
                         value={pokerMinBuyIn}
                         onChange={(e) => setPokerMinBuyIn(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -8796,7 +8796,7 @@ export function AdminConsoleView({
                         step="1"
                         value={pokerMaxBuyIn}
                         onChange={(e) => setPokerMaxBuyIn(e.target.value)}
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                       />
                     </div>
                   </div>
@@ -8811,7 +8811,7 @@ export function AdminConsoleView({
                       max="9"
                       value={pokerMaxSeats}
                       onChange={(e) => setPokerMaxSeats(e.target.value)}
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -8821,7 +8821,7 @@ export function AdminConsoleView({
                       value={pokerPromoNote}
                       onChange={(e) => setPokerPromoNote(e.target.value)}
                       placeholder="Zero Rake / Boosted"
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -8831,7 +8831,7 @@ export function AdminConsoleView({
                       value={pokerPasscode}
                       onChange={(e) => setPokerPasscode(e.target.value)}
                       placeholder="Leave blank for open"
-                      className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -8868,7 +8868,7 @@ export function AdminConsoleView({
                   pokerTables.map((t) => (
                     <div
                       key={t.id}
-                      className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900 dark:text-white">
@@ -8896,7 +8896,7 @@ export function AdminConsoleView({
                             void navigator.clipboard?.writeText(url);
                             setPokerMsg({ ok: true, text: `Copied invite link: ${url}` });
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer"
                           title="Copy invite link"
                         >
                           <Copy className="w-3 h-3" />
@@ -8933,7 +8933,7 @@ export function AdminConsoleView({
       {/* USER DETAILS INSPECTOR MODAL */}
       {detailTargetId && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl max-h-[88vh] bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
+          <div className="w-full max-w-3xl max-h-[88vh] bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl flex flex-col overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
               <div className="flex items-center gap-2.5">
                 {userDetails && (
@@ -8980,19 +8980,19 @@ export function AdminConsoleView({
               {userDetails && (
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-slate-600 dark:text-slate-400">Main Wallet</div>
                       <div className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                         {formatCryptoAmount(userDetails.user.balances.USDT)} USDT
                       </div>
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-slate-600 dark:text-slate-400">Rain Wallet</div>
                       <div className="text-sm font-mono font-bold text-cyan-700 dark:text-cyan-300 mt-0.5">
                         {formatCryptoAmount(userDetails.user.rainBalanceUsdt || 0)} USDT
                       </div>
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-slate-600 dark:text-slate-400">Bonus Wallet</div>
                       <div className="text-sm font-mono font-bold text-amber-700 dark:text-amber-300 mt-0.5">
                         {formatCryptoAmount(userDetails.user.bonusBalanceUsdt)} USDT
@@ -9001,14 +9001,14 @@ export function AdminConsoleView({
                         <div className="text-[10px] text-slate-500 mt-0.5">Max transfer ${userDetails.user.bonusTransferCapUsd}</div>
                       ) : null}
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-slate-600 dark:text-slate-400">Dep / Wdr</div>
                       <div className="font-mono font-semibold text-slate-900 dark:text-white mt-0.5">
                         {formatUsd(userDetails.user.totalDepositedUsd)} /{' '}
                         {formatUsd(userDetails.user.totalWithdrawnUsd || 0)}
                       </div>
                     </div>
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                       <div className="text-slate-600 dark:text-slate-400">Wagered Total</div>
                       <div className="font-mono font-semibold text-sky-700 dark:text-sky-300 mt-0.5">
                         {formatUsd(userDetails.user.wagerCompletedUsd || 0)}
@@ -9017,7 +9017,7 @@ export function AdminConsoleView({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1.5">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1.5">
                       <div className="font-semibold text-slate-900 dark:text-white">Account &amp; Security</div>
                       <div className="text-slate-600 dark:text-slate-400">
                         Auth Method:{' '}
@@ -9059,7 +9059,7 @@ export function AdminConsoleView({
                       </div>
                     </div>
 
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1.5">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1.5">
                       <div className="font-semibold text-slate-900 dark:text-white">Deposit Addresses &amp; Seeds</div>
                       <div className="text-slate-600 dark:text-slate-400">
                         ERC20:{' '}
@@ -9109,7 +9109,7 @@ export function AdminConsoleView({
                           type="button"
                           disabled={kycDocumentsBusyId === userDetails.user.id}
                           onClick={() => void handleViewKycDocuments(userDetails.user.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer disabled:opacity-50"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           {kycDocumentsBusyId === userDetails.user.id ? 'Loading...' : 'View Documents'}
@@ -9118,7 +9118,7 @@ export function AdminConsoleView({
                           value={userDetails.user.kyc.status}
                           onChange={(e) => void handleKycOverride(userDetails.user, e.target.value as KycStatus)}
                           aria-label="Set KYC review status"
-                          className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#11100E] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                          className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-night-950 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
                         >
                           <option value="pending">Pending</option>
                           <option value="verified">Approve</option>
@@ -9227,7 +9227,7 @@ export function AdminConsoleView({
                         setAdjustWagerUsd('0');
                         setActionError('');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
                     >
                       Credit/Debit
                     </button>
@@ -9243,7 +9243,7 @@ export function AdminConsoleView({
                         setEditBep20Addr(row.depositAddresses?.BEP20 || '');
                         setAddressMsg('');
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                       Edit Addresses
@@ -9269,7 +9269,7 @@ export function AdminConsoleView({
                         aria-label="How long the rain bypass lasts"
                         value={rainBypassMinutes}
                         onChange={(e) => setRainBypassMinutes(Number(e.target.value))}
-                        className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
+                        className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200"
                       >
                         <option value={0}>Bypass: no end</option>
                         <option value={60}>Bypass: 1 hour</option>
@@ -9292,7 +9292,7 @@ export function AdminConsoleView({
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold cursor-pointer disabled:opacity-45 ${
                         userDetails.user.rainBypassRequirements
                           ? 'bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300'
-                          : 'bg-slate-100 dark:bg-[#23201C] border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200'
+                          : 'bg-slate-100 dark:bg-night-850 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200'
                       }`}
                     >
                       <CloudRain className="w-3.5 h-3.5" />
@@ -9310,7 +9310,7 @@ export function AdminConsoleView({
                     {/* Adjust Wager (Add / Remove) on User Account */}
                     <form
                       onSubmit={(e) => void handleAddUserWager(e, userDetails.user.id)}
-                      className="bg-slate-50 dark:bg-[#11100E] border border-cyan-500/35 rounded-lg p-3.5 space-y-2.5"
+                      className="bg-slate-50 dark:bg-night-950 border border-cyan-500/35 rounded-lg p-3.5 space-y-2.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -9324,7 +9324,7 @@ export function AdminConsoleView({
                             className={`px-2 py-1 rounded text-[11px] font-semibold border cursor-pointer ${
                               addWagerMode === 'add'
                                 ? 'bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-white dark:bg-[#1A1815] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                                : 'bg-white dark:bg-night-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                             }`}
                           >
                             Add (+)
@@ -9335,7 +9335,7 @@ export function AdminConsoleView({
                             className={`px-2 py-1 rounded text-[11px] font-semibold border cursor-pointer ${
                               addWagerMode === 'remove'
                                 ? 'bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300'
-                                : 'bg-white dark:bg-[#1A1815] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                                : 'bg-white dark:bg-night-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                             }`}
                           >
                             Remove (-)
@@ -9352,7 +9352,7 @@ export function AdminConsoleView({
                           onChange={(e) =>
                             setAddWagerScope(e.target.value as 'total' | 'bonus' | 'rain')
                           }
-                          className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                          className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
                         >
                           <option value="total">
                             Qualified Total Wager ({formatUsd(userDetails.user.wagerCompletedUsd || 0)})
@@ -9394,7 +9394,7 @@ export function AdminConsoleView({
                             required
                             value={addWagerAmount}
                             onChange={(e) => setAddWagerAmount(e.target.value)}
-                            className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-slate-900 dark:text-white"
+                            className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-slate-900 dark:text-white"
                           />
                         </div>
                         {addWagerScope === 'total' && addWagerMode === 'add' && (
@@ -9407,7 +9407,7 @@ export function AdminConsoleView({
                               required
                               value={addWagerOdd}
                               onChange={(e) => setAddWagerOdd(e.target.value)}
-                              className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-slate-900 dark:text-white"
+                              className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-slate-900 dark:text-white"
                             />
                           </div>
                         )}
@@ -9422,7 +9422,7 @@ export function AdminConsoleView({
                             ? 'Optional reason (e.g. Manual wager removal)'
                             : 'Optional reason (e.g. VIP wager adjustment)'
                         }
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
                       />
                       {addWagerMsg && (
                         <div
@@ -9455,7 +9455,7 @@ export function AdminConsoleView({
                     {/* Create Individual Wager Milestone */}
                     <form
                       onSubmit={(e) => void handleCreateMilestone(e, userDetails.user.id)}
-                      className="bg-slate-50 dark:bg-[#11100E] border border-emerald-500/35 rounded-lg p-3.5 space-y-2.5"
+                      className="bg-slate-50 dark:bg-night-950 border border-emerald-500/35 rounded-lg p-3.5 space-y-2.5"
                     >
                       <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                         <Trophy className="w-3.5 h-3.5 text-emerald-500" />
@@ -9468,7 +9468,7 @@ export function AdminConsoleView({
                         value={msTitle}
                         onChange={(e) => setMsTitle(e.target.value)}
                         placeholder="Milestone title"
-                        className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                        className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
                       />
                       <div className="grid grid-cols-3 gap-2">
                         <div>
@@ -9480,7 +9480,7 @@ export function AdminConsoleView({
                             required
                             value={msTargetWager}
                             onChange={(e) => setMsTargetWager(e.target.value)}
-                            className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 font-mono text-slate-900 dark:text-white"
+                            className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 font-mono text-slate-900 dark:text-white"
                           />
                         </div>
                         <div>
@@ -9492,7 +9492,7 @@ export function AdminConsoleView({
                             required
                             value={msMinOdd}
                             onChange={(e) => setMsMinOdd(e.target.value)}
-                            className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 font-mono text-slate-900 dark:text-white"
+                            className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 font-mono text-slate-900 dark:text-white"
                           />
                         </div>
                         <div>
@@ -9504,7 +9504,7 @@ export function AdminConsoleView({
                             required
                             value={msRewardUsdt}
                             onChange={(e) => setMsRewardUsdt(e.target.value)}
-                            className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 font-mono text-slate-900 dark:text-white"
+                            className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1.5 font-mono text-slate-900 dark:text-white"
                           />
                         </div>
                       </div>
@@ -9512,7 +9512,7 @@ export function AdminConsoleView({
                         <select
                           value={msWalletType}
                           onChange={(e) => setMsWalletType(e.target.value as 'main' | 'bonus')}
-                          className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
+                          className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-900 dark:text-white"
                         >
                           <option value="main">Main Wallet (0x)</option>
                           <option value="bonus">Bonus Wallet</option>
@@ -9525,7 +9525,7 @@ export function AdminConsoleView({
                           value={msWalletType === 'main' ? '0' : msWagerMult}
                           onChange={(e) => setMsWagerMult(e.target.value)}
                           placeholder="Wager mult (x)"
-                          className="w-full bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-slate-900 dark:text-white disabled:opacity-50"
+                          className="w-full bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-slate-900 dark:text-white disabled:opacity-50"
                         />
                       </div>
                       {msMsg && (
@@ -9551,7 +9551,7 @@ export function AdminConsoleView({
 
                   {/* Active & Completed Milestones List for this User */}
                   {(userDetails.user.wagerMilestones?.length || 0) > 0 && (
-                    <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-2">
+                    <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-2">
                       <div className="font-semibold text-slate-900 dark:text-white">
                         Player Milestones ({userDetails.user.wagerMilestones!.length})
                       </div>
@@ -9564,7 +9564,7 @@ export function AdminConsoleView({
                           return (
                             <div
                               key={m.id}
-                              className="rounded-lg bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800 p-2.5 space-y-1.5"
+                              className="rounded-lg bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 p-2.5 space-y-1.5"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="font-semibold text-slate-900 dark:text-white">
@@ -9605,7 +9605,7 @@ export function AdminConsoleView({
                   )}
 
                   {/* User Transactions */}
-                  <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                  <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
                     <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 font-semibold text-slate-900 dark:text-white">
                       Transactions ({userDetails.transactions.length})
                     </div>
@@ -9644,7 +9644,7 @@ export function AdminConsoleView({
                   </div>
 
                   {/* User Recent Bets */}
-                  <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                  <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
                     <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 font-semibold text-slate-900 dark:text-white">
                       Recent Bets ({userDetails.recentBets.length})
                     </div>
@@ -9689,7 +9689,7 @@ export function AdminConsoleView({
       {/* ADMIN TIP MODAL */}
       {tipTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Gift className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -9718,7 +9718,7 @@ export function AdminConsoleView({
                   required
                   value={tipAmount}
                   onChange={(e) => setTipAmount(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-amber-700 dark:text-amber-300 focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-amber-700 dark:text-amber-300 focus:outline-none focus:border-amber-500"
                 />
               </div>
               <div>
@@ -9729,7 +9729,7 @@ export function AdminConsoleView({
                   value={tipNote}
                   onChange={(e) => setTipNote(e.target.value)}
                   placeholder="Thanks for playing on HourDrop!"
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
               {tipFeedback && <p className="text-rose-600 dark:text-rose-400">{tipFeedback}</p>}
@@ -9748,7 +9748,7 @@ export function AdminConsoleView({
       {/* Quick Player Wager Add / Remove Modal */}
       {wagerTargetUser && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <ArrowDownUp className="w-4 h-4 text-cyan-500" />
@@ -9772,7 +9772,7 @@ export function AdminConsoleView({
                   className={`py-2 rounded-lg border font-semibold cursor-pointer ${
                     modalWagerMode === 'add'
                       ? 'bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-50 dark:bg-night-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Add Wager (+)
@@ -9783,7 +9783,7 @@ export function AdminConsoleView({
                   className={`py-2 rounded-lg border font-semibold cursor-pointer ${
                     modalWagerMode === 'remove'
                       ? 'bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300'
-                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-50 dark:bg-night-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Remove Wager (-)
@@ -9797,7 +9797,7 @@ export function AdminConsoleView({
                   onChange={(e) =>
                     setModalWagerScope(e.target.value as 'total' | 'bonus' | 'rain')
                   }
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                 >
                   <option value="total">
                     Qualified Total Wager ({formatUsd(wagerTargetUser.wagerCompletedUsd || 0)})
@@ -9840,7 +9840,7 @@ export function AdminConsoleView({
                     required
                     value={modalWagerAmount}
                     onChange={(e) => setModalWagerAmount(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
                   />
                 </div>
                 {modalWagerScope === 'total' && modalWagerMode === 'add' && (
@@ -9853,7 +9853,7 @@ export function AdminConsoleView({
                       required
                       value={modalWagerOdd}
                       onChange={(e) => setModalWagerOdd(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                 )}
@@ -9871,7 +9871,7 @@ export function AdminConsoleView({
                       ? 'Manual wager deduction or playthrough cleared'
                       : 'VIP wager credit or milestone adjustment'
                   }
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                 />
               </div>
 
@@ -9900,7 +9900,7 @@ export function AdminConsoleView({
       {/* Balance Adjustment Modal (Main Balance vs Bonus Credits) */}
       {adjustTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Adjust USDT Wallet — {adjustTarget.username}
@@ -9921,7 +9921,7 @@ export function AdminConsoleView({
                   className={`py-2 rounded-lg border font-semibold cursor-pointer ${
                     adjustMode === 'credit'
                       ? 'bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-50 dark:bg-night-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Credit (+)
@@ -9932,7 +9932,7 @@ export function AdminConsoleView({
                   className={`py-2 rounded-lg border font-semibold cursor-pointer ${
                     adjustMode === 'debit'
                       ? 'bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-300'
-                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-50 dark:bg-night-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   Debit (-)
@@ -9945,7 +9945,7 @@ export function AdminConsoleView({
                   <select
                     value={adjustWalletType}
                     onChange={(e) => setAdjustWalletType(e.target.value as WalletType)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                   >
                     <option value="bonus">Bonus Wallet (USDT)</option>
                     <option value="rain">Rain Wallet (USDT)</option>
@@ -9961,7 +9961,7 @@ export function AdminConsoleView({
                     required
                     value={adjustAmount}
                     onChange={(e) => setAdjustAmount(e.target.value)}
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
                   />
                 </div>
               </div>
@@ -9981,7 +9981,7 @@ export function AdminConsoleView({
                               key={mult}
                               type="button"
                               onClick={() => setAdjustWagerUsd((usdBase * mult).toFixed(2))}
-                              className="px-1.5 py-0.5 rounded bg-slate-50 dark:bg-[#11100E] hover:bg-slate-100 dark:hover:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-[10px] font-mono text-amber-700 dark:text-amber-300 cursor-pointer"
+                              className="px-1.5 py-0.5 rounded bg-slate-50 dark:bg-night-950 hover:bg-slate-100 dark:hover:bg-night-850 border border-slate-300 dark:border-slate-700 text-[10px] font-mono text-amber-700 dark:text-amber-300 cursor-pointer"
                             >
                               {mult === 0 ? 'None' : `${mult}x`}
                             </button>
@@ -9996,7 +9996,7 @@ export function AdminConsoleView({
                       value={adjustWagerUsd}
                       onChange={(e) => setAdjustWagerUsd(e.target.value)}
                       placeholder="0.00"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-amber-700 dark:text-amber-300 focus:outline-none focus:border-amber-500"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-amber-700 dark:text-amber-300 focus:outline-none focus:border-amber-500"
                     />
                     <p className="text-[10px] text-slate-500 mt-1">
                       {adjustWalletType === 'rain' ? 'Rain Wallet' : 'Bonus Wallet'} funds stay separate from Main Wallet and transfer to Main once required wager clears at ≥ 1.20x.
@@ -10017,12 +10017,12 @@ export function AdminConsoleView({
                       value={adjustCapUsd}
                       onChange={(e) => setAdjustCapUsd(e.target.value)}
                       placeholder="No change"
-                      className="flex-1 min-w-0 bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
+                      className="flex-1 min-w-0 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
                     />
                     <button
                       type="button"
                       onClick={() => void handleSetBonusCap()}
-                      className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#23201C] border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer shrink-0"
+                      className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-night-850 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer shrink-0"
                     >
                       Set cap only
                     </button>
@@ -10041,7 +10041,7 @@ export function AdminConsoleView({
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
                   placeholder="Promotional bonus or manual reconciliation"
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                 />
               </div>
 
@@ -10061,7 +10061,7 @@ export function AdminConsoleView({
       {/* Individual Player USDT Deposit Addresses Modal */}
       {addressTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-lg bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Custom USDT Deposit Addresses — {addressTarget.username}
@@ -10085,7 +10085,7 @@ export function AdminConsoleView({
                   required
                   value={editErc20Addr}
                   onChange={(e) => setEditErc20Addr(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
               <div>
@@ -10095,7 +10095,7 @@ export function AdminConsoleView({
                   required
                   value={editBep20Addr}
                   onChange={(e) => setEditBep20Addr(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -10116,7 +10116,7 @@ export function AdminConsoleView({
       {/* Deposit / Withdrawal Review Modal */}
       {reviewTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white dark:bg-[#1A1815] border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md bg-white dark:bg-night-900 border border-slate-300 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white capitalize">
                 {reviewTarget.decision} {reviewTarget.tx.type} — {reviewTarget.tx.username}
@@ -10130,7 +10130,7 @@ export function AdminConsoleView({
               </button>
             </div>
             <form onSubmit={handleSubmitReview} className="p-5 space-y-3 text-xs">
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1 font-mono">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1 font-mono">
                 <div className="flex justify-between">
                   <span className="text-slate-600 dark:text-slate-400">Amount</span>
                   <span className="text-slate-900 dark:text-white font-semibold">
@@ -10155,7 +10155,7 @@ export function AdminConsoleView({
                     value={reviewTxHash}
                     onChange={(e) => setReviewTxHash(e.target.value)}
                     placeholder="0x..."
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white"
                   />
                 </div>
               )}
@@ -10175,7 +10175,7 @@ export function AdminConsoleView({
                       ? 'e.g. Deposit not received or invalid destination address'
                       : 'Optional confirmation note'
                   }
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white"
                 />
               </div>
 

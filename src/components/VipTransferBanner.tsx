@@ -85,25 +85,24 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
 
   return (
     <>
-      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-amber-500/40 bg-gradient-to-br from-[#2a1d0b] via-[#1d1610] to-[#241338] flex min-h-[118px] items-center px-4 py-3 text-[#F4F0E8] shadow-[0_10px_26px_-20px_rgba(245,158,11,0.45)] sm:px-5">
-        <div className="holo-layer" aria-hidden="true" />
+      <section className="vipt-card relative isolate overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 flex min-h-[96px] items-center px-4 py-4 sm:px-5">
         <div className="flex w-full items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 text-stone-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.7)]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-500 dark:text-violet-300">
             <Crown className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-base font-extrabold leading-tight sm:text-lg">
-              Transfer your VIP · up to <span className="text-amber-300">$250</span>
+            <h2 className="font-display text-base font-bold leading-tight text-stone-900 sm:text-lg dark:text-white">
+              Bring your VIP status from another casino and get up to $250
             </h2>
-            <p className="mt-1 text-[11px] leading-snug text-[#cfc7ba] sm:text-xs">
-              <Lock className="mr-1 inline h-3 w-3 -translate-y-px text-amber-300" />
-              Min. $20 deposit to start · wager $1k→$20, $5k→$100, $10k→$250
+            <p className="mt-1 text-xs leading-snug text-stone-500 dark:text-mist-400">
+              <Lock className="mr-1 inline h-3 w-3 -translate-y-px" />
+              Starts after a $20 deposit. Wager $1k for $20, $5k for $100, $10k for $250.
             </p>
           </div>
           <button
             type="button"
             onClick={() => (user ? setOpen(true) : onRequireAuth())}
-            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-3 py-2 text-xs font-extrabold text-stone-950 shadow transition hover:brightness-110 sm:px-3 sm:py-2 active:scale-[0.98]"
+            className="hd-cta shrink-0 h-10 px-4 text-[13px]"
           >
             {user ? 'Transfer' : 'Sign in'} <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -192,11 +191,11 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
   };
 
   const input =
-    'w-full rounded-xl border border-white/10 bg-[#11100E] px-3 py-2.5 text-sm text-white outline-none placeholder:text-stone-500 focus:border-amber-500';
+    'w-full rounded-xl border border-white/10 bg-night-950 px-3 py-2.5 text-sm text-white outline-none placeholder:text-stone-500 focus:border-amber-500';
 
   return (
     <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="VIP transfer">
-      <div className="relative flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-amber-500/30 bg-[#1A1815] text-[#F4F0E8] shadow-2xl sm:rounded-3xl">
+      <div className="relative flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-amber-500/30 bg-night-900 text-mist-50 shadow-2xl sm:rounded-3xl">
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <Crown className="h-5 w-5 text-amber-400" />
@@ -217,7 +216,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
 
           {status && (
             <>
-              <ol className="space-y-1.5 text-xs text-[#cfc7ba]">
+              <ol className="space-y-1.5 text-xs text-mist-200">
                 <li className="flex gap-2"><b className="text-amber-300">1.</b> Deposit at least <b>${status.minDepositUsd}</b> on HourDrop.</li>
                 <li className="flex gap-2"><b className="text-amber-300">2.</b> Place a bet on your old platform that hits the random multiplier we give you, and screenshot the betslip.</li>
                 <li className="flex gap-2"><b className="text-amber-300">3.</b> Send the form. We review it, then you wager on HourDrop to unlock your cash.</li>
@@ -227,7 +226,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
               {status.hasPending && latest && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
                   <div className="flex items-center gap-2 font-bold text-amber-300"><Clock className="h-4 w-4" /> Waiting for review</div>
-                  <p className="mt-1 text-xs text-[#cfc7ba]">
+                  <p className="mt-1 text-xs text-mist-200">
                     {latest.platformName} · {latest.platformUsername}. We will notify you here as soon as an admin has checked it.
                   </p>
                 </div>
@@ -235,7 +234,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
               {status.hasApproved && (
                 <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm">
                   <div className="flex items-center gap-2 font-bold text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Transfer approved</div>
-                  <p className="mt-1 text-xs text-[#cfc7ba]">
+                  <p className="mt-1 text-xs text-mist-200">
                     Your wager milestone is active. Keep playing (bets at 1.2x or higher count) and your cash is paid to your Main Wallet automatically when you reach it. Follow your progress in Wager Progress.
                   </p>
                 </div>
@@ -243,7 +242,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
               {!status.hasPending && !status.hasApproved && latest?.status === 'rejected' && (
                 <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm">
                   <div className="flex items-center gap-2 font-bold text-rose-300"><XCircle className="h-4 w-4" /> Last request not approved</div>
-                  {latest.adminNote && <p className="mt-1 text-xs text-[#cfc7ba]">{latest.adminNote}</p>}
+                  {latest.adminNote && <p className="mt-1 text-xs text-mist-200">{latest.adminNote}</p>}
                   <p className="mt-1 text-xs text-stone-400">You can fix it and submit again below.</p>
                 </div>
               )}
@@ -252,10 +251,10 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
               {!status.eligible && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
                   <div className="flex items-center gap-2 text-sm font-bold text-amber-300"><Lock className="h-4 w-4" /> Deposit ${status.minDepositUsd} to unlock</div>
-                  <p className="mt-1 text-xs text-[#cfc7ba]">
+                  <p className="mt-1 text-xs text-mist-200">
                     You have deposited ${status.totalDepositedUsd.toFixed(2)} so far. A minimum ${status.minDepositUsd} deposit is needed to start the transfer.
                   </p>
-                  <button type="button" onClick={() => { onClose(); onGoToWallet(); }} className="mt-3 cursor-pointer rounded-lg bg-gradient-to-r from-yellow-400 to-orange-500 px-4 py-2 text-xs font-extrabold text-stone-950">
+                  <button type="button" onClick={() => { onClose(); onGoToWallet(); }} className="mt-3 cursor-pointer rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2 text-xs font-extrabold text-stone-950">
                     Deposit now
                   </button>
                 </div>
@@ -267,7 +266,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
                   <div className="rounded-xl border border-amber-400/40 bg-gradient-to-br from-amber-400/15 to-purple-500/10 p-4 text-center">
                     <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">Your random multiplier</div>
                     <div className="mt-1 font-mono text-4xl font-black text-amber-300">{status.challenge.multiplier.toFixed(2)}x</div>
-                    <p className="mt-1.5 text-xs text-[#cfc7ba]">
+                    <p className="mt-1.5 text-xs text-mist-200">
                       Hit exactly this multiplier on your old platform and screenshot the betslip. Valid until{' '}
                       {new Date(status.challenge.expiresAt).toLocaleDateString()}.
                     </p>
@@ -306,7 +305,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
                         >
                           <div className="font-mono text-lg font-black text-amber-300">{money(t.rewardUsd)}</div>
                           <div className="text-[10px] text-stone-400">cash</div>
-                          <div className="mt-1 text-[11px] font-semibold text-[#cfc7ba]">wager {money(t.wagerUsd)}</div>
+                          <div className="mt-1 text-[11px] font-semibold text-mist-200">wager {money(t.wagerUsd)}</div>
                         </button>
                       ))}
                     </div>
@@ -331,7 +330,7 @@ function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToW
                   <button
                     type="submit"
                     disabled={busy || imageBusy}
-                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 px-4 py-3 text-sm font-extrabold text-stone-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-3 text-sm font-extrabold text-stone-950 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                     Submit for review

@@ -12,8 +12,8 @@ export function PokerSite({ user, onSignIn, onLogout, onCashier, modals, childre
 }) {
   const button = 'rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer';
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900 dark:bg-[#0e0d10] dark:text-white">
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-amber-500/20 bg-[#121014] px-3 py-2 text-white">
+    <div className="min-h-screen bg-stone-100 text-stone-900 dark:bg-night-925 dark:text-white">
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-amber-500/20 bg-night-925 px-3 py-2 text-white">
         <span className="flex items-center gap-2 text-sm font-extrabold">
           <img src="/icon.svg" alt="" className="h-7 w-7" />POKER
         </span>
@@ -31,7 +31,7 @@ export function PokerSite({ user, onSignIn, onLogout, onCashier, modals, childre
           <>
             <section
               aria-label="Main wallet"
-              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-white px-4 py-3 dark:bg-[#17151a]"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-white px-4 py-3 dark:bg-night-900"
             >
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">Main wallet</p>

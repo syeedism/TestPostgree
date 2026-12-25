@@ -141,7 +141,7 @@ export function PumpStage({ round, idleTarget }: { round: PumpRound | null; idle
 
       {/* hand pump */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex flex-col items-center">
-        <div key={n} className="pm-rod w-3 h-7 rounded-t bg-gradient-to-b from-[#f4f0e8] to-[#9a8a6a]" />
+        <div key={n} className="pm-rod w-3 h-7 rounded-t bg-gradient-to-b from-mist-50 to-[#9a8a6a]" />
         <div className="w-28 h-8 rounded-t-xl bg-gradient-to-b from-[#6a5030] to-[#2b1f11] border-t border-[#e5a93c]/50" />
       </div>
     </div>

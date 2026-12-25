@@ -307,7 +307,7 @@ export function PokerGame({
         }}
       />
 
-      <section className="rounded-xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <section className="rounded-xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-stone-950 dark:text-white tracking-tight">
             Hourdrop P2P Poker Club
@@ -354,7 +354,7 @@ export function PokerGame({
       </section>
 
       {activeTab === 'all' && (
-        <section className="rounded-xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-3 sm:p-4">
+        <section className="rounded-xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-3 sm:p-4">
           <UpcomingTournaments
             limit={5}
             onOpen={(code) => { setMttInviteCode(code); setActiveTab('mtt'); }}
@@ -364,7 +364,7 @@ export function PokerGame({
       )}
 
       <section className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-lg">
           {(
             [
               { id: 'all', label: 'All Rooms' },
@@ -411,7 +411,7 @@ export function PokerGame({
           initialMttId={mttInviteCode}
         />
       ) : filteredTables.length === 0 ? (
-        <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] py-12 px-6 text-center">
+        <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-night-900 py-12 px-6 text-center">
           <p className="text-sm font-medium text-stone-800 dark:text-slate-200">No poker tables match this filter.</p>
         </section>
       ) : (

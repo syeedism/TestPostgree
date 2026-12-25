@@ -93,10 +93,10 @@ export function AdminUserFinder({ users, onOpen }: Props) {
         }}
         placeholder="Find player…  ( / )"
         aria-label="Find player"
-        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-[#11100E] dark:text-white"
+        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-night-950 dark:text-white"
       />
       {open && query.trim() && (
-        <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-2xl dark:border-slate-700 dark:bg-[#1A1815]">
+        <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-2xl dark:border-slate-700 dark:bg-night-900">
           {results.length === 0 ? (
             <div className="flex items-center gap-2 px-3 py-3 text-[11px] text-slate-500">
               <UserRound className="h-3.5 w-3.5" /> No player matches “{query}”.

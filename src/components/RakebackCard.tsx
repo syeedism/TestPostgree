@@ -78,7 +78,7 @@ export function RakebackCard({ onUserUpdate }: { onUserUpdate: (user: ClientUser
   return (
     <section
       data-testid="rakeback-card"
-      className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-amber-500/[0.14] dark:bg-[#1A1815] sm:p-5"
+      className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-[var(--hd-line)] dark:bg-night-900 sm:p-5"
     >
       <div className="mb-3 flex items-center gap-2">
         <Percent className="h-4 w-4 text-amber-500" />
@@ -90,7 +90,7 @@ export function RakebackCard({ onUserUpdate }: { onUserUpdate: (user: ClientUser
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         {rows.map(({ key, label, s }) => (
-          <div key={key} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-[#11100E]">
+          <div key={key} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/[0.08] dark:bg-night-950">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-800 dark:text-slate-200">
               <span>{label}</span>
               <span className="font-mono text-amber-600 dark:text-amber-400">{s.pct}%</span>

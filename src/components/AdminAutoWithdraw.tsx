@@ -41,7 +41,7 @@ export function AdminAutoWithdraw() {
   };
 
   return (
-    <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-2 text-xs">
+    <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-2 text-xs">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Auto withdrawal (BEP20)</h2>

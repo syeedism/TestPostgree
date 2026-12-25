@@ -104,7 +104,7 @@ export function AffiliateCard({ onUserUpdate }: { onUserUpdate: (user: ClientUse
     perks.push(`$${r.firstDepositBonusUsd.toFixed(2)} when they make their first deposit of $${r.minDepositUsd}+`);
 
   const input =
-    'w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-yellow-400 focus:outline-none dark:border-white/[0.12] dark:bg-[#11100E] dark:text-white';
+    'w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-900 focus:border-yellow-400 focus:outline-none dark:border-white/[0.12] dark:bg-night-950 dark:text-white';
 
   return (
     <section
@@ -128,7 +128,7 @@ export function AffiliateCard({ onUserUpdate }: { onUserUpdate: (user: ClientUse
           Your link
         </div>
         <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1 truncate rounded-lg bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-800 dark:bg-[#11100E] dark:text-slate-200">
+          <div className="min-w-0 flex-1 truncate rounded-lg bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-800 dark:bg-night-950 dark:text-slate-200">
             {link}
           </div>
           <button
@@ -186,7 +186,7 @@ export function AffiliateCard({ onUserUpdate }: { onUserUpdate: (user: ClientUse
           ['Earned', `$${status.totalEarnedUsd.toFixed(2)}`],
           ['To claim', `$${status.pendingUsd.toFixed(2)}`],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/[0.08] dark:bg-[#11100E]">
+          <div key={k} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/[0.08] dark:bg-night-950">
             <div className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{k}</div>
             <div className="font-bold text-slate-900 dark:text-white">{v}</div>
           </div>

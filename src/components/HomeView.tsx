@@ -54,6 +54,7 @@ import type {
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { HomeProfileCard } from './HomeProfileCard';
+import { RainHourglass, formatClock, useRainClock } from './RainHourglass';
 import { PlayerTimerCard } from './PlayerTimerCard';
 import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
@@ -98,7 +99,7 @@ const ORIGINAL_CASINO_GAMES: {
           name: g.name,
           tagline: g.tagline,
           icon: g.icon,
-          iconBg: 'bg-[#E5A93C]/15 text-[#F4C364] border border-[#E5A93C]/25',
+          iconBg: 'bg-amber-500/15 text-amber-300 border border-amber-500/25',
         },
       ]
     : []
@@ -349,11 +350,102 @@ function SportsHologramSvg({ className = '' }: { className?: string }) {
 
 let deepLinkConsumed = false;
 
+/** Guest hero: the hourglass is the page's one moving thing, and it counts down to the next rain. */
+function GuestHero({
+  brandName,
+  rainConfig,
+  currentRainRound,
+  nextRainAt,
+  onSignIn,
+  onLaunchGame,
+  onOpenRain,
+}: {
+  brandName: string;
+  rainConfig: RainConfig;
+  currentRainRound: RainRound | null;
+  nextRainAt: number;
+  onSignIn: () => void;
+  onLaunchGame: (g: GameType) => void;
+  onOpenRain: () => void;
+}) {
+  const clock = useRainClock(rainConfig, currentRainRound, nextRainAt);
+  return (
+    <section className="hd-hero animate-fade-up">
+      <div className="relative z-10 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
+        <div className="space-y-6">
+          <div className="hidden sm:flex items-center gap-2.5 text-sm font-semibold text-amber-300">
+            <span className="hd-logo-mark !h-8 !w-8">
+              <video
+                src="/assets/startup-animation.mp4?v=2"
+                poster="/assets/aistudio/1797083378671_bf045f2e.jpg"
+                aria-label={`${brandName} animated emblem`}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
+            </span>
+            {brandName}
+          </div>
+          <h1 className="hd-hero-title text-[2.6rem] sm:text-6xl xl:text-7xl text-white text-balance">
+            Every hour, the sand drops.
+          </h1>
+          <p className="max-w-lg text-[15px] sm:text-base leading-relaxed text-mist-200">
+            Provably fair originals, live PvP poker and Ludo, and an hourly rain that pays a share to everyone holding a balance.
+          </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+            <button type="button" onClick={onSignIn} className="hd-cta col-span-2 h-12 px-6 text-[15px]">
+              <Wallet className="h-[1.1rem] w-[1.1rem]" />
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => onLaunchGame('poker')}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-4 sm:px-5 text-sm font-semibold text-white transition-colors hover:border-emerald-400/60"
+            >
+              <Spade className="h-4 w-4 text-emerald-400" />
+              Play Poker
+            </button>
+            <button
+              type="button"
+              onClick={() => onLaunchGame('ludo')}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-4 sm:px-5 text-sm font-semibold text-white transition-colors hover:border-cyan-400/60"
+            >
+              <Swords className="h-4 w-4 text-cyan-400" />
+              Play PvP Ludo
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenRain}
+          className="group flex items-center gap-5 rounded-3xl border border-white/10 bg-night-925/40 p-5 text-left transition-colors hover:border-amber-400/40 cursor-pointer sm:p-6 lg:justify-center"
+        >
+          <RainHourglass elapsed={clock.elapsed} className="h-36 w-auto shrink-0 sm:h-48" />
+          <span className="min-w-0">
+            <span className="block text-sm text-mist-400">{clock.joinOpen ? 'Rain is open to join' : 'Next rain in'}</span>
+            <span className="hd-countdown block text-[2.75rem] leading-none sm:text-6xl text-white">{formatClock(clock.remainingMs)}</span>
+            <span className="mt-2 block text-[13px] leading-snug text-mist-200">
+              {rainConfig.rewardPercent ? `${rainConfig.rewardPercent}% of balances, shared every hour` : 'Shared every hour'}
+            </span>
+            <span className="mt-3 inline-block text-[13px] font-semibold text-amber-300 group-hover:text-amber-200">How rain works</span>
+          </span>
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function HomeView({
   user,
   siteSettings,
   promoBanners,
   rainConfig,
+  currentRainRound,
+  nextRainAt,
   recentBets = [],
   onNavigateSection,
   onLaunchGame,
@@ -434,9 +526,9 @@ export function HomeView({
     if (accent === 'amber') {
       return {
         border: 'border-amber-500/35 dark:border-amber-400/35',
-        glow: 'from-amber-500/18 via-orange-500/10 to-transparent',
+        glow: 'from-amber-500/10 via-transparent to-transparent',
         kicker: 'text-amber-700 dark:text-amber-300',
-        cta: 'bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950',
+        cta: 'hd-cta',
         Icon: Trophy,
         iconBox: 'bg-amber-500/15 border-amber-500/35 text-amber-600 dark:text-amber-400',
       };
@@ -444,18 +536,18 @@ export function HomeView({
     if (accent === 'emerald') {
       return {
         border: 'border-emerald-500/35 dark:border-emerald-400/35',
-        glow: 'from-emerald-500/18 via-teal-500/10 to-transparent',
+        glow: 'from-emerald-500/10 via-transparent to-transparent',
         kicker: 'text-emerald-700 dark:text-emerald-300',
-        cta: 'bg-gradient-to-r from-emerald-400 to-teal-400 text-stone-950',
+        cta: 'bg-emerald-400 text-night-900',
         Icon: CloudRain,
         iconBox: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-400',
       };
     }
     return {
       border: 'border-amber-500/35 dark:border-amber-400/30',
-      glow: 'from-red-500/15 via-amber-400/12 to-cyan-500/10',
+      glow: 'from-amber-500/10 via-transparent to-cyan-500/[0.06]',
       kicker: 'text-amber-700 dark:text-amber-300',
-      cta: 'bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950',
+      cta: 'hd-cta',
       Icon: Megaphone,
       iconBox: 'bg-amber-500/15 border-amber-500/35 text-amber-600 dark:text-amber-400',
     };
@@ -469,96 +561,27 @@ export function HomeView({
       {category === 'studio' ? null : user ? (
         <HomeProfileCard
           user={user}
+          rainConfig={rainConfig}
+          currentRainRound={currentRainRound}
+          nextRainAt={nextRainAt}
           onNavigateSection={onNavigateSection}
           onOpenTournament={(code) => { if (code) openTournament(code); else { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } } onLaunchGame('poker'); }}
         />
       ) : (
-      <section className="home-hero relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-6 sm:p-8 animate-fade-up">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 right-0 h-[2px] valence-spectrum-bar"
-        />
-        <div aria-hidden="true" className="home-hero-logo-glow">
-          <img
-            src="/assets/aistudio/1797083378671_bf045f2e.jpg"
-            alt=""
-            className="home-hero-logo-image"
-          />
-        </div>
-        <div aria-hidden="true" className="home-hero-aurora" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-start sm:items-center gap-4 sm:gap-5">
-            <div className="home-main-logo w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-[1.75rem] overflow-hidden border border-amber-400/35 dark:border-amber-400/45 bg-[#161618] shrink-0 flex items-center justify-center">
-              {!heroImgFailed ? (
-                <video
-                  src="/assets/startup-animation.mp4?v=2"
-                  poster="/assets/aistudio/1797083378671_bf045f2e.jpg"
-                  aria-label={`${brandName} animated emblem`}
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  onError={() => setHeroImgFailed(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="font-display text-lg font-extrabold text-amber-400">
-                  {brandName.slice(0, 1).toUpperCase()}
-                </span>
-              )}
-            </div>
-
-            <div className="space-y-0.5 min-w-0">
-              <div className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-red-600 via-amber-600 to-orange-500 dark:from-red-400 dark:via-amber-300 dark:to-orange-400 bg-clip-text text-transparent">
-                {brandName}
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-950 dark:text-white leading-tight text-balance">
-                Select a Gaming Zone
-              </h1>
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 max-w-xl leading-relaxed">
-                Play provably fair originals or enter the Skill Game Zone for real-time PvP Ludo &amp; bot matches.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => onLaunchGame('ludo')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/25 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              <Swords className="w-4 h-4 text-cyan-500" />
-              <span>Play PvP Ludo</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onLaunchGame('poker')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2B2730] border border-emerald-500/40 text-stone-900 dark:text-white font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              <Spade className="w-4 h-4 text-emerald-500" />
-              <span>Play Poker</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!user) onRequireAuth();
-                else onNavigateSection('wallet');
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer transition-all"
-            >
-              <Wallet className="w-4 h-4" />
-              <span>{user ? 'Open Wallets' : 'Sign In'}</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      <GuestHero
+        brandName={brandName}
+        rainConfig={rainConfig}
+        currentRainRound={currentRainRound}
+        nextRainAt={nextRainAt}
+        onSignIn={onRequireAuth}
+        onLaunchGame={onLaunchGame}
+        onOpenRain={() => onNavigateSection('rain')}
+      />
       )}
 
       {/* Guests have no profile card, so they get the same short list as its own card. */}
       {!user && category === null && openFolder === null && (
-        <section className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-4 sm:p-5 animate-fade-up">
+        <section className="rounded-2xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-4 sm:p-5 animate-fade-up">
           <UpcomingTournaments
             limit={3}
             onOpen={(code) => { openTournament(code); onLaunchGame('poker'); }}
@@ -586,15 +609,11 @@ export function HomeView({
             return (
               <div
                 key={activePromo.id}
-                className={`${promoAnimClass} relative flex min-h-[182px] flex-col justify-center overflow-hidden rounded-2xl border ${style.border} bg-white dark:bg-[#1A1815] p-4 sm:p-5 shadow-[0_18px_42px_-24px_rgba(245,158,11,0.35)]`}
+                className={`${promoAnimClass} relative flex min-h-[150px] flex-col justify-center overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 p-5 sm:p-6`}
               >
                 <div
                   aria-hidden="true"
                   className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${style.glow}`}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 w-44 bg-gradient-to-r from-transparent via-white/15 dark:via-amber-300/10 to-transparent animate-shimmer-sweep"
                 />
 
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -606,7 +625,7 @@ export function HomeView({
                     </div>
                     <div className="space-y-1.5 min-w-0">
                       <div
-                        className={`text-[10px] font-mono font-bold uppercase tracking-[0.14em] ${style.kicker}`}
+                        className={`text-xs font-semibold ${style.kicker}`}
                       >
                         {activePromo.badge}
                       </div>
@@ -630,7 +649,7 @@ export function HomeView({
                               (idx) => (idx - 1 + enabledPromos.length) % enabledPromos.length
                             );
                           }}
-                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
+                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
                           aria-label="Previous promotion"
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
@@ -644,7 +663,7 @@ export function HomeView({
                             setPromoDir(1);
                             setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length);
                           }}
-                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/20 text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
+                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
                           aria-label="Next promotion"
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -712,7 +731,7 @@ export function HomeView({
         </>
       ) : openFolder === 'original' ? (
         /* Animated Open Folder View: Casino / Original */
-        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/30 bg-white dark:bg-[#1A1815] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(245,158,11,0.32)]">
+        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/30 bg-white dark:bg-night-900 p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(245,158,11,0.32)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-6 w-72 h-56 opacity-20 dark:opacity-30 folder-hologram-proj"
@@ -720,12 +739,12 @@ export function HomeView({
             <CasinoHologramSvg className="w-full h-full" />
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-amber-500/[0.14]">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-[var(--hd-line)]">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setOpenFolder(null)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Zones</span>
@@ -757,7 +776,7 @@ export function HomeView({
                   style={{ animationDelay: `${idx * 35}ms` }}
                   disabled={isPaused && !user?.isAdmin}
                   onClick={() => onLaunchGame(g.id)}
-                  className={`group text-left rounded-xl border border-stone-200 dark:border-amber-500/[0.14] bg-stone-50/75 dark:bg-[#11100E] hover:border-amber-500/55 dark:hover:border-amber-400/55 p-4 flex flex-col justify-between gap-4 valence-card-hover animate-folder-item transition-colors ${
+                  className={`group text-left rounded-xl border border-stone-200 dark:border-[var(--hd-line)] bg-stone-50/75 dark:bg-night-950 hover:border-amber-500/55 dark:hover:border-amber-400/55 p-4 flex flex-col justify-between gap-4 valence-card-hover animate-folder-item transition-colors ${
                     isPaused && !user?.isAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
@@ -794,7 +813,7 @@ export function HomeView({
         </section>
       ) : openFolder === 'skill' ? (
         /* Animated Open Folder View: Skill Game Zone (Live PvP Ludo) */
-        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-white dark:bg-[#1A1815] p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(34,211,238,0.28)]">
+        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-white dark:bg-night-900 p-5 sm:p-6 space-y-5 animate-folder-open shadow-[0_24px_60px_-22px_rgba(34,211,238,0.28)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 right-6 w-72 h-56 opacity-20 dark:opacity-30 folder-hologram-proj"
@@ -802,12 +821,12 @@ export function HomeView({
             <SkillHologramSvg className="w-full h-full" />
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-amber-500/[0.14]">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-[var(--hd-line)]">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setOpenFolder(null)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Zones</span>
@@ -839,7 +858,7 @@ export function HomeView({
                   style={{ animationDelay: `${idx * 40}ms` }}
                   disabled={isPaused && !user?.isAdmin}
                   onClick={() => onLaunchGame(g.id)}
-                  className={`group text-left rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-stone-50/75 dark:bg-[#11100E] hover:border-cyan-400/70 p-5 flex flex-col justify-between gap-5 valence-card-hover animate-folder-item transition-colors ${
+                  className={`group text-left rounded-2xl border border-stone-200 dark:border-cyan-500/30 bg-stone-50/75 dark:bg-night-950 hover:border-cyan-400/70 p-5 flex flex-col justify-between gap-5 valence-card-hover animate-folder-item transition-colors ${
                     isPaused && !user?.isAdmin ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 >
@@ -875,7 +894,7 @@ export function HomeView({
                     {g.tagline}
                   </p>
 
-                  <div className="pt-3 border-t border-stone-200 dark:border-amber-500/[0.12] flex items-center justify-between gap-3">
+                  <div className="pt-3 border-t border-stone-200 dark:border-[var(--hd-line)] flex items-center justify-between gap-3">
                     <span className="text-xs font-mono text-stone-500 dark:text-stone-400">
                       Main Wallet PvP · 3-Wallet Bots
                     </span>
@@ -889,7 +908,7 @@ export function HomeView({
               );
             })}
 
-            <div className="rounded-2xl border border-dashed border-stone-300 dark:border-amber-500/20 bg-stone-50/40 dark:bg-[#141316] p-5 flex flex-col justify-between gap-4">
+            <div className="rounded-2xl border border-dashed border-stone-300 dark:border-[var(--hd-line)] bg-stone-50/40 dark:bg-night-925 p-5 flex flex-col justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="text-[11px] font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold">
                   Upcoming Skill Brackets
@@ -910,13 +929,13 @@ export function HomeView({
         </section>
       ) : (
         /* Animated Open Folder View: Sports Book (Coming Soon) */
-        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/25 bg-white dark:bg-[#1A1815] p-6 sm:p-8 space-y-6 animate-folder-open">
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-amber-500/[0.12]">
+        <section className="relative overflow-hidden rounded-2xl border border-stone-200 dark:border-amber-500/25 bg-white dark:bg-night-900 p-6 sm:p-8 space-y-6 animate-folder-open">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-200 dark:border-[var(--hd-line)]">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setOpenFolder(null)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#302C26] border border-stone-200 dark:border-amber-500/[0.15] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Zones</span>
@@ -948,7 +967,7 @@ export function HomeView({
                 <button
                   type="button"
                   onClick={() => setOpenFolder('original')}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer transition-all"
                 >
                   <FolderOpen className="w-4 h-4" />
                   <span>Open Original Zone</span>
@@ -957,7 +976,7 @@ export function HomeView({
               </div>
             </div>
 
-            <div className="w-full md:w-80 aspect-[16/9] shrink-0 relative rounded-xl overflow-hidden border border-stone-200 dark:border-amber-500/25 bg-[#141316] shadow-[0_18px_36px_-14px_rgba(245,158,11,0.35)]">
+            <div className="w-full md:w-80 aspect-[16/9] shrink-0 relative rounded-xl overflow-hidden border border-stone-200 dark:border-amber-500/25 bg-night-925 shadow-[0_18px_36px_-14px_rgba(245,158,11,0.35)]">
               {!failedZoneImgs.sports ? (
                 <img
                   src={sportsZoneImg}

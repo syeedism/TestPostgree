@@ -101,7 +101,7 @@ export function LimboStage({ round, target }: { round: LimboRound | null; target
   const ticks = TICKS.filter((v) => v < top * 0.9).filter((_, i, a) => a.length <= 6 || i % Math.ceil(a.length / 6) === 0);
   const won = Boolean(round?.won);
   const nearMiss = done && round && !round.won && round.result >= round.target * 0.85;
-  const color = !round ? 'text-[#F4F0E8]/60' : !done ? 'text-[#E5A93C]' : won ? 'text-emerald-300' : 'text-[#ff7c6c]';
+  const color = !round ? 'text-mist-50/60' : !done ? 'text-[#E5A93C]' : won ? 'text-emerald-300' : 'text-[#ff7c6c]';
 
   return (
     <div className={`lm-wrap ${done && round && !won ? 'lm-lose' : ''}`} role="img" aria-label="Limbo meter">
@@ -119,7 +119,7 @@ export function LimboStage({ round, target }: { round: LimboRound | null; target
       </div>
       <div className="relative flex flex-col items-center justify-center text-center gap-2">
         <div className={`lm-num ${color} ${done ? 'lm-pop' : ''}`}>{round ? fmt(value) : '—'}</div>
-        <div className="text-[11px] font-black tracking-[.18em] uppercase text-[#F4F0E8]/60">
+        <div className="text-[11px] font-black tracking-[.18em] uppercase text-mist-50/60">
           {!round ? `Beat ${fmt(t)} to win` : !done ? 'Rolling…' : won ? `You beat ${fmt(round.target)}` : nearMiss ? 'So close!' : `Target ${fmt(round.target)} missed`}
         </div>
         {done && won && BITS.map((b, i) => <span key={i} className="lm-bit" style={{ top: '40%', left: '50%', ['--dx' as never]: `${b.dx}px`, ['--dy' as never]: `${b.dy}px` }} />)}

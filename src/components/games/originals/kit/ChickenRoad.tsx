@@ -22,7 +22,7 @@ const CSS = `
 .ck-lane.ck-done{background:linear-gradient(180deg,#14301f,#0d1d14);border-right-color:rgba(75,227,154,.3)}
 .ck-lane.ck-next{background:linear-gradient(180deg,#4a3817,#2a200d);box-shadow:inset 0 0 22px rgba(229,169,60,.45)}
 .ck-curb{position:absolute;top:0;bottom:0;width:${LANE_W}px;background:repeating-linear-gradient(0deg,#3d6b3a 0 18px,#2f5a2e 18px 36px)}
-.ck-finish{position:absolute;top:0;bottom:0;width:${LANE_W}px;background:repeating-conic-gradient(#f4f0e8 0 25%,#111 0 50%) 0 0/22px 22px;box-shadow:0 0 24px rgba(248,217,139,.5)}
+.ck-finish{position:absolute;top:0;bottom:0;width:${LANE_W}px;background:repeating-conic-gradient(#EEF0FA 0 25%,#111 0 50%) 0 0/22px 22px;box-shadow:0 0 24px rgba(248,217,139,.5)}
 .ck-mult{position:absolute;top:8px;left:0;right:0;text-align:center;font:800 11px ui-monospace,monospace;color:rgba(244,240,232,.55)}
 .ck-lane.ck-next .ck-mult{color:#F8D98B;text-shadow:0 0 8px rgba(248,217,139,.8)}
 .ck-lane.ck-done .ck-mult{color:#6ff0b4}

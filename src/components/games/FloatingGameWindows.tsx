@@ -166,7 +166,7 @@ function FloatingFrameBase({ game, index, z, isTop, minimized, onFocus, onClose,
       onPointerDownCapture={() => {
         if (!isTop) onFocus(game);
       }}
-      className={`fixed left-0 top-0 flex-col overflow-hidden bg-[#11100E] ${
+      className={`fixed left-0 top-0 flex-col overflow-hidden bg-night-950 ${
         maximized ? '' : 'rounded-xl border border-amber-500/25 shadow-[0_20px_70px_rgba(0,0,0,0.65)]'
       } ${isTop ? 'ring-1 ring-amber-400/40' : 'opacity-[0.97]'}`}
       role="dialog"
@@ -179,7 +179,7 @@ function FloatingFrameBase({ game, index, z, isTop, minimized, onFocus, onClose,
           if (!(e.target as HTMLElement).closest('button')) setMaximized((m) => !m);
         }}
         style={{ height: TITLE_H, touchAction: 'none' }}
-        className={`shrink-0 flex items-center justify-between gap-2 px-2.5 bg-[#1a181c] border-b border-amber-500/15 select-none ${
+        className={`shrink-0 flex items-center justify-between gap-2 px-2.5 bg-night-900 border-b border-amber-500/15 select-none ${
           maximized ? '' : 'cursor-move'
         }`}
       >
@@ -292,7 +292,7 @@ export function FloatingGameWindows({ games, onFocus, onClose, renderGame }: Man
       ))}
 
       {(games.length > 1 || games.some((g) => minimized[g])) && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[47] flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-[#141210]/95 backdrop-blur px-2 py-1.5 shadow-xl">
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[47] flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-night-925/95 backdrop-blur px-2 py-1.5 shadow-xl">
           {games.map((game) => {
             const meta = GAME_META[game];
             const Icon = meta.icon;

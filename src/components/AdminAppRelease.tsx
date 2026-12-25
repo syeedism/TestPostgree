@@ -93,10 +93,10 @@ export function AdminAppRelease() {
     }
   };
 
-  const field = 'w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white';
+  const field = 'w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white';
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex items-start gap-2.5">
           <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center shrink-0">
             <Smartphone className="w-4 h-4" />
@@ -130,7 +130,7 @@ export function AdminAppRelease() {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
         <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">Upload a new version</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <select value={app} onChange={(e) => setApp(e.target.value as Kind)} className={field}>
@@ -145,7 +145,7 @@ export function AdminAppRelease() {
           type="button"
           disabled={!file || !version.trim() || progress !== null || !configured}
           onClick={() => void upload()}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
         >
           <Upload className="w-3.5 h-3.5" />
           {progress !== null ? `Uploading… ${progress}%` : 'Upload & publish'}

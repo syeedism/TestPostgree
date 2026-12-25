@@ -110,9 +110,9 @@ export function LiveBetsTable({ bets, user, onRequireAuth }: LiveBetsTableProps)
   return (
     <section
       aria-label="Betting history"
-      className="rounded-2xl border border-stone-200 dark:border-amber-500/[0.18] bg-white dark:bg-[#1A1815] overflow-hidden"
+      className="rounded-2xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 overflow-hidden"
     >
-      <div className="flex flex-wrap items-center gap-1.5 px-3 sm:px-4 pt-3 pb-2 border-b border-stone-200 dark:border-amber-500/[0.12]">
+      <div className="flex flex-wrap items-center gap-1.5 px-3 sm:px-4 pt-3 pb-2 border-b border-stone-200 dark:border-[var(--hd-line)]">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

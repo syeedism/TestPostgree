@@ -90,7 +90,7 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
   return (
     <div className="space-y-4">
       <AdminVipTransfers />
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Crown className="w-4 h-4 text-amber-500 dark:text-amber-400" />
           <div>
@@ -106,7 +106,7 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
           {VIP_TIERS.map((t) => (
             <div
               key={t.id}
-              className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11100E] px-2 py-2 text-center"
+              className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-night-950 px-2 py-2 text-center"
             >
               <VipBadge tier={t.id} size="xs" />
               <div className="mt-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">
@@ -117,7 +117,7 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
               </div>
             </div>
           ))}
-          <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#11100E] px-2 py-2 text-center">
+          <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-night-950 px-2 py-2 text-center">
             <span className="text-[9px] font-bold uppercase tracking-wide text-slate-500">Unranked</span>
             <div className="mt-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">&lt;$10K</div>
             <div className="text-sm font-mono font-bold tabular-nums text-slate-900 dark:text-white">
@@ -127,7 +127,7 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -146,7 +146,7 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search username, email, ID..."
-              className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>

@@ -107,12 +107,12 @@ function gridFor(kitId: string, values: Record<string, string | number>): { dim:
   return null;
 }
 const inputCls =
-  'w-full rounded-lg border border-slate-300 dark:border-amber-500/[0.14] bg-slate-50 dark:bg-[#11100E] px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-slate-100';
+  'w-full rounded-lg border border-slate-300 dark:border-[var(--hd-line)] bg-slate-50 dark:bg-night-950 px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-slate-100';
 const chip = (active: boolean) =>
   `px-3 py-2 rounded-lg border text-xs font-bold capitalize transition-colors cursor-pointer disabled:opacity-50 ${
     active
       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+      : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-[var(--hd-line)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
   }`;
 
 /** Request body `params` per game, built from the control values. */
@@ -941,7 +941,7 @@ function OriginalsSingleShotInner({
       );
     }
     return (
-      <div className="min-h-[150px] flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-white/[0.06] p-4">
+      <div className="min-h-[150px] flex flex-col items-center justify-center gap-3 rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-white/[0.06] p-4">
         {shown ? (
           <>
             {!animating && (
@@ -998,7 +998,7 @@ function OriginalsSingleShotInner({
 
   return (
     <div className="space-y-3" data-testid={`originals-${kitId}`}>
-      <div className="relative bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3 sm:p-4 space-y-3">
+      <div className="relative bg-white dark:bg-night-900 border border-slate-200 dark:border-[var(--hd-line)] rounded-2xl p-3 sm:p-4 space-y-3">
         <WinFx show={!!winFx} trigger={winFx?.k} multiplier={winFx?.m ?? 1} />
         <div className="flex items-center justify-between gap-3 px-1">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">{spec.name}</h2>

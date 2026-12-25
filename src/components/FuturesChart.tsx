@@ -393,7 +393,7 @@ export function FuturesChart({
       ctx.beginPath();
       ctx.roundRect(rx, liveY - 10, rw, 20, 4);
       ctx.fill();
-      ctx.fillStyle = '#0D0C0A';
+      ctx.fillStyle = '#070B17';
       ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

@@ -21,7 +21,7 @@ const TARGETS: { id: Target; label: string; detail: string }[] = [
     detail: 'Get a one-time code and type it on studio.hourdrop.online to play with your HourDrop wallet. It works once and expires in 5 minutes. Type it nowhere else.',
   },
 ];
-const PRIMARY = 'inline-block px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50';
+const PRIMARY = 'inline-block px-4 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50';
 
 /** Connect the account to the poker site, the Android app (both by one-time code) or the studio. */
 export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number } | null }) {
@@ -67,7 +67,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
     }
   };
   return (
-    <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-3">
+    <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-5 space-y-3">
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
           <Smartphone className="w-4 h-4" />
@@ -99,7 +99,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
             className={`rounded-lg border px-2 py-2 text-xs font-bold cursor-pointer ${
               target === t.id
                 ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                : 'border-stone-200 dark:border-amber-500/[0.14] text-stone-700 dark:text-stone-300'
+                : 'border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300'
             }`}
           >
             {t.label}
@@ -110,7 +110,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-1.5">
           <a
             href="/api/app/download/player"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold text-xs"
           >
             <Download className="w-3.5 h-3.5" /> Download Android app
           </a>
@@ -132,7 +132,7 @@ export function AppPairCard({ bonus }: { bonus?: { amount: number; mult: number 
               setErr(null);
             }}
             disabled={busy}
-            className="mt-1 block w-full rounded-lg border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#1A1815] px-2 py-2"
+            className="mt-1 block w-full rounded-lg border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 px-2 py-2"
           >
             <option value="main">Main Wallet</option>
             <option value="rain">Rain Wallet</option>

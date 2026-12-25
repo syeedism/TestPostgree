@@ -97,7 +97,7 @@ export function VaultPanel({ mainBalance, onUserUpdate }: { mainBalance: number;
     }
   };
 
-  const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono text-slate-900 dark:border-white/[0.12] dark:bg-[#1A1815] dark:text-white';
+  const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono text-slate-900 dark:border-white/[0.12] dark:bg-night-900 dark:text-white';
   const chip = (on: boolean) =>
     `cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold ${on ? 'bg-[var(--wallet-accent)] text-white' : 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200'}`;
 
@@ -156,7 +156,7 @@ export function VaultPanel({ mainBalance, onUserUpdate }: { mainBalance: number;
           const left = p.unlockAt ? p.unlockAt - Date.now() : 0;
           const locked = left > 0;
           return (
-            <div key={p.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#1A1815]">
+            <div key={p.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-night-900">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-base font-bold text-slate-900 dark:text-white">{usd(p.amountUsd)}</div>
                 <div className="text-[11px] text-slate-500">

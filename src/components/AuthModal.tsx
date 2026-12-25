@@ -60,9 +60,9 @@ export function AuthModal({
   if (!open) return null;
 
   const inputCls =
-    'w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400';
+    'w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400';
   const goldBtn =
-    'w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer disabled:opacity-50';
+    'w-full py-2.5 px-4 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer disabled:opacity-50';
 
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -294,11 +294,11 @@ export function AuthModal({
 
   return (
     <div className="fixed inset-0 z-[70] bg-stone-950/75 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.16] rounded-xl shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl shadow-2xl overflow-hidden">
         <div className="h-[2.5px] valence-tricolor-bar" />
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 dark:border-amber-500/[0.12]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 dark:border-[var(--hd-line)]">
           <div className="flex items-center gap-2.5">
-            <span className="w-6 h-6 rounded-md bg-[#161618] border border-amber-400/45 overflow-hidden shrink-0">
+            <span className="w-6 h-6 rounded-md bg-night-900 border border-amber-400/45 overflow-hidden shrink-0">
               <img src="/assets/aistudio/1797083378671_bf045f2e.jpg" alt="" className="w-full h-full object-cover scale-[1.12]" />
             </span>
             <h2 className="font-display text-base font-bold text-stone-900 dark:text-white">
@@ -396,7 +396,7 @@ export function AuthModal({
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value)}
                 placeholder="123456 or XXXX-XXXX"
-                className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.16] rounded-lg px-3.5 py-2.5 text-sm font-mono text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                className="w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3.5 py-2.5 text-sm font-mono text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
               {error && (
                 <div className="text-xs text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-lg px-3 py-2">
@@ -406,14 +406,14 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={loading || !totpCode.trim()}
-                className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer disabled:opacity-50"
               >
                 Verify &amp; Continue
               </button>
             </form>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-1 bg-stone-100 dark:bg-[#11100E] p-1 rounded-lg border border-stone-200 dark:border-amber-500/[0.14]">
+              <div className="grid grid-cols-2 gap-1 bg-stone-100 dark:bg-night-950 p-1 rounded-lg border border-stone-200 dark:border-[var(--hd-line)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -422,7 +422,7 @@ export function AuthModal({
                   }}
                   className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                     mode === 'login'
-                      ? 'bg-gradient-to-r from-red-600 via-amber-500 to-orange-500 text-stone-950 font-bold shadow-xs'
+                      ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold shadow-xs'
                       : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                   }`}
                 >
@@ -436,7 +436,7 @@ export function AuthModal({
                   }}
                   className={`py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                     mode === 'register'
-                      ? 'bg-gradient-to-r from-red-600 via-amber-500 to-orange-500 text-stone-950 font-bold shadow-xs'
+                      ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold shadow-xs'
                       : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
                   }`}
                 >
@@ -527,7 +527,7 @@ export function AuthModal({
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="satoshi_v"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                       />
                     </div>
                     <div>
@@ -538,7 +538,7 @@ export function AuthModal({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@domain.com"
-                        className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                       />
                     </div>
                   </>
@@ -551,7 +551,7 @@ export function AuthModal({
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder="you@domain.com"
-                      className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                      className="w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                     />
                   </div>
                 )}
@@ -564,7 +564,7 @@ export function AuthModal({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 8 characters"
-                    className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                    className="w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                   />
                 </div>
 
@@ -600,7 +600,7 @@ export function AuthModal({
                 <button
                   type="submit"
                   disabled={loading || (mode === 'register' && !registrationsOpen)}
-                  className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-sm transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-sm transition-all cursor-pointer disabled:opacity-50"
                 >
                   {mode === 'login' ? 'Sign In' : registrationsOpen ? 'Create Account' : 'Registrations Paused'}
                 </button>

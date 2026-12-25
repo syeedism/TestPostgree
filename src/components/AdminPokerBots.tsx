@@ -90,7 +90,7 @@ export function AdminPokerBots() {
   if (!data) return <p className="text-xs text-slate-500">{message || 'Loading poker bots…'}</p>;
 
   return (
-    <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
+    <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-3">
       <div>
         <h3 className="text-sm font-bold">Poker Bots</h3>
         <p className="text-xs text-slate-500">

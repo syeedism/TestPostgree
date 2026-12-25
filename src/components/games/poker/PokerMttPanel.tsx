@@ -209,14 +209,14 @@ export function PokerMttPanel({ user, pokerRefreshTick = 0, onUserUpdate, onRequ
       </div>
 
       {list.length === 0 ? (
-        <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] py-12 px-6 text-center">
+        <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-night-900 py-12 px-6 text-center">
           <p className="text-sm font-medium text-stone-800 dark:text-slate-200">No multi-table tournaments yet. Be the first to create one.</p>
         </section>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
           {list.map((m) => {
             return (
-              <article key={m.id} className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] p-3 flex flex-col gap-2">
+              <article key={m.id} className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-night-900 p-3 flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="text-base font-semibold text-stone-950 dark:text-white truncate flex items-center gap-1.5">
@@ -275,7 +275,7 @@ function PasscodeModal({ m, code, setCode, busy, onClose, onSubmit }: { m: Poker
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4" role="dialog" aria-modal="true">
-        <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="w-full max-w-sm rounded-xl bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-slate-800 p-5 space-y-3">
+        <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="w-full max-w-sm rounded-xl bg-white dark:bg-night-900 border border-stone-200 dark:border-slate-800 p-5 space-y-3">
           <h3 className="font-semibold text-stone-950 dark:text-white">Passcode for {m.name}</h3>
           <input autoFocus value={code} onChange={(e) => setCode(e.target.value)} className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-stone-900 dark:text-white" placeholder="Passcode" />
           <div className="flex gap-2 justify-end">
@@ -314,7 +314,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onAddPla
         <ArrowLeft className="w-4 h-4" /> All tournaments
       </button>
 
-      <section className="rounded-xl border border-stone-200 dark:border-amber-500/[0.16] bg-white dark:bg-[#1A1815] p-3 sm:p-4 space-y-2.5 shrink-0">
+      <section className="rounded-xl border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-3 sm:p-4 space-y-2.5 shrink-0">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h2 className="text-lg font-bold text-stone-950 dark:text-white flex items-center gap-2"><Layers className="w-5 h-5 text-amber-500" />{d.name}</h2>
@@ -382,7 +382,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onAddPla
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-0 grid-rows-[minmax(0,1fr)_auto] lg:grid-rows-1">
-        <section className="lg:col-span-2 min-h-0 flex flex-col rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] p-3">
+        <section className="lg:col-span-2 min-h-0 flex flex-col rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-night-900 p-3">
           <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-2 flex items-center gap-1.5"><Users className="w-4 h-4" />{d.status === 'registering' ? 'Registered players' : 'Standings'}</h3>
           <ol className="divide-y divide-stone-100 dark:divide-slate-800 flex-1 min-h-0 overflow-y-auto text-xs">
             {standings.length === 0 && <li className="py-3 text-stone-500">Nobody registered yet.</li>}
@@ -398,7 +398,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onAddPla
         </section>
 
         <div className="flex flex-col gap-3 min-h-0 max-h-[34dvh] lg:max-h-none overflow-y-auto">
-          <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] p-3 shrink-0">
+          <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-night-900 p-3 shrink-0">
             <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-2 flex items-center gap-1.5"><Trophy className="w-4 h-4" />Payouts</h3>
             <ul className="text-xs space-y-1">
               {prizes.slice(0, MAX_PAYOUT_PLACES).map((p) => (
@@ -407,7 +407,7 @@ function MttDetailView({ d, user, busy, err, onBack, onRegister, onAct, onAddPla
             </ul>
           </section>
           {d.status === 'running' && d.tables.length > 0 && (
-            <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] p-4">
+            <section className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-night-900 p-4">
               <h3 className="text-sm font-semibold text-stone-900 dark:text-white mb-2">Tables</h3>
               <ul className="text-xs space-y-1">
                 {d.tables.map((t) => (
@@ -486,7 +486,7 @@ function CreateMttModal({ open, user, onClose, onCreated }: {
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4" role="dialog" aria-modal="true">
-        <form onSubmit={submit} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-slate-800 p-5 space-y-3">
+        <form onSubmit={submit} className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-white dark:bg-night-900 border border-stone-200 dark:border-slate-800 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-stone-950 dark:text-white">Create multi-table tournament</h3>
             <button type="button" onClick={onClose} aria-label="Close" className="cursor-pointer text-stone-500"><X className="w-5 h-5" /></button>

@@ -167,7 +167,7 @@ export function WheelStage({ angle, spinning, lastMult, segments, history }: Pro
         <div
           key={spinning ? 'spin' : String(lastMult)}
           className={`font-mono text-4xl font-black ${!spinning && lastMult !== null ? 'hd-pop-in' : ''}`}
-          style={{ color: spinning ? '#c9b88f' : loss ? '#ff7c6c' : lastMult === null ? '#F4F0E8' : '#F8D98B', textShadow: '0 0 18px currentColor' }}
+          style={{ color: spinning ? '#c9b88f' : loss ? '#ff7c6c' : lastMult === null ? '#EEF0FA' : '#F8D98B', textShadow: '0 0 18px currentColor' }}
         >
           {spinning ? 'Spinning…' : lastMult === null ? 'Ready' : `${lastMult}x`}
         </div>
