@@ -214,11 +214,17 @@ export function ChatSidebar({
       setActiveTab('support');
       setSelectedAdminUserId(String((e as CustomEvent).detail));
     };
+    const inbox = () => {
+      setFriendPeer(null);
+      setActiveTab('support');
+    };
     window.addEventListener('friend:chat', open);
     window.addEventListener('support:thread', thread);
+    window.addEventListener('social:open', inbox);
     return () => {
       window.removeEventListener('friend:chat', open);
       window.removeEventListener('support:thread', thread);
+      window.removeEventListener('social:open', inbox);
     };
   }, [user?.id]);
   const isWide = useIsWide();

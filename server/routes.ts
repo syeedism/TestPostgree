@@ -131,7 +131,8 @@ import { aegtEnabled, aegtNote, aegtReasons, createAegtSession, recordAegt, star
 import { openCallback, parseAegt } from './aegtCore.ts';
 import { hasBadge, isIncognito, loadSocial, registerSocialRoutes, tipIsPrivate, useSocialDb } from './social.ts';
 import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, setModerator, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
-import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
+import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
+import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
@@ -3185,12 +3186,32 @@ export function createApiRouter() {
     log: async (actor, action, target) => {
       await appendAdminLog({ adminEmail: actor.email, action, targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
     },
+    saveTheme: async (actor, theme) => {
+      const current = store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS;
+      const next = { ...current, uiTheme: sanitizeUiTheme(theme) };
+      store.rainConfig.siteSettings = next;
+      await appendAdminLog({
+        adminEmail: actor.email,
+        action: 'UPDATE_SITE_LOOK',
+        targetUserId: actor.id,
+        targetUsername: actor.username,
+        reason: `Site look saved by @${actor.username} · ${next.uiTheme.elements?.length ?? 0} moved elements · zoom ${next.uiTheme.zoom ?? 100}%`,
+      });
+      saveNow();
+      markAdminSyncNeeded();
+      await persistPlatformStateNow();
+      broadcastRainState();
+      return next;
+    },
     notify: (userId, title, message) => {
       const now = Date.now();
       const id = `ntf_social_${now.toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
       notifyUserTransactionEvent(userId, { id, txId: id, type: 'admin', status: 'approved', amount: 0, title, message, createdAt: now });
     },
   });
+
+  // Mod, support, streamer and dev badge holders get through maintenance like players with a pass.
+  letBadgesThroughMaintenance((id) => isChatModerator(id) || hasBadge(id, 'support') || hasBadge(id, 'dev') || streamerIds().includes(id));
 
   router.get('/tips/limits', (_req: AuthedRequest, res: Response) => {
     res.json(getPlayerTipLimits());

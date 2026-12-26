@@ -83,6 +83,8 @@ export interface ClientUser {
   /** Chosen by the admin to look after chat and support. */
   moderator?: boolean;
   support?: boolean;
+  /** DEV badge: can edit the site look for everyone. */
+  dev?: boolean;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';

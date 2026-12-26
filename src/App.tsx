@@ -79,6 +79,7 @@ import { NotificationBar, NotificationBell } from './components/NotificationBar'
 import { PersonalChatBox } from './components/PersonalChatBox';
 import { PlayerCard } from './components/PlayerCard';
 import { useFriends } from './components/Friends';
+import { openFriendsInbox } from './lib/social';
 import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
@@ -258,6 +259,12 @@ export default function App() {
   const [desktopChatOpen, setDesktopChatOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth >= 1180
   );
+  /** Opens the chat panel (side panel on wide screens, sheet on phones) on the Personal tab. */
+  const openFriendsChat = useCallback(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) setDesktopChatOpen(true);
+    else setMobileChatOpen(true);
+    window.setTimeout(openFriendsInbox, 0);
+  }, []);
   const [chatRoomOpen, setChatRoomOpen] = useState(false);
   const liveStreamUserId = user?.id ?? null;
   useEffect(() => {
@@ -1412,6 +1419,7 @@ export default function App() {
                   }}
                   onGoToWallet={() => setSection('wallet')}
                   onGoToAdmin={() => setSection('admin')}
+                  onOpenChat={openFriendsChat}
                 />
                 <div className="relative" ref={profileMenuRef}>
                   <button
@@ -1561,6 +1569,7 @@ export default function App() {
           }}
           onGoToWallet={() => setSection('wallet')}
           onGoToAdmin={() => setSection('admin')}
+          onOpenChat={openFriendsChat}
         />
       )}
 
@@ -2113,6 +2122,7 @@ export default function App() {
         items={txPopups}
         onDismiss={(id) => setTxPopups((prev) => prev.filter((n) => n.id !== id))}
         onGoToWallet={() => setSection('wallet')}
+        onOpenChat={openFriendsChat}
       />
 
       {user && (
@@ -2145,7 +2155,7 @@ export default function App() {
         siteName={siteSettings.siteName}
       />
 
-      {user?.isAdmin && (
+      {(user?.isAdmin || user?.dev) && (
         <ThemeStudio saved={siteSettings.uiTheme} onSaved={(s) => setSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...s })} />
       )}
 

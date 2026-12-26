@@ -14,7 +14,13 @@ const TABLE_SQL = `CREATE TABLE IF NOT EXISTS "maintenance_passes" (
 const passes = new Set<string>();
 let loading: Promise<void> | null = null;
 
-export const hasMaintenancePass = (userId: string): boolean => passes.has(userId);
+let badgePass: (userId: string) => boolean = () => false;
+/** Staff badges (mod, support, streamer, dev) also get through maintenance. The server hands over the check here. */
+export function letBadgesThroughMaintenance(check: (userId: string) => boolean): void {
+  badgePass = check;
+}
+
+export const hasMaintenancePass = (userId: string): boolean => passes.has(userId) || badgePass(userId);
 
 /** Reads the list once after a restart. A failed read is tried again on the next request. */
 export function loadMaintenancePasses(): Promise<void> {

@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Palette, RotateCcw, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Minus, Palette, Plus, RotateCcw, X } from 'lucide-react';
+import { EDITOR_ATTR, ElementControls, ElementPicker } from './ElementEditor';
 import { apiRequest } from '../lib/api';
 import {
   buildThemeCss,
   sanitizeUiTheme,
   UI_THEME_DEFAULT_COLORS,
   UI_THEME_PRESETS,
+  UI_ZOOM_MAX,
+  UI_ZOOM_MIN,
+  type UiBodyFont,
   type UiFont,
   type UiMotion,
   type UiRadius,
@@ -70,12 +74,19 @@ interface Props {
   onSaved: (settings: SiteSettings) => void;
 }
 
-/** Admin-only floating "Edit UI" bar. Changes preview live; Save publishes them to every player. */
+/** Floating "Edit UI" bar for the admin and DEV badge holders. Changes preview live; Save publishes them to every player. */
 export function ThemeStudio({ saved, onSaved }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<UiTheme>(() => sanitizeUiTheme(saved));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [tab, setTab] = useState<'look' | 'elements'>('look');
+  const [picking, setPicking] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const stopPicking = useCallback((problem?: string) => {
+    setPicking(false);
+    if (problem) setMsg(problem);
+  }, []);
   const savedCss = useMemo(() => buildThemeCss(saved), [saved]);
 
   // Live preview while the panel is open; the saved look comes back when it closes.
@@ -103,7 +114,7 @@ export function ThemeStudio({ saved, onSaved }: Props) {
     setBusy(true);
     setMsg('');
     try {
-      const res = await apiRequest<{ siteSettings: SiteSettings }>('/api/admin/site-settings', {
+      const res = await apiRequest<{ siteSettings: SiteSettings }>('/api/design/theme', {
         method: 'POST',
         body: JSON.stringify({ uiTheme: theme }),
       });
@@ -128,13 +139,26 @@ export function ThemeStudio({ saved, onSaved }: Props) {
         }}
         className="fixed left-3 bottom-28 z-[96] inline-flex h-11 items-center gap-1.5 rounded-full border border-amber-400/50 bg-night-900 px-3.5 text-xs font-bold text-amber-300 shadow-xl cursor-pointer hover:brightness-110 md:left-[16.5rem] lg:bottom-6"
         aria-label="Edit site look"
-        title="Edit UI (admin only)"
+        title="Edit UI (admin and DEV badge)"
+        {...{ [EDITOR_ATTR]: '' }}
       >
         <Palette className="h-4 w-4" /> Edit UI
       </button>
 
-      {open && (
+      {open && picking && (
+        <ElementPicker
+          onPick={(sel) => {
+            setSelected(sel);
+            setPicking(false);
+            setMsg('');
+          }}
+          onCancel={stopPicking}
+        />
+      )}
+
+      {open && !picking && (
         <div
+          {...{ [EDITOR_ATTR]: '' }}
           role="dialog"
           aria-label="Edit UI"
           className="fixed inset-x-0 bottom-0 z-[97] max-h-[78vh] overflow-y-auto rounded-t-2xl border border-amber-500/30 bg-night-925 p-4 text-mist-50 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:rounded-2xl"
@@ -149,6 +173,27 @@ export function ThemeStudio({ saved, onSaved }: Props) {
             </button>
           </div>
 
+          <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-black/30 p-1">
+            {([['look', 'Colours & fonts'], ['elements', 'Move elements']] as const).map(([id, label]) => (
+              <button key={id} type="button" onClick={() => setTab(id)} className={`rounded-md py-1.5 text-[11px] font-bold cursor-pointer ${tab === id ? 'bg-amber-500 text-stone-950' : 'text-stone-300 hover:text-white'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'elements' ? (
+            <ElementControls
+              elements={draft.elements ?? []}
+              selected={selected}
+              onSelect={setSelected}
+              onChange={(elements) => set({ elements })}
+              onStartPicking={() => {
+                setMsg('');
+                setPicking(true);
+              }}
+            />
+          ) : (
+          <>
           <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Quick looks</div>
           <div className="mb-4 flex flex-wrap gap-1.5">
             {UI_THEME_PRESETS.map((p) => (
@@ -157,7 +202,7 @@ export function ThemeStudio({ saved, onSaved }: Props) {
                 type="button"
                 onClick={() => {
                   setMsg('');
-                  setDraft((d) => sanitizeUiTheme({ ...p.theme, radius: d.radius, motion: d.motion, font: d.font }));
+                  setDraft((d) => sanitizeUiTheme({ ...p.theme, radius: d.radius, motion: d.motion, font: d.font, bodyFont: d.bodyFont, zoom: d.zoom, elements: d.elements }));
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px] font-semibold hover:border-amber-400/60 cursor-pointer"
               >
@@ -215,13 +260,35 @@ export function ThemeStudio({ saved, onSaved }: Props) {
               <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Heading font</div>
               <Segment<UiFont>
                 value={draft.font || 'default'}
-                options={[['default', 'Modern'], ['elegant', 'Elegant']]}
+                options={[['default', 'Modern'], ['elegant', 'Elegant'], ['classic', 'Classic'], ['system', 'Plain']]}
                 onChange={(v) => (v === 'default' ? clearKey('font') : set({ font: v }))}
               />
+            </div>
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Text font</div>
+              <Segment<UiBodyFont>
+                value={draft.bodyFont || 'default'}
+                options={[['default', 'Modern'], ['rounded', 'Rounded'], ['classic', 'Classic'], ['system', 'Plain']]}
+                onChange={(v) => (v === 'default' ? clearKey('bodyFont') : set({ bodyFont: v }))}
+              />
+            </div>
+            <div>
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Zoom {draft.zoom ?? 100}%</div>
+              <div className="flex items-center gap-2" data-testid="zoom-controls">
+                <button type="button" aria-label="Zoom out" disabled={(draft.zoom ?? 100) <= UI_ZOOM_MIN} onClick={() => set({ zoom: (draft.zoom ?? 100) - 5 })} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-black/30 cursor-pointer disabled:opacity-40">
+                  <Minus className="h-4 w-4" />
+                </button>
+                <input type="range" min={UI_ZOOM_MIN} max={UI_ZOOM_MAX} step={5} value={draft.zoom ?? 100} onChange={(e) => set({ zoom: Number(e.target.value) })} aria-label="Zoom" className="flex-1 accent-amber-500" />
+                <button type="button" aria-label="Zoom in" disabled={(draft.zoom ?? 100) >= UI_ZOOM_MAX} onClick={() => set({ zoom: (draft.zoom ?? 100) + 5 })} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-black/30 cursor-pointer disabled:opacity-40">
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
 
           <p className="mt-3 text-[10px] text-stone-500">Header, page and card colors apply to the dark theme. Button colors apply to both.</p>
+          </>
+          )}
           {msg && <p className="mt-2 text-xs text-amber-300">{msg}</p>}
 
           <div className="mt-3 flex gap-2">

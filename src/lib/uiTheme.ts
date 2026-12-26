@@ -1,8 +1,20 @@
-/** Admin-editable site look. Pure functions only (shared by the server sanitizer, the editor and the tests). */
+/** Site look that the admin and DEV badge holders can edit. Pure functions only (shared by the server sanitizer, the editor and the tests). */
 
 export type UiRadius = 'sharp' | 'normal' | 'round';
 export type UiMotion = 'full' | 'calm' | 'off';
-export type UiFont = 'default' | 'elegant';
+export type UiFont = 'default' | 'elegant' | 'classic' | 'system';
+export type UiBodyFont = 'default' | 'system' | 'classic' | 'rounded';
+
+/** One element moved or resized in edit mode, found by a CSS selector. */
+export interface UiElementEdit {
+  sel: string;
+  /** Move right (+) or left (-), in pixels. */
+  x?: number;
+  /** Move down (+) or up (-), in pixels. */
+  y?: number;
+  /** Size, 1 = as built. */
+  scale?: number;
+}
 
 export interface UiTheme {
   /** Main button / accent color (gold by default). */
@@ -18,6 +30,52 @@ export interface UiTheme {
   radius?: UiRadius;
   motion?: UiMotion;
   font?: UiFont;
+  /** Text font for everything that is not a heading. */
+  bodyFont?: UiBodyFont;
+  /** Whole-site zoom in percent, 100 = as built. */
+  zoom?: number;
+  elements?: UiElementEdit[];
+}
+
+export const UI_ZOOM_MIN = 75;
+export const UI_ZOOM_MAX = 130;
+export const UI_MAX_ELEMENTS = 150;
+const MAX_MOVE = 2000;
+
+/**
+ * A selector made in edit mode: tags, ids, classes, nth-of-type and simple attribute tests joined by '>' or spaces.
+ * Anything that could end the rule or start another (braces, semicolons, '<', '@', slashes, backslashes) is refused.
+ */
+const SAFE_SELECTOR = /^[A-Za-z0-9_\-#.:>\[\]=" ()]+$/;
+export function isSafeSelector(sel: unknown): sel is string {
+  return typeof sel === 'string' && sel.length > 0 && sel.length <= 400 && SAFE_SELECTOR.test(sel) && !/^\s|\s$/.test(sel) && (sel.match(/"/g)?.length ?? 0) % 2 === 0;
+}
+
+const round = (n: number, step: number) => Math.round(n / step) * step;
+
+function sanitizeElements(raw: unknown): UiElementEdit[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: UiElementEdit[] = [];
+  for (const item of raw) {
+    if (out.length >= UI_MAX_ELEMENTS) break;
+    const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    if (!isSafeSelector(r.sel) || seen.has(r.sel)) continue;
+    const e: UiElementEdit = { sel: r.sel };
+    const x = Number(r.x);
+    const y = Number(r.y);
+    const scale = Number(r.scale);
+    if (Number.isFinite(x) && Math.round(x) !== 0) e.x = Math.max(-MAX_MOVE, Math.min(MAX_MOVE, Math.round(x)));
+    if (Number.isFinite(y) && Math.round(y) !== 0) e.y = Math.max(-MAX_MOVE, Math.min(MAX_MOVE, Math.round(y)));
+    if (Number.isFinite(scale)) {
+      const s2 = Math.max(0.25, Math.min(4, round(scale, 0.05)));
+      if (Math.abs(s2 - 1) > 0.001) e.scale = Number(s2.toFixed(2));
+    }
+    if (e.x === undefined && e.y === undefined && e.scale === undefined) continue;
+    seen.add(r.sel);
+    out.push(e);
+  }
+  return out;
 }
 
 export const UI_THEME_DEFAULT_COLORS = {
@@ -40,7 +98,15 @@ export function sanitizeUiTheme(raw: unknown): UiTheme {
   }
   if (r.radius === 'sharp' || r.radius === 'round') out.radius = r.radius;
   if (r.motion === 'calm' || r.motion === 'off') out.motion = r.motion;
-  if (r.font === 'elegant') out.font = 'elegant';
+  if (r.font === 'elegant' || r.font === 'classic' || r.font === 'system') out.font = r.font;
+  if (r.bodyFont === 'system' || r.bodyFont === 'classic' || r.bodyFont === 'rounded') out.bodyFont = r.bodyFont;
+  const zoom = Number(r.zoom);
+  if (Number.isFinite(zoom)) {
+    const z = Math.max(UI_ZOOM_MIN, Math.min(UI_ZOOM_MAX, round(zoom, 5)));
+    if (z !== 100) out.zoom = z;
+  }
+  const elements = sanitizeElements(r.elements);
+  if (elements.length) out.elements = elements;
   return out;
 }
 
@@ -75,6 +141,18 @@ export function readableOn(hex: string): '#1A0F05' | '#FFFFFF' {
   const [r, g, b] = toRgb(hex);
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#1A0F05' : '#FFFFFF';
 }
+
+/** Only fonts the page already loads, or ones every device has, so nothing new is downloaded. */
+const HEADING_FONTS: Record<Exclude<UiFont, 'default'>, string> = {
+  elegant: '"Cinzel",Georgia,serif',
+  classic: 'Georgia,"Times New Roman",serif',
+  system: 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
+};
+const BODY_FONTS: Record<Exclude<UiBodyFont, 'default'>, string> = {
+  system: 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
+  classic: 'Georgia,"Times New Roman",serif',
+  rounded: 'ui-rounded,"SF Pro Rounded","Nunito","Figtree",system-ui,sans-serif',
+};
 
 const RADIUS_FACTOR: Record<UiRadius, number> = { sharp: 0.2, normal: 1, round: 1.6 };
 const RADIUS_BASE: Array<[string, number]> = [
@@ -131,7 +209,15 @@ export function buildThemeCss(input: UiTheme | undefined | null): string {
     const f = RADIUS_FACTOR[t.radius];
     for (const [name, rem] of RADIUS_BASE) root.push(`--radius-${name}:${(rem * f).toFixed(3)}rem`);
   }
-  if (t.font === 'elegant') root.push('--font-display:"Cinzel",Georgia,serif');
+  if (t.font && t.font !== 'default') root.push(`--font-display:${HEADING_FONTS[t.font]}`);
+  if (t.bodyFont && t.bodyFont !== 'default') root.push(`--font-sans:${BODY_FONTS[t.bodyFont]}`);
+  if (t.zoom && t.zoom !== 100) rules.push(`html{font-size:${t.zoom}%}`);
+  for (const e of t.elements ?? []) {
+    const parts: string[] = [];
+    if (e.x || e.y) parts.push(`translate:${e.x ?? 0}px ${e.y ?? 0}px`);
+    if (e.scale) parts.push(`scale:${e.scale}`);
+    if (parts.length) rules.push(`${e.sel}{${parts.join(';')}}`);
+  }
   if (t.motion === 'calm') {
     rules.push('*:not(.animate-spin),*:not(.animate-spin)::before,*:not(.animate-spin)::after{animation-iteration-count:1!important}');
   } else if (t.motion === 'off') {

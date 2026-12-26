@@ -6,6 +6,7 @@ const OPTIONS = [
   ['mod', 'Mod', 'Delete, pin and mute in public chat, and answer personal chats'],
   ['support', 'Support', 'See player details and answer personal chats'],
   ['streamer', 'Streamer', 'Can always go live'],
+  ['dev', 'Dev', 'Edit the site look for everyone: colours, fonts, zoom and where any element sits'],
 ] as const;
 
 /** Admin only: gives or removes a badge together with its powers. */
@@ -15,7 +16,7 @@ export function BadgeControls({ userId }: { userId: string }) {
   const [error, setError] = useState('');
 
   const flip = async (badge: string, label: string, enabled: boolean, power: string) => {
-    if (!window.confirm(`${enabled ? 'Give' : 'Remove'} the ${label} badge?\n${power}.`)) return;
+    if (!window.confirm(`${enabled ? 'Give' : 'Remove'} the ${label} badge?\n${power}.\nEvery badge also gets into the site during maintenance.`)) return;
     setBusy(true);
     setError('');
     try {
