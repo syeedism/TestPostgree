@@ -50,6 +50,7 @@ import { AutoBetPanel } from './AutoBetPanel';
 import { GameSpeedBar } from './GameSpeedBar';
 import { WagerMiniStrip } from '../WagerProgress';
 import { BrandIntro } from '../BrandIntro';
+import { GoLiveButton } from '../LiveStreamsPanel';
 import {
   accumulateGameSessionStats,
   createEmptyGameSessionStats,
@@ -234,6 +235,7 @@ export function GameWindow({
       role="dialog"
       aria-modal={embedded ? undefined : true}
       aria-label={`${meta.label} game window`}
+      data-live-stream-target={meta.label}
     >
       {!embedded && <BrandIntro key={`intro-${game}`} variant="cover" seenKey={`game:${game}`} label={meta.label} />}
       <div className="game-engine-atmosphere" aria-hidden="true">
@@ -290,6 +292,8 @@ export function GameWindow({
               Sign In to Play
             </button>
           )}
+
+          {user && <GoLiveButton game={meta.label} />}
 
           {onOpenProvablyFair && (
             <button

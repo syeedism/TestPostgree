@@ -36,6 +36,7 @@ export default defineConfig({
     '!vip_upgrade_bonuses',
     '!user_notifications',
     '!player_timers',
+    '!stream_permissions',
     '!auto_withdraw_state',
     '!api_ports',
     '!api_port_games',
