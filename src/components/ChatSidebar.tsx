@@ -1,5 +1,7 @@
 import ChatGameCard from './ChatGameCard';
-import { FriendChat, FriendList, useFriends } from './Friends';
+import { FriendChat, FriendList, FriendRequestBanner, useFriends } from './Friends';
+import { AdminRainPanel } from './AdminRainPanel';
+import { useAdminRain } from '../lib/adminRain';
 import { BadgeTags } from './BadgeTags';
 import { openPlayer, type FriendRow } from '../lib/social';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -214,11 +216,17 @@ export function ChatSidebar({
       setActiveTab('support');
       setSelectedAdminUserId(String((e as CustomEvent).detail));
     };
+    const inbox = () => {
+      setFriendPeer(null);
+      setActiveTab('support');
+    };
     window.addEventListener('friend:chat', open);
     window.addEventListener('support:thread', thread);
+    window.addEventListener('social:open', inbox);
     return () => {
       window.removeEventListener('friend:chat', open);
       window.removeEventListener('support:thread', thread);
+      window.removeEventListener('social:open', inbox);
     };
   }, [user?.id]);
   const isWide = useIsWide();
@@ -254,7 +262,18 @@ export function ChatSidebar({
       return !v;
     });
   };
-  const [rainCardMode, setRainCardMode] = useState<'balance' | 'wager'>('balance');
+  const [rainCardMode, setRainCardMode] = useState<'balance' | 'wager' | 'admin'>('balance');
+  // Admin Rain: an extra rain the admin starts by hand. Players see its tile while it runs; the admin always does.
+  const adminRound = useAdminRain().current;
+  const isAdminRainLive = Boolean(adminRound && adminRound.status === 'LIVE');
+  const showAdminRainTile = isAdminRainLive || Boolean(user?.isAdmin);
+  const adminRainRoundId = isAdminRainLive ? adminRound!.roundId : null;
+  useEffect(() => {
+    if (adminRainRoundId) setRainCardMode('admin');
+  }, [adminRainRoundId]);
+  useEffect(() => {
+    if (rainCardMode === 'admin' && !showAdminRainTile) setRainCardMode('balance');
+  }, [rainCardMode, showAdminRainTile]);
   const [mobileMounted, setMobileMounted] = useState(mobileOpen);
   const [mobileClosing, setMobileClosing] = useState(false);
   const [desktopMounted, setDesktopMounted] = useState(desktopOpen);
@@ -954,12 +973,18 @@ export function ChatSidebar({
           >
             <CloudRain className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
             <span className={`truncate ${isLive ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-mist-300'}`}>
-              Balance {isLive ? 'ends' : 'in'} {formatCountdown(countdownMs)}
+              Balance {isAdminRainLive ? '' : isLive ? 'ends ' : 'in '}{formatCountdown(countdownMs)}
             </span>
             <span className="text-slate-400 dark:text-mist-500" aria-hidden="true">·</span>
             <span className={`truncate ${isWagerLive ? 'font-semibold text-teal-700 dark:text-[#2EC486]' : 'text-slate-600 dark:text-mist-300'}`}>
-              Wager {isWagerLive ? 'ends' : 'in'} {formatCountdown(wagerCountdownMs)}
+              Wager {isAdminRainLive ? '' : isWagerLive ? 'ends ' : 'in '}{formatCountdown(wagerCountdownMs)}
             </span>
+            {isAdminRainLive && (
+              <>
+                <span className="text-slate-400 dark:text-mist-500" aria-hidden="true">·</span>
+                <span className="truncate font-semibold text-violet-600 dark:text-violet-400" data-testid="admin-rain-collapsed">Admin {formatCountdown(adminRound!.endsAt - now)}</span>
+              </>
+            )}
             <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-mist-400" aria-hidden="true" />
           </button>
         </div>
@@ -983,13 +1008,15 @@ export function ChatSidebar({
         </div>
         <div
           className={`rounded-xl p-3 space-y-2.5 border ${
-            rainCardMode === 'wager'
+            rainCardMode === 'admin'
+              ? 'bg-gradient-to-br from-violet-600/12 via-[var(--valence-surface)] to-[var(--valence-surface)] dark:from-violet-600/14 dark:via-night-900 dark:to-night-900 border-violet-500/35'
+              : rainCardMode === 'wager'
               ? 'bg-gradient-to-br from-emerald-600/12 via-slate-100 to-slate-100 dark:from-emerald-600/12 dark:via-night-900 dark:to-night-900 border-emerald-500/35'
               : 'bg-gradient-to-br from-amber-400/12 via-[var(--valence-surface)] to-[var(--valence-surface)] dark:from-amber-400/12 dark:via-night-900 dark:to-night-900 border-amber-400/35'
           }`}
         >
           {/* Dual hourly rain dock: Balance Rain + Wager Rain side by side */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className={`grid gap-2 ${showAdminRainTile ? 'grid-cols-3' : 'grid-cols-2'}`}>
             {(['balance', 'wager'] as const).map((mode) => {
               const isBal = mode === 'balance';
               const selected = rainCardMode === mode;
@@ -1027,9 +1054,11 @@ export function ChatSidebar({
                       {isBal ? 'Balance' : 'Wager'}
                       {joined && <span>✓</span>}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500 dark:text-mist-400 tabular-nums shrink-0">
-                      {isBal ? `${rainConfig.rewardPercent}%` : `$${wagerPotUsd.toFixed(0)}`}
-                    </span>
+                    {!showAdminRainTile && (
+                      <span className="font-mono text-[10px] text-slate-500 dark:text-mist-400 tabular-nums shrink-0">
+                        {isBal ? `${rainConfig.rewardPercent}%` : `$${wagerPotUsd.toFixed(0)}`}
+                      </span>
+                    )}
                   </span>
                   <span className="font-mono text-[10px] text-slate-500 dark:text-mist-400 tabular-nums">
                     {live ? 'Ends' : 'Next'} {formatCountdown(ms)}
@@ -1043,9 +1072,45 @@ export function ChatSidebar({
                 </button>
               );
             })}
+            {showAdminRainTile && (
+              <button
+                type="button"
+                data-testid="admin-rain-card"
+                onClick={() => {
+                  setRainCardMode('admin');
+                  setClaimFeedback(null);
+                }}
+                className={`rounded-lg border p-2.5 text-left flex flex-col gap-1.5 transition-colors cursor-pointer ${
+                  rainCardMode === 'admin'
+                    ? 'bg-[var(--valence-surface)] border-violet-500/55 dark:bg-night-900 dark:border-violet-400/50'
+                    : 'bg-[var(--valence-inset)] border-[var(--wallet-border)] dark:bg-night-925 dark:border-night-850 opacity-75 hover:opacity-100'
+                }`}
+              >
+                <span className="flex items-center justify-between gap-1">
+                  <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide truncate text-violet-700 dark:text-violet-400">
+                    <Gift className="w-3 h-3 shrink-0" />
+                    Admin
+                    {user && adminRound?.participants?.some((p) => p.userId === user.id) && <span>✓</span>}
+                  </span>
+                </span>
+                <span className="font-mono text-[10px] text-slate-500 dark:text-mist-400 tabular-nums">
+                  {isAdminRainLive ? `Ends ${formatCountdown(adminRound!.endsAt - now)}` : 'Start one'}
+                </span>
+                <span className="h-1 rounded-full bg-slate-300 dark:bg-night-800 overflow-hidden">
+                  <span
+                    className="block h-full bg-violet-600 dark:bg-violet-400 transition-[width] duration-700"
+                    style={{
+                      width: `${isAdminRainLive ? Math.max(0, Math.min(100, ((adminRound!.endsAt - now) / Math.max(1, adminRound!.endsAt - adminRound!.startedAt)) * 100)) : 0}%`,
+                    }}
+                  />
+                </span>
+              </button>
+            )}
           </div>
 
-          {rainCardMode === 'balance' ? (
+          {rainCardMode === 'admin' ? (
+            <AdminRainPanel user={user} round={isAdminRainLive ? adminRound : null} onRequireAuth={onRequireAuth} />
+          ) : rainCardMode === 'balance' ? (
             <>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1272,6 +1337,18 @@ export function ChatSidebar({
         <LiveStreamsPanel user={user} onRequireAuth={onRequireAuth} showHeader={false} className="relative flex-1" />
       ) : activeTab === 'public' ? (
         <>
+          {/* New friend requests, answered right here */}
+          <FriendRequestBanner
+            requests={social.requests}
+            onAccepted={(peer) => {
+              setFriendPeer(peer);
+              setActiveTab('support');
+            }}
+            onShowAll={() => {
+              setFriendPeer(null);
+              setActiveTab('support');
+            }}
+          />
           {/* Pinned Chat Message Banner */}
           {pinnedMessage && (
             <div
@@ -1860,7 +1937,7 @@ export function ChatSidebar({
                     : null;
                 const reportRoundId =
                   typeof m.meta?.roundId === 'string' ? m.meta.roundId : '';
-                const reportRainType = m.meta?.rainType === 'wager' ? 'wager' : 'balance';
+                const reportRainType = m.meta?.rainType === 'wager' ? 'wager' : m.meta?.rainType === 'admin' ? 'admin' : 'balance';
                 const reportTotalUsd =
                   typeof m.meta?.totalUsdDistributed === 'number'
                     ? m.meta.totalUsdDistributed
@@ -1871,7 +1948,9 @@ export function ChatSidebar({
                     key={m.id}
                     className={`group p-3 rounded-xl border text-xs leading-relaxed ${
                       m.type === 'rainbot_report'
-                        ? reportRainType === 'wager'
+                        ? reportRainType === 'admin'
+                          ? 'bg-gradient-to-br from-violet-600/15 via-[var(--valence-surface)] to-[var(--valence-surface)] dark:via-night-925 dark:to-night-950 border-violet-500/45 text-slate-800 dark:text-slate-100'
+                          : reportRainType === 'wager'
                           ? 'bg-gradient-to-br from-emerald-600/15 via-slate-100 to-slate-100 dark:via-night-900 dark:to-night-950 border-emerald-500/45 text-slate-800 dark:text-slate-100'
                           : 'bg-gradient-to-br from-amber-400/15 via-[var(--valence-surface)] to-[var(--valence-surface)] dark:via-night-925 dark:to-night-950 border-amber-400/45 text-slate-800 dark:text-slate-100'
                         : m.type === 'rainbot_live'
@@ -1886,10 +1965,10 @@ export function ChatSidebar({
                         {m.type === 'rainbot_report' && (
                           <span
                             className={`text-[10px] font-mono uppercase font-semibold ${
-                              reportRainType === 'wager' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
+                              reportRainType === 'admin' ? 'text-violet-700 dark:text-violet-300' : reportRainType === 'wager' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
                             }`}
                           >
-                            · {reportRainType === 'wager' ? 'Wager Rain Drop' : 'Balance Rain Drop'}
+                            · {reportRainType === 'admin' ? 'Admin Rain' : reportRainType === 'wager' ? 'Wager Rain Drop' : 'Balance Rain Drop'}
                           </span>
                         )}
                       </span>
@@ -1924,7 +2003,7 @@ export function ChatSidebar({
 
                         {reportClaims.length === 0 ? (
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1">
-                            No eligible joiners recorded this round.
+                            {reportRainType === 'admin' ? m.text : 'No eligible joiners recorded this round.'}
                           </p>
                         ) : (
                           <div className="max-h-48 overflow-y-auto divide-y divide-slate-200 dark:divide-white/[0.06] bg-white/80 dark:bg-night-950/80 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg">
@@ -2221,7 +2300,7 @@ export function ChatSidebar({
             </div>
           ) : (
             <>
-              <FriendList requests={social.requests} friends={social.friends} selectedId={friendPeer?.userId ?? null} supportUnread={supportUnread} onSelect={setFriendPeer} />
+              <FriendList requests={social.requests} friends={social.friends} sent={social.sent} selectedId={friendPeer?.userId ?? null} supportUnread={supportUnread} onSelect={setFriendPeer} />
               {friendPeer ? (
                 <FriendChat key={friendPeer.userId} userId={user.id} peer={friendPeer} />
               ) : (

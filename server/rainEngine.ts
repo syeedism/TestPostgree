@@ -4,6 +4,7 @@ import { storeUserNotification } from './userNotifications.ts';
 import type { WebSocket } from 'ws';
 import { pickRainBotCount, pickRainBotShareUsd, resolveRainBotSettings } from '../src/lib/rainBots.ts';
 import { RAINBOT_DEFAULT_NAME, resolveRainbotMessage } from '../src/lib/rainbotMessages.ts';
+import { tickAdminRain } from './adminRain.ts';
 import {
   addWalletWagerRequirement,
   DEFAULT_SITE_SETTINGS,
@@ -2359,6 +2360,9 @@ export function reconcileSchedulersNow(): void {
     ) {
       startWagerRainRound(false);
     }
+
+    // Admin Rain ends on its own timer
+    tickAdminRain(now);
 
     // Coin Drops auto-settlement at timer end
     for (const drop of store.coinDrops || []) {

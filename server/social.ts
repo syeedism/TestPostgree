@@ -28,10 +28,10 @@ const incognito = new Set<string>();
 const hiddenTips = new Set<string>();
 const noRequests = new Set<string>();
 const noMessages = new Set<string>();
-/** Given by the admin. Mod and streamer are the existing moderator and stream permissions, so only support lives here. */
-export const BADGES = ['support'] as const;
+/** Given by the admin. Mod and streamer are the existing moderator and stream permissions, so support and dev live here. */
+export const BADGES = ['support', 'dev'] as const;
 export type Badge = (typeof BADGES)[number];
-const badges: Record<Badge, Set<string>> = { support: new Set() };
+const badges: Record<Badge, Set<string>> = { support: new Set(), dev: new Set() };
 export const hasBadge = (userId: string, badge: Badge): boolean => badges[badge].has(userId);
 
 const toggle = (set: Set<string>, id: string, on: boolean) => void (on ? set.add(id) : set.delete(id));
@@ -74,7 +74,7 @@ export function loadSocial(): Promise<void> {
     const p = db();
     if (!p) return;
     for (const q of TABLES) await p.query(q);
-    for (const set of [incognito, hiddenTips, noRequests, noMessages, badges.support]) set.clear();
+    for (const set of [incognito, hiddenTips, noRequests, noMessages, badges.support, badges.dev]) set.clear();
     for (const r of (await p.query('SELECT user_id, incognito, hide_tips, no_requests, no_messages FROM social_privacy')).rows) {
       remember(r.user_id, { incognito: r.incognito, hideTips: r.hide_tips, allowRequests: !r.no_requests, messages: r.no_messages ? 'none' : 'friends' });
     }
@@ -202,6 +202,8 @@ export interface SocialDeps {
   /** Tells every open page to reload the badges, and the player to reload their account. */
   badgesChanged: (userId: string) => void;
   log: (actor: UserRecord, action: string, target: UserRecord) => Promise<void>;
+  /** Saves only the site look (colours, fonts, zoom, moved elements) and returns the new site settings. */
+  saveTheme: (actor: UserRecord, theme: unknown) => Promise<unknown>;
 }
 
 export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
@@ -233,10 +235,11 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     ...(deps.isModerator(id) ? ['mod'] : []),
     ...(badges.support.has(id) ? ['support'] : []),
     ...(deps.streamerIds().includes(id) ? ['streamer'] : []),
+    ...(badges.dev.has(id) ? ['dev'] : []),
   ];
 
   router.get('/badges', run(async (_req, res) => {
-    const ids = new Set([...deps.moderatorIds(), ...badges.support, ...deps.streamerIds()]);
+    const ids = new Set([...deps.moderatorIds(), ...badges.support, ...deps.streamerIds(), ...badges.dev]);
     res.json({ badges: Object.fromEntries([...ids].map((id) => [id, badgesOf(id)])) });
   }));
 
@@ -244,13 +247,19 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     const target = deps.getUser(String(req.params.id));
     const { badge, enabled } = (req.body ?? {}) as { badge?: unknown; enabled?: unknown };
     if (!target) return res.status(404).json({ error: 'Player not found.' });
-    if (typeof enabled !== 'boolean' || !['mod', 'support', 'streamer'].includes(badge as string)) throw new Error('Choose mod, support or streamer.');
+    if (typeof enabled !== 'boolean' || !['mod', 'support', 'streamer', 'dev'].includes(badge as string)) throw new Error('Choose mod, support, streamer or dev.');
     if (badge === 'mod') await deps.setModerator(target.id, enabled);
     else if (badge === 'streamer') await deps.setStreamer(target.id, enabled, me.email);
-    else await setBadge(target.id, 'support', enabled);
+    else await setBadge(target.id, badge as Badge, enabled);
     await deps.log(me, `BADGE ${String(badge).toUpperCase()} ${enabled ? 'GIVEN' : 'REMOVED'}`, target);
     deps.badgesChanged(target.id);
     res.json({ badges: badgesOf(target.id) });
+  }));
+
+  /** The admin and DEV badge holders edit the site look. Nothing else in the site settings can be changed here. */
+  router.post('/design/theme', deps.requireAuth, run(async (req, res, me) => {
+    if (me.suspended || !(deps.isAdmin(me) || badges.dev.has(me.id))) return void res.status(403).json({ error: 'Only the admin and DEV badge holders can edit the site look.' });
+    res.json({ siteSettings: await deps.saveTheme(me, (req.body ?? {}).uiTheme) });
   }));
 
   router.get('/players/:id', deps.requireAuth, run(async (req, res, me) => {
@@ -321,6 +330,8 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     res.json({
       requests: people.filter((x) => x.state === 'received'),
       friends: friends.sort((a, b) => b.unread - a.unread || a.username.localeCompare(b.username)),
+      // Requests I sent that are still waiting, so I can see and cancel them.
+      sent: people.filter((x) => x.state === 'sent'),
     });
   }));
 
@@ -330,7 +341,7 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     const before = friendState(await link(me.id, target.id), me.id);
     const state = await requestFriend(me.id, target.id);
     if (state !== before) {
-      deps.notify(target.id, state === 'friends' ? 'Friend request accepted' : 'New friend request', state === 'friends' ? `@${me.username} is now your friend.` : `@${me.username} sent you a friend request. Open Chat, then Personal.`);
+      deps.notify(target.id, state === 'friends' ? 'Friend request accepted' : 'New friend request', state === 'friends' ? `@${me.username} is now your friend.` : `@${me.username} sent you a friend request. Open Chat to accept or decline it.`);
       deps.ping(target.id);
     }
     res.json({ friend: state });

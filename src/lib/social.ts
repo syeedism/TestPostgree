@@ -18,6 +18,14 @@ export function openDesk(userId: string): void {
   window.dispatchEvent(new CustomEvent('desk:open', { detail: userId }));
 }
 
+/** Opens the chat on the Personal tab, where friend requests and friends are. */
+export function openFriendsInbox(): void {
+  window.dispatchEvent(new Event('social:open'));
+}
+
+/** Friend request and friend notifications carry this id prefix, so they open the chat instead of the wallet. */
+export const isSocialNotification = (id: string): boolean => id.startsWith('ntf_social_');
+
 /** Friends or requests changed: every list reloads. */
 export const socialChanged = () => window.dispatchEvent(new Event('social:update'));
 

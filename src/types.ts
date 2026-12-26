@@ -83,6 +83,8 @@ export interface ClientUser {
   /** Chosen by the admin to look after chat and support. */
   moderator?: boolean;
   support?: boolean;
+  /** DEV badge: can edit the site look for everyone. */
+  dev?: boolean;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';
@@ -246,7 +248,7 @@ export interface WagerRaceRecord {
   totalDistributedUsdt: number;
 }
 
-export type RainType = 'balance' | 'wager';
+export type RainType = 'balance' | 'wager' | 'admin';
 
 export type AnnouncementTone = 'emerald' | 'cyan' | 'amber' | 'rose';
 export type AnnouncementCtaTarget = 'none' | 'wallet' | 'rain' | 'games';

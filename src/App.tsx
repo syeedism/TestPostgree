@@ -78,6 +78,8 @@ import { PlayerAvatar } from './components/PlayerAvatar';
 import { NotificationBar, NotificationBell } from './components/NotificationBar';
 import { PersonalChatBox } from './components/PersonalChatBox';
 import { PlayerCard } from './components/PlayerCard';
+import { useFriends } from './components/Friends';
+import { openFriendsInbox } from './lib/social';
 import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
@@ -199,6 +201,8 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => applyTheme(getStoredTheme()));
   const [winterEffects, setWinterEffects] = useState(false);
   const [user, setUser] = useState<ClientUser | null>(null);
+  // Friend requests and unread friend messages, shown on the Chat buttons.
+  const friendsWaiting = useFriends(user?.id).waiting;
   const [rainConfig, setRainConfig] = useState<RainConfig>(DEFAULT_RAIN_CONFIG);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [promoBanners, setPromoBanners] = useState<PromoBannerConfig[]>([]);
@@ -255,6 +259,12 @@ export default function App() {
   const [desktopChatOpen, setDesktopChatOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth >= 1180
   );
+  /** Opens the chat panel (side panel on wide screens, sheet on phones) on the Personal tab. */
+  const openFriendsChat = useCallback(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) setDesktopChatOpen(true);
+    else setMobileChatOpen(true);
+    window.setTimeout(openFriendsInbox, 0);
+  }, []);
   const [chatRoomOpen, setChatRoomOpen] = useState(false);
   const liveStreamUserId = user?.id ?? null;
   useEffect(() => {
@@ -903,6 +913,8 @@ export default function App() {
           } else if (payload.event === 'games:result') {
             const d = payload.data as { messageId: string; meta: Record<string, unknown> };
             setChatMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, meta: d.meta } : m)));
+          } else if (payload.event === 'admin-rain:state') {
+            window.dispatchEvent(new CustomEvent('admin-rain:state', { detail: payload.data }));
           } else if (payload.event === 'social:update') {
             window.dispatchEvent(new Event('social:update'));
           } else if (payload.event === 'badges:update') {
@@ -1390,6 +1402,11 @@ export default function App() {
               <MessageSquare className="w-4 h-4" />
               <span>Chat</span>
               <span className="inline-flex items-center gap-1 tabular-nums text-[11px] opacity-80"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />{onlineCount}</span>
+              {friendsWaiting > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold inline-flex items-center justify-center" title="Friend requests and messages waiting" data-testid="chat-friends-badge">
+                  {friendsWaiting > 9 ? '9+' : friendsWaiting}
+                </span>
+              )}
             </button>
 
             {user ? (
@@ -1404,6 +1421,7 @@ export default function App() {
                   }}
                   onGoToWallet={() => setSection('wallet')}
                   onGoToAdmin={() => setSection('admin')}
+                  onOpenChat={openFriendsChat}
                 />
                 <div className="relative" ref={profileMenuRef}>
                   <button
@@ -1553,6 +1571,7 @@ export default function App() {
           }}
           onGoToWallet={() => setSection('wallet')}
           onGoToAdmin={() => setSection('admin')}
+          onOpenChat={openFriendsChat}
         />
       )}
 
@@ -2005,10 +2024,15 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileChatOpen(true)}
-            className="hd-tab"
+            className="hd-tab relative"
           >
             <MessageSquare aria-hidden="true" />
             <span>Chat</span>
+            {friendsWaiting > 0 && (
+              <span className="absolute top-1 right-[calc(50%-1.1rem)] min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold flex items-center justify-center" aria-label={`${friendsWaiting} friend requests or messages waiting`} data-testid="tab-friends-badge">
+                {friendsWaiting > 9 ? '9+' : friendsWaiting}
+              </span>
+            )}
           </button>
         </div>
       </nav>
@@ -2100,6 +2124,7 @@ export default function App() {
         items={txPopups}
         onDismiss={(id) => setTxPopups((prev) => prev.filter((n) => n.id !== id))}
         onGoToWallet={() => setSection('wallet')}
+        onOpenChat={openFriendsChat}
       />
 
       {user && (
@@ -2132,7 +2157,7 @@ export default function App() {
         siteName={siteSettings.siteName}
       />
 
-      {user?.isAdmin && (
+      {(user?.isAdmin || user?.dev) && (
         <ThemeStudio saved={siteSettings.uiTheme} onSaved={(s) => setSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...s })} />
       )}
 

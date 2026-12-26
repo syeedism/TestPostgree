@@ -389,7 +389,7 @@ export interface BetRecord {
   createdAt: number;
 }
 
-export type RainType = 'balance' | 'wager';
+export type RainType = 'balance' | 'wager' | 'admin';
 
 export interface RainClaim {
   userId: string;
