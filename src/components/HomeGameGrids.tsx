@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { SlotPosterArt } from './games/studio/SlotPosterArt';
 import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, HandCoins, Hourglass, LayoutGrid, Lock, Search, Swords } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, Hourglass, LayoutGrid, Lock, Search, Swords } from 'lucide-react';
 import { LoanPanel } from './LoanPanel';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
@@ -447,8 +447,7 @@ const LOBBY_TABS: Array<{ id: CategoryId | null; label: string; Icon: LucideIcon
   { id: 'studio', label: 'Studio', Icon: Hourglass },
   { id: 'pvp', label: 'PvP', Icon: Swords },
 ];
-/** Only DEGEN badge holders see this tab. */
-const LOAN_TAB = { id: 'loan' as CategoryId, label: 'Loan', Icon: HandCoins };
+
 
 /** Lobby tabs with the game search beside them. */
 function LobbyBar({
@@ -456,18 +455,16 @@ function LobbyBar({
   query,
   onQuery,
   onOpen,
-  showLoan,
 }: {
   open: CategoryId | null;
   query: string;
   onQuery: (q: string) => void;
   onOpen: (c: CategoryId | null) => void;
-  showLoan: boolean;
 }) {
   return (
     <div className="hd-lobbybar sticky top-[var(--hd-header-h,64px)] z-20 -mx-3 flex flex-col gap-2 px-3 py-2.5 sm:-mx-5 sm:px-5 lg:-mx-7 lg:flex-row lg:items-center lg:px-7">
       <div role="tablist" aria-label="Game lobby" className="hd-tabs flex min-w-0 gap-1 overflow-x-auto">
-        {(showLoan ? [...LOBBY_TABS, LOAN_TAB] : LOBBY_TABS).map(({ id, label, Icon }) => (
+        {LOBBY_TABS.map(({ id, label, Icon }) => (
           <button
             key={label}
             type="button"
@@ -558,7 +555,6 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
     return () => window.removeEventListener('popstate', onPop);
   }, [onCategoryChange]);
   const launch = (g: GameType) => onLaunchGame(g);
-  const canLoan = Boolean(user?.degen && !user.isAdmin);
 
   const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
   const [query, setQuery] = useState('');
@@ -594,7 +590,6 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   return (
     <>
       <LobbyBar
-        showLoan={canLoan}
         open={open}
         query={query}
         onQuery={setQuery}
@@ -719,9 +714,15 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
         </CategoryPage>
       )}
 
-      {!query.trim() && open === 'loan' && user && canLoan && (
-        <CategoryPage title="Loan" hint="Borrow up to $500 with your DEGEN badge" onBack={closeCategory}>
-          <LoanPanel user={user} />
+      {!query.trim() && open === 'loan' && (
+        <CategoryPage title="Loan" hint="Borrow up to $500 with the DEGEN badge" onBack={closeCategory}>
+          {user && !user.isAdmin ? (
+            <LoanPanel user={user} />
+          ) : (
+            <div className="rounded-xl border border-stone-200 bg-white p-5 text-sm text-stone-600 dark:border-[var(--hd-line)] dark:bg-night-900 dark:text-mist-300">
+              {user ? 'Admin accounts cannot take loans. Approve requests in Admin > Loans.' : 'Sign in to see loans. You need the DEGEN badge to take one. Contact admin to get it.'}
+            </div>
+          )}
         </CategoryPage>
       )}
 

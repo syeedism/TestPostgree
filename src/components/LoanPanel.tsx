@@ -118,7 +118,13 @@ export function LoanPanel({ user }: { user: ClientUser }) {
           <Loader2 className="h-4 w-4 animate-spin" /> Loading...
         </div>
       ) : !state.eligible ? (
-        <div className={`${panel} text-sm text-stone-600 dark:text-mist-300`}>Loans are only for players with the DEGEN badge.</div>
+        <div className={`${panel} space-y-3 text-center`} data-testid="loan-need-badge">
+          <div className="text-base font-bold text-stone-900 dark:text-white">You need the DEGEN badge</div>
+          <p className="text-sm text-stone-600 dark:text-mist-300">Only players with the DEGEN badge can take a loan. Contact admin to get it.</p>
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('hourdrop:contact-admin'))} className="hd-cta h-10 px-5 text-sm" data-testid="loan-contact-admin">
+            Contact admin
+          </button>
+        </div>
       ) : open?.status === 'active' ? (
         <div className={`${panel} space-y-4`} data-testid="loan-active">
           <div className="grid grid-cols-2 gap-3">
