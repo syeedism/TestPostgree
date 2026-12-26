@@ -80,6 +80,8 @@ export interface ClientUser {
   isAdmin: boolean;
   /** The admin lets this player use the site during maintenance. */
   maintenancePass?: boolean;
+  /** Chosen by the admin to look after chat and support. */
+  moderator?: boolean;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';

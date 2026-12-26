@@ -48,6 +48,7 @@ import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
 import { KycModal, openKyc } from './components/KycModal';
+import { ModeratorPanel } from './components/ModeratorPanel';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
@@ -2107,6 +2108,7 @@ export default function App() {
       )}
 
       {user && <KycModal user={user} onUserUpdate={handleUserUpdate} />}
+      {user?.moderator && <ModeratorPanel />}
 
       <AuthModal
         open={authModalOpen}

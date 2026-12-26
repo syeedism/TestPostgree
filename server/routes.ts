@@ -1,4 +1,4 @@
-import { isPostgresConfigured } from '../src/db/index.ts';
+import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { chatCommandReply, parseChatCommand, topChatters } from './chatCommandsCore.ts';
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
@@ -128,6 +128,7 @@ import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
 import { registerKycAddressRoutes } from './kycAddress.ts';
 import { imageWarnings } from './imageCheck.ts';
+import { chatTimeoutMessage, loadModerators, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
@@ -724,6 +725,7 @@ export function createApiRouter() {
     try {
       await ensureDbLoaded();
       await loadMaintenancePasses();
+      await loadModerators();
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
       res.status(503).json({ error: 'Database is initializing or unavailable. Please try again.' });
@@ -929,6 +931,62 @@ export function createApiRouter() {
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
   registerMaintenanceGameRoutes(router, requireAuth);
+  useModeratorDb(() => (isPostgresConfigured() ? createPool() : null));
+  registerModeratorRoutes(router, {
+    requireAuth,
+    requireAdmin,
+    findUser: (id) => store.users[id],
+    chat: () => store.chatMessages,
+    pinnedId: () => store.pinnedChatMessageId,
+    support: () => store.supportMessages || [],
+    deleteMessage: async (id) => {
+      store.chatMessages = store.chatMessages.filter((m) => m.id !== id);
+      if (store.pinnedChatMessageId === id) store.pinnedChatMessageId = null;
+      saveNow();
+      await deleteChatMessageDb(id);
+      await persistPlatformStateNow();
+      broadcastChatRemoved(id, getPinnedChatMessage());
+    },
+    pinMessage: async (id) => {
+      store.pinnedChatMessageId = id;
+      saveNow();
+      await persistPlatformStateNow();
+      broadcastChatPin(getPinnedChatMessage());
+    },
+    reply: async (moderator, target, text) => {
+      for (const m of store.supportMessages || []) {
+        if (m.userId === target.id && m.senderRole === 'user') m.readByAdmin = true;
+      }
+      const msg: SupportMessage = {
+        id: `sup_${crypto.randomUUID().slice(0, 12)}`,
+        userId: target.id,
+        username: target.username,
+        avatarUrl: target.avatarUrl,
+        senderRole: 'admin',
+        senderName: `Support (${moderator.username})`,
+        text,
+        readByAdmin: true,
+        readByUser: false,
+        createdAt: Date.now(),
+      };
+      store.supportMessages.push(msg);
+      if (store.supportMessages.length > 1500) store.supportMessages.splice(0, store.supportMessages.length - 1500);
+      saveNow();
+      await markSupportReadByAdminDb(target.id);
+      await upsertSupportMessageDb(msg);
+      sendSupportMessageWs(target.id, msg);
+    },
+    markRead: async (userId) => {
+      for (const m of store.supportMessages || []) {
+        if (m.userId === userId && m.senderRole === 'user') m.readByAdmin = true;
+      }
+      saveNow();
+      await markSupportReadByAdminDb(userId);
+    },
+    log: async (actor, action, target, reason) => {
+      await appendAdminLog({ adminEmail: actor.email, action, targetUserId: target.id, targetUsername: target.username, reason });
+    },
+  });
   registerMaintenancePassRoutes(router, requireAdmin, (id) => store.users[id], async (admin, target, enabled) => {
     await appendAdminLog({ adminEmail: admin.email, action: enabled ? 'MAINTENANCE PASS ON' : 'MAINTENANCE PASS OFF', targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
   });
@@ -3578,6 +3636,12 @@ export function createApiRouter() {
     const isVerifiedAdmin =
       user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google';
 
+    const timedOut = chatTimeoutMessage(user.id);
+    if (timedOut && !isVerifiedAdmin) {
+      res.status(403).json({ error: timedOut });
+      return;
+    }
+
     if (!getSiteSettings().chatEnabled && !isVerifiedAdmin) {
       res.status(403).json({ error: 'Public chat is temporarily muted by Admin.' });
       return;
@@ -3754,6 +3818,12 @@ export function createApiRouter() {
     const user = req.authUser!;
     const isVerifiedAdmin =
       user.isAdmin && user.email.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google';
+
+    const timedOut = chatTimeoutMessage(user.id);
+    if (timedOut && !isVerifiedAdmin) {
+      res.status(403).json({ error: timedOut });
+      return;
+    }
 
     if (!getSiteSettings().chatEnabled && !isVerifiedAdmin) {
       res.status(403).json({ error: 'Public chat is temporarily muted by Admin.' });

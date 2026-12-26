@@ -31,6 +31,8 @@ export default defineConfig({
     '!maintenance_rewards',
     '!kyc_address',
     '!maintenance_passes',
+    '!chat_moderators',
+    '!chat_timeouts',
     '!app_release_chunks',
     '!vault_positions',
     '!app_bonus_claims',
