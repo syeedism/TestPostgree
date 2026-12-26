@@ -68,6 +68,8 @@ export interface DepositAddresses {
 }
 
 export interface KycRecord {
+  /** Set when the documents are held by AEGT instead of by us. */
+  aegtRef?: string;
   status: KycStatus;
   fullName?: string;
   country?: string;

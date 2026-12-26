@@ -37,7 +37,6 @@ import {
   generateRecoveryCodes,
   generateServerSeed,
   decryptKycDocument,
-  encryptKycDocument,
   hashPassword,
   passwordResetTokenMatches,
   sha256Hex,
@@ -126,9 +125,10 @@ import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
-import { approveAddress, registerKycAddressRoutes } from './kycAddress.ts';
+import { addressStatus, decideAddress, registerKycAddressRoutes, saveAegtAddress } from './kycAddress.ts';
 import { imageWarnings } from './imageCheck.ts';
-import { aegtNote, aegtReasons, startAegt, submitToAegt } from './aegt.ts';
+import { aegtEnabled, aegtNote, aegtReasons, createAegtSession, recordAegt, startAegt } from './aegt.ts';
+import { openCallback, parseAegt } from './aegtCore.ts';
 import { chatTimeoutMessage, loadModerators, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
@@ -566,35 +566,6 @@ function consumeTotpOrRecovery(user: UserRecord, code: string): boolean {
   return false;
 }
 
-function parseKycDocument(dataUrl: unknown): { buffer: Buffer; mimeType: string } | null {
-  if (typeof dataUrl !== 'string') return null;
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(
-    dataUrl
-  );
-  if (!match) return null;
-
-  const mimeType = match[1].toLowerCase();
-  const encoded = match[2];
-  const buffer = Buffer.from(encoded, 'base64');
-  if (
-    buffer.length === 0 ||
-    buffer.length > 2.5 * 1024 * 1024 ||
-    buffer.toString('base64').replace(/=+$/, '') !== encoded.replace(/=+$/, '')
-  ) {
-    return null;
-  }
-
-  const isJpeg = mimeType === 'image/jpeg' && buffer[0] === 0xff && buffer[1] === 0xd8;
-  const isPng =
-    mimeType === 'image/png' &&
-    buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  const isWebp =
-    mimeType === 'image/webp' &&
-    buffer.toString('ascii', 0, 4) === 'RIFF' &&
-    buffer.toString('ascii', 8, 12) === 'WEBP';
-  return isJpeg || isPng || isWebp ? { buffer, mimeType } : null;
-}
-
 const SUPPORT_IMAGE_MAX_BYTES = 1536 * 1024;
 
 /** Validates a chat picture sent as a data URL (the client compresses it first). Checks type, magic bytes and size. */
@@ -991,35 +962,29 @@ export function createApiRouter() {
   registerMaintenancePassRoutes(router, requireAdmin, (id) => store.users[id], async (admin, target, enabled) => {
     await appendAdminLog({ adminEmail: admin.email, action: enabled ? 'MAINTENANCE PASS ON' : 'MAINTENANCE PASS OFF', targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
   });
-  startAegt(async ({ userId, level, docKey }, line) => {
+  startAegt(async ({ userId, level, docKey }, pass, line, why) => {
     const user = store.users[userId];
     if (!user) return;
     if (level === 'level_3') {
-      if (user.kyc.status !== 'verified' || !(await approveAddress(userId, Number(docKey)))) return;
-      await appendAdminLog({ adminEmail: 'AEGT auto-check', action: 'KYC ADDRESS -> VERIFIED', targetUserId: user.id, targetUsername: user.username, reason: line.slice(0, 200) });
+      if (user.kyc.status !== 'verified' || !(await decideAddress(userId, Number(docKey), pass, why))) return;
+      await appendAdminLog({ adminEmail: 'AEGT auto-check', action: `KYC ADDRESS -> ${pass ? 'VERIFIED' : 'REJECTED'}`, targetUserId: user.id, targetUsername: user.username, reason: line.slice(0, 200) });
       saveNow();
-      pushToAdmin('kyc', 'Address approved by AEGT', `${user.username} passed Level 2.`, { screen: 'users' });
+      pushToAdmin('kyc', `Address ${pass ? 'approved' : 'rejected'} by AEGT`, `${user.username}, Level 2.`, { screen: 'users' });
       return;
     }
     // Only the very submission AEGT saw, and only while it is still waiting.
     if (user.kyc.status !== 'pending' || `${user.kyc.documentHash}:${user.kyc.submittedAt}` !== docKey) return;
-    user.kyc.status = 'verified';
-    user.kyc.verifiedAt = Date.now();
-    user.kyc.rejectionReason = undefined;
-    await appendAdminLog({ adminEmail: 'AEGT auto-check', action: 'KYC -> VERIFIED', targetUserId: user.id, targetUsername: user.username, reason: line.slice(0, 200) });
+    user.kyc.status = pass ? 'verified' : 'rejected';
+    user.kyc.verifiedAt = pass ? Date.now() : undefined;
+    user.kyc.rejectionReason = pass ? undefined : why;
+    await appendAdminLog({ adminEmail: 'AEGT auto-check', action: `KYC -> ${pass ? 'VERIFIED' : 'REJECTED'}`, targetUserId: user.id, targetUsername: user.username, reason: line.slice(0, 200) });
     saveNow();
     await upsertUserDb(user);
-    pushToAdmin('kyc', 'KYC approved by AEGT', `${user.username} passed Level 1.`, { screen: 'users' });
+    pushToAdmin('kyc', `KYC ${pass ? 'approved' : 'rejected'} by AEGT`, `${user.username}, Level 1.`, { screen: 'users' });
   });
   registerKycAddressRoutes(router, {
-    loadIdFront: async (userId) => {
-      const kyc = await getKycWithDocumentsDb(userId);
-      return kyc?.frontDocumentEncrypted && kyc.frontDocumentMimeType ? { mime: kyc.frontDocumentMimeType, data: decryptKycDocument(kyc.frontDocumentEncrypted) } : null;
-    },
     requireAuth,
     requireAdmin,
-    parseImage: parseKycDocument,
-    onSubmitted: (username) => pushToAdmin('kyc', 'Proof of address', `${username} sent a proof of address for review.`, { screen: 'users' }),
     onReviewed: async (admin, target, status, reason) => {
       await appendAdminLog({ adminEmail: admin.email, action: `KYC ADDRESS -> ${status.toUpperCase()}`, targetUserId: target.id, targetUsername: target.username, reason: reason ?? 'Proof of address checked' });
       saveNow();
@@ -2385,151 +2350,109 @@ export function createApiRouter() {
   // =======================
   // AUTOMATIC KYC PIPELINE
   // =======================
-  router.post('/kyc/submit', requireAuth, async (req: AuthedRequest, res: Response) => {
+  // Players upload to AEGT, not to us. A link lasts 30 minutes.
+  const aegtStarts = new Map<string, number[]>();
+  router.post('/kyc/aegt-start', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
-    if (user.kyc.status === 'verified') {
-      res.status(400).json({ error: 'KYC is already verified on this account.' });
+    if (!aegtEnabled()) {
+      res.status(503).json({ error: 'Verification is not available right now. Please try again later.' });
       return;
     }
-    if (user.kyc.status === 'pending') {
-      res.status(409).json({ error: 'Your KYC documents are already awaiting admin review.' });
-      return;
-    }
-
-    const {
-      fullName,
-      country,
-      dateOfBirth,
-      documentType,
-      documentNumber,
-      frontDocumentDataUrl,
-      backDocumentDataUrl,
-      attestationConfirmed,
-    } = req.body as {
-      fullName?: string;
-      country?: string;
-      dateOfBirth?: string;
-      documentType?: 'passport' | 'national_id' | 'drivers_license';
-      documentNumber?: string;
-      frontDocumentDataUrl?: string;
-      backDocumentDataUrl?: string;
-      attestationConfirmed?: boolean;
-    };
-
-    const cleanName = (fullName || '').trim();
-    const cleanCountry = (country || '').trim();
-    const cleanDoc = (documentNumber || '').trim().toUpperCase();
-
-    if (cleanName.length < 2 || cleanName.length > 100) {
-      res.status(400).json({ error: 'Full legal name is required.' });
-      return;
-    }
-    if (cleanCountry.length < 2 || cleanCountry.length > 64) {
-      res.status(400).json({ error: 'Country of residence is required.' });
-      return;
-    }
-    if (!documentType || !['passport', 'national_id', 'drivers_license'].includes(documentType)) {
-      res.status(400).json({ error: 'Invalid document type.' });
-      return;
-    }
-    if (!/^[A-Z0-9-]{6,20}$/.test(cleanDoc)) {
-      res.status(400).json({ error: 'Document number must be 6–20 alphanumeric characters.' });
-      return;
-    }
-    if (!attestationConfirmed) {
-      res.status(400).json({ error: 'Confirm that the details and documents belong to you.' });
-      return;
-    }
-    const frontDocument = parseKycDocument(frontDocumentDataUrl);
-    const backDocument = backDocumentDataUrl ? parseKycDocument(backDocumentDataUrl) : null;
-    if (!frontDocument) {
-      res.status(400).json({ error: 'Upload a valid front-side document image (PNG, JPEG, or WebP, max 2.5 MB).' });
-      return;
-    }
-    if (backDocumentDataUrl && !backDocument) {
-      res.status(400).json({ error: 'The back-side document image is invalid or too large.' });
-      return;
-    }
-    if (documentType !== 'passport' && !backDocument) {
-      res.status(400).json({ error: 'Upload both sides of your identity card or driver license.' });
-      return;
-    }
-
-    const age = computeAgeYears(dateOfBirth || '');
-    if (age === null) {
-      res.status(400).json({ error: 'Enter a valid date of birth (YYYY-MM-DD).' });
-      return;
-    }
-    if (age < 18) {
-      res.status(400).json({ error: 'KYC submissions are only available to applicants aged 18 or older.' });
-      return;
-    }
-
-    const docHash = sha256Hex(`${cleanCountry.toUpperCase()}:${documentType}:${cleanDoc}`);
-    const existingOwner = store.kycDocumentHashes[docHash];
-    if (existingOwner && existingOwner !== user.id) {
-      res.status(409).json({ error: 'This identity document is already linked to another account.' });
-      return;
-    }
-
-    let frontDocumentEncrypted: string;
-    let backDocumentEncrypted: string | undefined;
+    const level2 = req.body?.level === 2;
     try {
-      frontDocumentEncrypted = encryptKycDocument(frontDocument.buffer);
-      backDocumentEncrypted = backDocument
-        ? encryptKycDocument(backDocument.buffer)
-        : undefined;
-    } catch (err) {
-      console.error('[KYC] Secure document encryption is unavailable:', err);
-      res.status(503).json({
-        error: 'Secure document storage is not configured. Please contact support.',
+      if (level2) {
+        const address = await addressStatus(user.id);
+        if (user.kyc.status !== 'verified' || address === 'pending' || address === 'verified') {
+          res.status(409).json({ error: user.kyc.status !== 'verified' ? 'Finish Level 1 (identity) first.' : 'Your address is already sent.' });
+          return;
+        }
+      } else if (user.kyc.status === 'verified' || user.kyc.status === 'pending') {
+        res.status(409).json({ error: user.kyc.status === 'verified' ? 'KYC is already verified on this account.' : 'Your documents are already awaiting review.' });
+        return;
+      }
+      const recent = (aegtStarts.get(user.id) ?? []).filter((t) => t > Date.now() - 3_600_000);
+      if (recent.length >= 6) {
+        res.status(429).json({ error: 'Too many tries. Please wait an hour.' });
+        return;
+      }
+      aegtStarts.set(user.id, [...recent, Date.now()]);
+      const url = await createAegtSession({
+        level: level2 ? 'level_3' : 'level_1',
+        client_reference: user.id,
+        callback_url: `${process.env.APP_URL || 'https://hourdrop.online'}/api/kyc/aegt-callback`,
+        // Level 2 must be the same person as Level 1, so those details cannot be changed.
+        ...(level2 ? { prefill: { full_name: user.kyc.fullName ?? '', dob: user.kyc.dateOfBirth ?? '', nationality: user.kyc.country ?? '', document_type: user.kyc.documentType ?? '' }, lock_details: true } : {}),
       });
+      res.json({ url });
+    } catch (err) {
+      console.warn('[aegt] could not start:', err instanceof Error ? err.message : err);
+      res.status(503).json({ error: 'Verification is not available right now. Please try again later.' });
+    }
+  });
+
+  // No login: AEGT calls this, and the signature proves it.
+  router.post('/kyc/aegt-callback', async (req: Request, res: Response) => {
+    const data = openCallback(req.body, process.env.AEGT_API_KEY ?? '');
+    const result = data && parseAegt(data);
+    const user = data && store.users[String(data.client_reference)];
+    if (!data || !result || !result.ref) {
+      res.status(401).json({ error: 'Not accepted.' });
       return;
     }
-
-    const now = Date.now();
-    store.kycDocumentHashes[docHash] = user.id;
-    user.kyc = {
-      status: 'pending',
-      fullName: cleanName,
-      country: cleanCountry,
-      dateOfBirth,
-      documentType,
-      documentNumberMasked: `${'*'.repeat(Math.max(2, cleanDoc.length - 4))}${cleanDoc.slice(-4)}`,
-      documentHash: docHash,
-      frontDocumentEncrypted,
-      frontDocumentMimeType: frontDocument.mimeType,
-      backDocumentEncrypted,
-      backDocumentMimeType: backDocument?.mimeType,
-      submittedAt: now,
-    };
-    saveNow();
-    await upsertKycHashDb(docHash, user.id);
-    await upsertUserDb(user);
-    // Saved, so drop the images from memory.
-    if (isPostgresConfigured()) {
-      delete user.kyc.frontDocumentEncrypted;
-      delete user.kyc.backDocumentEncrypted;
+    if (!user) {
+      res.json({ ok: true });
+      return;
     }
-
-    pushToAdmin('kyc', 'KYC submitted', `${user.username} sent identity documents for review.`, { screen: 'users' });
-    submitToAegt(
-      { userId: user.id, level: 'level_1', docKey: `${docHash}:${now}`, warned: imageWarnings(frontDocument.buffer).length + (backDocument ? imageWarnings(backDocument.buffer).length : 0) > 0 },
-      {
-        level: 'level_1',
-        fields: { full_name: cleanName, dob: dateOfBirth, nationality: cleanCountry, document_type: documentType, document_number: cleanDoc, min_age: 18, client_reference: user.id },
-        images: {
-          id_front: { mime: frontDocument.mimeType, data: frontDocument.buffer },
-          ...(backDocument ? { id_back: { mime: backDocument.mimeType, data: backDocument.buffer } } : {}),
-        },
+    const text = (k: string, max: number) => String(data[k] ?? '').replace(/[<>]/g, '').trim().slice(0, max);
+    try {
+      const now = Date.now();
+      if (data.level === 'level_3') {
+        const address = await addressStatus(user.id);
+        if (user.kyc.status === 'verified' && address !== 'pending' && address !== 'verified') {
+          await saveAegtAddress(user.id, text('address', 400), result.ref, now);
+          pushToAdmin('kyc', 'Proof of address', `${user.username} sent a proof of address to AEGT.`, { screen: 'users' });
+          await recordAegt({ userId: user.id, level: 'level_3', docKey: String(now) }, result);
+        }
+      } else if (data.level === 'level_1' && user.kyc.status !== 'verified' && user.kyc.status !== 'pending') {
+        const fullName = text('full_name', 100);
+        const country = text('nationality', 64);
+        const documentType = text('document_type', 30) as 'passport' | 'national_id' | 'drivers_license';
+        const number = text('document_number', 40).toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+        const age = computeAgeYears(text('dob', 10));
+        const docHash = sha256Hex(`${country.toUpperCase()}:${documentType}:${number}`);
+        const owner = store.kycDocumentHashes[docHash];
+        const refused = age === null || age < 18 ? 'You must be 18 or older.' : number.length < 6 ? 'The document number is too short.' : owner && owner !== user.id ? 'This identity document is already linked to another account.' : '';
+        user.kyc = {
+          status: refused ? 'rejected' : 'pending',
+          rejectionReason: refused || undefined,
+          fullName,
+          country,
+          dateOfBirth: text('dob', 10),
+          documentType,
+          documentNumberMasked: `${'*'.repeat(Math.max(2, number.length - 4))}${number.slice(-4)}`,
+          documentHash: docHash,
+          aegtRef: result.ref,
+          submittedAt: now,
+        };
+        if (!refused) {
+          store.kycDocumentHashes[docHash] = user.id;
+          await upsertKycHashDb(docHash, user.id);
+        }
+        saveNow();
+        await upsertUserDb(user);
+        pushToAdmin('kyc', 'KYC submitted', `${user.username} sent identity documents to AEGT.`, { screen: 'users' });
+        if (!refused) await recordAegt({ userId: user.id, level: 'level_1', docKey: `${docHash}:${now}` }, result);
       }
-    );
-    res.json({ user: sanitizeUserForClient(user), status: 'pending' });
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('[aegt] could not save a result:', err);
+      res.status(500).json({ error: 'Please send again.' });
+    }
   });
 
   router.get('/kyc/check-result', requireAuth, async (req: AuthedRequest, res: Response) => {
     const { kyc, id } = req.authUser!;
-    res.json({ status: kyc.status, checks: kyc.status === 'pending' ? await aegtReasons(id, 'level_1', `${kyc.documentHash}:${kyc.submittedAt}`) : [] });
+    res.json({ status: kyc.status, reason: kyc.rejectionReason ?? null, checks: kyc.status === 'pending' ? await aegtReasons(id, 'level_1', `${kyc.documentHash}:${kyc.submittedAt}`) : [] });
   });
 
   // =======================
@@ -4451,10 +4374,10 @@ export function createApiRouter() {
 
   router.get('/admin/kyc-documents', requireAdmin, async (_req: AuthedRequest, res: Response) => {
     try {
-      const ids = await listKycDocumentUserIdsDb();
+      const ids = new Set([...(await listKycDocumentUserIdsDb()), ...Object.values(store.users).filter((u) => u.kyc.aegtRef).map((u) => u.id)]);
       res.setHeader('Cache-Control', 'no-store');
       res.json({
-        users: ids.flatMap((id) => {
+        users: [...ids].flatMap((id) => {
           const u = store.users[id];
           if (!u) return [];
           const { fullName, country, dateOfBirth, documentType, documentNumberMasked, status } = u.kyc;
@@ -4471,6 +4394,11 @@ export function createApiRouter() {
     const target = store.users[req.params.userId];
     if (!target) {
       res.status(404).json({ error: 'User not found.' });
+      return;
+    }
+    if (target.kyc.aegtRef) {
+      const note = await aegtNote(target.id, 'level_1');
+      res.json({ warnings: note ? [note] : [], front: null, back: null });
       return;
     }
     let kyc: Awaited<ReturnType<typeof getKycWithDocumentsDb>>;

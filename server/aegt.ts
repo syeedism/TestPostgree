@@ -1,9 +1,9 @@
 /**
- * Sends verification photos to AEGT and keeps its answer (never the photos). The admin's own review always remains:
- * when AEGT is unreachable or unsure, nothing changes. Table listed in tablesFilter so db:push never drops it.
+ * Players give their photos to AEGT on AEGT's own page; we only keep its answer. When AEGT is unsure a person
+ * decides (in AEGT's admin, or here), and we ask again until it is decided. Table listed in tablesFilter so db:push never drops it.
  */
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
-import { aegtBody, aegtLine, mayAutoApprove, parseAegt, playerReasons, type AegtRequest, type AegtResult } from './aegtCore.ts';
+import { aegtLine, mayAutoApprove, parseAegt, playerReasons, type AegtResult } from './aegtCore.ts';
 
 const TABLE_SQL = `CREATE TABLE IF NOT EXISTS "aegt_checks" (
   "user_id" text NOT NULL,
@@ -18,17 +18,15 @@ const TABLE_SQL = `CREATE TABLE IF NOT EXISTS "aegt_checks" (
   PRIMARY KEY ("user_id", "level")
 )`;
 const URL_BASE = 'https://aegtverify.vercel.app/api/v1/kyc';
-const MAX_AT_ONCE = 2; // each waiting check holds its photos in memory
 
 export const aegtEnabled = () => Boolean(process.env.AEGT_API_KEY);
 
-/** `docKey` ties an answer to one submission, so it can never approve a later one. */
-interface Check { userId: string; level: 'level_1' | 'level_3'; docKey: string; warned: boolean }
-type Approve = (check: Check, line: string) => Promise<void>;
+/** `docKey` ties an answer to one submission, so it can never decide a later one. */
+export interface Check { userId: string; level: 'level_1' | 'level_3'; docKey: string }
+type Decide = (check: Check, pass: boolean, line: string, why: string) => Promise<void>;
 
-let approve: Approve = async () => {};
+let decide: Decide = async () => {};
 let ensured = false;
-let running = 0;
 
 async function pool() {
   if (!isPostgresConfigured()) return null;
@@ -41,41 +39,39 @@ async function pool() {
   return p ?? null;
 }
 
-async function record(c: Check, r: AegtResult): Promise<void> {
+export async function recordAegt(c: Check, r: AegtResult): Promise<void> {
+  const reasons = playerReasons(r, []);
   const p = await pool();
   if (p) {
     await p.query(
-      `INSERT INTO aegt_checks (user_id, level, ref, status, risk_score, summary, doc_key, warned, checked_at, reasons) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-       ON CONFLICT (user_id, level) DO UPDATE SET ref = $3, status = $4, risk_score = $5, summary = $6, doc_key = $7, warned = $8, checked_at = $9, reasons = $10`,
-      [c.userId, c.level, r.ref, r.status, r.riskScore === null ? null : Math.round(r.riskScore), r.summary, c.docKey, c.warned, Date.now(), JSON.stringify(playerReasons(r, c.warned ? ['warning'] : []))]
+      `INSERT INTO aegt_checks (user_id, level, ref, status, risk_score, summary, doc_key, warned, checked_at, reasons) VALUES ($1,$2,$3,$4,$5,$6,$7,false,$8,$9)
+       ON CONFLICT (user_id, level) DO UPDATE SET ref = $3, status = $4, risk_score = $5, summary = CASE WHEN $6 = '' THEN aegt_checks.summary ELSE $6 END, doc_key = $7, warned = false, checked_at = $8,
+       reasons = CASE WHEN aegt_checks.ref = $3 AND $6 = '' THEN aegt_checks.reasons ELSE $9 END`,
+      [c.userId, c.level, r.ref, r.status, r.riskScore === null ? null : Math.round(r.riskScore), r.summary, c.docKey, Date.now(), JSON.stringify(reasons)]
     );
   }
-  if (mayAutoApprove(c.level, r, c.warned ? ['warning'] : [])) await approve(c, aegtLine(r.status, r.riskScore, r.summary, r.ref));
+  const line = aegtLine(r.status, r.riskScore, r.summary, r.ref);
+  if (mayAutoApprove(c.level, r, [])) await decide(c, true, line, '');
+  else if (r.status === 'rejected') await decide(c, false, line, r.note || reasons.join(' '));
 }
 
-async function call(url: string, body?: string): Promise<AegtResult | null> {
+async function call(url: string, body?: unknown): Promise<any> {
   const res = await fetch(url, {
     method: body ? 'POST' : 'GET',
     headers: { 'x-api-key': process.env.AEGT_API_KEY!, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body,
-    signal: AbortSignal.timeout(130_000),
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20_000),
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) throw new Error(`AEGT answered ${res.status}: ${String((json as any)?.error ?? '').slice(0, 120)}`);
-  return parseAegt(json);
+  return json;
 }
 
-/** Runs in the background; the player never waits for it. */
-export function submitToAegt(check: Check, request: AegtRequest): void {
-  if (!aegtEnabled()) return;
-  if (running >= MAX_AT_ONCE) return console.warn('[aegt] busy, left for the admin');
-  const body = aegtBody(request);
-  if (!body) return console.warn('[aegt] photos too large, left for the admin');
-  running++;
-  void call(URL_BASE, body)
-    .then(async (r) => (r ? record(check, r) : console.warn('[aegt] unexpected answer')))
-    .catch((err) => console.warn('[aegt] check failed:', err instanceof Error ? err.message : err))
-    .finally(() => running--);
+/** A one-time link to AEGT's page for one player. */
+export async function createAegtSession(request: { level: 'level_1' | 'level_3'; client_reference: string; callback_url: string; prefill?: Record<string, string>; lock_details?: boolean }): Promise<string> {
+  const url = String((await call(`${URL_BASE}/session`, request))?.url ?? '');
+  if (!url.startsWith(`${new URL(URL_BASE).origin}/`)) throw new Error('AEGT gave no link');
+  return url;
 }
 
 /** The line shown to the admin next to the documents, or null when AEGT has no answer. */
@@ -93,7 +89,7 @@ export async function aegtNote(userId: string, level: 'level_1' | 'level_3'): Pr
 export async function aegtReasons(userId: string, level: 'level_1' | 'level_3', docKey: string): Promise<string[]> {
   try {
     const p = await pool();
-    const row = p && (await p.query(`SELECT reasons FROM aegt_checks WHERE user_id = $1 AND level = $2 AND doc_key = $3 AND status <> 'approved' OR user_id = $1 AND level = $2 AND doc_key = $3 AND warned`, [userId, level, docKey])).rows[0];
+    const row = p && (await p.query(`SELECT reasons FROM aegt_checks WHERE user_id = $1 AND level = $2 AND doc_key = $3 AND status <> 'approved'`, [userId, level, docKey])).rows[0];
     return row?.reasons ? JSON.parse(row.reasons) : [];
   } catch {
     return [];
@@ -104,15 +100,15 @@ export async function aegtReasons(userId: string, level: 'level_1' | 'level_3', 
 async function refresh(): Promise<void> {
   const p = await pool();
   if (!p) return;
-  const rows = (await p.query(`SELECT user_id, level, ref, doc_key, warned FROM aegt_checks WHERE status = 'manual_review' AND ref <> '' AND checked_at > $1 ORDER BY checked_at DESC LIMIT 20`, [Date.now() - 7 * 86_400_000])).rows;
+  const rows = (await p.query(`SELECT user_id, level, ref, doc_key FROM aegt_checks WHERE status = 'manual_review' AND ref <> '' AND checked_at > $1 ORDER BY checked_at DESC LIMIT 20`, [Date.now() - 7 * 86_400_000])).rows;
   for (const row of rows) {
-    const r = await call(`${URL_BASE}?ref=${encodeURIComponent(row.ref)}`);
-    if (r && r.status !== 'manual_review') await record({ userId: row.user_id, level: row.level, docKey: row.doc_key, warned: row.warned }, { ...r, ref: row.ref });
+    const r = parseAegt(await call(`${URL_BASE}?ref=${encodeURIComponent(row.ref)}`));
+    if (r && r.status !== 'manual_review') await recordAegt({ userId: row.user_id, level: row.level, docKey: row.doc_key }, { ...r, ref: row.ref });
   }
 }
 
-export function startAegt(onApprove: Approve): void {
-  approve = onApprove;
+export function startAegt(onDecision: Decide): void {
+  decide = onDecision;
   console.log(aegtEnabled() ? '[aegt] identity checks are on' : '[aegt] AEGT_API_KEY is not set; admin review only');
   if (!aegtEnabled()) return;
   setInterval(() => void refresh().catch((err) => console.warn('[aegt] refresh failed:', err instanceof Error ? err.message : err)), 10 * 60_000).unref();

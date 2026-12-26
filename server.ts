@@ -1,4 +1,3 @@
-import { uploadGate } from './server/uploadGate.ts';
 import { aiBrainName } from './server/claudeBrain.ts';
 import { refundUnfinishedChatGames } from './server/chatGames.ts';
 import http from 'node:http';
@@ -102,7 +101,6 @@ async function bootstrap() {
       );
   });
 
-  app.use(['/api/kyc/submit', '/api/kyc/address'], uploadGate());
   app.use(express.json({ limit: '10mb' }));
 
   // Short, clean download addresses for the Android apps (served by the same handler as /api/app/download/*).

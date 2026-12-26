@@ -3,7 +3,7 @@ import { apiRequest } from '../lib/api';
 import { AdminAddressReview } from './AdminAddressReview';
 
 interface Person { id: string; username: string; fullName?: string; country?: string; dateOfBirth?: string; documentType?: string; documentNumberMasked?: string; status: string }
-interface Docs { warnings?: string[]; front: { dataUrl: string }; back: { dataUrl: string } | null }
+interface Docs { warnings?: string[]; front: { dataUrl: string } | null; back: { dataUrl: string } | null }
 
 const btn = 'px-3 py-1.5 rounded-lg border border-stone-500/40 text-xs font-semibold cursor-pointer disabled:opacity-40';
 
@@ -65,12 +65,13 @@ export function AdminKycTab({ onChanged }: { onChanged: () => void }) {
               <p><strong>{p.username}</strong> · {p.fullName} · {p.country}</p>
               <p className="opacity-70">{p.documentType?.replace(/_/g, ' ')} {p.documentNumberMasked} · born {p.dateOfBirth}</p>
               {d?.warnings?.map((w) => <p key={w} className="text-amber-600 dark:text-amber-300">⚠ {w}</p>)}
-              {d && (
+              {d?.front && (
                 <div className="flex flex-wrap gap-2">
                   <img src={d.front.dataUrl} alt="ID front" className="max-h-72 rounded-lg" />
                   {d.back && <img src={d.back.dataUrl} alt="ID back" className="max-h-72 rounded-lg" />}
                 </div>
               )}
+              {d && !d.front && <p>The documents are held by AEGT. <a href="https://aegtverify.vercel.app/admin/kyc" target="_blank" rel="noreferrer" className="underline">Open them in AEGT admin</a></p>}
               <div className="flex gap-2">
                 <button type="button" className={btn} disabled={busy === p.id} onClick={() => void view(p.id)}>View documents</button>
                 <button type="button" className={btn} disabled={!d || busy === p.id} onClick={() => void decide(p, 'verified')}>Approve</button>

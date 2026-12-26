@@ -1,12 +1,5 @@
-/** What goes to AEGT (our verification service), and how much of its answer is trusted. */
-export const AEGT_MAX_BODY = 3_900_000; // AEGT refuses requests of 4 MB or more
-
-export interface AegtImage { mime: string; data: Buffer }
-export interface AegtRequest {
-  level: 'level_1' | 'level_3';
-  fields: Record<string, string | number | undefined>;
-  images: Partial<Record<'id_front' | 'id_back' | 'selfie' | 'proof_of_address', AegtImage>>;
-}
+/** What AEGT (our verification service) answers, and how much of it is trusted. The photos never reach us. */
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export interface AegtResult {
   ref: string;
@@ -17,15 +10,20 @@ export interface AegtResult {
   nameMatches: boolean | null;
   faceMatches: boolean | null;
   summary: string;
+  /** What AEGT's human reviewer wrote. */
+  note: string;
   /** Names of the checks AEGT answered "false" to. */
   failed: string[];
 }
 
-/** Null when the photos are too large to send. */
-export function aegtBody(req: AegtRequest): string | null {
-  const images = Object.fromEntries(Object.entries(req.images).map(([k, v]) => [k, { mime: v!.mime, data: v!.data.toString('base64') }]));
-  const body = JSON.stringify({ level: req.level, ...req.fields, images });
-  return body.length > AEGT_MAX_BODY ? null : body;
+/** AEGT signs each result with our own API key, so nobody else can send us a pass. Null when the signature is wrong. */
+export function openCallback(body: unknown, apiKey: string): Record<string, any> | null {
+  const { payload, signature } = (body ?? {}) as { payload?: unknown; signature?: unknown };
+  if (!apiKey || typeof payload !== 'string' || typeof signature !== 'string') return null;
+  const expected = Buffer.from(createHmac('sha256', apiKey).update(payload).digest('hex'));
+  const given = Buffer.from(signature);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try { return JSON.parse(payload); } catch { return null; }
 }
 
 export function parseAegt(json: unknown): AegtResult | null {
@@ -41,13 +39,14 @@ export function parseAegt(json: unknown): AegtResult | null {
     nameMatches: bool(j.checks?.name_matches),
     faceMatches: bool(j.checks?.face_matches),
     summary: String(j.summary ?? '').replace(/[<>]/g, '').slice(0, 600),
+    note: String(j.reviewer_note ?? '').replace(/[<>]/g, '').slice(0, 200),
     failed: Object.entries((j.checks ?? {}) as Record<string, unknown>).filter(([, v]) => v === false).map(([k]) => k),
   };
 }
 
 /** Only when nothing at all speaks against it. Anything unsure, and every rejection, waits for the admin. */
 export function mayAutoApprove(level: string, result: AegtResult, localWarnings: string[]): boolean {
-  if (result.status !== 'approved' || result.ageOk === false || result.nameMatches === false || localWarnings.length > 0) return false;
+  if (result.status !== 'approved' || result.ageOk === false || result.nameMatches === false || result.failed.length > 0 || localWarnings.length > 0) return false;
   return level === 'level_1' || result.faceMatches !== false;
 }
 
