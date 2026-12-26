@@ -125,6 +125,7 @@ import { getVipUpgradeSettings, grantedTierIndex, paidUpgradeTiers } from './vip
 import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
+import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
@@ -923,6 +924,7 @@ export function createApiRouter() {
   registerLiveStreamRoutes(router, requireAuth, requireAdmin, (adminEmail, action, user, reason) =>
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
+  registerMaintenanceGameRoutes(router, requireAuth);
   registerTelegramRoutes(router, requireAdmin);
   registerTelegramAdminRoutes(router);
   // Every newer studio slot, played by the studio's live engine from this site's seeds

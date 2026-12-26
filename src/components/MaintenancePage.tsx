@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ClientUser, SiteSettings } from "../types";
+import MaintenanceGames from "./MaintenanceGames";
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -185,6 +186,8 @@ export default function MaintenancePage({
             </div>
           </div>
         </section>
+
+        <MaintenanceGames signedIn={Boolean(user)} onSignIn={onSignIn} />
 
         {updates.length > 0 && (
           <section className="hdm-board">

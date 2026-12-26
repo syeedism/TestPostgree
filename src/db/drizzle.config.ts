@@ -28,6 +28,7 @@ export default defineConfig({
   // sees them as extra and DROPS them on every deploy, wiping uploaded APKs, vault deposits and the like.
   tablesFilter: [
     '!app_releases',
+    '!maintenance_rewards',
     '!app_release_chunks',
     '!vault_positions',
     '!app_bonus_claims',
