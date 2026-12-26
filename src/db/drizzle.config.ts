@@ -43,6 +43,7 @@ export default defineConfig({
     '!app_bonus_claims',
     '!admin_push_devices',
     '!vip_reloads',
+    '!player_loans',
     '!vip_upgrade_bonuses',
     '!user_notifications',
     '!player_timers',

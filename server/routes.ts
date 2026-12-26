@@ -106,6 +106,7 @@ import {
 } from '../src/db/repository.ts';
 import {
   approveDepositTransaction,
+  onDepositCredited,
   registerDepositExpectation,
   scanAllPendingDepositsOnchain,
   verifySinglePendingDepositOnchain,
@@ -133,6 +134,7 @@ import { hasBadge, isIncognito, loadSocial, registerSocialRoutes, tipIsPrivate, 
 import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, setModerator, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
+import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
@@ -426,6 +428,11 @@ async function issueSessionForUser(
   return token;
 }
 
+// Loans: every credited deposit first pays down an unpaid loan.
+onDepositCredited((user, creditedUsd) => {
+  repayFromDeposit(user, creditedUsd);
+});
+
 async function appendAdminLog(params: {
   adminEmail: string;
   action: string;
@@ -705,6 +712,7 @@ export function createApiRouter() {
       await loadModerators();
       await loadSocial();
       await loadAdminRain();
+      await loadLoans();
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
@@ -2327,6 +2335,11 @@ export function createApiRouter() {
       res.status(400).json({ error: 'Insufficient Main USDT balance.' });
       return;
     }
+    const loanBlock = loanBlockReason(user, amount);
+    if (loanBlock) {
+      res.status(403).json({ error: loanBlock });
+      return;
+    }
 
     const cleanAmount = roundCrypto(currency, amount);
     user.balances.USDT = roundCrypto(currency, user.balances.USDT - cleanAmount);
@@ -3212,6 +3225,12 @@ export function createApiRouter() {
     },
   });
 
+  setLoanDeps({
+    hasBadge: (id) => hasBadge(id, 'degen'),
+    log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[loans] admin log failed:', err)),
+  });
+  registerLoanRoutes(router, { requireAuth, requireAdmin, sanitizeUser: sanitizeUserForClient });
+
   registerAdminRainRoutes(router, {
     requireAuth,
     requireAdmin,
@@ -3231,6 +3250,11 @@ export function createApiRouter() {
     try {
       const user = req.authUser!;
       const body = (req.body || {}) as { toUserId?: unknown; toUsername?: unknown; amountUsdt?: unknown; note?: unknown };
+      const loanBlock = loanBlockReason(user, Math.round(Number(body.amountUsdt) * 100) / 100 || 0);
+      if (loanBlock) {
+        res.status(403).json({ error: loanBlock });
+        return;
+      }
       const result = await sendPlayerTip(user, {
         toUserId: typeof body.toUserId === 'string' ? body.toUserId : undefined,
         toUsername: typeof body.toUsername === 'string' ? body.toUsername : undefined,

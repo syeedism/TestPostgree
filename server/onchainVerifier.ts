@@ -13,7 +13,7 @@ import { accrueAffiliateDeposit } from './affiliate.ts';
 import { sendDepositApprovedEmail } from './emailService.ts';
 import { addWalletWagerRequirement, isDbLoaded, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import { computeDepositMatch } from './depositMatchCore.ts';
-import type { TransactionRecord } from './types.ts';
+import type { TransactionRecord, UserRecord } from './types.ts';
 
 const TRANSFER_TOPIC =
   '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
@@ -668,8 +668,21 @@ export function approveDepositTransaction(
     });
   }
   void sendDepositApprovedEmail(target, tx, Boolean(options.isAutoOnchain));
+  for (const hook of depositHooks) {
+    try {
+      hook(target, creditUsdt);
+    } catch (err) {
+      console.error('[deposit hook] failed:', err);
+    }
+  }
 
   return true;
+}
+
+/** Runs after a deposit is credited to the Main Wallet (loans take their repayment here). */
+const depositHooks: Array<(user: UserRecord, creditedUsd: number) => void> = [];
+export function onDepositCredited(fn: (user: UserRecord, creditedUsd: number) => void): void {
+  depositHooks.push(fn);
 }
 
 export interface OnchainScanSummary {
