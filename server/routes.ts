@@ -115,7 +115,8 @@ import { getAdminDevicePrefs, isPushConfigured, pushToAdmin, registerAdminDevice
 import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
-import { registerStudioRoutes } from './studioApi.ts';
+import { STUDIO_GAME_IDS, registerStudioRoutes } from './studioApi.ts';
+import { createStudioLiveClient } from './studioLive.ts';
 import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
@@ -147,6 +148,7 @@ import {
   normalizeWalletType,
   playOriginalsDice,
   playOriginalsSingleShot,
+  playStudioLiveRound,
   playOriginalsBatch,
   startOriginalsRound,
   stepOriginalsRound,
@@ -919,8 +921,20 @@ export function createApiRouter() {
   );
   registerTelegramRoutes(router, requireAdmin);
   registerTelegramAdminRoutes(router);
+  // Every newer studio slot, played by the studio's live engine from this site's seeds
+  const studioLive = createStudioLiveClient({
+    baseUrl: process.env.STUDIO_ENGINE_URL || process.env.STUDIO_ORIGIN,
+    nativeIds: STUDIO_GAME_IDS,
+    secret: process.env.STUDIO_ENGINE_SECRET,
+  });
   registerStudioRoutes(router, {
     requireAuth,
+    liveCatalog: () => studioLive.catalog(),
+    playLive: async (user, game, betAmount, wallet) => {
+      const result = await playStudioLiveRound(user, game, betAmount, wallet, studioLive.evaluate);
+      if (wallet === 'main') broadcastBet(result.bet);
+      return result;
+    },
     resolveUser: async (token) => (await resolveUserFromToken(token))?.user ?? null,
     play: async (user, gameId, betAmount, params) => {
       const result = await playOriginalsSingleShot(user, gameId, betAmount, params, 'main');

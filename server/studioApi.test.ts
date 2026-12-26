@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerStudioRoutes } from './studioApi.ts';
 
-function setup(origin = 'https://studio.example') {
+function setup(origin = 'https://studio.example', live = [{ id: 'duskwind-lanterns', title: 'Duskwind Lanterns', maxWin: 5000 }]) {
   const routes: Record<string, any[]> = {};
   const router: any = {};
   for (const m of ['get', 'post', 'options']) router[m] = (p: string, ...h: any[]) => (routes[`${m} ${p}`] = h);
@@ -20,6 +20,11 @@ function setup(origin = 'https://studio.example') {
     playFromWallet: async (_u, gameId, amount, params, wallet) => {
       state.plays.push([gameId, amount, params, wallet]);
       return { payout: 0 };
+    },
+    liveCatalog: async () => live,
+    playLive: async (_u, game, amount, wallet) => {
+      state.plays.push(['live', game.id, amount, wallet]);
+      return { payout: 2, data: { round: { steps: [] } } };
     },
   });
   const call = (route: string, req: any = {}) =>
@@ -122,4 +127,28 @@ test('switching from bonus to main moves later bets to the main wallet', async (
   assert.equal(switched.body.balance, 50);
   await s.call('post /studio/play', bet);
   assert.deepEqual(s.state.plays.map((p) => p[3]), ['bonus', undefined]);
+});
+
+test('slots the studio lists are offered and played through the live engine', async () => {
+  const s = setup();
+  const auth = s.bearer(await s.launch());
+  const session = await s.call('get /studio/session', auth);
+  assert.deepEqual(session.body.liveGames, ['duskwind-lanterns']);
+  const res = await s.call('post /studio/play', { ...auth, body: { gameId: 'duskwind-lanterns', betAmount: 2 } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.payout, 2);
+  assert.equal(res.body.balance, 50);
+  assert.deepEqual(s.state.plays, [['live', 'duskwind-lanterns', 2, 'main']]);
+  // Older studio games still use this site's own maths
+  await s.call('post /studio/play', { ...auth, body: { gameId: 'neon-drum', betAmount: 1 } });
+  assert.equal(s.state.plays[1][0], 'neon-drum');
+  assert.equal((await s.call('post /studio/play', { ...auth, body: { gameId: 'reefline-rush', betAmount: 1 } })).status, 400);
+});
+
+test('a studio that lists nothing offers nothing extra', async () => {
+  const s = setup('https://studio.example', []);
+  const auth = s.bearer(await s.launch());
+  assert.deepEqual((await s.call('get /studio/session', auth)).body.liveGames, []);
+  assert.equal((await s.call('post /studio/play', { ...auth, body: { gameId: 'duskwind-lanterns', betAmount: 1 } })).status, 400);
+  assert.equal(s.state.plays.length, 0);
 });
