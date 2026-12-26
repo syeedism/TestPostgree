@@ -248,7 +248,7 @@ export interface WagerRaceRecord {
   totalDistributedUsdt: number;
 }
 
-export type RainType = 'balance' | 'wager';
+export type RainType = 'balance' | 'wager' | 'admin';
 
 export type AnnouncementTone = 'emerald' | 'cyan' | 'amber' | 'rose';
 export type AnnouncementCtaTarget = 'none' | 'wallet' | 'rain' | 'games';

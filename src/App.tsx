@@ -913,6 +913,8 @@ export default function App() {
           } else if (payload.event === 'games:result') {
             const d = payload.data as { messageId: string; meta: Record<string, unknown> };
             setChatMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, meta: d.meta } : m)));
+          } else if (payload.event === 'admin-rain:state') {
+            window.dispatchEvent(new CustomEvent('admin-rain:state', { detail: payload.data }));
           } else if (payload.event === 'social:update') {
             window.dispatchEvent(new Event('social:update'));
           } else if (payload.event === 'badges:update') {

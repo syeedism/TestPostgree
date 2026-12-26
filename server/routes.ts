@@ -132,6 +132,7 @@ import { openCallback, parseAegt } from './aegtCore.ts';
 import { hasBadge, isIncognito, loadSocial, registerSocialRoutes, tipIsPrivate, useSocialDb } from './social.ts';
 import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, setModerator, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
+import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
@@ -703,6 +704,7 @@ export function createApiRouter() {
       await loadMaintenancePasses();
       await loadModerators();
       await loadSocial();
+      await loadAdminRain();
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
@@ -3207,6 +3209,14 @@ export function createApiRouter() {
       const now = Date.now();
       const id = `ntf_social_${now.toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
       notifyUserTransactionEvent(userId, { id, txId: id, type: 'admin', status: 'approved', amount: 0, title, message, createdAt: now });
+    },
+  });
+
+  registerAdminRainRoutes(router, {
+    requireAuth,
+    requireAdmin,
+    log: async (admin, action, reason) => {
+      await appendAdminLog({ adminEmail: admin.email, action, reason });
     },
   });
 
