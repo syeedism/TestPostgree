@@ -238,6 +238,7 @@ import {
   notifyUserTransactionEvent,
   notifyUserWalletUpdated,
   notifySocial,
+  broadcastEvent,
   postBotChatMessage,
   reconcileSchedulersNow,
   sendSupportMessageWs,

@@ -78,6 +78,7 @@ import { PlayerAvatar } from './components/PlayerAvatar';
 import { NotificationBar, NotificationBell } from './components/NotificationBar';
 import { PersonalChatBox } from './components/PersonalChatBox';
 import { PlayerCard } from './components/PlayerCard';
+import { useFriends } from './components/Friends';
 import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
@@ -199,6 +200,8 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => applyTheme(getStoredTheme()));
   const [winterEffects, setWinterEffects] = useState(false);
   const [user, setUser] = useState<ClientUser | null>(null);
+  // Friend requests and unread friend messages, shown on the Chat buttons.
+  const friendsWaiting = useFriends(user?.id).waiting;
   const [rainConfig, setRainConfig] = useState<RainConfig>(DEFAULT_RAIN_CONFIG);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [promoBanners, setPromoBanners] = useState<PromoBannerConfig[]>([]);
@@ -1390,6 +1393,11 @@ export default function App() {
               <MessageSquare className="w-4 h-4" />
               <span>Chat</span>
               <span className="inline-flex items-center gap-1 tabular-nums text-[11px] opacity-80"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />{onlineCount}</span>
+              {friendsWaiting > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold inline-flex items-center justify-center" title="Friend requests and messages waiting" data-testid="chat-friends-badge">
+                  {friendsWaiting > 9 ? '9+' : friendsWaiting}
+                </span>
+              )}
             </button>
 
             {user ? (
@@ -2005,10 +2013,15 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileChatOpen(true)}
-            className="hd-tab"
+            className="hd-tab relative"
           >
             <MessageSquare aria-hidden="true" />
             <span>Chat</span>
+            {friendsWaiting > 0 && (
+              <span className="absolute top-1 right-[calc(50%-1.1rem)] min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white font-mono text-[10px] font-bold flex items-center justify-center" aria-label={`${friendsWaiting} friend requests or messages waiting`} data-testid="tab-friends-badge">
+                {friendsWaiting > 9 ? '9+' : friendsWaiting}
+              </span>
+            )}
           </button>
         </div>
       </nav>

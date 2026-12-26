@@ -321,6 +321,8 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     res.json({
       requests: people.filter((x) => x.state === 'received'),
       friends: friends.sort((a, b) => b.unread - a.unread || a.username.localeCompare(b.username)),
+      // Requests I sent that are still waiting, so I can see and cancel them.
+      sent: people.filter((x) => x.state === 'sent'),
     });
   }));
 
@@ -330,7 +332,7 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     const before = friendState(await link(me.id, target.id), me.id);
     const state = await requestFriend(me.id, target.id);
     if (state !== before) {
-      deps.notify(target.id, state === 'friends' ? 'Friend request accepted' : 'New friend request', state === 'friends' ? `@${me.username} is now your friend.` : `@${me.username} sent you a friend request. Open Chat, then Personal.`);
+      deps.notify(target.id, state === 'friends' ? 'Friend request accepted' : 'New friend request', state === 'friends' ? `@${me.username} is now your friend.` : `@${me.username} sent you a friend request. Open Chat to accept or decline it.`);
       deps.ping(target.id);
     }
     res.json({ friend: state });

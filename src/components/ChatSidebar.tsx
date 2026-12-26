@@ -1,5 +1,5 @@
 import ChatGameCard from './ChatGameCard';
-import { FriendChat, FriendList, useFriends } from './Friends';
+import { FriendChat, FriendList, FriendRequestBanner, useFriends } from './Friends';
 import { BadgeTags } from './BadgeTags';
 import { openPlayer, type FriendRow } from '../lib/social';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -1272,6 +1272,18 @@ export function ChatSidebar({
         <LiveStreamsPanel user={user} onRequireAuth={onRequireAuth} showHeader={false} className="relative flex-1" />
       ) : activeTab === 'public' ? (
         <>
+          {/* New friend requests, answered right here */}
+          <FriendRequestBanner
+            requests={social.requests}
+            onAccepted={(peer) => {
+              setFriendPeer(peer);
+              setActiveTab('support');
+            }}
+            onShowAll={() => {
+              setFriendPeer(null);
+              setActiveTab('support');
+            }}
+          />
           {/* Pinned Chat Message Banner */}
           {pinnedMessage && (
             <div
@@ -2221,7 +2233,7 @@ export function ChatSidebar({
             </div>
           ) : (
             <>
-              <FriendList requests={social.requests} friends={social.friends} selectedId={friendPeer?.userId ?? null} supportUnread={supportUnread} onSelect={setFriendPeer} />
+              <FriendList requests={social.requests} friends={social.friends} sent={social.sent} selectedId={friendPeer?.userId ?? null} supportUnread={supportUnread} onSelect={setFriendPeer} />
               {friendPeer ? (
                 <FriendChat key={friendPeer.userId} userId={user.id} peer={friendPeer} />
               ) : (
