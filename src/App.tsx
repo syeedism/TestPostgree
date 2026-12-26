@@ -271,6 +271,12 @@ export default function App() {
     else setMobileChatOpen(true);
     window.setTimeout(openFriendsInbox, 0);
   }, []);
+  // "Contact admin" (e.g. on the Loan page) opens the Personal chat on the support box.
+  useEffect(() => {
+    const contact = () => openFriendsChat();
+    window.addEventListener('hourdrop:contact-admin', contact);
+    return () => window.removeEventListener('hourdrop:contact-admin', contact);
+  }, [openFriendsChat]);
   const [chatRoomOpen, setChatRoomOpen] = useState(false);
   const liveStreamUserId = user?.id ?? null;
   useEffect(() => {

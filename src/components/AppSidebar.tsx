@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Gem,
   Gift,
+  HandCoins,
   Grid3X3,
   Coins,
   Crosshair,
@@ -301,6 +302,28 @@ export function AppSidebar({
         </div>
 
         <div className={`flex-1 overflow-y-auto ${isMini ? 'px-2' : 'px-2.5'} pb-4 space-y-5`}>
+          {/* DEGEN loan: shown to everyone; the page explains the badge to players without it. */}
+          <button
+            type="button"
+            title={isMini ? 'DEGEN Loan' : undefined}
+            aria-label="DEGEN Loan"
+            data-testid="sidebar-loan"
+            onClick={() => {
+              onSelectSection('home');
+              close();
+              window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'loan' })), 60);
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-xl border border-amber-500/45 bg-gradient-to-r from-amber-500/20 to-amber-500/5 text-left transition hover:border-amber-400 ${isMini ? 'min-h-11 justify-center' : 'px-3 py-2.5'}`}
+          >
+            <HandCoins className="h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
+            {!isMini && (
+              <span className="min-w-0">
+                <span className="block text-[13px] font-bold text-stone-900 dark:text-white">DEGEN Loan</span>
+                <span className="block truncate text-[11px] text-stone-500 dark:text-stone-400">Borrow up to $500</span>
+              </span>
+            )}
+          </button>
+
           {/* Casino / Poker switch */}
           <div className={isMini ? 'space-y-1.5' : 'grid grid-cols-2 gap-2'}>
             <button
