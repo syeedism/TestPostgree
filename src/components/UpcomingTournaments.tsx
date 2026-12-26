@@ -48,11 +48,11 @@ export function UpcomingTournaments({ limit = 3, onOpen, onSeeAll, onDark = fals
     .sort((a, b) => (a.startsAt ? Date.parse(a.startsAt) : Infinity) - (b.startsAt ? Date.parse(b.startsAt) : Infinity))
     .slice(0, limit);
 
-  const head = onDark ? 'text-stone-900' : 'text-stone-900 dark:text-white';
-  const sub = onDark ? 'text-stone-700' : 'text-stone-500 dark:text-slate-400';
+  const head = onDark ? 'text-white' : 'text-stone-900 dark:text-white';
+  const sub = onDark ? 'text-mist-400' : 'text-stone-500 dark:text-slate-400';
   const row = onDark
-    ? 'bg-stone-900/10 hover:bg-stone-900/20 border-stone-900/15'
-    : 'bg-stone-50 dark:bg-[#11100E] hover:bg-stone-100 dark:hover:bg-slate-900 border-stone-200 dark:border-slate-800';
+    ? 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10'
+    : 'bg-stone-50 dark:bg-night-950 hover:bg-stone-100 dark:hover:bg-slate-900 border-stone-200 dark:border-slate-800';
 
   return (
     <div className="space-y-2">
@@ -61,7 +61,7 @@ export function UpcomingTournaments({ limit = 3, onOpen, onSeeAll, onDark = fals
           <Layers className="w-4 h-4 text-amber-500" />{title}
         </h3>
         {onSeeAll && (
-          <button type="button" onClick={onSeeAll} className="px-3 py-1.5 text-xs font-semibold rounded-lg text-amber-600 dark:text-amber-300 hover:bg-amber-500/10 cursor-pointer">
+          <button type="button" onClick={onSeeAll} className={`px-3 py-1.5 text-xs font-semibold rounded-lg ${onDark ? 'text-amber-300' : 'text-amber-600 dark:text-amber-300'} hover:bg-amber-500/10 cursor-pointer`}>
             See all
           </button>
         )}
@@ -88,7 +88,7 @@ export function UpcomingTournaments({ limit = 3, onOpen, onSeeAll, onDark = fals
                       {m.isPasscodeProtected && <Lock className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
                     </div>
                     <div className={`flex flex-wrap items-center gap-x-2.5 text-[11px] ${sub}`}>
-                      <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300 font-medium">
+                      <span className={`inline-flex items-center gap-1 font-medium ${onDark ? 'text-amber-300' : 'text-amber-600 dark:text-amber-300'}`}>
                         <CalendarClock className="w-3 h-3" />
                         {Number.isFinite(at) ? (at - now > 0 ? `in ${formatPokerCountdown(at - now)}` : 'starting…') : 'Starts when full'}
                       </span>

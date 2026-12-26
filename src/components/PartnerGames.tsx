@@ -67,9 +67,9 @@ export function PartnerGames({ user, onRequireAuth }: { user: ClientUser | null;
         type="button"
         onClick={() => void play(g)}
         disabled={launching === key}
-        className={`group relative shrink-0 ${big ? 'w-40 sm:w-48' : 'w-full'} text-left rounded-xl overflow-hidden border border-stone-200 dark:border-amber-500/20 bg-white dark:bg-[#1A1815] cursor-pointer transition-transform hover:-translate-y-0.5`}
+        className={`group relative shrink-0 ${big ? 'w-40 sm:w-48' : 'w-full'} text-left rounded-xl overflow-hidden border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 cursor-pointer transition-transform hover:-translate-y-0.5`}
       >
-        <div className="aspect-[4/3] bg-stone-100 dark:bg-[#11100E] overflow-hidden">
+        <div className="aspect-[4/3] bg-stone-100 dark:bg-night-950 overflow-hidden">
           {g.image ? (
             <img src={g.image} alt={g.name} loading="lazy" referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
           ) : (
@@ -120,7 +120,7 @@ export function PartnerGames({ user, onRequireAuth }: { user: ClientUser | null;
 
       {playing && (
         <div className="fixed inset-0 z-[100] bg-black/90 flex flex-col">
-          <div className="flex items-center justify-between px-3 py-2 bg-[#11100E] text-white text-sm">
+          <div className="flex items-center justify-between px-3 py-2 bg-night-950 text-white text-sm">
             <span className="font-semibold truncate">{playing.game.name}</span>
             <button type="button" onClick={() => setPlaying(null)} className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer" aria-label="Close game">
               <X className="w-5 h-5" />

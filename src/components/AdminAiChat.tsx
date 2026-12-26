@@ -294,7 +294,7 @@ export function AdminAiChat({ tall = false }: { tall?: boolean }) {
                 <div
                   className={`whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[13px] leading-relaxed ${
                     m.role === 'user'
-                      ? 'rounded-br-md bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950'
+                      ? 'rounded-br-md bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950'
                       : 'rounded-bl-md bg-slate-100 text-slate-800 dark:bg-white/[0.06] dark:text-slate-100'
                   }`}
                 >
@@ -336,7 +336,7 @@ export function AdminAiChat({ tall = false }: { tall?: boolean }) {
           rows={1}
           maxLength={2000}
           placeholder="Ask about a user, or say what to do…"
-          className="max-h-28 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-amber-500 dark:border-white/10 dark:bg-[#11100E] dark:text-white"
+          className="max-h-28 min-h-[2.5rem] flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-amber-500 dark:border-white/10 dark:bg-night-950 dark:text-white"
         />
         <button
           type="submit"
@@ -471,7 +471,7 @@ export function AdminAiHeaderButton() {
         className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
           open
             ? 'border-amber-500/60 bg-amber-500/20 text-amber-600 dark:text-amber-300'
-            : 'border-stone-200 bg-stone-100 text-stone-700 hover:bg-stone-200 dark:border-amber-500/[0.15] dark:bg-[#23201C] dark:text-amber-300 dark:hover:bg-[#2C2823]'
+            : 'border-stone-200 bg-stone-100 text-stone-700 hover:bg-stone-200 dark:border-[var(--hd-line)] dark:bg-night-850 dark:text-amber-300 dark:hover:bg-night-800'
         }`}
       >
         <Bot className="h-4.5 w-4.5" />
@@ -481,7 +481,7 @@ export function AdminAiHeaderButton() {
           role="dialog"
           aria-label="Admin AI assistant"
           style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
-          className={`fixed z-[95] flex flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl shadow-black/40 dark:bg-[#1A1815] ${
+          className={`fixed z-[95] flex flex-col overflow-hidden rounded-2xl border bg-white shadow-2xl shadow-black/40 dark:bg-night-900 ${
             interacting ? 'border-amber-500/70 select-none' : 'border-amber-500/30'
           }`}
         >

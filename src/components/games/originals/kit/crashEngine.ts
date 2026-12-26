@@ -506,7 +506,7 @@ export function renderCrash(
     ctx.save();
     ctx.shadowColor = boomed ? 'rgba(229,91,77,0.7)' : cashed ? 'rgba(248,217,139,0.8)' : 'rgba(229,169,60,0.35)';
     ctx.shadowBlur = boomed || cashed ? 26 : 14;
-    ctx.fillStyle = boomed ? '#ff7c6c' : cashed ? GOLD_LIGHT : '#F4F0E8';
+    ctx.fillStyle = boomed ? '#ff7c6c' : cashed ? GOLD_LIGHT : '#EEF0FA';
     ctx.font = `900 ${size}px 'Outfit', system-ui, sans-serif`;
     const popScale = state.phase === 'cash' ? 1 + (1 - state.q) * 0.12 : state.phase === 'boom' ? 1 + (1 - state.q) * 0.08 : 1;
     ctx.translate(cx, cy);

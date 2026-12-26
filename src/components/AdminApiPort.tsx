@@ -83,12 +83,12 @@ const NEW_CONFIG: PortConfig = {
   launch: { method: 'POST', path: '/launch', query: {}, body: '{"gameId":"{{gameId}}","playerId":"{{userId}}","username":"{{username}}","currency":"{{currency}}","returnUrl":"{{returnUrl}}"}', bodyType: 'json', urlPath: 'url', mode: 'iframe' },
 };
 
-const field = 'w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white';
+const field = 'w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white';
 const mono = `${field} font-mono`;
 const label = 'block text-[11px] text-slate-600 dark:text-slate-400 mb-1';
-const card = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1A1815] p-4 space-y-3';
+const card = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-900 p-4 space-y-3';
 const btn = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border disabled:opacity-50 disabled:cursor-not-allowed';
-const btnPlain = `${btn} bg-slate-100 dark:bg-[#23201C] border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200`;
+const btnPlain = `${btn} bg-slate-100 dark:bg-night-850 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200`;
 const btnMain = `${btn} bg-emerald-600 hover:bg-emerald-500 border-emerald-500 text-white`;
 
 const toJson = (o: Record<string, string>) => (Object.keys(o).length ? JSON.stringify(o, null, 2) : '');
@@ -314,7 +314,7 @@ export function AdminApiPort() {
                 key={p.id}
                 type="button"
                 onClick={() => open(p)}
-                className={`${btn} ${selected === p.id ? 'bg-emerald-600/15 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}`}
+                className={`${btn} ${selected === p.id ? 'bg-emerald-600/15 border-emerald-500 text-emerald-600 dark:text-emerald-400' : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}`}
               >
                 <span className={`w-2 h-2 rounded-full ${p.enabled ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                 {p.name}
@@ -568,7 +568,7 @@ export function AdminApiPort() {
               {result.data.launchUrl && <div className="text-xs font-mono break-all text-slate-700 dark:text-slate-300">Game link: {result.data.launchUrl}</div>}
               {result.data.url && <div className="text-[10px] font-mono break-all text-slate-500">{result.data.url}</div>}
               {result.data.preview && (
-                <pre className="max-h-64 overflow-auto rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 p-2 text-[10px] text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all">{result.data.preview}</pre>
+                <pre className="max-h-64 overflow-auto rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 p-2 text-[10px] text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-all">{result.data.preview}</pre>
               )}
             </div>
           )}

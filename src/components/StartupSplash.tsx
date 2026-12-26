@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+/** The 10-second logo animation plays at this speed on site start, so the splash lasts about 4 seconds. */
+const SPLASH_SPEED = 2.5;
+
 interface StartupSplashProps {
   siteName?: string;
 }
@@ -43,7 +46,7 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
     <div
       role="status"
       aria-label={`Loading ${siteName}`}
-      className={`fixed inset-0 z-[100] bg-[#11100E] flex flex-col items-center justify-center select-none overflow-hidden transition-all duration-400 ${
+      className={`fixed inset-0 z-[100] bg-night-950 flex flex-col items-center justify-center select-none overflow-hidden transition-all duration-400 ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
@@ -56,7 +59,7 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
         aria-hidden="true"
         className="pointer-events-none absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border border-amber-400/45 animate-hourdrop-ring-pulse"
       />
-      <div className="relative max-h-[78dvh] h-[min(78dvh,720px)] aspect-[9/16] max-w-[90vw] rounded-[2rem] overflow-hidden border border-amber-400/35 bg-[#19191B] shadow-[0_24px_70px_-12px_rgba(245,158,11,0.42)] animate-hourdrop-emblem-reveal">
+      <div className="relative max-h-[78dvh] h-[min(78dvh,720px)] aspect-[9/16] max-w-[90vw] rounded-[2rem] overflow-hidden border border-amber-400/35 bg-night-900 shadow-[0_24px_70px_-12px_rgba(245,158,11,0.42)] animate-hourdrop-emblem-reveal">
         {!videoFailed && !prefersReducedMotion ? (
           <video
             src="/assets/startup-animation.mp4?v=2"
@@ -64,6 +67,12 @@ export function StartupSplash({ siteName = 'HourDrop' }: StartupSplashProps) {
             muted
             playsInline
             preload="auto"
+            ref={(v) => {
+              if (v) v.playbackRate = SPLASH_SPEED;
+            }}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.playbackRate = SPLASH_SPEED;
+            }}
             onEnded={handleSkip}
             onError={() => setVideoFailed(true)}
             aria-hidden="true"

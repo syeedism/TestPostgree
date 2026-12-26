@@ -10,7 +10,7 @@ interface Props {
 }
 
 const input =
-  'w-full bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white';
+  'w-full bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-900 dark:text-white';
 
 export function AdminRainBotCard({ kind, config, onSaved }: Props) {
   const s = resolveRainBotSettings(config ?? undefined, kind);
@@ -59,7 +59,7 @@ export function AdminRainBotCard({ kind, config, onSaved }: Props) {
   return (
     <form
       onSubmit={save}
-      className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-white dark:bg-[#1A1815]"
+      className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-white dark:bg-night-900"
     >
       <div>
         <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{label} · Bot joiners</h4>

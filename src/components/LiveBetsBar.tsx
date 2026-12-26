@@ -20,7 +20,7 @@ export function LiveBetsBar({ bets, user }: LiveBetsBarProps) {
   return (
     <section
       aria-label="Live bets"
-      className="shrink-0 w-full border-t border-stone-200 dark:border-amber-500/[0.14] bg-white/95 dark:bg-[#141210]/95 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] lg:pb-0"
+      className="shrink-0 w-full border-t border-stone-200 dark:border-[var(--hd-line)] bg-white/95 dark:bg-night-925/95 pb-[calc(env(safe-area-inset-bottom)+5.5rem)] lg:pb-0"
     >
       <div className="flex items-center gap-2 px-3 sm:px-5 py-1.5">
         <span className="inline-flex items-center gap-1.5 shrink-0 text-[10px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-200">

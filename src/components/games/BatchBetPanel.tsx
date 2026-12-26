@@ -81,7 +81,7 @@ export function BatchBetPanel({ kitId, user, walletType, betAmount, getParams, o
   };
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 dark:border-amber-500/[0.14] dark:bg-[#11100E]">
+    <div className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 dark:border-[var(--hd-line)] dark:bg-night-950">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -101,8 +101,8 @@ export function BatchBetPanel({ kitId, user, walletType, betAmount, getParams, o
                 onClick={() => setCount(n)}
                 className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${
                   count === n
-                    ? 'border-amber-400/60 bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950'
-                    : 'border-stone-300 bg-white text-stone-700 dark:border-amber-500/[0.14] dark:bg-[#1A1815] dark:text-stone-200'
+                    ? 'border-amber-400/60 bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950'
+                    : 'border-stone-300 bg-white text-stone-700 dark:border-[var(--hd-line)] dark:bg-night-900 dark:text-stone-200'
                 }`}
               >
                 {label(n)}
@@ -115,7 +115,7 @@ export function BatchBetPanel({ kitId, user, walletType, betAmount, getParams, o
               value={count}
               disabled={busy || disabled}
               onChange={(e) => setCount(Math.max(0, Math.min(100_000, Math.floor(Number(e.target.value) || 0))))}
-              className="w-24 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-mono dark:border-amber-500/[0.14] dark:bg-[#1A1815] dark:text-white"
+              className="w-24 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-mono dark:border-[var(--hd-line)] dark:bg-night-900 dark:text-white"
               aria-label="Number of bets"
             />
           </div>
@@ -127,7 +127,7 @@ export function BatchBetPanel({ kitId, user, walletType, betAmount, getParams, o
               value={stopLoss}
               disabled={busy || disabled}
               onChange={(e) => setStopLoss(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs dark:border-amber-500/[0.14] dark:bg-[#1A1815] dark:text-white"
+              className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs dark:border-[var(--hd-line)] dark:bg-night-900 dark:text-white"
             />
             <input
               type="number"
@@ -136,14 +136,14 @@ export function BatchBetPanel({ kitId, user, walletType, betAmount, getParams, o
               value={stopProfit}
               disabled={busy || disabled}
               onChange={(e) => setStopProfit(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs dark:border-amber-500/[0.14] dark:bg-[#1A1815] dark:text-white"
+              className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs dark:border-[var(--hd-line)] dark:bg-night-900 dark:text-white"
             />
           </div>
           <button
             type="button"
             disabled={busy || disabled || count < 2 || !(betAmount > 0)}
             onClick={() => void run()}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 py-2.5 text-xs font-extrabold text-stone-950 disabled:opacity-50"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 py-2.5 text-xs font-extrabold text-stone-950 disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {busy ? 'Playing…' : `Play ${count.toLocaleString('en-US')} bets · ${money(betAmount)} each`}
@@ -153,7 +153,7 @@ export function BatchBetPanel({ kitId, user, walletType, betAmount, getParams, o
           </p>
           {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
           {summary && (
-            <div className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-2.5 text-xs dark:border-amber-500/[0.14] dark:bg-[#1A1815]">
+            <div className="space-y-1.5 rounded-lg border border-stone-200 bg-white p-2.5 text-xs dark:border-[var(--hd-line)] dark:bg-night-900">
               <div className={`text-sm font-extrabold ${summary.profit >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                 {summary.profit >= 0 ? 'Profit' : 'Loss'} {money(summary.profit)}
               </div>

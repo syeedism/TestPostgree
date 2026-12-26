@@ -11,8 +11,8 @@
 .hg-tile:hover .hg-icon > svg { transform: scale(1.12); transition: transform .25s ease; }
 .hg-tile:hover .hg-sweep { animation-duration: 1.6s; }
 .hg-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-.hg-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 18px 36px -18px rgba(229,169,60,.55); }
-.hg-soon::after { content: ''; position: absolute; inset: 0; background: rgba(17,16,14,.42); pointer-events: none; }
+.hg-card:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 18px 36px -18px rgba(242,184,80,.45); }
+.hg-soon::after { content: ''; position: absolute; inset: 0; background: rgba(11,16,32,.5); pointer-events: none; }
 /* Locked tiles stay still: nothing to animate and no GPU cost. */
 .hg-soon, .hg-soon * { animation: none !important; }
 /* Tiles scrolled off-screen stop animating (toggled by an IntersectionObserver in HomeGameGrids). */
@@ -21,13 +21,13 @@
 .hg-section { content-visibility: auto; contain-intrinsic-size: auto 560px; }
 
 /* Poker: fanned cards */
-.hg-fan { position: absolute; left: 50%; top: 52%; width: 22%; aspect-ratio: 5/7; margin-left: -11%; border-radius: 8%; background: #F4F0E8; box-shadow: 0 8px 18px rgba(0,0,0,.45); transform-origin: 50% 120%; display: flex; align-items: center; justify-content: center; font: 800 clamp(14px, 3.2vw, 26px)/1 'Outfit', system-ui, sans-serif; }
+.hg-fan { position: absolute; left: 50%; top: 52%; width: 22%; aspect-ratio: 5/7; margin-left: -11%; border-radius: 8%; background: #EEF0FA; box-shadow: 0 8px 18px rgba(0,0,0,.45); transform-origin: 50% 120%; display: flex; align-items: center; justify-content: center; font: 800 clamp(14px, 3.2vw, 26px)/1 'Bricolage Grotesque', system-ui, sans-serif; }
 .hg-fan.f1 { animation: hg-fan1 5s ease-in-out infinite; }
 .hg-fan.f2 { animation: hg-fan2 5s ease-in-out infinite; }
 .hg-fan.f3 { animation: hg-fan3 5s ease-in-out infinite; }
 /* Ludo: rolling dice */
-.hg-dice { position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; border-radius: 18%; background: #F4F0E8; box-shadow: 0 10px 22px rgba(0,0,0,.45); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14%; gap: 6%; animation: hg-roll 4.5s ease-in-out infinite; }
-.hg-dice i { border-radius: 999px; background: #11100E; opacity: 0; }
+.hg-dice { position: absolute; left: 50%; top: 50%; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; border-radius: 18%; background: #EEF0FA; box-shadow: 0 10px 22px rgba(0,0,0,.45); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14%; gap: 6%; animation: hg-roll 4.5s ease-in-out infinite; }
+.hg-dice i { border-radius: 999px; background: #0B1020; opacity: 0; }
 .hg-dice i.on { opacity: 1; }
 .hg-token { position: absolute; width: 11%; aspect-ratio: 1; border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.4), inset 0 -3px 0 rgba(0,0,0,.25); animation: hg-hop 2.4s ease-in-out infinite; }
 /* Sports: bouncing ball */
@@ -89,7 +89,7 @@
 /* HourDrop Studio page: slow drifting gold light + rising sparks behind the game grid. */
 .studio-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
 .studio-bg .orb { position: absolute; border-radius: 9999px; filter: blur(48px); opacity: .5; animation: studio-drift 16s ease-in-out infinite alternate; }
-.studio-bg .o1 { width: 60%; height: 45%; left: -15%; top: -10%; background: radial-gradient(circle, rgba(229,169,60,.55), transparent 70%); }
+.studio-bg .o1 { width: 60%; height: 45%; left: -15%; top: -10%; background: radial-gradient(circle, rgba(242,184,80,.45), transparent 70%); }
 .studio-bg .o2 { width: 55%; height: 50%; right: -20%; top: 30%; background: radial-gradient(circle, rgba(214,40,60,.40), transparent 70%); animation-duration: 21s; animation-delay: -6s; }
 .studio-bg .o3 { width: 50%; height: 40%; left: 20%; bottom: -15%; background: radial-gradient(circle, rgba(245,200,90,.35), transparent 70%); animation-duration: 18s; animation-delay: -11s; }
 .studio-bg .spark { position: absolute; bottom: -8px; width: 4px; height: 4px; border-radius: 9999px; background: #F5C85A; box-shadow: 0 0 8px 2px rgba(245,200,90,.7); opacity: 0; animation: studio-rise linear infinite; }
@@ -108,46 +108,3 @@
 @media (prefers-reduced-motion: reduce) { .studio-bg .aurora, .studio-bg .gridfloor, .studio-bg .beam, .studio-bg .scan { animation: none; } .studio-bg .beam, .studio-bg .scan { display: none; } }
 
 
-.casino-footer-download {
-  display: block;
-  margin-top: 0.4rem;
-  font-weight: 700;
-  color: #f5b301;
-  text-decoration: none;
-}
-.casino-footer-download:hover { text-decoration: underline; }
-
-/* ---- Sidebar: separated option tiles (thin cut-out between them) + low-opacity holographic backdrop ---- */
-.holo-layer.holo-iri { opacity: .75; }
-.holo-layer.holo-iri::before {
-  background: linear-gradient(115deg, rgba(90,169,255,.20), rgba(255,120,200,.15) 22%, rgba(229,169,60,.20) 45%, rgba(46,196,134,.15) 68%, rgba(138,124,255,.20) 88%, rgba(90,169,255,.20));
-  animation-duration: 20s;
-}
-@media (max-width: 1023px), (hover: none) { .holo-layer.holo-iri::after { display: block; } }
-
-.side-opt {
-  position: relative; overflow: hidden;
-  background-image: linear-gradient(135deg, rgba(255,255,255,.04), rgba(255,255,255,.008));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 0 0 1px rgba(0,0,0,.28);
-}
-.side-opt:not(.side-opt-on) { border-color: rgba(255,255,255,.075); }
-.side-opt::before {
-  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 2px; border-radius: 2px;
-  background: linear-gradient(180deg, transparent, rgba(229,169,60,.9), transparent); opacity: 0; transition: opacity .18s;
-}
-.side-opt::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.10) 50%, transparent 70%);
-  transform: translateX(-120%); transition: transform .6s ease;
-}
-.side-opt:hover:not(:disabled)::after { transform: translateX(120%); }
-.side-opt:hover:not(:disabled):not(.side-opt-on) { border-color: rgba(229,169,60,.35); }
-.side-opt:hover::before, .side-opt-on::before { opacity: 1; }
-.side-chip {
-  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px;
-  background: currentColor; background: color-mix(in srgb, currentColor 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
-}
-:root:not(.dark) .side-opt { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 1px rgba(0,0,0,.05); background-image: linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.3)); }
-:root:not(.dark) .side-opt:not(.side-opt-on) { border-color: rgba(0,0,0,.08); }
-@media (prefers-reduced-motion: reduce) { .side-opt::after { display: none; } }

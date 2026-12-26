@@ -13,7 +13,7 @@ export function GameSpeedBar() {
   };
   const hot = level >= 3;
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-2 dark:border-amber-500/[0.14] dark:bg-[#1A1815]">
+    <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-3 py-2 dark:border-[var(--hd-line)] dark:bg-night-900">
       <span className="w-14 shrink-0 text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-stone-400">Speed</span>
       <div
         ref={bar}

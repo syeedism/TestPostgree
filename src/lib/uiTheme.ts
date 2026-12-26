@@ -21,11 +21,11 @@ export interface UiTheme {
 }
 
 export const UI_THEME_DEFAULT_COLORS = {
-  primary: '#E5A93C',
-  secondary: '#F08A3C',
-  pageBg: '#11100E',
-  cardBg: '#1A1815',
-  headerBg: '#141210',
+  primary: '#E5A13A',
+  secondary: '#F7803F',
+  pageBg: '#0B1020',
+  cardBg: '#121A33',
+  headerBg: '#0E1428',
 } as const;
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -45,7 +45,8 @@ export function sanitizeUiTheme(raw: unknown): UiTheme {
 }
 
 export const UI_THEME_PRESETS: Array<{ id: string; name: string; theme: UiTheme }> = [
-  { id: 'aurum', name: 'Aurum Gold (default)', theme: {} },
+  { id: 'nightfall', name: 'Nightfall (default)', theme: {} },
+  { id: 'aurum', name: 'Aurum Gold', theme: { primary: '#E5A93C', secondary: '#F08A3C', pageBg: '#11100E', cardBg: '#1A1815', headerBg: '#141210' } },
   { id: 'emerald', name: 'Emerald', theme: { primary: '#2EC486', secondary: '#14B8A6', pageBg: '#0B1411', cardBg: '#101D18', headerBg: '#0E1814' } },
   { id: 'royal', name: 'Royal Blue', theme: { primary: '#4F8CFF', secondary: '#7C5CFF', pageBg: '#0B1020', cardBg: '#111833', headerBg: '#0D132A' } },
   { id: 'violet', name: 'Violet Neon', theme: { primary: '#A855F7', secondary: '#EC4899', pageBg: '#120B1C', cardBg: '#1B1129', headerBg: '#160D22' } },
@@ -84,16 +85,13 @@ const RADIUS_BASE: Array<[string, number]> = [
   ['3xl', 1.5],
 ];
 
-const attr = (token: string) => `[class~="${token}"]`;
-const darkSurface = (hexInClass: string, prefixed = true) =>
-  `.dark ${attr(`bg-[${hexInClass}]`)}${prefixed ? `,.dark ${attr(`dark:bg-[${hexInClass}]`)}` : ''}`;
-
 /** Builds the CSS override for a saved theme. Empty string means "use the built-in look". */
 export function buildThemeCss(input: UiTheme | undefined | null): string {
   const t = sanitizeUiTheme(input);
   const rules: string[] = [];
   const root: string[] = [];
 
+  const dark: string[] = [];
   if (t.primary) {
     const p = t.primary;
     const p300 = mixHex(p, '#FFFFFF', 0.4);
@@ -102,11 +100,8 @@ export function buildThemeCss(input: UiTheme | undefined | null): string {
       `--color-amber-300:${p300}`, `--color-amber-400:${p400}`, `--color-amber-500:${p}`,
       `--color-yellow-300:${p300}`, `--color-yellow-400:${p400}`, `--color-yellow-500:${p}`
     );
-    rules.push(
-      `${attr('bg-[#E5A93C]')}{background-color:${p}}`,
-      `${attr('text-[#E5A93C]')}{color:${p}}`,
-      `${attr('border-[#E5A93C]')}{border-color:${p}}`
-    );
+    dark.push(`--wallet-accent:${p400}`, `--wallet-accent-strong:${p}`);
+    rules.push(`.hd-cta,.hd-tab-center{background:linear-gradient(180deg,${p300} 0%,${p} 100%);color:${readableOn(p)}}`);
   }
   if (t.secondary) {
     const s = t.secondary;
@@ -114,18 +109,24 @@ export function buildThemeCss(input: UiTheme | undefined | null): string {
   }
   if (t.pageBg) {
     const b = t.pageBg;
-    rules.push(`${darkSurface('#11100E')}{background-color:${b}}`, `.dark body{background-color:${b}}`);
+    dark.push(`--color-night-950:${b}`, `--color-night-990:${mixHex(b, '#000000', 0.3)}`, `--valence-bg:${b}`, `--valence-inset:${mixHex(b, '#000000', 0.3)}`);
+    rules.push(`.dark body{background-color:${b}}`);
   }
   if (t.cardBg) {
     const c = t.cardBg;
-    rules.push(
-      `${darkSurface('#1A1815')}{background-color:${c}}`,
-      `${darkSurface('#23201C')}{background-color:${mixHex(c, '#FFFFFF', 0.05)}}`,
-      `${darkSurface('#2C2823')}{background-color:${mixHex(c, '#FFFFFF', 0.09)}}`,
-      `${darkSurface('#302C26')}{background-color:${mixHex(c, '#FFFFFF', 0.12)}}`
+    dark.push(
+      `--color-night-900:${c}`,
+      `--color-night-850:${mixHex(c, '#FFFFFF', 0.05)}`,
+      `--color-night-800:${mixHex(c, '#FFFFFF', 0.09)}`,
+      `--color-night-750:${mixHex(c, '#FFFFFF', 0.12)}`,
+      `--valence-surface:${c}`
     );
   }
-  if (t.headerBg) rules.push(`.dark [data-hd="header"]{background-color:${t.headerBg}}`);
+  if (t.headerBg) {
+    dark.push(`--color-night-925:${t.headerBg}`);
+    rules.push(`.dark [data-hd="header"]{background-color:${t.headerBg}}`);
+  }
+  if (dark.length) rules.unshift(`.dark{${dark.join(';')}}`);
   if (t.radius && t.radius !== 'normal') {
     const f = RADIUS_FACTOR[t.radius];
     for (const [name, rem] of RADIUS_BASE) root.push(`--radius-${name}:${(rem * f).toFixed(3)}rem`);
@@ -140,5 +141,5 @@ export function buildThemeCss(input: UiTheme | undefined | null): string {
   }
 
   if (!root.length && !rules.length) return '';
-  return `:root{${root.join(';')}}\n${rules.join('\n')}`;
+  return `${root.length ? `:root{${root.join(';')}}\n` : ''}${rules.join('\n')}`;
 }

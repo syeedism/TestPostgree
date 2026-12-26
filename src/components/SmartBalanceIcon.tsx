@@ -150,7 +150,7 @@ export function SmartBalanceIcon({
 
       {/* Tiny smart corner wallet badge */}
       <span
-        className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-md bg-white dark:bg-[#141418] border border-stone-200 dark:border-white/15 flex items-center justify-center shadow-xs ${style.badgeText}`}
+        className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-md bg-white dark:bg-night-925 border border-stone-200 dark:border-white/15 flex items-center justify-center shadow-xs ${style.badgeText}`}
       >
         <span className="text-[9px] font-mono font-black leading-none">₮</span>
       </span>

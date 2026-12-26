@@ -257,14 +257,14 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
   };
 
   if (!state && !loadError) {
-    return <div className="px-6 py-16 text-center text-sm text-[#A39A8C]">Loading futures…</div>;
+    return <div className="px-6 py-16 text-center text-sm text-mist-400">Loading futures…</div>;
   }
   if (!state && loadError) {
     return (
       <div className="px-6 py-16 text-center text-sm text-[#FCA5A5]">
         {loadError}
         <div className="mt-3">
-          <button type="button" onClick={() => void loadState()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#E5A93C] text-[#0D0C0A]">
+          <button type="button" onClick={() => void loadState()} className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-night-990">
             Retry
           </button>
         </div>
@@ -276,7 +276,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
   const extremeLev = effectiveLev >= 250;
 
   return (
-    <div className="space-y-4 text-[#F4F0E8]">
+    <div className="space-y-4 text-mist-50">
       {/* Pair Ribbon */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {FUTURES_MARKETS.map((m) => {
@@ -290,7 +290,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
               onClick={() => setMarketId(m.id)}
               className="px-3.5 py-2 rounded-xl border shrink-0 text-left transition-colors"
               style={{
-                borderColor: selected ? '#E5A93C' : '#302C26',
+                borderColor: selected ? '#E5A93C' : '#263157',
                 backgroundColor: selected ? 'rgba(244,180,26,0.12)' : 'rgba(21,20,18,0.85)',
               }}
             >
@@ -310,7 +310,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
       </div>
 
       {!limits.enabled && (
-        <div className="px-4 py-2.5 rounded-xl border border-[#E5A93C]/40 bg-[#E5A93C]/10 text-xs font-medium text-[#E5A93C]">
+        <div className="px-4 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-medium text-amber-500">
           Futures trading is currently paused by Admin. You can still close open positions.
         </div>
       )}
@@ -350,7 +350,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
         <div className="space-y-4 min-w-0">
           {/* Chart Container */}
           <div className="rounded-2xl border overflow-hidden" style={{ backgroundColor: '#151412', borderColor: '#3d362c' }}>
-            <div className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-4" style={{ borderColor: '#302C26' }}>
+            <div className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-4" style={{ borderColor: '#263157' }}>
               <div className="flex items-center gap-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -359,7 +359,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
                       Up to {limits.maxLeverage}x
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px] text-[#A39A8C]">
+                  <div className="flex items-center gap-2 text-[11px] text-mist-400">
                     <span className="inline-flex items-center gap-1">
                       <span className="w-2 h-2 rounded-full" style={{ backgroundColor: source === 'binance-live' ? '#2EC486' : '#E5A93C' }} />
                       {source === 'binance-live' ? 'Live Market' : source === 'coinbase-spot' ? 'Spot Sync' : 'Live Sim'}
@@ -382,15 +382,15 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
               </div>
               <div className="flex items-center gap-5 text-xs">
                 <div>
-                  <p className="text-[10px] text-[#A39A8C]">24h High</p>
+                  <p className="text-[10px] text-mist-400">24h High</p>
                   <p className="font-mono font-semibold">${formatPrice(activeTicker.high24h, activeMarket.priceDecimals)}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#A39A8C]">24h Low</p>
+                  <p className="text-[10px] text-mist-400">24h Low</p>
                   <p className="font-mono font-semibold">${formatPrice(activeTicker.low24h, activeMarket.priceDecimals)}</p>
                 </div>
                 <div className="hidden sm:block">
-                  <p className="text-[10px] text-[#A39A8C]">24h Vol</p>
+                  <p className="text-[10px] text-mist-400">24h Vol</p>
                   <p className="font-mono font-semibold">${formatCompactNumber(activeTicker.volume24h)}</p>
                 </div>
               </div>
@@ -410,8 +410,8 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
           </div>
 
           {/* Positions & Trade History */}
-          <div className="rounded-2xl border overflow-hidden" style={{ backgroundColor: '#151412', borderColor: '#302C26' }}>
-            <div className="px-4 py-3 border-b flex items-center justify-between gap-3" style={{ borderColor: '#302C26' }}>
+          <div className="rounded-2xl border overflow-hidden" style={{ backgroundColor: '#151412', borderColor: '#263157' }}>
+            <div className="px-4 py-3 border-b flex items-center justify-between gap-3" style={{ borderColor: '#263157' }}>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -445,14 +445,14 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
 
             {activeTab === 'positions' ? (
               positions.length === 0 ? (
-                <div className="px-6 py-8 text-center text-xs text-[#A39A8C]">
+                <div className="px-6 py-8 text-center text-xs text-mist-400">
                   No open positions yet. Pick Long or Short — margin is taken from your Main Wallet.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs whitespace-nowrap">
                     <thead>
-                      <tr className="text-left border-b border-[#302C26] text-[#A39A8C]">
+                      <tr className="text-left border-b border-night-750 text-mist-400">
                         <th className="py-2.5 px-4">Market</th>
                         <th className="py-2.5 px-3">Size</th>
                         <th className="py-2.5 px-3">Entry</th>
@@ -487,7 +487,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
                                 type="button"
                                 onClick={() => void closePosition(pos)}
                                 disabled={busy}
-                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#E5A93C] text-[#0D0C0A] disabled:opacity-50"
+                                className="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-night-990 disabled:opacity-50"
                               >
                                 Close
                               </button>
@@ -500,14 +500,14 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
                 </div>
               )
             ) : history.length === 0 ? (
-              <div className="px-6 py-8 text-center text-xs text-[#A39A8C]">
+              <div className="px-6 py-8 text-center text-xs text-mist-400">
                 Closed and liquidated trades will appear here.
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs whitespace-nowrap">
                   <thead>
-                    <tr className="text-left border-b border-[#302C26] text-[#A39A8C]">
+                    <tr className="text-left border-b border-night-750 text-mist-400">
                       <th className="py-2.5 px-4">Trade</th>
                       <th className="py-2.5 px-3">Entry → Exit</th>
                       <th className="py-2.5 px-3">Realized PnL</th>
@@ -521,13 +521,13 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
                       return (
                         <tr key={tr.id} className="border-b border-white/5 last:border-b-0">
                           <td className="py-3 px-4 font-semibold">{tr.pairLabel} · {tr.side.toUpperCase()} {tr.leverage}x</td>
-                          <td className="py-3 px-3 font-mono text-[#b8afa0]">
+                          <td className="py-3 px-3 font-mono text-mist-400">
                             ${formatPrice(tr.entryPrice, m.priceDecimals)} → ${formatPrice(tr.exitPrice ?? tr.entryPrice, m.priceDecimals)}
                           </td>
                           <td className="py-3 px-3 font-mono font-semibold" style={{ color: won ? '#2EC486' : '#E55B4D' }}>
                             {formatSignedUsd(tr.realizedPnl ?? 0)} ({(tr.roePercent ?? 0) >= 0 ? '+' : ''}{(tr.roePercent ?? 0).toFixed(1)}%)
                           </td>
-                          <td className="py-3 px-4 text-right font-mono uppercase text-[10px] text-[#A39A8C]">{tr.reason}</td>
+                          <td className="py-3 px-4 text-right font-mono uppercase text-[10px] text-mist-400">{tr.reason}</td>
                         </tr>
                       );
                     })}
@@ -540,7 +540,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
 
         {/* Order Panel */}
         <aside className="rounded-2xl border p-4 space-y-4" style={{ backgroundColor: '#151412', borderColor: '#3d362c' }}>
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#0D0C0A]">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-night-990">
             <button
               type="button"
               onClick={() => setSide('long')}
@@ -569,9 +569,9 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
 
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <span className="text-[#b8afa0]">Margin (USD)</span>
-              <span className="font-mono text-[11px] text-[#A39A8C]">
-                Avail: <strong className="text-[#E5A93C]">${balance.toFixed(2)}</strong>
+              <span className="text-mist-400">Margin (USD)</span>
+              <span className="font-mono text-[11px] text-mist-400">
+                Avail: <strong className="text-amber-500">${balance.toFixed(2)}</strong>
               </span>
             </div>
             <input
@@ -581,13 +581,13 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
               step="any"
               value={marginInput}
               onChange={(e) => setMarginInput(e.target.value)}
-              className="w-full rounded-xl border border-[#3d362c] bg-[#0D0C0A] px-3 py-2 font-mono text-sm font-semibold outline-none"
+              className="w-full rounded-xl border border-night-750 bg-night-990 px-3 py-2 font-mono text-sm font-semibold outline-none"
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#b8afa0]">Leverage</span>
+              <span className="text-mist-400">Leverage</span>
               <span className="inline-flex items-center gap-1 font-mono text-base font-bold" style={{ color: extremeLev ? '#F26419' : '#E5A93C' }}>
                 {extremeLev && <Flame className="w-3.5 h-3.5" />}
                 {effectiveLev}x
@@ -610,9 +610,9 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
                   onClick={() => setLeverage(preset)}
                   className="px-2 py-1 rounded-md border font-mono text-[10px] font-semibold"
                   style={{
-                    borderColor: effectiveLev === preset ? '#E5A93C' : '#302C26',
+                    borderColor: effectiveLev === preset ? '#E5A93C' : '#263157',
                     backgroundColor: effectiveLev === preset ? 'rgba(244,180,26,0.14)' : '#1c1a17',
-                    color: effectiveLev === preset ? '#E5A93C' : '#A39A8C',
+                    color: effectiveLev === preset ? '#E5A93C' : '#8F98BE',
                   }}
                 >
                   {preset}x
@@ -634,7 +634,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
               placeholder="TP Price"
               value={tpInput}
               onChange={(e) => setTpInput(e.target.value)}
-              className="w-full rounded-lg border border-[#302C26] bg-[#0D0C0A] px-2.5 py-1.5 font-mono text-xs outline-none"
+              className="w-full rounded-lg border border-night-750 bg-night-990 px-2.5 py-1.5 font-mono text-xs outline-none"
             />
             <input
               type="number"
@@ -642,7 +642,7 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
               placeholder="SL Price"
               value={slInput}
               onChange={(e) => setSlInput(e.target.value)}
-              className="w-full rounded-lg border border-[#302C26] bg-[#0D0C0A] px-2.5 py-1.5 font-mono text-xs outline-none"
+              className="w-full rounded-lg border border-night-750 bg-night-990 px-2.5 py-1.5 font-mono text-xs outline-none"
             />
           </div>
 
@@ -659,21 +659,21 @@ export function FuturesTradingPostgres({ refreshTick = 0, onWalletChanged }: Fut
             Open {side === 'long' ? 'Long' : 'Short'} {activeMarket.base} · {effectiveLev}x
           </button>
 
-          <div className="rounded-xl border border-[#302C26] bg-[#0D0C0A]/70 p-3 space-y-1.5 text-xs">
+          <div className="rounded-xl border border-night-750 bg-night-990/70 p-3 space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="text-[#A39A8C]">Position Size</span>
+              <span className="text-mist-400">Position Size</span>
               <span className="font-mono font-semibold">${estNotional.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#A39A8C]">Est. Liq.</span>
+              <span className="text-mist-400">Est. Liq.</span>
               <span className="font-mono font-semibold text-[#FF9B62]">${formatPrice(estLiqPrice, activeMarket.priceDecimals)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#A39A8C]">Liq. Distance</span>
+              <span className="text-mist-400">Liq. Distance</span>
               <span className="font-mono">{estLiqDistance.toFixed(effectiveLev >= 200 ? 3 : 2)}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#A39A8C]">Open Fee ({(limits.feeRate * 100).toFixed(3)}%)</span>
+              <span className="text-mist-400">Open Fee ({(limits.feeRate * 100).toFixed(3)}%)</span>
               <span className="font-mono">${estOpenFee.toFixed(2)}</span>
             </div>
           </div>

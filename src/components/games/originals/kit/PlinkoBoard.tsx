@@ -307,7 +307,7 @@ export const PlinkoBoard = React.forwardRef<PlinkoBoardHandle, PlinkoBoardProps>
         ctx.save();
         ctx.beginPath();
         ctx.roundRect(w / 2 - chuteW / 2, 3, chuteW, chuteH, [0, 0, 10, 10]);
-        ctx.fillStyle = '#141210';
+        ctx.fillStyle = '#0E1428';
         ctx.fill();
         ctx.strokeStyle = gateGlow > 0
           ? `rgba(244, 180, 26, ${0.4 + gateGlow * 0.55})`

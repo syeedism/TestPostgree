@@ -212,7 +212,7 @@ export function OriginalsDiceGame({
   return (
     <div className="flex flex-col gap-3.5">
       <div
-        className={`rounded-2xl border border-stone-800 bg-[#0D0C0A] p-4 sm:p-6 flex flex-col justify-between gap-5 min-h-[300px] relative overflow-hidden ${
+        className={`rounded-2xl border border-stone-800 bg-night-990 p-4 sm:p-6 flex flex-col justify-between gap-5 min-h-[300px] relative overflow-hidden ${
           settled && lastRound && !lastRound.won ? 'animate-board-shake' : ''
         }`}
       >
@@ -224,12 +224,12 @@ export function OriginalsDiceGame({
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E5A93C] to-[#C84300] text-[#0D0C0A] flex items-center justify-center shadow-md shadow-[#E5A93C]/25">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E5A93C] to-[#C84300] text-night-990 flex items-center justify-center shadow-md shadow-[#E5A93C]/25">
               <Dices className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-xs sm:text-sm font-bold text-[#F4F0E8]">Dice</span>
-              <span className="ml-2 text-[11px] font-mono text-[#F4F0E8]/60">
+              <span className="text-xs sm:text-sm font-bold text-mist-50">Dice</span>
+              <span className="ml-2 text-[11px] font-mono text-mist-50/60">
                 {(100 - edgePct).toFixed(1)}% RTP · 0.00–100.00
               </span>
             </div>
@@ -237,7 +237,7 @@ export function OriginalsDiceGame({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {history.length === 0 ? (
-              <span className="text-[11px] font-mono text-[#F4F0E8]/50">
+              <span className="text-[11px] font-mono text-mist-50/50">
                 Recent rolls will appear here
               </span>
             ) : (
@@ -248,7 +248,7 @@ export function OriginalsDiceGame({
                   className={`px-2 py-0.5 rounded-lg text-[11px] font-mono font-semibold border ${
                     item.won
                       ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-300'
-                      : 'bg-[#151412] border-[#302C26] text-[#F4F0E8]/60'
+                      : 'bg-[#151412] border-night-750 text-mist-50/60'
                   }`}
                 >
                   {item.roll.toFixed(2)}
@@ -294,7 +294,7 @@ export function OriginalsDiceGame({
                     ? lastRound.won
                       ? 'text-emerald-300 animate-game-pop'
                       : 'text-[#ff7c6c]'
-                    : 'text-[#F4F0E8]/70'
+                    : 'text-mist-50/70'
               }`}
             >
               {rollValue === null ? '—.——' : rollValue.toFixed(2)}
@@ -302,7 +302,7 @@ export function OriginalsDiceGame({
           </div>
 
           <div className="w-full max-w-md px-1">
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#F4F0E8]/60 mb-2">
+            <div className="flex items-center justify-between text-[11px] font-mono text-mist-50/60 mb-2">
               <span>{mode === 'under' ? 'WIN' : 'LOSE'} · under {clampedTarget.toFixed(2)}</span>
               <span>{mode === 'over' ? 'WIN' : 'LOSE'} · over {clampedTarget.toFixed(2)}</span>
             </div>
@@ -322,7 +322,7 @@ export function OriginalsDiceGame({
                 </div>
               )}
             </div>
-            <div className="flex justify-between text-[10px] font-mono text-[#F4F0E8]/40 mt-2">
+            <div className="flex justify-between text-[10px] font-mono text-mist-50/40 mt-2">
               <span>0.00</span>
               <span>50.00</span>
               <span>100.00</span>
@@ -337,7 +337,7 @@ export function OriginalsDiceGame({
                 className={`px-3.5 py-1 rounded-xl border text-xs font-mono tabular-nums font-semibold ${
                   lastRound.won
                     ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
-                    : 'bg-[#D32F2F]/15 border-[#D32F2F]/50 text-[#F4F0E8]/80'
+                    : 'bg-[#D32F2F]/15 border-[#D32F2F]/50 text-mist-50/80'
                 }`}
               >
                 {lastRound.won
@@ -345,7 +345,7 @@ export function OriginalsDiceGame({
                   : `Missed · rolled ${lastRound.roll.toFixed(2)}`}
               </div></>
             ) : (
-              <span className="text-xs text-[#F4F0E8]/60">
+              <span className="text-xs text-mist-50/60">
                 Pick over or under, set your target, and roll
               </span>
             )}
@@ -353,7 +353,7 @@ export function OriginalsDiceGame({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-2xl p-3.5 sm:p-4">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-[var(--hd-line)] rounded-2xl p-3.5 sm:p-4">
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_210px] gap-3 items-end">
           <BetControls
             user={user}
@@ -377,7 +377,7 @@ export function OriginalsDiceGame({
                   className={`py-2 rounded-lg border text-xs font-bold capitalize transition-colors cursor-pointer disabled:opacity-50 ${
                     mode === m
                       ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 border-amber-400/60'
-                      : 'bg-slate-50 dark:bg-[#11100E] border-slate-300 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      : 'bg-slate-50 dark:bg-night-950 border-slate-300 dark:border-[var(--hd-line)] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   Roll {m}
@@ -408,11 +408,11 @@ export function OriginalsDiceGame({
                   disabled={busy}
                   value={clampedTarget}
                   onChange={(e) => setTarget(Number(e.target.value))}
-                  className="w-full bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-amber-500/[0.16] rounded-lg px-2 py-1 text-xs font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                  className="w-full bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-[var(--hd-line)] rounded-lg px-2 py-1 text-xs font-mono tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                 />
               </label>
             </div>
-            <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600 dark:text-slate-400 space-y-0.5">
+            <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600 dark:text-slate-400 space-y-0.5">
               <div className="flex justify-between">
                 <span>Win Chance</span>
                 <span className="font-mono tabular-nums font-semibold text-amber-600 dark:text-amber-400">

@@ -117,7 +117,7 @@ export function BrandIntro({ onDone, seenKey, variant = 'screen', skippable = tr
     <div
       role="status"
       aria-label={`Loading ${label}`}
-      className={`${frame} bg-[#11100E] flex items-center justify-center select-none overflow-hidden transition-all duration-300 ${
+      className={`${frame} bg-night-950 flex items-center justify-center select-none overflow-hidden transition-all duration-300 ${
         exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >

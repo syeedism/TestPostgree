@@ -302,7 +302,7 @@ export function RainView({
               className={`px-2.5 py-1 rounded-lg border ${
                 user.isAdmin || user.joinedThisRound
                   ? 'bg-amber-500/15 border-amber-400/45 text-amber-700 dark:text-amber-300'
-                  : 'bg-white dark:bg-[#1A1815] border-slate-200 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
+                  : 'bg-white dark:bg-night-900 border-slate-200 dark:border-[var(--hd-line)] text-slate-600 dark:text-slate-400'
               }`}
             >
               Balance Rain:{' '}
@@ -318,7 +318,7 @@ export function RainView({
               className={`px-2.5 py-1 rounded-lg border ${
                 user.isAdmin || user.joinedWagerRound
                   ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-white dark:bg-[#1A1815] border-slate-200 dark:border-amber-500/[0.14] text-slate-600 dark:text-slate-400'
+                  : 'bg-white dark:bg-night-900 border-slate-200 dark:border-[var(--hd-line)] text-slate-600 dark:text-slate-400'
               }`}
             >
               Wager Rain:{' '}
@@ -349,7 +349,7 @@ export function RainView({
       {/* Dual Rain Cards Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         {/* 1. BALANCE-BASED RAIN (Yellow) */}
-        <div className="bg-white dark:bg-[#1A1815] border border-amber-500/40 rounded-xl p-5 flex flex-col justify-between gap-4">
+        <div className="bg-white dark:bg-night-900 border border-amber-500/40 rounded-xl p-5 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
@@ -372,7 +372,7 @@ export function RainView({
                 </p>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-xl px-3.5 py-2.5 min-w-[150px] text-right">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-xl px-3.5 py-2.5 min-w-[150px] text-right">
                 <div className="flex items-center justify-end gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                   <Clock className="w-3 h-3" />
                   <span>{isLive ? 'Ends In' : 'Next Drop'}</span>
@@ -391,14 +391,14 @@ export function RainView({
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3">
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">Main Balance</div>
                 <div className="text-base font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-0.5">
                   {user ? formatUsd(user.totalBalanceUsd) : '$0.00'}
                 </div>
                 <div className="text-[10px] text-slate-500">Min {formatUsd(rainConfig.minBalanceUsd)}</div>
               </div>
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3">
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">Your Est. Drop</div>
                 <div className="text-base font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-0.5">
                   {user ? `$${user.estimatedRainUsd.toFixed(4)}` : '$0.0000'}
@@ -408,7 +408,7 @@ export function RainView({
                   <span>3x Rain Wager</span>
                 </div>
               </div>
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3">
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">Joiners</div>
                 <div className="text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                   {currentRainRound?.participants?.length ?? 0}
@@ -457,7 +457,7 @@ export function RainView({
                   {claimingType === 'balance' ? 'Joining Bot...' : 'Join as Random Bot'}
                 </button>
               ) : !inJoinWindow ? (
-                <div className="py-2 px-4 rounded-lg bg-slate-100 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] text-slate-700 dark:text-slate-300 font-mono text-xs text-center">
+                <div className="py-2 px-4 rounded-lg bg-slate-100 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] text-slate-700 dark:text-slate-300 font-mono text-xs text-center">
                   {isLive
                     ? `Opens in ${formatTimer(msUntilJoinOpens)} (last ${effectiveJoinMins}m)`
                     : `Next drop ${formatTimer(remaining)}`}
@@ -503,7 +503,7 @@ export function RainView({
         </div>
 
         {/* 2. WAGER-BASED RAIN (Blue) */}
-        <div className="bg-white dark:bg-[#1A1815] border border-emerald-500/40 rounded-xl p-5 flex flex-col justify-between gap-4">
+        <div className="bg-white dark:bg-night-900 border border-emerald-500/40 rounded-xl p-5 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
@@ -535,7 +535,7 @@ export function RainView({
                 </p>
               </div>
 
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-xl px-3.5 py-2.5 min-w-[150px] text-right">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-xl px-3.5 py-2.5 min-w-[150px] text-right">
                 <div className="flex items-center justify-end gap-1 text-[11px] text-slate-500 dark:text-slate-400">
                   <Clock className="w-3 h-3" />
                   <span>{isWagerLive ? 'Ends In' : 'Next Drop'}</span>
@@ -554,7 +554,7 @@ export function RainView({
             </div>
 
             {/* 7-Day Qualified Wager Progress Bar */}
-            <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3 space-y-1.5">
+            <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3 space-y-1.5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-600 dark:text-slate-400">
                   Your {wagerLookbackDays}d Wager (≥ {wagerMinOdd.toFixed(2)}x odd)
@@ -574,21 +574,21 @@ export function RainView({
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3">
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">Total Pot</div>
                 <div className="text-base font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-0.5">
                   ${wagerPotUsd.toFixed(2)}
                 </div>
                 <div className="text-[10px] text-slate-500">Equal Share</div>
               </div>
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3">
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">Est. Per Joiner</div>
                 <div className="text-base font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                   ${user ? (user.estimatedWagerRainUsd || 0).toFixed(4) : wagerPotUsd.toFixed(2)}
                 </div>
                 <div className="text-[10px] text-slate-500">3x Rain Wager</div>
               </div>
-              <div className="bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] rounded-lg p-3">
+              <div className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] rounded-lg p-3">
                 <div className="text-[11px] text-slate-600 dark:text-slate-400">Active Joiners</div>
                 <div className="text-base font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-0.5">
                   {currentWagerRainRound?.participants?.length ?? 0}
@@ -631,7 +631,7 @@ export function RainView({
 
             <div className="w-full sm:w-auto">
               {!rainConfig.wagerRainEnabled ? (
-                <div className="py-2 px-4 rounded-lg bg-slate-100 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] text-slate-500 dark:text-slate-400 font-mono text-xs text-center">
+                <div className="py-2 px-4 rounded-lg bg-slate-100 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] text-slate-500 dark:text-slate-400 font-mono text-xs text-center">
                   Paused by Admin
                 </div>
               ) : user?.isAdmin && isWagerLive ? (
@@ -644,7 +644,7 @@ export function RainView({
                   {claimingType === 'wager' ? 'Joining Bot...' : 'Join as Random Bot'}
                 </button>
               ) : !inWagerJoinWindow ? (
-                <div className="py-2 px-4 rounded-lg bg-slate-100 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] text-slate-700 dark:text-slate-300 font-mono text-xs text-center">
+                <div className="py-2 px-4 rounded-lg bg-slate-100 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] text-slate-700 dark:text-slate-300 font-mono text-xs text-center">
                   {isWagerLive
                     ? `Opens in ${formatTimer(wagerMsUntilJoinOpens)} (last ${effectiveWagerJoinMins}m)`
                     : `Next drop ${formatTimer(wagerRemaining)}`}
@@ -691,7 +691,7 @@ export function RainView({
       </div>
 
       {/* Redeem Shared Cash Code Bar */}
-      <div className="bg-white dark:bg-[#1A1815] border border-amber-500/35 rounded-xl p-5">
+      <div className="bg-white dark:bg-night-900 border border-amber-500/35 rounded-xl p-5">
         <form
           onSubmit={handleRedeemCashCode}
           className="flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -711,7 +711,7 @@ export function RainView({
               value={cashCodeInput}
               onChange={(e) => setCashCodeInput(e.target.value.toUpperCase())}
               placeholder="Enter cash code (e.g. VAL-8F3A1C)"
-              className="flex-1 bg-slate-50 dark:bg-[#11100E] border border-slate-300 dark:border-white/[0.1] rounded-lg px-3.5 py-2.5 text-xs font-mono uppercase text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+              className="flex-1 bg-slate-50 dark:bg-night-950 border border-slate-300 dark:border-white/[0.1] rounded-lg px-3.5 py-2.5 text-xs font-mono uppercase text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
             />
             <button
               type="submit"
@@ -740,7 +740,7 @@ export function RainView({
       {(liveRace || pastRaces.length > 0 || userMilestones.length > 0) && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           {/* Live / Recent Wager Race Leaderboard */}
-          <div className={`${userMilestones.length > 0 ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white dark:bg-[#1A1815] border border-red-500/40 rounded-xl p-5 space-y-4`}>
+          <div className={`${userMilestones.length > 0 ? 'xl:col-span-7' : 'xl:col-span-12'} bg-white dark:bg-night-900 border border-red-500/40 rounded-xl p-5 space-y-4`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-red-600 dark:text-red-400 text-xs font-mono font-bold uppercase">
@@ -766,7 +766,7 @@ export function RainView({
               </div>
 
               {liveRace && (
-                <div className="bg-slate-50 dark:bg-[#11100E] border border-red-500/35 rounded-xl px-3.5 py-2.5 text-right">
+                <div className="bg-slate-50 dark:bg-night-950 border border-red-500/35 rounded-xl px-3.5 py-2.5 text-right">
                   <div className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold">
                     ${liveRace.prizePoolUsdt.toFixed(2)} USDT Pool
                   </div>
@@ -784,16 +784,16 @@ export function RainView({
                 );
                 if (sortedEntries.length === 0) {
                   return (
-                    <div className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] p-4 text-xs text-slate-600 dark:text-slate-400">
+                    <div className="rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] p-4 text-xs text-slate-600 dark:text-slate-400">
                       No qualifying wagers recorded yet in this race. Play any game at ≥ {liveRace.minOdd.toFixed(2)}x to climb the leaderboard!
                     </div>
                   );
                 }
                 return (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-amber-500/[0.14] bg-slate-50 dark:bg-[#11100E]">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-[var(--hd-line)] bg-slate-50 dark:bg-night-950">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 dark:border-amber-500/[0.14] text-[11px] text-slate-500 dark:text-slate-400">
+                        <tr className="border-b border-slate-200 dark:border-[var(--hd-line)] text-[11px] text-slate-500 dark:text-slate-400">
                           <th className="py-2 px-3">Rank</th>
                           <th className="py-2 px-3">Player</th>
                           <th className="py-2 px-3 text-right">Qualified Wager</th>
@@ -855,7 +855,7 @@ export function RainView({
                   {pastRaces.map((r) => (
                     <div
                       key={r.id}
-                      className="rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] p-3 text-xs space-y-1"
+                      className="rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] p-3 text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-slate-900 dark:text-white truncate">
@@ -877,7 +877,7 @@ export function RainView({
 
           {/* Personal Wager Milestones */}
           {userMilestones.length > 0 && (
-            <div className="xl:col-span-5 bg-white dark:bg-[#1A1815] border border-emerald-500/40 rounded-xl p-5 space-y-3">
+            <div className="xl:col-span-5 bg-white dark:bg-night-900 border border-emerald-500/40 rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-400" />
@@ -899,7 +899,7 @@ export function RainView({
                   return (
                     <div
                       key={m.id}
-                      className="rounded-xl bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] p-3 space-y-2 text-xs"
+                      className="rounded-xl bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] p-3 space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-slate-900 dark:text-white">
@@ -975,8 +975,8 @@ export function RainView({
       </div>
 
       {/* Current Round Joiners */}
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-amber-500/[0.14] flex items-center justify-between">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-[var(--hd-line)] rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[var(--hd-line)] flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
             {ledgerTab === 'wager' ? 'Wager Rain' : 'Balance Rain'} Current Joiners (
             {selectedRound?.participants?.length ?? 0})
@@ -996,7 +996,7 @@ export function RainView({
             {selectedRound.participants.map((p) => (
               <div
                 key={p.userId}
-                className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] text-xs flex items-center gap-2"
+                className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] text-xs flex items-center gap-2"
               >
                 <PlayerAvatar username={p.username} avatarUrl={p.avatarUrl} size="xs" />
                 <span
@@ -1026,8 +1026,8 @@ export function RainView({
       </div>
 
       {/* Current Round Payout Ledger */}
-      <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-amber-500/[0.14] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-[var(--hd-line)] rounded-xl overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[var(--hd-line)] flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               {ledgerTab === 'wager' ? 'Wager Rain' : 'Balance Rain'} Payout Listing (
@@ -1052,7 +1052,7 @@ export function RainView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-amber-500/[0.14] text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-[#11100E]">
+                <tr className="border-b border-slate-200 dark:border-[var(--hd-line)] text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-night-950">
                   <th className="py-2.5 px-4 w-12">#</th>
                   <th className="py-2.5 px-4">Joiner</th>
                   <th className="py-2.5 px-4 text-right">
@@ -1108,8 +1108,8 @@ export function RainView({
 
       {/* Completed History */}
       {selectedHistory.length > 0 && (
-        <div className="bg-white dark:bg-[#1A1815] border border-slate-200 dark:border-amber-500/[0.14] rounded-xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-amber-500/[0.14] flex items-center justify-between">
+        <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-[var(--hd-line)] rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[var(--hd-line)] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
               Completed {ledgerTab === 'wager' ? 'Wager Rain' : 'Balance Rain'} Payout Listings
             </h2>
@@ -1155,7 +1155,7 @@ export function RainView({
                     {r.claims.map((c, idx) => (
                       <div
                         key={`${r.roundId}-${c.userId}-${idx}`}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#11100E] border border-slate-200 dark:border-amber-500/[0.14] text-xs"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-[var(--hd-line)] text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-[10px] font-mono tabular-nums text-slate-500 w-5 shrink-0">

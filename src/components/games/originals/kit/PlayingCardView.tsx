@@ -172,7 +172,7 @@ export function DieFaceSvg({
       <defs>
         <linearGradient id={`hd-die-bg-${uid}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={danger ? '#3D1515' : '#2C2418'} />
-          <stop offset="100%" stopColor={danger ? '#180B0B' : '#14120F'} />
+          <stop offset="100%" stopColor={danger ? '#180B0B' : '#0E1428'} />
         </linearGradient>
       </defs>
       <rect

@@ -141,7 +141,7 @@ export function MarbleStage({ round, pick }: { round: MarbleRound | null; pick: 
       }
       // finish line
       for (let y = TOP; y < TOP + 5 * (LANE_H + 4); y += 10) {
-        ctx.fillStyle = Math.floor((y - TOP) / 10) % 2 ? '#f4f0e8' : '#111';
+        ctx.fillStyle = Math.floor((y - TOP) / 10) % 2 ? '#EEF0FA' : '#111';
         ctx.fillRect(trackR + 12, y, 8, 10);
       }
 

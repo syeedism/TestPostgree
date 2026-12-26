@@ -176,7 +176,7 @@ export function ProfileView({
   }, [user?.id, user?.username, user?.avatarUrl, user?.kyc.fullName, user?.kyc.country, user?.kyc.dateOfBirth, user?.kyc.documentType]);
 
   const appearanceCard = (
-    <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+    <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-stone-900 dark:text-white">
@@ -186,7 +186,7 @@ export function ProfileView({
             Switch between Warm Parchment and Obsidian Ember across the platform.
           </p>
         </div>
-        <span className="text-[11px] font-mono font-semibold uppercase px-2.5 py-1 rounded-md bg-stone-100 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] text-stone-700 dark:text-stone-300">
+        <span className="text-[11px] font-mono font-semibold uppercase px-2.5 py-1 rounded-md bg-stone-100 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300">
           Active: {theme === 'light' ? 'Warm Parchment' : 'Obsidian Ember'}
         </span>
       </div>
@@ -198,7 +198,7 @@ export function ProfileView({
           className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             theme === 'light'
               ? 'bg-amber-500/12 border-amber-500 text-stone-900 shadow-xs'
-              : 'bg-stone-50 dark:bg-[#11100E] border-stone-200 dark:border-amber-500/[0.14] text-stone-700 dark:text-stone-300 hover:border-stone-300 dark:hover:border-amber-500/30'
+              : 'bg-stone-50 dark:bg-night-950 border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300 hover:border-stone-300 dark:hover:border-amber-500/30'
           }`}
         >
           <div className="w-9 h-9 rounded-lg bg-amber-400/15 border border-amber-400/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -218,7 +218,7 @@ export function ProfileView({
           className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
             theme === 'dark'
               ? 'bg-amber-500/15 border-amber-400 text-white shadow-xs'
-              : 'bg-stone-50 dark:bg-[#11100E] border-stone-200 dark:border-amber-500/[0.14] text-stone-700 dark:text-stone-300 hover:border-stone-300 dark:hover:border-amber-500/30'
+              : 'bg-stone-50 dark:bg-night-950 border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300 hover:border-stone-300 dark:hover:border-amber-500/30'
           }`}
         >
           <div className="w-9 h-9 rounded-lg bg-orange-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center shrink-0">
@@ -238,7 +238,7 @@ export function ProfileView({
   if (!user) {
     return (
       <div className="space-y-6 max-w-3xl">
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-8 text-center space-y-3">
+        <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-8 text-center space-y-3">
           <User className="w-8 h-8 text-amber-500 dark:text-amber-400 mx-auto" />
           <h2 className="text-lg font-bold text-stone-900 dark:text-white">Player Profile</h2>
           <p className="text-xs text-stone-600 dark:text-stone-400 max-w-md mx-auto">
@@ -247,7 +247,7 @@ export function ProfileView({
           <button
             type="button"
             onClick={onRequireAuth}
-            className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer"
+            className="px-5 py-2.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer"
           >
             Sign In
           </button>
@@ -458,7 +458,7 @@ export function ProfileView({
       </div>
 
       {/* Profile sections */}
-      <div role="tablist" aria-label="Profile sections" className="flex gap-1 overflow-x-auto rounded-full border border-stone-200 dark:border-amber-500/[0.14] bg-white dark:bg-[#1A1815] p-1">
+      <div role="tablist" aria-label="Profile sections" className="flex gap-1 overflow-x-auto rounded-full border border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 p-1">
         {PROFILE_TABS.map((t) => (
           <button
             key={t.id}
@@ -471,7 +471,7 @@ export function ProfileView({
             }}
             className={`flex-1 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold cursor-pointer transition-all duration-300 ${
               profileTab === t.id
-                ? 'scale-[1.04] bg-amber-500/25 text-amber-700 shadow-[0_0_14px_-4px_rgba(245,184,28,0.7)] dark:text-amber-300'
+                ? 'hd-seg-on'
                 : 'text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-white'
             }`}
           >
@@ -484,7 +484,7 @@ export function ProfileView({
       {profileTab === 'profile' && (
         <div className="space-y-6">
       {/* Avatar & Identity Card */}
-      <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-6 space-y-6">
+      <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-6 space-y-6">
         <div className="flex flex-wrap items-center gap-5">
           <PlayerAvatar
             username={username || user.username}
@@ -514,7 +514,7 @@ export function ProfileView({
                 type="button"
                 disabled={processingImage || saving}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 <Camera className="w-3.5 h-3.5" />
                 {processingImage ? 'Processing...' : avatarPreview ? 'Change Avatar' : 'Upload Avatar'}
@@ -525,7 +525,7 @@ export function ProfileView({
                   type="button"
                   disabled={processingImage || saving}
                   onClick={() => void handleRemoveAvatar()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-red-500/15 border border-stone-300 dark:border-amber-500/[0.14] text-xs text-stone-700 dark:text-stone-300 hover:text-red-600 dark:hover:text-red-400 cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-red-500/15 border border-stone-300 dark:border-[var(--hd-line)] text-xs text-stone-700 dark:text-stone-300 hover:text-red-600 dark:hover:text-red-400 cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Remove
@@ -540,7 +540,7 @@ export function ProfileView({
 
         <form
           onSubmit={(e) => void handleSaveProfile(e)}
-          className="pt-5 border-t border-stone-200 dark:border-amber-500/[0.12] space-y-4"
+          className="pt-5 border-t border-stone-200 dark:border-[var(--hd-line)] space-y-4"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -560,7 +560,7 @@ export function ProfileView({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="your_username"
-                className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3.5 py-2.5 text-sm font-mono text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                className="w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3.5 py-2.5 text-sm font-mono text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
               <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
                 3–20 characters: letters, numbers, and underscores only.
@@ -571,7 +571,7 @@ export function ProfileView({
               <label className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1.5">
                 Account Sign-In Method
               </label>
-              <div className="bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-lg px-3.5 py-2.5 text-sm text-stone-700 dark:text-stone-300 flex items-center justify-between">
+              <div className="bg-stone-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded-lg px-3.5 py-2.5 text-sm text-stone-700 dark:text-stone-300 flex items-center justify-between">
                 <span className="capitalize">
                   {user.authMethod === 'google' ? 'Google Sign-In' : 'Email & Password'}
                 </span>
@@ -599,7 +599,7 @@ export function ProfileView({
             <button
               type="submit"
               disabled={saving || processingImage}
-              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Username'}
             </button>
@@ -610,19 +610,19 @@ export function ProfileView({
 
       {/* Account Snapshot */}
       <div id="account-statistics" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+        <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4">
           <div className="text-xs text-stone-600 dark:text-stone-400">Main USDT Balance</div>
           <div className="text-lg font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-1">
             {formatUsd(user.totalBalanceUsd)}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+        <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4">
           <div className="text-xs text-stone-600 dark:text-stone-400">Total Wagered</div>
           <div className="text-lg font-mono tabular-nums font-bold text-orange-600 dark:text-orange-400 mt-1">
             {formatUsd(user.wagerCompletedUsd || 0)}
           </div>
         </div>
-        <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+        <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4">
           <div className="text-xs text-stone-600 dark:text-stone-400">Member Since</div>
           <div className="text-lg font-mono tabular-nums font-bold text-stone-800 dark:text-stone-200 mt-1">
             {new Date(user.createdAt).toLocaleDateString()}
@@ -636,7 +636,7 @@ export function ProfileView({
       {profileTab === 'security' && (
         <div className="space-y-6">
       {/* Password Change */}
-      <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-5 space-y-4">
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
             <LockKeyhole className="w-4 h-4" />
@@ -663,7 +663,7 @@ export function ProfileView({
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
                 aria-label="Current password"
-                className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                className="w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
               )}
               <input
@@ -676,7 +676,7 @@ export function ProfileView({
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password"
                 aria-label="New password"
-                className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                className="w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
               <input
                 type="password"
@@ -688,7 +688,7 @@ export function ProfileView({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
                 aria-label="Confirm new password"
-                className="w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                className="w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
               />
             </div>
             {passwordMessage && (
@@ -700,7 +700,7 @@ export function ProfileView({
               <button
                 type="submit"
                 disabled={passwordSaving}
-                className="px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 {passwordSaving ? 'Saving...' : user.authMethod === 'google' && !user.hasPassword ? 'Set Password' : 'Change Password'}
               </button>
@@ -721,7 +721,7 @@ export function ProfileView({
       {profileTab === 'kyc' && (
         <div className="space-y-6">
       {/* KYC Submission */}
-      <div id="identity-verification" className="scroll-mt-24 bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+      <div id="identity-verification" className="scroll-mt-24 bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -741,7 +741,7 @@ export function ProfileView({
                 ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300'
                 : user.kyc.status === 'rejected'
                   ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
-                  : 'bg-stone-100 dark:bg-[#11100E] border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300'
+                  : 'bg-stone-100 dark:bg-night-950 border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300'
           }`}>
             {user.kyc.status}
           </span>
@@ -772,7 +772,7 @@ export function ProfileView({
                   maxLength={100}
                   value={kycFullName}
                   onChange={(e) => setKycFullName(e.target.value)}
-                  className="mt-1 w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                  className="mt-1 w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                 />
               </label>
               <label className="text-xs text-stone-700 dark:text-stone-300">
@@ -782,7 +782,7 @@ export function ProfileView({
                   maxLength={64}
                   value={kycCountry}
                   onChange={(e) => setKycCountry(e.target.value)}
-                  className="mt-1 w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                  className="mt-1 w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                 />
               </label>
               <label className="text-xs text-stone-700 dark:text-stone-300">
@@ -792,7 +792,7 @@ export function ProfileView({
                   type="date"
                   value={kycDateOfBirth}
                   onChange={(e) => setKycDateOfBirth(e.target.value)}
-                  className="mt-1 w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                  className="mt-1 w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                 />
               </label>
               <label className="text-xs text-stone-700 dark:text-stone-300">
@@ -800,7 +800,7 @@ export function ProfileView({
                 <select
                   value={kycDocumentType}
                   onChange={(e) => setKycDocumentType(e.target.value as typeof kycDocumentType)}
-                  className="mt-1 w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                  className="mt-1 w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                 >
                   <option value="passport">Passport</option>
                   <option value="national_id">National ID</option>
@@ -815,7 +815,7 @@ export function ProfileView({
                   value={kycDocumentNumber}
                   onChange={(e) => setKycDocumentNumber(e.target.value)}
                   autoComplete="off"
-                  className="mt-1 w-full bg-stone-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
+                  className="mt-1 w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400"
                 />
               </label>
               <label className="text-xs text-stone-700 dark:text-stone-300">
@@ -825,7 +825,7 @@ export function ProfileView({
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(e) => setKycFrontFile(e.target.files?.[0] || null)}
-                  className="mt-1 block w-full text-xs text-stone-600 dark:text-stone-400 file:mr-2 file:px-3 file:py-2 file:rounded-md file:border file:border-stone-300 dark:file:border-stone-700 file:bg-stone-100 dark:file:bg-[#11100E] file:text-stone-800 dark:file:text-stone-200"
+                  className="mt-1 block w-full text-xs text-stone-600 dark:text-stone-400 file:mr-2 file:px-3 file:py-2 file:rounded-md file:border file:border-stone-300 dark:file:border-stone-700 file:bg-stone-100 dark:file:bg-night-950 file:text-stone-800 dark:file:text-stone-200"
                 />
                 {kycFrontFile && <span className="block mt-1 truncate">{kycFrontFile.name}</span>}
               </label>
@@ -837,7 +837,7 @@ export function ProfileView({
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={(e) => setKycBackFile(e.target.files?.[0] || null)}
-                    className="mt-1 block w-full text-xs text-stone-600 dark:text-stone-400 file:mr-2 file:px-3 file:py-2 file:rounded-md file:border file:border-stone-300 dark:file:border-stone-700 file:bg-stone-100 dark:file:bg-[#11100E] file:text-stone-800 dark:file:text-stone-200"
+                    className="mt-1 block w-full text-xs text-stone-600 dark:text-stone-400 file:mr-2 file:px-3 file:py-2 file:rounded-md file:border file:border-stone-300 dark:file:border-stone-700 file:bg-stone-100 dark:file:bg-night-950 file:text-stone-800 dark:file:text-stone-200"
                   />
                   {kycBackFile && <span className="block mt-1 truncate">{kycBackFile.name}</span>}
                 </label>
@@ -861,7 +861,7 @@ export function ProfileView({
               <button
                 type="submit"
                 disabled={kycSaving}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 text-stone-950 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 {kycSaving ? 'Uploading securely...' : 'Submit for Review'}
@@ -900,7 +900,7 @@ export function ProfileView({
       {profileTab === 'more' && (
         <div className="space-y-6">
       {/* Email Notifications & Promotions */}
-      <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -921,7 +921,7 @@ export function ProfileView({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] space-y-1">
+          <div className="p-3.5 rounded-xl bg-stone-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] space-y-1">
             <div className="font-semibold text-stone-900 dark:text-white">
               Deposit &amp; Withdrawal Receipts
             </div>
@@ -930,7 +930,7 @@ export function ProfileView({
             </p>
           </div>
 
-          <label className="p-3.5 rounded-xl bg-stone-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] flex items-start justify-between gap-3 cursor-pointer hover:border-amber-500/40 transition-colors">
+          <label className="p-3.5 rounded-xl bg-stone-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] flex items-start justify-between gap-3 cursor-pointer hover:border-amber-500/40 transition-colors">
             <div className="space-y-1">
               <div className="font-semibold text-stone-900 dark:text-white">
                 Promotions, Cash Codes &amp; Races

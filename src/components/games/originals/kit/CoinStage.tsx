@@ -27,7 +27,7 @@ const CSS = `
 .cf-coin.cf-go{animation:cf-spin ${TOSS_MS}ms cubic-bezier(.2,.6,.3,1) both}
 .cf-face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;
  background:radial-gradient(circle at 32% 28%,#fff6cf,#f0b93c 45%,#9a6410);border:5px solid #f8d98b;box-shadow:inset 0 0 0 4px #b27816,inset 0 6px 12px rgba(255,255,255,.4),0 0 22px rgba(240,185,60,.55)}
-.cf-face.cf-back{transform:rotateX(180deg);background:radial-gradient(circle at 32% 28%,#f4f0e8,#c9c2b0 45%,#7c7462);border-color:#e8e2d2;box-shadow:inset 0 0 0 4px #8d8573,inset 0 6px 12px rgba(255,255,255,.4),0 0 22px rgba(220,214,196,.45)}
+.cf-face.cf-back{transform:rotateX(180deg);background:radial-gradient(circle at 32% 28%,#EEF0FA,#c9c2b0 45%,#7c7462);border-color:#e8e2d2;box-shadow:inset 0 0 0 4px #8d8573,inset 0 6px 12px rgba(255,255,255,.4),0 0 22px rgba(220,214,196,.45)}
 .cf-burst{position:absolute;left:50%;bottom:100px;width:7px;height:7px;border-radius:50%;background:#ffe08a;box-shadow:0 0 10px #f4c24d;animation:cf-burst 1s ease-out both;pointer-events:none}
 @keyframes cf-arc{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-150px) scale(1.25)}100%{transform:translateY(0) scale(1)}}
 @keyframes cf-shadow{0%{transform:scale(1);opacity:.7}45%{transform:scale(.45);opacity:.3}100%{transform:scale(1);opacity:.7}}

@@ -30,7 +30,7 @@ export function SecurityView({
 
   if (!user) {
     return (
-      <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-10 text-center space-y-4">
+      <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-10 text-center space-y-4">
         <h2 className="text-xl font-bold text-stone-900 dark:text-white">
           Account Security &amp; Two-Factor Authentication
         </h2>
@@ -40,7 +40,7 @@ export function SecurityView({
         <button
           type="button"
           onClick={onRequireAuth}
-          className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer"
+          className="px-5 py-2.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-sm cursor-pointer"
         >
           Sign In to Continue
         </button>
@@ -109,7 +109,7 @@ export function SecurityView({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fade-up">
-      <div className="bg-white dark:bg-[#1A1815] border border-amber-500/35 rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-night-900 border border-amber-500/35 rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-amber-500 dark:text-amber-400" />
@@ -155,7 +155,7 @@ export function SecurityView({
               {recoveryCodes.map((code) => (
                 <div
                   key={code}
-                  className="bg-slate-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-white text-center"
+                  className="bg-slate-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded px-2.5 py-1.5 text-xs font-mono text-slate-900 dark:text-white text-center"
                 >
                   {code}
                 </div>
@@ -186,7 +186,7 @@ export function SecurityView({
                 value={disableCode}
                 onChange={(e) => setDisableCode(e.target.value)}
                 placeholder="123456"
-                className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
               />
             </div>
             {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
@@ -203,7 +203,7 @@ export function SecurityView({
             onSubmit={handleEnable}
             className="space-y-4 pt-2 border-t border-slate-200 dark:border-white/[0.08]"
           >
-            <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4">
+            <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4">
               <img
                 src={setupData.qrCodeDataUrl}
                 alt="2FA QR Code"
@@ -213,7 +213,7 @@ export function SecurityView({
                 <p className="text-slate-700 dark:text-slate-300">
                   Scan this QR code with your authenticator app, or enter the Base32 secret manually:
                 </p>
-                <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded px-2.5 py-2 font-mono text-amber-600 dark:text-amber-300 break-all">
+                <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded px-2.5 py-2 font-mono text-amber-600 dark:text-amber-300 break-all">
                   {setupData.secret}
                 </div>
               </div>
@@ -229,7 +229,7 @@ export function SecurityView({
                 value={verifyCode}
                 onChange={(e) => setVerifyCode(e.target.value)}
                 placeholder="000000"
-                className="w-full bg-slate-50 dark:bg-[#11100E] border border-stone-300 dark:border-amber-500/[0.14] rounded-lg px-3 py-2 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                className="w-full bg-slate-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -239,14 +239,14 @@ export function SecurityView({
               <button
                 type="submit"
                 disabled={loading}
-                className="px-4 py-2.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer"
+                className="px-4 py-2.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer"
               >
                 Verify &amp; Activate 2FA
               </button>
               <button
                 type="button"
                 onClick={() => setSetupData(null)}
-                className="px-4 py-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-[#23201C] dark:hover:bg-[#2B2730] text-stone-700 dark:text-stone-300 text-xs cursor-pointer"
+                className="px-4 py-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-800 text-stone-700 dark:text-stone-300 text-xs cursor-pointer"
               >
                 Cancel
               </button>
@@ -259,7 +259,7 @@ export function SecurityView({
               type="button"
               disabled={loading}
               onClick={handleStartSetup}
-              className="px-4 py-2.5 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer"
+              className="px-4 py-2.5 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 font-bold text-xs cursor-pointer"
             >
               Generate 2FA Secret &amp; QR Code
             </button>
@@ -268,7 +268,7 @@ export function SecurityView({
       </div>
 
       {/* Account & Provably Fair Summary */}
-      <div className="bg-white dark:bg-[#1A1815] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-5 space-y-4">
+      <div className="bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">
@@ -276,7 +276,7 @@ export function SecurityView({
           </h2>
         </div>
 
-        <div className="bg-slate-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4 space-y-2.5 text-xs">
+        <div className="bg-slate-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4 space-y-2.5 text-xs">
           <div className="flex justify-between">
             <span className="text-slate-600 dark:text-slate-400">Account Username</span>
             <span className="font-mono text-slate-900 dark:text-white">{user.username}</span>
@@ -297,7 +297,7 @@ export function SecurityView({
           </div>
         </div>
 
-        <div className="bg-slate-50 dark:bg-[#11100E] border border-stone-200 dark:border-amber-500/[0.14] rounded-xl p-4 space-y-2">
+        <div className="bg-slate-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4 space-y-2">
           <div className="text-xs text-slate-600 dark:text-slate-400">
             Active Server Seed SHA-256 Commitment
           </div>
@@ -307,7 +307,7 @@ export function SecurityView({
           <button
             type="button"
             onClick={onOpenFairness}
-            className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 hover:brightness-105 text-stone-950 text-xs font-bold cursor-pointer"
+            className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 hover:brightness-105 text-stone-950 text-xs font-bold cursor-pointer"
           >
             <ShieldCheck className="w-4 h-4" />
             Manage Seeds &amp; Verify Bets

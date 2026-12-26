@@ -141,7 +141,7 @@ export function VipProgressCard({ user }: { user: ClientUser }) {
   return (
     <div
       id="vip-progress"
-      className="bg-white dark:bg-[#1A1815] border border-amber-500/40 rounded-xl p-5 space-y-4 scroll-mt-24"
+      className="bg-white dark:bg-night-900 border border-amber-500/40 rounded-xl p-5 space-y-4 scroll-mt-24"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

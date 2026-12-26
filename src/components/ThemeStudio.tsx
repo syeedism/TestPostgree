@@ -126,7 +126,7 @@ export function ThemeStudio({ saved, onSaved }: Props) {
           setMsg('');
           setOpen((o) => !o);
         }}
-        className="fixed left-3 bottom-28 z-[96] inline-flex h-11 items-center gap-1.5 rounded-full border border-amber-400/50 bg-[#1A1815] px-3.5 text-xs font-bold text-amber-300 shadow-xl cursor-pointer hover:brightness-110 lg:bottom-6"
+        className="fixed left-3 bottom-28 z-[96] inline-flex h-11 items-center gap-1.5 rounded-full border border-amber-400/50 bg-night-900 px-3.5 text-xs font-bold text-amber-300 shadow-xl cursor-pointer hover:brightness-110 md:left-[16.5rem] lg:bottom-6"
         aria-label="Edit site look"
         title="Edit UI (admin only)"
       >
@@ -137,7 +137,7 @@ export function ThemeStudio({ saved, onSaved }: Props) {
         <div
           role="dialog"
           aria-label="Edit UI"
-          className="fixed inset-x-0 bottom-0 z-[97] max-h-[78vh] overflow-y-auto rounded-t-2xl border border-amber-500/30 bg-[#141210] p-4 text-[#F4F0E8] shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:rounded-2xl"
+          className="fixed inset-x-0 bottom-0 z-[97] max-h-[78vh] overflow-y-auto rounded-t-2xl border border-amber-500/30 bg-night-925 p-4 text-mist-50 shadow-2xl sm:inset-x-auto sm:bottom-4 sm:left-4 sm:w-[360px] sm:rounded-2xl"
         >
           <div className="mb-3 flex items-center justify-between">
             <div>
@@ -229,7 +229,7 @@ export function ThemeStudio({ saved, onSaved }: Props) {
               type="button"
               disabled={busy}
               onClick={() => void save(draft)}
-              className="flex-1 rounded-lg bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-500 py-2.5 text-sm font-extrabold text-stone-950 cursor-pointer disabled:opacity-60"
+              className="flex-1 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 py-2.5 text-sm font-extrabold text-stone-950 cursor-pointer disabled:opacity-60"
             >
               {busy ? 'Saving…' : 'Save for everyone'}
             </button>
