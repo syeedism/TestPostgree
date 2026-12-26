@@ -195,7 +195,7 @@ function IdentityForm({ user, onUserUpdate }: { user: ClientUser; onUserUpdate: 
                 onChange={(e) => setKycAttested(e.target.checked)}
                 className="mt-0.5 accent-amber-500"
               />
-              I confirm these details and identity documents belong to me and are accurate.
+              I confirm these details and identity documents belong to me and are accurate. I agree that AEGT, our verification service, checks them, including with AI.
             </label>
             {kycMessage && (
               <div className={`text-xs rounded-lg px-3 py-2 border ${kycMessage.ok ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'}`}>

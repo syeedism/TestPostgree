@@ -4,6 +4,7 @@
  */
 import type { Request, Response, Router } from 'express';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
+import { aegtEnabled, aegtNote, submitToAegt } from './aegt.ts';
 import { decryptKycDocument, encryptKycDocument } from './cryptoUtils.ts';
 import { imageWarnings } from './imageCheck.ts';
 import { checkAddressForm } from './kycAddressCore.ts';
@@ -79,6 +80,13 @@ async function decide(userId: string, status: 'verified' | 'rejected', reason: s
   return (r.rowCount ?? 0) > 0;
 }
 
+/** AEGT's pass counts only for the very document it saw, and only while that is still waiting. */
+export async function approveAddress(userId: string, submittedAt: number): Promise<boolean> {
+  const row = await load(userId);
+  if (row?.status !== 'pending' || row.submittedAt !== submittedAt) return false;
+  return decide(userId, 'verified', null);
+}
+
 type AuthedReq = Request & { authUser?: UserRecord };
 type Middleware = (req: AuthedReq, res: Response, next: () => void) => void;
 
@@ -87,6 +95,7 @@ interface Deps {
   requireAdmin: Middleware;
   parseImage: (dataUrl: unknown) => { buffer: Buffer; mimeType: string } | null;
   onSubmitted: (username: string) => void;
+  loadIdFront: (userId: string) => Promise<{ mime: string; data: Buffer } | null>;
   onReviewed: (admin: UserRecord, target: UserRecord, status: string, reason: string | null) => Promise<void>;
 }
 
@@ -118,7 +127,25 @@ export function registerKycAddressRoutes(router: Router, deps: Deps): void {
     if ('error' in checked) return res.status(400).json({ error: checked.error });
     const image = deps.parseImage(body.documentDataUrl);
     if (!image) return res.status(400).json({ error: 'Upload a clear photo of the document (PNG, JPEG or WebP, max 2.5 MB).' });
-    await save({ userId: user.id, status: 'pending', details: { ...checked.form }, document: encryptKycDocument(image.buffer), mime: image.mimeType, submittedAt: Date.now(), reason: null });
+    // The selfie only goes to AEGT for the face match; we do not keep it.
+    const selfie = body.selfieDataUrl ? deps.parseImage(body.selfieDataUrl) : null;
+    if (body.selfieDataUrl && !selfie) return res.status(400).json({ error: 'The selfie must be a PNG, JPEG or WebP photo, max 2.5 MB.' });
+    const submittedAt = Date.now();
+    await save({ userId: user.id, status: 'pending', details: { ...checked.form }, document: encryptKycDocument(image.buffer), mime: image.mimeType, submittedAt, reason: null });
+    if (selfie && aegtEnabled()) {
+      const idFront = await deps.loadIdFront(user.id).catch(() => null);
+      if (idFront) {
+        const f = checked.form;
+        submitToAegt(
+          { userId: user.id, level: 'level_3', docKey: String(submittedAt), warned: imageWarnings(image.buffer).length + imageWarnings(selfie.buffer).length > 0 },
+          {
+            level: 'level_3',
+            fields: { full_name: user.kyc.fullName, dob: user.kyc.dateOfBirth, nationality: user.kyc.country, document_type: user.kyc.documentType, address: `${f.address}, ${f.city} ${f.postcode}, ${f.country}`, min_age: 18, client_reference: user.id },
+            images: { id_front: idFront, selfie: { mime: selfie.mimeType, data: selfie.buffer }, proof_of_address: { mime: image.mimeType, data: image.buffer } },
+          }
+        );
+      }
+    }
     deps.onSubmitted(user.username);
     res.json(await summary(user));
   }));
@@ -132,7 +159,8 @@ export function registerKycAddressRoutes(router: Router, deps: Deps): void {
     const row = await load(req.params.userId, true);
     if (!row) return res.status(404).json({ error: 'No proof of address for this player.' });
     const file = decryptKycDocument(row.document);
-    res.json({ image: `data:${row.mime};base64,${file.toString('base64')}`, warnings: imageWarnings(file) });
+    const aegt = await aegtNote(req.params.userId, 'level_3');
+    res.json({ image: `data:${row.mime};base64,${file.toString('base64')}`, warnings: [...(aegt ? [aegt] : []), ...imageWarnings(file)] });
   }));
 
   router.post('/admin/kyc-address/:userId', deps.requireAdmin, run(async (req, res) => {

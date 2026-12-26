@@ -126,8 +126,9 @@ import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
-import { registerKycAddressRoutes } from './kycAddress.ts';
+import { approveAddress, registerKycAddressRoutes } from './kycAddress.ts';
 import { imageWarnings } from './imageCheck.ts';
+import { aegtNote, startAegt, submitToAegt } from './aegt.ts';
 import { chatTimeoutMessage, loadModerators, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
@@ -990,7 +991,31 @@ export function createApiRouter() {
   registerMaintenancePassRoutes(router, requireAdmin, (id) => store.users[id], async (admin, target, enabled) => {
     await appendAdminLog({ adminEmail: admin.email, action: enabled ? 'MAINTENANCE PASS ON' : 'MAINTENANCE PASS OFF', targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
   });
+  startAegt(async ({ userId, level, docKey }, line) => {
+    const user = store.users[userId];
+    if (!user) return;
+    if (level === 'level_3') {
+      if (user.kyc.status !== 'verified' || !(await approveAddress(userId, Number(docKey)))) return;
+      await appendAdminLog({ adminEmail: 'AEGT auto-check', action: 'KYC ADDRESS -> VERIFIED', targetUserId: user.id, targetUsername: user.username, reason: line.slice(0, 200) });
+      saveNow();
+      pushToAdmin('kyc', 'Address approved by AEGT', `${user.username} passed Level 2.`, { screen: 'users' });
+      return;
+    }
+    // Only the very submission AEGT saw, and only while it is still waiting.
+    if (user.kyc.status !== 'pending' || `${user.kyc.documentHash}:${user.kyc.submittedAt}` !== docKey) return;
+    user.kyc.status = 'verified';
+    user.kyc.verifiedAt = Date.now();
+    user.kyc.rejectionReason = undefined;
+    await appendAdminLog({ adminEmail: 'AEGT auto-check', action: 'KYC -> VERIFIED', targetUserId: user.id, targetUsername: user.username, reason: line.slice(0, 200) });
+    saveNow();
+    await upsertUserDb(user);
+    pushToAdmin('kyc', 'KYC approved by AEGT', `${user.username} passed Level 1.`, { screen: 'users' });
+  });
   registerKycAddressRoutes(router, {
+    loadIdFront: async (userId) => {
+      const kyc = await getKycWithDocumentsDb(userId);
+      return kyc?.frontDocumentEncrypted && kyc.frontDocumentMimeType ? { mime: kyc.frontDocumentMimeType, data: decryptKycDocument(kyc.frontDocumentEncrypted) } : null;
+    },
     requireAuth,
     requireAdmin,
     parseImage: parseKycDocument,
@@ -2488,6 +2513,17 @@ export function createApiRouter() {
     }
 
     pushToAdmin('kyc', 'KYC submitted', `${user.username} sent identity documents for review.`, { screen: 'users' });
+    submitToAegt(
+      { userId: user.id, level: 'level_1', docKey: `${docHash}:${now}`, warned: imageWarnings(frontDocument.buffer).length + (backDocument ? imageWarnings(backDocument.buffer).length : 0) > 0 },
+      {
+        level: 'level_1',
+        fields: { full_name: cleanName, dob: dateOfBirth, nationality: cleanCountry, document_type: documentType, document_number: cleanDoc, min_age: 18, client_reference: user.id },
+        images: {
+          id_front: { mime: frontDocument.mimeType, data: frontDocument.buffer },
+          ...(backDocument ? { id_back: { mime: backDocument.mimeType, data: backDocument.buffer } } : {}),
+        },
+      }
+    );
     res.json({ user: sanitizeUserForClient(user), status: 'pending' });
   });
 
@@ -4456,6 +4492,8 @@ export function createApiRouter() {
             }
           : null;
       const warnings = imageWarnings(front).map((w) => `Front: ${w}`);
+      const aegt = await aegtNote(target.id, 'level_1');
+      if (aegt) warnings.unshift(aegt);
       if (back) warnings.push(...imageWarnings(Buffer.from(back.dataUrl.split(',')[1], 'base64')).map((w) => `Back: ${w}`));
       res.setHeader('Cache-Control', 'no-store');
       res.json({

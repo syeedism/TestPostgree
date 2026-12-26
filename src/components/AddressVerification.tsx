@@ -12,6 +12,7 @@ export function AddressVerification() {
   const [info, setInfo] = useState<Summary | null>(null);
   const [form, setForm] = useState({ address: "", city: "", postcode: "", country: "", docType: "utility_bill", issuedOn: "" });
   const [file, setFile] = useState<File | null>(null);
+  const [selfie, setSelfie] = useState<File | null>(null);
   const [attested, setAttested] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,16 +26,18 @@ export function AddressVerification() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) return setError("Choose a photo of your document.");
+    if (!selfie) return setError("Add a selfie with your face clearly visible.");
     setBusy(true);
     setError("");
     try {
-      const documentDataUrl = await new Promise<string>((resolve, reject) => {
+      const read = (f: File) => new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
         reader.onerror = () => reject(new Error("Could not read the photo."));
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(f);
       });
-      setInfo(await apiRequest<Summary>("/api/kyc/address", { method: "POST", body: JSON.stringify({ ...form, documentDataUrl, attestationConfirmed: attested }) }));
+      const [documentDataUrl, selfieDataUrl] = await Promise.all([read(file), read(selfie)]);
+      setInfo(await apiRequest<Summary>("/api/kyc/address", { method: "POST", body: JSON.stringify({ ...form, documentDataUrl, selfieDataUrl, attestationConfirmed: attested }) }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the document.");
     } finally {
@@ -73,10 +76,11 @@ export function AddressVerification() {
             </label>
             <label className={label}>Date on the document<input required type="date" value={form.issuedOn} onChange={set("issuedOn")} className={field} /></label>
             <PhotoPicker label="Photo of the document" file={file} onPick={setFile} />
+            <PhotoPicker label="Selfie, face clearly visible" file={selfie} onPick={setSelfie} />
           </div>
           <label className="flex items-start gap-2 text-xs text-stone-700 dark:text-stone-300">
             <input type="checkbox" required checked={attested} onChange={(e) => setAttested(e.target.checked)} className="mt-0.5 accent-amber-500" />
-            I confirm this document is mine and has not been changed.
+            I confirm these are mine and unchanged. I agree that AEGT, our verification service, checks them, including with AI.
           </label>
           {error && <p className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
           <div className="flex justify-end">
