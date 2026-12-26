@@ -427,7 +427,7 @@ export function HomeView({
     if (deepLinkConsumed || typeof window === 'undefined') return null;
     deepLinkConsumed = true;
     const z = new URLSearchParams(window.location.search).get('open');
-    return z === 'original' || z === 'pvp' || z === 'studio' ? z : null;
+    return z === 'original' || z === 'pvp' || z === 'studio' || z === 'loan' ? z : null;
   });
   useEffect(() => {
     setStudioOpen(category === 'studio');
@@ -436,7 +436,7 @@ export function HomeView({
   useEffect(() => {
     const open = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
-      if (id === 'original' || id === 'pvp' || id === 'studio') setCategory(id);
+      if (id === 'original' || id === 'pvp' || id === 'studio' || id === 'loan') setCategory(id);
       else if (id === 'lobby') setCategory(null);
     };
     window.addEventListener('hourdrop:open-category', open);

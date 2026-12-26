@@ -85,6 +85,8 @@ export interface ClientUser {
   support?: boolean;
   /** DEV badge: can edit the site look for everyone. */
   dev?: boolean;
+  /** DEGEN badge: can ask the platform for a loan. */
+  degen?: boolean;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';

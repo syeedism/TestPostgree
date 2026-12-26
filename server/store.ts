@@ -1397,6 +1397,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     moderator: isChatModerator(user.id),
     support: hasBadge(user.id, 'support'),
     dev: hasBadge(user.id, 'dev'),
+    degen: hasBadge(user.id, 'degen'),
     suspended: user.suspended,
     suspensionReason: user.suspensionReason,
     theme: user.theme === 'light' ? 'light' : 'dark',

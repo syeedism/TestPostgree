@@ -28,10 +28,10 @@ const incognito = new Set<string>();
 const hiddenTips = new Set<string>();
 const noRequests = new Set<string>();
 const noMessages = new Set<string>();
-/** Given by the admin. Mod and streamer are the existing moderator and stream permissions, so support and dev live here. */
-export const BADGES = ['support', 'dev'] as const;
+/** Given by the admin. Mod and streamer are the existing moderator and stream permissions, so support, dev and degen live here. DEGEN lets a player ask for a loan. */
+export const BADGES = ['support', 'dev', 'degen'] as const;
 export type Badge = (typeof BADGES)[number];
-const badges: Record<Badge, Set<string>> = { support: new Set(), dev: new Set() };
+const badges: Record<Badge, Set<string>> = { support: new Set(), dev: new Set(), degen: new Set() };
 export const hasBadge = (userId: string, badge: Badge): boolean => badges[badge].has(userId);
 
 const toggle = (set: Set<string>, id: string, on: boolean) => void (on ? set.add(id) : set.delete(id));
@@ -74,7 +74,7 @@ export function loadSocial(): Promise<void> {
     const p = db();
     if (!p) return;
     for (const q of TABLES) await p.query(q);
-    for (const set of [incognito, hiddenTips, noRequests, noMessages, badges.support, badges.dev]) set.clear();
+    for (const set of [incognito, hiddenTips, noRequests, noMessages, badges.support, badges.dev, badges.degen]) set.clear();
     for (const r of (await p.query('SELECT user_id, incognito, hide_tips, no_requests, no_messages FROM social_privacy')).rows) {
       remember(r.user_id, { incognito: r.incognito, hideTips: r.hide_tips, allowRequests: !r.no_requests, messages: r.no_messages ? 'none' : 'friends' });
     }
@@ -236,10 +236,11 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     ...(badges.support.has(id) ? ['support'] : []),
     ...(deps.streamerIds().includes(id) ? ['streamer'] : []),
     ...(badges.dev.has(id) ? ['dev'] : []),
+    ...(badges.degen.has(id) ? ['degen'] : []),
   ];
 
   router.get('/badges', run(async (_req, res) => {
-    const ids = new Set([...deps.moderatorIds(), ...badges.support, ...deps.streamerIds(), ...badges.dev]);
+    const ids = new Set([...deps.moderatorIds(), ...badges.support, ...deps.streamerIds(), ...badges.dev, ...badges.degen]);
     res.json({ badges: Object.fromEntries([...ids].map((id) => [id, badgesOf(id)])) });
   }));
 
@@ -247,7 +248,7 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     const target = deps.getUser(String(req.params.id));
     const { badge, enabled } = (req.body ?? {}) as { badge?: unknown; enabled?: unknown };
     if (!target) return res.status(404).json({ error: 'Player not found.' });
-    if (typeof enabled !== 'boolean' || !['mod', 'support', 'streamer', 'dev'].includes(badge as string)) throw new Error('Choose mod, support, streamer or dev.');
+    if (typeof enabled !== 'boolean' || !['mod', 'support', 'streamer', 'dev', 'degen'].includes(badge as string)) throw new Error('Choose mod, support, streamer, dev or degen.');
     if (badge === 'mod') await deps.setModerator(target.id, enabled);
     else if (badge === 'streamer') await deps.setStreamer(target.id, enabled, me.email);
     else await setBadge(target.id, badge as Badge, enabled);

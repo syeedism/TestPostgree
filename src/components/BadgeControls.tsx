@@ -7,6 +7,7 @@ const OPTIONS = [
   ['support', 'Support', 'See player details and answer personal chats'],
   ['streamer', 'Streamer', 'Can always go live'],
   ['dev', 'Dev', 'Edit the site look for everyone: colours, fonts, zoom and where any element sits'],
+  ['degen', 'DEGEN', 'Can ask HourDrop for a loan of up to $500 from the Loan tab; you approve each one'],
 ] as const;
 
 /** Admin only: gives or removes a badge together with its powers. */
@@ -16,7 +17,8 @@ export function BadgeControls({ userId }: { userId: string }) {
   const [error, setError] = useState('');
 
   const flip = async (badge: string, label: string, enabled: boolean, power: string) => {
-    if (!window.confirm(`${enabled ? 'Give' : 'Remove'} the ${label} badge?\n${power}.\nEvery badge also gets into the site during maintenance.`)) return;
+    const maint = badge === 'degen' ? 'This badge does not get into the site during maintenance.' : 'This badge also gets into the site during maintenance.';
+    if (!window.confirm(`${enabled ? 'Give' : 'Remove'} the ${label} badge?\n${power}.\n${maint}`)) return;
     setBusy(true);
     setError('');
     try {
