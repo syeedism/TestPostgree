@@ -78,6 +78,8 @@ export interface ClientUser {
   /** True when an email + password is set (always for local accounts; optional for Google sign-ups). */
   hasPassword?: boolean;
   isAdmin: boolean;
+  /** The admin lets this player use the site during maintenance. */
+  maintenancePass?: boolean;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';

@@ -22,6 +22,7 @@ import type {
   PokerTournamentPayout,
   UserRecord,
 } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export interface InternalPokerSeat {
   seatIndex: number;
@@ -1068,7 +1069,7 @@ export function performPokerAction(
 export function validateUserCanPlayPoker(user: UserRecord): string | null {
   if (user.suspended) return 'Account is suspended.';
   const settings = store.rainConfig.siteSettings;
-  if (settings?.maintenanceMode && !user.isAdmin) {
+  if (settings?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     return settings.maintenanceMessage || 'Platform maintenance is in progress.';
   }
   if (settings?.disabledGames?.includes('poker') && !user.isAdmin) {

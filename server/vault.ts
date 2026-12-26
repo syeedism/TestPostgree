@@ -11,6 +11,7 @@ import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserWalletUpdated } from './rainEngine.ts';
 import { recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export const VAULT_MIN_USD = 1;
 export const VAULT_MAX_LOCK_DAYS = 365;
@@ -71,7 +72,7 @@ function guard(user: UserRecord) {
   if (user.suspended) throw new Error('Suspended accounts cannot use the Vault.');
   if (user.isAdmin) throw new Error('Admin accounts cannot use the Vault.');
   const site = store.rainConfig.siteSettings;
-  if (site?.maintenanceMode) throw new Error(site.maintenanceMessage || 'Platform maintenance in progress.');
+  if (site?.maintenanceMode && !hasMaintenancePass(user.id)) throw new Error(site.maintenanceMessage || 'Platform maintenance in progress.');
 }
 
 /** Moves `amount` from the Main Wallet into a new Vault position. lockDays null/0 = flexible. */

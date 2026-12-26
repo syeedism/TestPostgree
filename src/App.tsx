@@ -2032,7 +2032,7 @@ export default function App() {
         </div>
       )}
 
-      {siteSettings.maintenanceMode && !user?.isAdmin && (
+      {siteSettings.maintenanceMode && !user?.isAdmin && !user?.maintenancePass && (
         <MaintenancePage
           siteSettings={siteSettings}
           user={user}
@@ -2055,7 +2055,7 @@ export default function App() {
       />
 
       <FloatingGameWindows
-        games={siteSettings.maintenanceMode && !user?.isAdmin ? [] : openedGames}
+        games={siteSettings.maintenanceMode && !user?.isAdmin && !user?.maintenancePass ? [] : openedGames}
         onFocus={focusGameWindow}
         onClose={closeGameWindow}
         renderGame={(openedGameWindow, isTop) => (

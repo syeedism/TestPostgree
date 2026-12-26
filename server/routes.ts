@@ -128,6 +128,7 @@ import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
 import { registerKycAddressRoutes } from './kycAddress.ts';
 import { imageWarnings } from './imageCheck.ts';
+import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
@@ -722,6 +723,7 @@ export function createApiRouter() {
   router.use(async (req: Request, res: Response, next: NextFunction) => {
     try {
       await ensureDbLoaded();
+      await loadMaintenancePasses();
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
       res.status(503).json({ error: 'Database is initializing or unavailable. Please try again.' });
@@ -927,6 +929,9 @@ export function createApiRouter() {
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
   registerMaintenanceGameRoutes(router, requireAuth);
+  registerMaintenancePassRoutes(router, requireAdmin, (id) => store.users[id], async (admin, target, enabled) => {
+    await appendAdminLog({ adminEmail: admin.email, action: enabled ? 'MAINTENANCE PASS ON' : 'MAINTENANCE PASS OFF', targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
+  });
   registerKycAddressRoutes(router, {
     requireAuth,
     requireAdmin,
@@ -1800,7 +1805,7 @@ export function createApiRouter() {
       return;
     }
     const settings = getSiteSettings();
-    if (settings.maintenanceMode && !user.isAdmin) {
+    if (settings.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
       res.status(503).json({ error: settings.maintenanceMessage || 'Platform maintenance in progress.' });
       return;
     }
@@ -2195,7 +2200,7 @@ export function createApiRouter() {
       return;
     }
     const settings = getSiteSettings();
-    if (settings.maintenanceMode && !user.isAdmin) {
+    if (settings.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
       res.status(503).json({ error: settings.maintenanceMessage || 'Platform maintenance in progress.' });
       return;
     }
@@ -3399,7 +3404,7 @@ export function createApiRouter() {
       return;
     }
     const settings = getSiteSettings();
-    if (settings.maintenanceMode && !user.isAdmin) {
+    if (settings.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
       res.status(503).json({ error: settings.maintenanceMessage || 'Platform maintenance in progress.' });
       return;
     }

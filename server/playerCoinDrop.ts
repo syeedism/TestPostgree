@@ -8,6 +8,7 @@ import { getPlayerTipLimits } from './playerTips.ts';
 import { createCoinDrop, notifyUserWalletUpdated } from './rainEngine.ts';
 import { recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { CoinDropRecord, UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export async function startPlayerCoinDrop(
   user: UserRecord,
@@ -17,7 +18,7 @@ export async function startPlayerCoinDrop(
   if (!limits.enabled) throw new Error('Player tipping and drops are turned off by Admin.');
   if (user.suspended) throw new Error('Suspended accounts cannot start coin drops.');
   const settings = store.rainConfig.siteSettings;
-  if (settings?.maintenanceMode) throw new Error(settings.maintenanceMessage || 'Platform maintenance in progress.');
+  if (settings?.maintenanceMode && !hasMaintenancePass(user.id)) throw new Error(settings.maintenanceMessage || 'Platform maintenance in progress.');
   if (!user.hasDeposited) throw new Error('Make a deposit first to unlock coin drops.');
 
   const pot = Math.round(Number(input.potUsdt) * 100) / 100;

@@ -2,6 +2,7 @@ import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserTransactionEvent, notifyUserWalletUpdated } from './rainEngine.ts';
 import { recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -44,7 +45,7 @@ export async function sendPlayerTip(
   if (!limits.enabled) throw new Error('Player tipping is turned off by Admin.');
   if (sender.suspended) throw new Error('Suspended accounts cannot send tips.');
   const settings = store.rainConfig.siteSettings;
-  if (settings?.maintenanceMode) throw new Error(settings.maintenanceMessage || 'Platform maintenance in progress.');
+  if (settings?.maintenanceMode && !hasMaintenancePass(sender.id)) throw new Error(settings.maintenanceMessage || 'Platform maintenance in progress.');
   if (!sender.hasDeposited) throw new Error('Make a deposit first to unlock tipping.');
 
   let target = input.toUserId ? store.users[input.toUserId] : undefined;

@@ -30,6 +30,7 @@ export default defineConfig({
     '!app_releases',
     '!maintenance_rewards',
     '!kyc_address',
+    '!maintenance_passes',
     '!app_release_chunks',
     '!vault_positions',
     '!app_bonus_claims',

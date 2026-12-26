@@ -43,6 +43,7 @@ import type {
   UserRecord,
   WalletType,
 } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export const LUDO_TURN_TIMEOUT_MS = 25_000;
 const BOT_ROLL_DELAY_MS = 700;
@@ -238,7 +239,7 @@ function validateLudoCreateOrJoin(
 ): string | null {
   if (user.suspended) return 'Account is suspended.';
   const settings = store.rainConfig.siteSettings;
-  if (settings?.maintenanceMode && !user.isAdmin) {
+  if (settings?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     return settings.maintenanceMessage || 'Platform maintenance is in progress.';
   }
   if (settings?.disabledGames?.includes('ludo') && !user.isAdmin) {

@@ -32,6 +32,7 @@ import {
   savePlatformStateDb,
   seedInitialStateToDb,
 } from '../src/db/repository.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export const ADMIN_EMAIL = 'syeedly@gmail.com';
 export const SERVER_BOOT_ID = `boot_${crypto.randomUUID().slice(0, 12)}`;
@@ -1390,6 +1391,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     authMethod: user.authMethod,
     hasPassword: Boolean(user.passwordHash),
     isAdmin: isVerifiedAdmin,
+    maintenancePass: hasMaintenancePass(user.id),
     suspended: user.suspended,
     suspensionReason: user.suspensionReason,
     theme: user.theme === 'light' ? 'light' : 'dark',

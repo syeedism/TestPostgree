@@ -2,6 +2,7 @@ import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserWalletUpdated } from './rainEngine.ts';
 import { addWalletWagerRequirement, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { RakebackState, UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export type RakebackPeriod = 'weekly' | 'monthly';
 
@@ -122,7 +123,7 @@ export async function claimRakeback(user: UserRecord, period: RakebackPeriod): P
   if (!cfg.enabled) throw new Error('Rakeback is currently turned off by Admin.');
   if (user.suspended) throw new Error('Suspended accounts cannot claim rakeback.');
   const maintenance = store.rainConfig.siteSettings;
-  if (maintenance?.maintenanceMode && !user.isAdmin) {
+  if (maintenance?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     throw new Error(maintenance.maintenanceMessage || 'Platform maintenance in progress.');
   }
   const rb = rollRakeback(user);

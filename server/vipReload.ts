@@ -9,6 +9,7 @@ import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserWalletUpdated } from './rainEngine.ts';
 import { addWalletWagerRequirement, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export interface VipReload {
   id: string;
@@ -108,7 +109,7 @@ export async function listRecentReloads(limit = 100): Promise<Array<VipReload & 
 export async function claimVipReload(user: UserRecord, id: string): Promise<{ amount: number; wagerMult: number }> {
   if (user.suspended) throw new Error('Suspended accounts cannot claim bonuses.');
   const site = store.rainConfig.siteSettings;
-  if (site?.maintenanceMode && !user.isAdmin) throw new Error(site.maintenanceMessage || 'Platform maintenance in progress.');
+  if (site?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) throw new Error(site.maintenanceMessage || 'Platform maintenance in progress.');
   const p = await pool();
   let rec: VipReload | null = null;
   if (!p) {

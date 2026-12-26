@@ -12,6 +12,7 @@ import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserWalletUpdated } from './rainEngine.ts';
 import { addWalletWagerRequirement, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { AffiliateState, UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export interface AffiliateSettings {
   enabled: boolean;
@@ -198,7 +199,7 @@ export async function claimAffiliate(user: UserRecord): Promise<{ amount: number
   if (!cfg.enabled) throw new Error('The affiliate program is currently turned off by Admin.');
   if (user.suspended) throw new Error('Suspended accounts cannot claim affiliate earnings.');
   const site = store.rainConfig.siteSettings;
-  if (site?.maintenanceMode && !user.isAdmin) {
+  if (site?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     throw new Error(site.maintenanceMessage || 'Platform maintenance in progress.');
   }
   const aff = (user.affiliate ??= blank());

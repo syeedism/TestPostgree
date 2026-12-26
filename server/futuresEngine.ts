@@ -16,6 +16,7 @@ import { getFuturesPrice, getFuturesPrices } from './futuresPrices.ts';
 import { notifyUserWalletUpdated } from './rainEngine.ts';
 import { isDbLoaded, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { FuturesPositionRecord, UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 export const FUTURES_MIN_MARGIN_USD = 0.5;
 export const FUTURES_MAX_OPEN_PER_USER = 10;
@@ -51,7 +52,7 @@ function round2(n: number): number {
 function gateError(user: UserRecord, limits: FuturesLimits): string | null {
   if (user.suspended) return 'Account is suspended.';
   const settings = store.rainConfig.siteSettings;
-  if (settings?.maintenanceMode && !user.isAdmin) {
+  if (settings?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     return settings.maintenanceMessage || 'Platform maintenance is in progress.';
   }
   if (!limits.enabled && !user.isAdmin) return 'Futures trading is currently disabled by Admin.';

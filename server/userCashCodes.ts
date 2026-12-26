@@ -3,6 +3,7 @@ import { upsertCashCodeDb, upsertTransactionDb, upsertUserDb } from '../src/db/r
 import { notifyUserWalletUpdated } from './rainEngine.ts';
 import { recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { CashCodeRecord, UserRecord } from './types.ts';
+import { hasMaintenancePass } from './maintenancePass.ts';
 
 const DAY_MS = 86_400_000;
 
@@ -54,7 +55,7 @@ export async function createUserCashCode(
   const limits = getUserCashCodeLimits();
   if (user.suspended) throw new Error('Suspended accounts cannot create cash codes.');
   const settings = store.rainConfig.siteSettings;
-  if (settings?.maintenanceMode && !user.isAdmin) {
+  if (settings?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     throw new Error(settings.maintenanceMessage || 'Platform maintenance in progress.');
   }
   if (!settings?.cashCodesEnabled && !user.isAdmin) throw new Error('Cash codes are paused by Admin.');
