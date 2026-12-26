@@ -17,6 +17,8 @@ export interface AegtResult {
   nameMatches: boolean | null;
   faceMatches: boolean | null;
   summary: string;
+  /** Names of the checks AEGT answered "false" to. */
+  failed: string[];
 }
 
 /** Null when the photos are too large to send. */
@@ -38,7 +40,8 @@ export function parseAegt(json: unknown): AegtResult | null {
     ageOk: bool(j.age_ok),
     nameMatches: bool(j.checks?.name_matches),
     faceMatches: bool(j.checks?.face_matches),
-    summary: String(j.summary ?? '').replace(/[<>]/g, '').slice(0, 300),
+    summary: String(j.summary ?? '').replace(/[<>]/g, '').slice(0, 600),
+    failed: Object.entries((j.checks ?? {}) as Record<string, unknown>).filter(([, v]) => v === false).map(([k]) => k),
   };
 }
 
@@ -50,3 +53,23 @@ export function mayAutoApprove(level: string, result: AegtResult, localWarnings:
 
 export const aegtLine = (status: string, riskScore: number | null, summary: string, ref: string): string =>
   `AEGT: ${status.replace('_', ' ')}${riskScore === null ? '' : ` · risk ${riskScore}/100`}${summary ? ` · ${summary}` : ''}${ref ? ` (${ref})` : ''}`;
+
+const REASONS: [RegExp, string][] = [
+  [/name/i, 'The name you typed does not match your ID. Copy it exactly as printed, with the same spelling.'],
+  [/dob|birth/i, 'The date of birth does not match your ID.'],
+  [/number/i, 'The document number does not match your ID.'],
+  [/age/i, 'The age requirement could not be confirmed.'],
+  [/face|selfie/i, 'The selfie could not be matched to the photo on your ID.'],
+  [/address/i, 'The address does not match your proof of address.'],
+  [/expir|recent|date/i, 'A document is expired or too old.'],
+  [/read|legib|quality|clear/i, 'A photo is not clear enough to read. Use good light and show the whole document.'],
+];
+
+/** What the player is told when the automatic check did not pass them. General on purpose. */
+export function playerReasons(result: AegtResult, localWarnings: string[]): string[] {
+  const failed = [...result.failed, ...(result.ageOk === false ? ['age'] : []), ...(result.nameMatches === false ? ['name'] : []), ...(result.faceMatches === false ? ['face'] : [])];
+  const found = new Set(failed.map((key) => REASONS.find(([pattern]) => pattern.test(key))?.[1]).filter((t): t is string => Boolean(t)));
+  if (localWarnings.length) found.add('A photo may be a screenshot or edited copy, or has no camera details. Use an original photo taken with your camera.');
+  if (!found.size) found.add('The automatic check could not confirm your documents with certainty.');
+  return [...found];
+}

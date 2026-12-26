@@ -3,7 +3,7 @@
  * when AEGT is unreachable or unsure, nothing changes. Table listed in tablesFilter so db:push never drops it.
  */
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
-import { aegtBody, aegtLine, mayAutoApprove, parseAegt, type AegtRequest, type AegtResult } from './aegtCore.ts';
+import { aegtBody, aegtLine, mayAutoApprove, parseAegt, playerReasons, type AegtRequest, type AegtResult } from './aegtCore.ts';
 
 const TABLE_SQL = `CREATE TABLE IF NOT EXISTS "aegt_checks" (
   "user_id" text NOT NULL,
@@ -35,6 +35,7 @@ async function pool() {
   const p = createPool();
   if (p && !ensured) {
     await p.query(TABLE_SQL);
+    await p.query('ALTER TABLE "aegt_checks" ADD COLUMN IF NOT EXISTS "reasons" text');
     ensured = true;
   }
   return p ?? null;
@@ -44,9 +45,9 @@ async function record(c: Check, r: AegtResult): Promise<void> {
   const p = await pool();
   if (p) {
     await p.query(
-      `INSERT INTO aegt_checks (user_id, level, ref, status, risk_score, summary, doc_key, warned, checked_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (user_id, level) DO UPDATE SET ref = $3, status = $4, risk_score = $5, summary = $6, doc_key = $7, warned = $8, checked_at = $9`,
-      [c.userId, c.level, r.ref, r.status, r.riskScore === null ? null : Math.round(r.riskScore), r.summary, c.docKey, c.warned, Date.now()]
+      `INSERT INTO aegt_checks (user_id, level, ref, status, risk_score, summary, doc_key, warned, checked_at, reasons) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (user_id, level) DO UPDATE SET ref = $3, status = $4, risk_score = $5, summary = $6, doc_key = $7, warned = $8, checked_at = $9, reasons = $10`,
+      [c.userId, c.level, r.ref, r.status, r.riskScore === null ? null : Math.round(r.riskScore), r.summary, c.docKey, c.warned, Date.now(), JSON.stringify(playerReasons(r, c.warned ? ['warning'] : []))]
     );
   }
   if (mayAutoApprove(c.level, r, c.warned ? ['warning'] : [])) await approve(c, aegtLine(r.status, r.riskScore, r.summary, r.ref));
@@ -85,6 +86,17 @@ export async function aegtNote(userId: string, level: 'level_1' | 'level_3'): Pr
     return row ? aegtLine(row.status, row.risk_score, row.summary, row.ref) : null;
   } catch {
     return null;
+  }
+}
+
+/** Why this very submission was not passed automatically. Empty while AEGT is still checking, or if it passed. */
+export async function aegtReasons(userId: string, level: 'level_1' | 'level_3', docKey: string): Promise<string[]> {
+  try {
+    const p = await pool();
+    const row = p && (await p.query(`SELECT reasons FROM aegt_checks WHERE user_id = $1 AND level = $2 AND doc_key = $3 AND status <> 'approved' OR user_id = $1 AND level = $2 AND doc_key = $3 AND warned`, [userId, level, docKey])).rows[0];
+    return row?.reasons ? JSON.parse(row.reasons) : [];
+  } catch {
+    return [];
   }
 }
 

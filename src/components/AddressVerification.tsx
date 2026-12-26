@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
 import { PhotoPicker } from "./PhotoPicker";
+import { KycReasons } from "./KycReasons";
 
-interface Summary { level1: boolean; status: "unverified" | "pending" | "verified" | "rejected"; reason: string | null }
+interface Summary { level1: boolean; status: "unverified" | "pending" | "verified" | "rejected"; reason: string | null; checks?: string[] }
 
 const field = "mt-1 w-full bg-stone-50 dark:bg-night-950 border border-stone-300 dark:border-[var(--hd-line)] rounded-lg px-3 py-2.5 text-sm text-stone-900 dark:text-white focus:outline-none focus:border-amber-400";
 const label = "text-xs text-stone-700 dark:text-stone-300";
@@ -56,6 +57,7 @@ export function AddressVerification() {
         <span className="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300">{info.status}</span>
       </div>
       {info.status === "pending" && <p className="text-xs text-amber-700 dark:text-amber-300">Your document is awaiting review.</p>}
+      {info.status === "pending" && <KycReasons checks={info.checks} />}
       {info.status === "verified" && <p className="text-xs text-emerald-700 dark:text-emerald-300">Your address has been verified.</p>}
       {info.status === "rejected" && info.reason && <p className="text-xs text-rose-700 dark:text-rose-300">Review note: {info.reason}</p>}
       {!info.level1 ? (

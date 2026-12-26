@@ -128,7 +128,7 @@ import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
 import { approveAddress, registerKycAddressRoutes } from './kycAddress.ts';
 import { imageWarnings } from './imageCheck.ts';
-import { aegtNote, startAegt, submitToAegt } from './aegt.ts';
+import { aegtNote, aegtReasons, startAegt, submitToAegt } from './aegt.ts';
 import { chatTimeoutMessage, loadModerators, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
@@ -2525,6 +2525,11 @@ export function createApiRouter() {
       }
     );
     res.json({ user: sanitizeUserForClient(user), status: 'pending' });
+  });
+
+  router.get('/kyc/check-result', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const { kyc, id } = req.authUser!;
+    res.json({ status: kyc.status, checks: kyc.status === 'pending' ? await aegtReasons(id, 'level_1', `${kyc.documentHash}:${kyc.submittedAt}`) : [] });
   });
 
   // =======================

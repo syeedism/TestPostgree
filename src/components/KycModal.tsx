@@ -5,6 +5,8 @@ import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
 import { AddressVerification } from './AddressVerification';
 import { PhotoPicker } from './PhotoPicker';
+import { KycReasons } from './KycReasons';
+import { AegtBadge } from './AegtBadge';
 
 const KYC_ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
@@ -41,6 +43,23 @@ function IdentityForm({ user, onUserUpdate }: { user: ClientUser; onUserUpdate: 
   const [kycAttested, setKycAttested] = useState(false);
   const [kycSaving, setKycSaving] = useState(false);
   const [kycMessage, setKycMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [checks, setChecks] = useState<string[]>([]);
+  // The automatic check takes a minute or two, so ask a few times while the popup is open.
+  useEffect(() => {
+    setChecks([]);
+    if (user.kyc.status !== 'pending') return;
+    let left = 16;
+    const ask = () => apiRequest<{ status: ClientUser['kyc']['status']; checks: string[] }>('/api/kyc/check-result')
+      .then((r) => {
+        setChecks(r.checks);
+        if (r.status !== user.kyc.status) onUserUpdate({ ...user, kyc: { ...user.kyc, status: r.status } });
+        if (r.checks.length) left = 0;
+      })
+      .catch(() => {});
+    void ask();
+    const timer = window.setInterval(() => (left-- > 0 ? void ask() : window.clearInterval(timer)), 10_000);
+    return () => window.clearInterval(timer);
+  }, [user.kyc.status, user.kyc.submittedAt]);
   const handleSubmitKyc = async (e: React.FormEvent) => {
     e.preventDefault();
     setKycMessage(null);
@@ -95,7 +114,7 @@ function IdentityForm({ user, onUserUpdate }: { user: ClientUser; onUserUpdate: 
             <div>
               <h2 className="text-sm font-semibold text-stone-900 dark:text-white">Identity Verification (KYC)</h2>
               <p className="text-xs text-stone-600 dark:text-stone-400 mt-0.5">
-                Identity documents are encrypted and available only to admins reviewing your submission.
+                Identity documents are encrypted. They are checked by AEGT, our verification service, and by our admins.
               </p>
             </div>
           </div>
@@ -117,6 +136,7 @@ function IdentityForm({ user, onUserUpdate }: { user: ClientUser; onUserUpdate: 
             Your documents are awaiting manual admin review.
           </p>
         )}
+        {user.kyc.status === 'pending' && <KycReasons checks={checks} />}
         {user.kyc.status === 'verified' && (
           <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-3 py-2">
             Your identity has been verified.
@@ -132,6 +152,7 @@ function IdentityForm({ user, onUserUpdate }: { user: ClientUser; onUserUpdate: 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-xs text-stone-700 dark:text-stone-300">
                 Full legal name
+                <span className="block text-[11px] text-amber-700 dark:text-amber-300">Type it exactly as printed on your ID.</span>
                 <input
                   required
                   maxLength={100}
@@ -264,6 +285,7 @@ export function KycModal({ user, onUserUpdate }: { user: ClientUser; onUserUpdat
           </button>
         </div>
         <div className="space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <AegtBadge />
           <IdentityForm user={user} onUserUpdate={onUserUpdate} />
           {/* Reloads when Level 1 changes. */}
           <AddressVerification key={user.kyc.status} />

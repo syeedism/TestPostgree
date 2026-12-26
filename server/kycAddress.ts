@@ -4,7 +4,7 @@
  */
 import type { Request, Response, Router } from 'express';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
-import { aegtEnabled, aegtNote, submitToAegt } from './aegt.ts';
+import { aegtEnabled, aegtNote, aegtReasons, submitToAegt } from './aegt.ts';
 import { decryptKycDocument, encryptKycDocument } from './cryptoUtils.ts';
 import { imageWarnings } from './imageCheck.ts';
 import { checkAddressForm } from './kycAddressCore.ts';
@@ -110,7 +110,8 @@ export function registerKycAddressRoutes(router: Router, deps: Deps): void {
   };
   const summary = async (user: UserRecord) => {
     const row = await load(user.id);
-    return { level1: user.kyc.status === 'verified', status: row?.status ?? 'unverified', reason: row?.reason ?? null };
+    const checks = row?.status === 'pending' ? await aegtReasons(user.id, 'level_3', String(row.submittedAt)) : [];
+    return { level1: user.kyc.status === 'verified', status: row?.status ?? 'unverified', reason: row?.reason ?? null, checks };
   };
 
   router.get('/kyc/address', deps.requireAuth, run(async (req, res) => res.json(await summary(req.authUser!))));
