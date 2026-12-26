@@ -54,7 +54,6 @@ import type {
 } from '../types';
 import type { AppSectionId } from './AppSidebar';
 import { HomeProfileCard } from './HomeProfileCard';
-import { RainCard } from './RainHourglass';
 import { PlayerTimerCard } from './PlayerTimerCard';
 import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
@@ -415,8 +414,6 @@ export function HomeView({
   siteSettings,
   promoBanners,
   rainConfig,
-  currentRainRound,
-  nextRainAt,
   recentBets = [],
   onNavigateSection,
   onLaunchGame,
@@ -529,25 +526,17 @@ export function HomeView({
     <div className="space-y-4 sm:space-y-6 pb-2 w-full">
       {user && <PlayerTimerCard userId={user.id} />}
 
-      {/* Banner row: who you are (or the welcome), and the sand running to the next rain. */}
+      {/* Banner: who you are, or the welcome for guests. */}
       {category === null && openFolder === null && (
-        <div className="hd-strip gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          {user ? (
-            <HomeProfileCard
-              user={user}
-              onNavigateSection={onNavigateSection}
-              onOpenTournament={(code) => { if (code) openTournament(code); else { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } } onLaunchGame('poker'); }}
-            />
-          ) : (
-            <GuestHero brandName={brandName} onSignIn={onRequireAuth} onLaunchGame={onLaunchGame} />
-          )}
-          <RainCard
-            rainConfig={rainConfig}
-            currentRainRound={currentRainRound}
-            nextRainAt={nextRainAt}
-            onOpen={() => onNavigateSection('rain')}
+        user ? (
+          <HomeProfileCard
+            user={user}
+            onNavigateSection={onNavigateSection}
+            onOpenTournament={(code) => { if (code) openTournament(code); else { try { sessionStorage.setItem('hd-open-mtt', '*'); } catch { /* ignore */ } } onLaunchGame('poker'); }}
           />
-        </div>
+        ) : (
+          <GuestHero brandName={brandName} onSignIn={onRequireAuth} onLaunchGame={onLaunchGame} />
+        )
       )}
 
       {/* Offers: VIP transfer and the admin's promotions side by side. */}
