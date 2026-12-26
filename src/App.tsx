@@ -72,6 +72,7 @@ import { FloatingGameWindows, MAX_FLOATING_GAMES } from './components/games/Floa
 import { RainView } from './components/RainView';
 import { WalletView } from './components/WalletView';
 import { ProfileView, requestProfileTab } from './components/ProfileView';
+import { isVipReloadNotification, refreshVipReloads } from './lib/vipReload';
 import { SecurityView } from './components/SecurityView';
 import { AdminConsoleView } from './components/AdminConsoleView';
 import { PlayerAvatar } from './components/PlayerAvatar';
@@ -260,6 +261,11 @@ export default function App() {
     () => typeof window === 'undefined' || window.innerWidth >= 1180
   );
   /** Opens the chat panel (side panel on wide screens, sheet on phones) on the Personal tab. */
+  const openVipReloads = useCallback(() => {
+    requestProfileTab('vip');
+    setSection('profile');
+    window.setTimeout(() => document.getElementById('hd-vip-reload')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+  }, []);
   const openFriendsChat = useCallback(() => {
     if (window.matchMedia('(min-width: 1024px)').matches) setDesktopChatOpen(true);
     else setMobileChatOpen(true);
@@ -928,6 +934,7 @@ export default function App() {
             setLatestSupportMessage(msg);
           } else if (payload.event === 'tx:notification') {
             const notif = payload.data as TxNotification;
+            if (isVipReloadNotification(notif.id)) refreshVipReloads();
             if ((notif.type === 'deposit' || notif.type === 'withdrawal' || notif.type === 'admin') && notif.status !== 'pending') {
               setTxPopups((prev) => (prev.some((n) => n.id === notif.id) ? prev : [...prev, notif].slice(-5)));
               soundFX.win();
@@ -1422,6 +1429,7 @@ export default function App() {
                   onGoToWallet={() => setSection('wallet')}
                   onGoToAdmin={() => setSection('admin')}
                   onOpenChat={openFriendsChat}
+        onOpenVip={openVipReloads}
                 />
                 <div className="relative" ref={profileMenuRef}>
                   <button
@@ -1572,6 +1580,7 @@ export default function App() {
           onGoToWallet={() => setSection('wallet')}
           onGoToAdmin={() => setSection('admin')}
           onOpenChat={openFriendsChat}
+        onOpenVip={openVipReloads}
         />
       )}
 
@@ -2125,6 +2134,7 @@ export default function App() {
         onDismiss={(id) => setTxPopups((prev) => prev.filter((n) => n.id !== id))}
         onGoToWallet={() => setSection('wallet')}
         onOpenChat={openFriendsChat}
+        onOpenVip={openVipReloads}
       />
 
       {user && (
