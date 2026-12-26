@@ -6,11 +6,12 @@ import { AdminRainBotCard } from './AdminRainBotCard';
 import { AdminPokerBots } from './AdminPokerBots';
 import { AdminLiveStreams } from './AdminLiveStreams';
 import { AdminKycExport } from './AdminKycExport';
-import { AdminAddressReview } from './AdminAddressReview';
+import { AdminKycTab } from './AdminKycTab';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
 import {
+  ShieldCheck,
   ArrowDownUp,
   ArrowLeft,
   Bell,
@@ -180,7 +181,7 @@ function AdminAppPairButton() {
   );
 }
 
-type AdminTab = 'requests' | 'history' | 'users' | 'vip' | 'futures' | 'chat' | 'ai' | 'platform';
+type AdminTab = 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'futures' | 'chat' | 'ai' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
@@ -2978,6 +2979,11 @@ export function AdminConsoleView({
               icon: ArrowDownUp,
             },
             {
+              id: 'kyc',
+              label: `KYC (${users.filter((u) => u.kycStatus === 'pending').length})`,
+              icon: ShieldCheck,
+            },
+            {
               id: 'history',
               label: `History (${allTransactions.length})`,
               icon: History,
@@ -3752,9 +3758,10 @@ export function AdminConsoleView({
       )}
 
       {/* TAB 3: ALL USERS & FULL DETAILS INSPECTOR */}
+      {activeTab === 'kyc' && <AdminKycTab onChanged={() => void fetchOverview()} />}
+
       {activeTab === 'users' && (
         <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
-          <AdminAddressReview />
           <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
