@@ -3407,6 +3407,22 @@ export function createApiRouter() {
       }
       const note = typeof b.note === 'string' ? b.note.trim().slice(0, 140) : '';
       const count = await grantVipReloads(ids, { amountUsd, wagerMult, note, expiresInDays });
+      // Tell each player where to claim it; the popup and bell offer an "Open VIP" button for these ids.
+      const now = Date.now();
+      const wagerText = wagerMult > 0 ? ` It goes to your Bonus Wallet with a ${wagerMult}x wager.` : ' It goes to your Main Wallet.';
+      for (const id of ids) {
+        const nid = `ntf_vipreload_${now.toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
+        notifyUserTransactionEvent(id, {
+          id: nid,
+          txId: nid,
+          type: 'admin',
+          status: 'approved',
+          amount: 0,
+          title: 'VIP Reload',
+          message: `You have a $${amountUsd.toFixed(2)} VIP Reload to claim in Profile > VIP.${wagerText}`,
+          createdAt: now,
+        });
+      }
       await appendAdminLog({
         adminEmail: req.authUser!.email,
         action: 'vip_reload_grant',

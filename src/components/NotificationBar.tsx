@@ -1,4 +1,5 @@
 import { isSocialNotification } from '../lib/social';
+import { isVipReloadNotification } from '../lib/vipReload';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -25,6 +26,7 @@ interface NotificationBarProps {
   onGoToAdmin: () => void;
   /** Friend request notifications open the chat instead of the wallet. */
   onOpenChat?: () => void;
+  onOpenVip?: () => void;
 }
 
 export function NotificationBar({
@@ -37,6 +39,7 @@ export function NotificationBar({
   onGoToWallet,
   onGoToAdmin,
   onOpenChat,
+  onOpenVip,
 }: NotificationBarProps) {
   const unreadUser = userNotifications.filter((n) => !n.read);
   const unreadAdmin = isAdmin ? adminAlerts.filter((a) => !a.read) : [];
@@ -142,11 +145,18 @@ export function NotificationBar({
                 onClick={() => {
                   onDismissUserNotification(latestUser.id);
                   if (isSocialNotification(latestUser.id) && onOpenChat) onOpenChat();
+                  else if (isVipReloadNotification(latestUser.id) && onOpenVip) onOpenVip();
                   else onGoToWallet();
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-stone-100 dark:bg-night-950 dark:hover:bg-night-850 border border-stone-300 dark:border-[var(--hd-line)] text-[11px] font-medium text-amber-700 dark:text-amber-400 cursor-pointer"
               >
-                <span>{isSocialNotification(latestUser.id) && onOpenChat ? 'Open chat' : 'Open Wallet'}</span>
+                <span>
+                  {isSocialNotification(latestUser.id) && onOpenChat
+                    ? 'Open chat'
+                    : isVipReloadNotification(latestUser.id) && onOpenVip
+                      ? 'Open VIP'
+                      : 'Open Wallet'}
+                </span>
                 <ArrowRight className="w-3 h-3" />
               </button>
               <button
@@ -174,6 +184,7 @@ interface NotificationBellProps {
   onGoToWallet: () => void;
   onGoToAdmin: () => void;
   onOpenChat?: () => void;
+  onOpenVip?: () => void;
 }
 
 export function NotificationBell({
@@ -184,6 +195,7 @@ export function NotificationBell({
   onGoToWallet,
   onGoToAdmin,
   onOpenChat,
+  onOpenVip,
 }: NotificationBellProps) {
   const [open, setOpen] = useState(false);
   const unreadCount =
@@ -259,6 +271,7 @@ export function NotificationBell({
                 onClick={() => {
                   setOpen(false);
                   if (isSocialNotification(n.id) && onOpenChat) onOpenChat();
+                  else if (isVipReloadNotification(n.id) && onOpenVip) onOpenVip();
                   else onGoToWallet();
                 }}
                 className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-colors flex items-start gap-2.5 cursor-pointer ${

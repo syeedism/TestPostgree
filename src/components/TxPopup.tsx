@@ -1,4 +1,5 @@
 import { isSocialNotification } from '../lib/social';
+import { isVipReloadNotification } from '../lib/vipReload';
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Megaphone, X, XCircle } from 'lucide-react';
 import type { TxNotification } from '../types';
@@ -8,11 +9,12 @@ interface Props {
   onDismiss: (id: string) => void;
   /** Friend request notifications open the chat instead of the wallet. */
   onOpenChat?: () => void;
+  onOpenVip?: () => void;
   onGoToWallet: () => void;
 }
 
 /** Pop-up shown when a deposit is credited or a withdrawal is approved (or rejected). */
-export function TxPopup({ items, onDismiss, onGoToWallet, onOpenChat }: Props) {
+export function TxPopup({ items, onDismiss, onGoToWallet, onOpenChat, onOpenVip }: Props) {
   const current = items[0];
 
   useEffect(() => {
@@ -102,6 +104,19 @@ export function TxPopup({ items, onDismiss, onGoToWallet, onOpenChat }: Props) {
             data-testid="popup-open-chat"
           >
             Open chat
+          </button>
+          )}
+          {isVipReloadNotification(current.id) && onOpenVip && (
+          <button
+            type="button"
+            onClick={() => {
+              onDismiss(current.id);
+              onOpenVip();
+            }}
+            className="flex-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-4 py-2.5 text-sm font-extrabold text-stone-950 hover:brightness-105"
+            data-testid="popup-open-vip"
+          >
+            Open VIP
           </button>
           )}
           {!isSocialNotification(current.id) && (!isAdminMsg || current.amount > 0) && (

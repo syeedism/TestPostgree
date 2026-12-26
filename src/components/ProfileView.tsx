@@ -11,6 +11,7 @@ import { PWAInstallCard } from './PWAInstallPrompt';
 import { openKyc } from './KycModal';
 import { VipBadge, VipProgressCard, getUserVipTierId } from './VipBadge';
 import { WagerMilestonesCard } from './WagerProgress';
+import { VipReloadCard } from './VipReloadCard';
 
 interface ProfileViewProps {
   /** Android app link bonus, when the admin has turned it on. */
@@ -542,6 +543,8 @@ export function ProfileView({
 
       {profileTab === 'vip' && (
         <div className="space-y-6">
+      <VipReloadCard user={user} onUserUpdate={onUserUpdate} />
+
       <div id="hd-vip-club">
         <VipProgressCard user={user} />
       </div>
