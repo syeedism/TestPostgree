@@ -1,3 +1,4 @@
+import { BadgeControls } from './BadgeControls';
 import AdminChatGames from './AdminChatGames';
 import { AdminAppRelease } from './AdminAppRelease';
 import { AdminApiPort } from './AdminApiPort';
@@ -130,6 +131,9 @@ interface AdminConsoleViewProps {
   queueRefreshTick?: number;
   latestSupportMessage?: SupportMessage | null;
   focusPersonalChatUserId?: string | null;
+  /** Opens this player's full admin details (from their player card). */
+  focusDetailUserId?: string | null;
+  onConsumeFocusDetail?: () => void;
   siteSettings?: SiteSettings;
   onConsumeFocusPersonalChat?: () => void;
   onConfigUpdated: (cfg: RainConfig) => void;
@@ -278,6 +282,8 @@ export function AdminConsoleView({
   queueRefreshTick = 0,
   latestSupportMessage = null,
   focusPersonalChatUserId = null,
+  focusDetailUserId = null,
+  onConsumeFocusDetail,
   siteSettings: propSiteSettings,
   onConsumeFocusPersonalChat,
   onConfigUpdated,
@@ -942,6 +948,12 @@ export function AdminConsoleView({
       setDetailLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!focusDetailUserId) return;
+    void openUserDetails(focusDetailUserId);
+    onConsumeFocusDetail?.();
+  }, [focusDetailUserId]);
 
   const handleExportUser = async (userId: string, format: 'png' | 'pdf') => {
     setExportBusyId(`${userId}:${format}`);
@@ -8971,6 +8983,7 @@ export function AdminConsoleView({
                       {userDetails.user.email} · {userDetails.user.id}
                     </p>
                   )}
+                  {userDetails && !userDetails.user.isAdmin && <BadgeControls userId={userDetails.user.id} />}
                 </div>
               </div>
               <button

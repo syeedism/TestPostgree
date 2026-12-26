@@ -129,9 +129,10 @@ import { addressStatus, decideAddress, registerKycAddressRoutes, saveAegtAddress
 import { imageWarnings } from './imageCheck.ts';
 import { aegtEnabled, aegtNote, aegtReasons, createAegtSession, recordAegt, startAegt } from './aegt.ts';
 import { openCallback, parseAegt } from './aegtCore.ts';
-import { chatTimeoutMessage, loadModerators, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
+import { hasBadge, isIncognito, loadSocial, registerSocialRoutes, tipIsPrivate, useSocialDb } from './social.ts';
+import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, setModerator, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { hasMaintenancePass, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
-import { registerLiveStreamRoutes } from './liveStreams.ts';
+import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
 import { bonusCap } from './bonusCap.ts';
@@ -236,6 +237,7 @@ import {
   notifyAdminWalletQueueChanged,
   notifyUserTransactionEvent,
   notifyUserWalletUpdated,
+  notifySocial,
   postBotChatMessage,
   reconcileSchedulersNow,
   sendSupportMessageWs,
@@ -698,6 +700,8 @@ export function createApiRouter() {
       await ensureDbLoaded();
       await loadMaintenancePasses();
       await loadModerators();
+      await loadSocial();
+      await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
       res.status(503).json({ error: 'Database is initializing or unavailable. Please try again.' });
@@ -903,11 +907,38 @@ export function createApiRouter() {
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
   registerMaintenanceGameRoutes(router, requireAuth);
+  const supportDeskView = (u: UserRecord) => {
+    const txs = store.transactions.filter((t) => t.userId === u.id);
+    return {
+      id: u.id,
+      username: u.username,
+      email: u.email,
+      joinedAt: u.createdAt,
+      lastActiveAt: u.lastActiveAt,
+      suspended: u.suspended,
+      suspensionReason: u.suspensionReason ?? '',
+      vipTier: resolveVipStatus(u.wagerCompletedUsd, u.vipBadgeOverride).tier?.id ?? null,
+      kyc: u.kyc.status,
+      kycReason: u.kyc.rejectionReason ?? '',
+      mainUsdt: u.balances.USDT || 0,
+      bonusUsdt: u.bonusBalanceUsdt || 0,
+      rainUsdt: u.rainBalanceUsdt || 0,
+      depositedUsd: u.totalDepositedUsd || 0,
+      withdrawnUsd: txs.filter((t) => t.type === 'withdrawal' && t.status === 'approved').reduce((n, t) => n + Math.abs(t.usdValue || t.amount || 0), 0),
+      wagerUsd: u.wagerCompletedUsd || 0,
+      bonusWagerLeftUsd: u.bonusWagerRemainingUsd || 0,
+      rainWagerLeftUsd: u.rainWagerRemainingUsd || 0,
+      transactions: txs.sort((a, b) => b.createdAt - a.createdAt).slice(0, 20)
+        .map((t) => ({ id: t.id, type: t.type, amount: t.amount, currency: t.currency, status: t.status || 'approved', createdAt: t.createdAt })),
+    };
+  };
   useModeratorDb(() => (isPostgresConfigured() ? createPool() : null));
   registerModeratorRoutes(router, {
     requireAuth,
     requireAdmin,
     findUser: (id) => store.users[id],
+    isSupport: (id) => hasBadge(id, 'support'),
+    playerDetail: (u) => supportDeskView(u),
     chat: () => store.chatMessages,
     pinnedId: () => store.pinnedChatMessageId,
     support: () => store.supportMessages || [],
@@ -3133,6 +3164,33 @@ export function createApiRouter() {
     res.json({ limits: getUserCashCodeLimits(), codes: mine, balance: user.balances.USDT || 0 });
   });
 
+  useSocialDb(() => (isPostgresConfigured() ? createPool() ?? null : null));
+  registerSocialRoutes(router, {
+    requireAuth,
+    getUser: (key) => store.users[key] ?? store.users[store.usernameIndex[key.replace(/^@/, '').toLowerCase()] ?? ''],
+    isAdmin: (u) => u.isAdmin && u.email.toLowerCase() === ADMIN_EMAIL && u.authMethod === 'google',
+    vipTier: (u) => resolveVipStatus(u.wagerCompletedUsd, u.vipBadgeOverride).tier?.id ?? null,
+    ping: (userId) => notifySocial(userId),
+    requireAdmin,
+    isModerator: isChatModerator,
+    setModerator,
+    moderatorIds: chatModeratorIds,
+    setStreamer: setStreamPermission,
+    streamerIds,
+    badgesChanged: (userId) => {
+      broadcastEvent('badges:update', {});
+      notifyUserWalletUpdated(userId);
+    },
+    log: async (actor, action, target) => {
+      await appendAdminLog({ adminEmail: actor.email, action, targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
+    },
+    notify: (userId, title, message) => {
+      const now = Date.now();
+      const id = `ntf_social_${now.toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
+      notifyUserTransactionEvent(userId, { id, txId: id, type: 'admin', status: 'approved', amount: 0, title, message, createdAt: now });
+    },
+  });
+
   router.get('/tips/limits', (_req: AuthedRequest, res: Response) => {
     res.json(getPlayerTipLimits());
   });
@@ -3147,7 +3205,8 @@ export function createApiRouter() {
         amountUsdt: Number(body.amountUsdt),
         note: typeof body.note === 'string' ? body.note : undefined,
       });
-      broadcastChatMessage({
+      const target = store.users[store.usernameIndex[result.toUsername.toLowerCase()]];
+      if (!tipIsPrivate(user.id, target?.id ?? '')) broadcastChatMessage({
         id: `msg-${crypto.randomUUID()}`,
         userId: 'system',
         username: 'SYSTEM',

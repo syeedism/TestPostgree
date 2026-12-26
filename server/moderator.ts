@@ -24,6 +24,7 @@ export function useModeratorDb(connect: () => Pool | null): void {
 }
 
 export const isChatModerator = (userId: string): boolean => moderators.has(userId);
+export const chatModeratorIds = (): string[] => [...moderators];
 
 /** The message to show a player who is timed out of chat, or null when they may write. */
 export function chatTimeoutMessage(userId: string, now = Date.now()): string | null {
@@ -69,6 +70,9 @@ export interface ModeratorDeps {
   requireAuth: Mw;
   requireAdmin: Mw;
   findUser: (id: string) => UserRecord | undefined;
+  /** Support badge: the personal chats and player details, without the chat moderation powers. */
+  isSupport?: (userId: string) => boolean;
+  playerDetail?: (user: UserRecord) => unknown;
   chat: () => ChatMessage[];
   pinnedId: () => string | null;
   support: () => SupportMessage[];
@@ -96,6 +100,25 @@ export function registerModeratorRoutes(router: Router, deps: ModeratorDeps): vo
       }
       next();
     });
+  const supports = (userId: string) => Boolean(deps.isSupport?.(userId));
+  const onlyDesk: Mw = (req: Req, res, next) =>
+    void deps.requireAuth(req, res, () => {
+      const u = req.authUser;
+      if (!u || u.suspended || !(moderators.has(u.id) || supports(u.id))) {
+        res.status(403).json({ error: 'Support staff only.' });
+        return;
+      }
+      next();
+    });
+
+  router.get('/mod/players/:userId', onlyDesk, run(async (req, res) => {
+    if (!supports(req.authUser!.id)) return res.status(403).json({ error: 'Support staff only.' });
+    const target = deps.findUser(req.params.userId);
+    if (!target || target.isAdmin) return res.status(404).json({ error: 'Player not found.' });
+    await deps.log(req.authUser!, 'SUPPORT VIEWED PLAYER', target, 'Opened player details');
+    res.json({ player: deps.playerDetail?.(target) });
+  }));
+
   /** Staff cannot be acted on: the admin and other moderators. */
   const isStaff = (userId: string) => Boolean(deps.findUser(userId)?.isAdmin) || moderators.has(userId);
 
@@ -144,7 +167,7 @@ export function registerModeratorRoutes(router: Router, deps: ModeratorDeps): vo
     res.json({ ok: true });
   }));
 
-  router.get('/mod/inbox', onlyModerator, run(async (_req, res) => {
+  router.get('/mod/inbox', onlyDesk, run(async (_req, res) => {
     const threads = new Map<string, SupportMessage[]>();
     for (const m of deps.support()) {
       if (deps.findUser(m.userId)?.isAdmin) continue;
@@ -165,7 +188,7 @@ export function registerModeratorRoutes(router: Router, deps: ModeratorDeps): vo
     });
   }));
 
-  router.post('/mod/inbox/:userId/reply', onlyModerator, run(async (req, res) => {
+  router.post('/mod/inbox/:userId/reply', onlyDesk, run(async (req, res) => {
     const target = deps.findUser(req.params.userId);
     const text = String((req.body as { text?: unknown } | undefined)?.text ?? '').trim();
     if (!target || target.isAdmin) return res.status(404).json({ error: 'Player not found.' });
@@ -175,7 +198,7 @@ export function registerModeratorRoutes(router: Router, deps: ModeratorDeps): vo
     res.json({ ok: true });
   }));
 
-  router.post('/mod/inbox/:userId/read', onlyModerator, run(async (req, res) => {
+  router.post('/mod/inbox/:userId/read', onlyDesk, run(async (req, res) => {
     await deps.markRead(req.params.userId);
     res.json({ ok: true });
   }));

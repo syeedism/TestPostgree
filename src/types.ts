@@ -82,6 +82,7 @@ export interface ClientUser {
   maintenancePass?: boolean;
   /** Chosen by the admin to look after chat and support. */
   moderator?: boolean;
+  support?: boolean;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';

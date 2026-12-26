@@ -77,6 +77,7 @@ import { AdminConsoleView } from './components/AdminConsoleView';
 import { PlayerAvatar } from './components/PlayerAvatar';
 import { NotificationBar, NotificationBell } from './components/NotificationBar';
 import { PersonalChatBox } from './components/PersonalChatBox';
+import { PlayerCard } from './components/PlayerCard';
 import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
@@ -264,6 +265,8 @@ export default function App() {
   const [focusPersonalChatUserId, setFocusPersonalChatUserId] = useState<string | null>(null);
   const [latestSupportMessage, setLatestSupportMessage] = useState<SupportMessage | null>(null);
   const [personalChatOpen, setPersonalChatOpen] = useState(false);
+  const requireAuthModal = useCallback(() => setAuthModalOpen(true), []);
+  const [focusDetailUserId, setFocusDetailUserId] = useState<string | null>(null);
 
   const [userNotifications, setUserNotifications] = useState<TxNotification[]>([]);
   const [txPopups, setTxPopups] = useState<TxNotification[]>([]);
@@ -900,6 +903,10 @@ export default function App() {
           } else if (payload.event === 'games:result') {
             const d = payload.data as { messageId: string; meta: Record<string, unknown> };
             setChatMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, meta: d.meta } : m)));
+          } else if (payload.event === 'social:update') {
+            window.dispatchEvent(new Event('social:update'));
+          } else if (payload.event === 'badges:update') {
+            window.dispatchEvent(new Event('badges:update'));
           } else if (payload.event === 'support:remove') {
             // Drop the cached newest message so no screen adds a deleted one back.
             setLatestSupportMessage(null);
@@ -1754,6 +1761,8 @@ export default function App() {
                 queueRefreshTick={adminQueueTick}
                 latestSupportMessage={latestSupportMessage}
                 focusPersonalChatUserId={focusPersonalChatUserId}
+                focusDetailUserId={focusDetailUserId}
+                onConsumeFocusDetail={() => setFocusDetailUserId(null)}
                 siteSettings={siteSettings}
                 onConsumeFocusPersonalChat={() => setFocusPersonalChatUserId(null)}
                 onConfigUpdated={setRainConfig}
@@ -2108,7 +2117,7 @@ export default function App() {
       )}
 
       {user && <KycModal user={user} onUserUpdate={handleUserUpdate} />}
-      {user?.moderator && <ModeratorPanel />}
+      {(user?.moderator || user?.support) && <ModeratorPanel key={`${user.moderator}-${user.support}`} moderator={Boolean(user.moderator)} support={Boolean(user.support)} />}
 
       <AuthModal
         open={authModalOpen}
@@ -2134,6 +2143,22 @@ export default function App() {
         onUserUpdate={handleUserUpdate}
         inspectBet={inspectBet}
         onBetsUpdate={setRecentBets}
+      />
+
+      <PlayerCard
+        user={user}
+        onRequireAuth={requireAuthModal}
+        onUserUpdate={handleUserUpdate}
+        onOpenChat={() => {
+          if (window.matchMedia('(min-width: 1024px)').matches) setDesktopChatOpen(true);
+          else setMobileChatOpen(true);
+        }}
+        onOpenInAdmin={(uid) => {
+          setMobileChatOpen(false);
+          setChatRoomOpen(false);
+          setSection('admin');
+          setFocusDetailUserId(uid);
+        }}
       />
 
       <PersonalChatBox

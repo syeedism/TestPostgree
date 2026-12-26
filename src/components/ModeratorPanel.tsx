@@ -8,10 +8,18 @@ interface Thread { userId: string; username: string; unread: number; messages: {
 
 const small = 'rounded-lg border border-slate-400/40 px-2.5 py-1 text-[11px] font-semibold cursor-pointer disabled:opacity-40';
 
-/** The moderator's desk: public chat on one tab, players' personal chats on the other. */
-export function ModeratorPanel() {
+interface Detail {
+  username: string; email: string; joinedAt: number; lastActiveAt: number; suspended: boolean; suspensionReason: string; vipTier: string | null;
+  kyc: string; kycReason: string; mainUsdt: number; bonusUsdt: number; rainUsdt: number; depositedUsd: number; withdrawnUsd: number;
+  wagerUsd: number; bonusWagerLeftUsd: number; rainWagerLeftUsd: number;
+  transactions: { id: string; type: string; amount: number; currency: string; status: string; createdAt: number }[];
+}
+
+/** The staff desk: public chat for moderators; personal chats for moderators and support; player details for support. */
+export function ModeratorPanel({ moderator, support }: { moderator: boolean; support: boolean }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<'chat' | 'inbox'>('chat');
+  const [tab, setTab] = useState<'chat' | 'inbox'>(moderator ? 'chat' : 'inbox');
+  const [detail, setDetail] = useState<Detail | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [openThread, setOpenThread] = useState('');
@@ -35,6 +43,28 @@ export function ModeratorPanel() {
     return () => window.clearInterval(timer);
   }, [open, load]);
 
+  // A player card can send support staff straight to that player.
+  useEffect(() => {
+    const show = (e: Event) => {
+      setOpen(true);
+      setTab('inbox');
+      setDetail(null);
+      setError('');
+      setOpenThread(String((e as CustomEvent).detail));
+    };
+    window.addEventListener('desk:open', show);
+    return () => window.removeEventListener('desk:open', show);
+  }, []);
+
+  const showDetail = async (userId: string) => {
+    setError('');
+    try {
+      setDetail((await apiRequest<{ player: Detail }>(`/api/mod/players/${userId}`)).player);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load the player.');
+    }
+  };
+
   const post = async (path: string, body: unknown = {}) => {
     setBusy(true);
     setError('');
@@ -50,18 +80,19 @@ export function ModeratorPanel() {
     }
   };
 
-  const thread = threads.find((t) => t.userId === openThread);
+  // A player with no messages yet still has a chat that staff can start.
+  const thread = threads.find((t) => t.userId === openThread) ?? (openThread ? { userId: openThread, username: 'player', unread: 0, messages: [] } : undefined);
   return createPortal(
     <>
       <button type="button" onClick={() => setOpen(true)} className="fixed bottom-24 left-3 z-[60] flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-lg cursor-pointer">
-        <Shield className="h-4 w-4" /> Mod
+        <Shield className="h-4 w-4" /> {moderator ? 'Mod' : 'Support'}
       </button>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/75 sm:items-center sm:p-4" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <section role="dialog" aria-modal="true" aria-label="Moderator" className="wallet-themed-surface flex h-[88dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-t-3xl border sm:rounded-3xl text-slate-900 dark:text-white">
             <div className="flex items-center gap-2 border-b border-slate-400/30 p-3">
-              {(['chat', 'inbox'] as const).map((t) => (
-                <button key={t} type="button" onClick={() => { setTab(t); setOpenThread(''); setError(''); }} className={`${small} ${tab === t ? 'bg-emerald-600 text-white' : ''}`}>
+              {(moderator ? (['chat', 'inbox'] as const) : (['inbox'] as const)).map((t) => (
+                <button key={t} type="button" onClick={() => { setTab(t); setOpenThread(''); setDetail(null); setError(''); }} className={`${small} ${tab === t ? 'bg-emerald-600 text-white' : ''}`}>
                   {t === 'chat' ? 'Public chat' : 'Personal chats'}
                 </button>
               ))}
@@ -97,7 +128,23 @@ export function ModeratorPanel() {
               ))}
               {tab === 'inbox' && thread && (
                 <>
-                  <button type="button" className={small} onClick={() => setOpenThread('')}>← All chats</button>
+                  <div className="flex gap-1.5">
+                    <button type="button" className={small} onClick={() => { setOpenThread(''); setDetail(null); }}>← All chats</button>
+                    {support && <button type="button" className={small} onClick={() => (detail ? setDetail(null) : void showDetail(thread.userId))}>{detail ? 'Hide details' : 'Player details'}</button>}
+                  </div>
+                  {detail && (
+                    <div className="space-y-1 rounded-lg border border-slate-400/25 p-2">
+                      <p><strong>{detail.username}</strong> · {detail.email}</p>
+                      <p>Joined {new Date(detail.joinedAt).toLocaleDateString()} · last active {new Date(detail.lastActiveAt).toLocaleString()}</p>
+                      <p>VIP {detail.vipTier ?? 'none'} · KYC {detail.kyc}{detail.kycReason ? ` (${detail.kycReason})` : ''}{detail.suspended ? ` · SUSPENDED ${detail.suspensionReason}` : ''}</p>
+                      <p>Main ${detail.mainUsdt.toFixed(2)} · Bonus ${detail.bonusUsdt.toFixed(2)} · Rain ${detail.rainUsdt.toFixed(2)}</p>
+                      <p>Deposited ${detail.depositedUsd.toFixed(2)} · Withdrawn ${detail.withdrawnUsd.toFixed(2)} · Wagered ${detail.wagerUsd.toFixed(2)}</p>
+                      <p>Wager left: bonus ${detail.bonusWagerLeftUsd.toFixed(2)} · rain ${detail.rainWagerLeftUsd.toFixed(2)}</p>
+                      {detail.transactions.map((t) => (
+                        <p key={t.id} className="opacity-70">{new Date(t.createdAt).toLocaleString()} · {t.type} · {t.amount} {t.currency} · {t.status}</p>
+                      ))}
+                    </div>
+                  )}
                   {thread.messages.map((m) => (
                     <p key={m.id} className={`break-words rounded-lg p-2 ${m.fromPlayer ? 'bg-slate-500/15 mr-8' : 'bg-emerald-500/15 ml-8'}`}>
                       <strong>{m.name}:</strong> {m.text}{m.attachment ? ' [picture or file: only the admin can open it]' : ''}

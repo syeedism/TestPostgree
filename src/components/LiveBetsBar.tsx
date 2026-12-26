@@ -1,3 +1,4 @@
+import { openPlayer } from '../lib/social';
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { formatBetUsd, formatMultiplier, gameDisplayName, shortBetId } from '../lib/betDisplay';
@@ -42,7 +43,8 @@ export function LiveBetsBar({ bets, user }: LiveBetsBarProps) {
                   return (
                     <li
                       key={b.id}
-                      className={`flex items-center gap-2 rounded-lg border px-2 py-1 text-[11px] whitespace-nowrap ${
+                      onClick={() => openPlayer(b.userId)}
+                      className={`cursor-pointer flex items-center gap-2 rounded-lg border px-2 py-1 text-[11px] whitespace-nowrap ${
                         i === 0 ? 'animate-fade-up' : ''
                       } ${
                         b.won

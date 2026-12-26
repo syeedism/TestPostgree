@@ -3,6 +3,7 @@ import { CheckCircle2, Copy, KeyRound, ShieldCheck, Smartphone } from 'lucide-re
 import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
 import { PasswordCard } from './PasswordCard';
+import { PrivacyCard } from './PrivacyCard';
 
 interface SecurityViewProps {
   user: ClientUser | null;
@@ -110,6 +111,7 @@ export function SecurityView({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fade-up">
+      <div className="lg:col-span-2"><PrivacyCard key={user.id} /></div>
       <div className="lg:col-span-2"><PasswordCard user={user} onUserUpdate={onUserUpdate} /></div>
       <div className="bg-white dark:bg-night-900 border border-amber-500/35 rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">

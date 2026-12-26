@@ -43,3 +43,30 @@ test('a moderator handles chat and support, and nobody else can', async () => {
     assert.equal((await call('/mod/inbox/p/reply', 'mod', { text: 'On it' })).status, 200);
     assert.deepEqual(replies, ['On it']);
 });
+
+test('the support badge opens player details and personal chats, not chat moderation', async () => {
+  const users: Record<string, any> = { help: { id: 'help', username: 'h' }, p: { id: 'p', username: 'pat' }, boss: { id: 'boss', username: 'boss', isAdmin: true } };
+  const routes: Record<string, any[]> = {};
+  const router = { get: (path: string, ...h: any[]) => (routes[`GET ${path}`] = h), post: (path: string, ...h: any[]) => (routes[`POST ${path}`] = h) };
+  const as = (req: any, _res: any, next: () => void) => { req.authUser = users[req.who]; next(); };
+  const seen: string[] = [];
+  registerModeratorRoutes(router as any, {
+    requireAuth: as, requireAdmin: as, findUser: (id) => users[id], chat: () => [], pinnedId: () => null, support: () => [],
+    deleteMessage: async () => {}, pinMessage: async () => {}, reply: async () => {}, markRead: async () => {},
+    log: async (_a, action) => { seen.push(action); },
+    isSupport: (id) => id === 'help', playerDetail: (u) => ({ username: u.username }),
+  });
+  const call = (route: string, who: string, userId = 'p') =>
+    new Promise<number>((done) => {
+      const [first, last] = routes[route];
+      const res = { code: 200, headersSent: false, status(c: number) { this.code = c; return this; }, json() { done(this.code); return this; } };
+      const req = { who, body: {}, params: { userId } };
+      first(req, res, () => last(req, res));
+    });
+  assert.equal(await call('GET /mod/players/:userId', 'help'), 200);
+  assert.deepEqual(seen, ['SUPPORT VIEWED PLAYER']);
+  assert.equal(await call('GET /mod/players/:userId', 'help', 'boss'), 404);
+  assert.equal(await call('GET /mod/players/:userId', 'p'), 403);
+  assert.equal(await call('GET /mod/inbox', 'help'), 200);
+  assert.equal(await call('GET /mod/chat', 'help'), 403);
+});

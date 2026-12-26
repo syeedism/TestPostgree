@@ -244,6 +244,14 @@ export function notifyUserWalletUpdated(userId: string) {
   }
 }
 
+/** Friend requests and messages: the player's screen reloads its list. */
+export function notifySocial(userId: string) {
+  const payload = JSON.stringify({ event: 'social:update', data: {} });
+  for (const client of clients) {
+    if (client.ws.readyState === 1 && client.userId === userId) safeWsSend(client.ws, payload);
+  }
+}
+
 export function notifyAdminWalletQueueChanged() {
   const payload = JSON.stringify({ event: 'admin:wallet_queue', data: { ts: Date.now() } });
   for (const client of clients) {

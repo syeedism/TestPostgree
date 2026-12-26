@@ -1,3 +1,4 @@
+import { openPlayer } from '../lib/social';
 import { useEffect, useMemo, useState } from 'react';
 import { Crown, Radio, Sparkles, User } from 'lucide-react';
 import { apiRequest } from '../lib/api';
@@ -182,7 +183,7 @@ export function LiveBetsTable({ bets, user, onRequireAuth }: LiveBetsTableProps)
                         {gameDisplayName(b.game)}
                       </td>
                       <td className="px-2 py-2">
-                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span onClick={(e) => { e.stopPropagation(); openPlayer(b.userId); }} className="inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer hover:underline">
                           <PlayerAvatar username={b.username} avatarUrl={b.avatarUrl} size="xs" />
                           <span className="max-w-[110px] truncate text-stone-800 dark:text-stone-100">{b.username}</span>
                         </span>

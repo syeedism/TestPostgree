@@ -34,6 +34,7 @@ import {
 } from '../src/db/repository.ts';
 import { hasMaintenancePass } from './maintenancePass.ts';
 import { isChatModerator } from './moderator.ts';
+import { hasBadge } from './social.ts';
 
 export const ADMIN_EMAIL = 'syeedly@gmail.com';
 export const SERVER_BOOT_ID = `boot_${crypto.randomUUID().slice(0, 12)}`;
@@ -1394,6 +1395,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     isAdmin: isVerifiedAdmin,
     maintenancePass: hasMaintenancePass(user.id),
     moderator: isChatModerator(user.id),
+    support: hasBadge(user.id, 'support'),
     suspended: user.suspended,
     suspensionReason: user.suspensionReason,
     theme: user.theme === 'light' ? 'light' : 'dark',

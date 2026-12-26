@@ -1,4 +1,7 @@
 import ChatGameCard from './ChatGameCard';
+import { FriendChat, FriendList, useFriends } from './Friends';
+import { BadgeTags } from './BadgeTags';
+import { openPlayer, type FriendRow } from '../lib/social';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Bell,
@@ -197,6 +200,27 @@ export function ChatSidebar({
   const safeTriviaDrops = Array.isArray(triviaDrops) ? triviaDrops : [];
 
   const [activeTab, setActiveTab] = useState<'public' | 'support' | 'live'>('public');
+  // Personal tab: null shows Support, otherwise a friend's chat.
+  const [friendPeer, setFriendPeer] = useState<FriendRow | null>(null);
+  const social = useFriends(user?.id);
+  useEffect(() => {
+    setFriendPeer(null);
+    const open = (e: Event) => {
+      setFriendPeer((e as CustomEvent<FriendRow>).detail);
+      setActiveTab('support');
+    };
+    const thread = (e: Event) => {
+      setFriendPeer(null);
+      setActiveTab('support');
+      setSelectedAdminUserId(String((e as CustomEvent).detail));
+    };
+    window.addEventListener('friend:chat', open);
+    window.addEventListener('support:thread', thread);
+    return () => {
+      window.removeEventListener('friend:chat', open);
+      window.removeEventListener('support:thread', thread);
+    };
+  }, [user?.id]);
   const isWide = useIsWide();
   const liveStreams = useLiveStreams();
   const liveCount = liveStreams.streams.length;
@@ -392,7 +416,7 @@ export function ChatSidebar({
 
   // Mark messages read when Support tab is opened
   useEffect(() => {
-    if (activeTab !== 'support' || !user) return;
+    if (activeTab !== 'support' || friendPeer || !user) return;
     if (user.isAdmin) {
       if (selectedAdminUserId) {
         void apiRequest(`/api/admin/support/${selectedAdminUserId}/read`, { method: 'POST' })
@@ -404,14 +428,14 @@ export function ChatSidebar({
         .then(() => setSupportUnread(0))
         .catch(() => {});
     }
-  }, [activeTab, user, selectedAdminUserId, supportUnread, loadSupportData]);
+  }, [activeTab, friendPeer, user, selectedAdminUserId, supportUnread, loadSupportData]);
 
   // Real-time incoming support message via WebSocket prop
   useEffect(() => {
     if (!latestSupportMessage || !user) return;
     if (user.isAdmin) {
       void loadSupportData();
-      if (activeTab === 'support' && selectedAdminUserId === latestSupportMessage.userId) {
+      if (activeTab === 'support' && !friendPeer && selectedAdminUserId === latestSupportMessage.userId) {
         void apiRequest(`/api/admin/support/${latestSupportMessage.userId}/read`, {
           method: 'POST',
         }).catch(() => {});
@@ -422,14 +446,14 @@ export function ChatSidebar({
           ? prev
           : [...prev, latestSupportMessage]
       );
-      if (activeTab === 'support') {
+      if (activeTab === 'support' && !friendPeer) {
         void apiRequest('/api/support/read', { method: 'POST' }).catch(() => {});
         setSupportUnread(0);
       } else if (latestSupportMessage.senderRole === 'admin') {
         setSupportUnread((u) => u + 1);
       }
     }
-  }, [latestSupportMessage, user, activeTab, selectedAdminUserId, loadSupportData]);
+  }, [latestSupportMessage, user, activeTab, friendPeer, selectedAdminUserId, loadSupportData]);
 
   const isLive = Boolean(
     currentRainRound && currentRainRound.status === 'LIVE' && now < currentRainRound.endsAt
@@ -844,9 +868,9 @@ export function ChatSidebar({
           >
             <Headphones className="w-3.5 h-3.5" />
             <span>Personal</span>
-            {supportUnread > 0 && (
+            {supportUnread + social.waiting > 0 && (
               <span className="min-w-[16px] h-4 px-1 rounded bg-red-600 text-white font-mono text-[10px] font-bold flex items-center justify-center">
-                {supportUnread > 9 ? '9+' : supportUnread}
+                {supportUnread + social.waiting > 9 ? '9+' : supportUnread + social.waiting}
               </span>
             )}
           </button>
@@ -1557,7 +1581,8 @@ export function ChatSidebar({
                             {dropParticipants.slice(0, 12).map((p) => (
                               <span
                                 key={p.userId}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-night-950/90 border border-slate-200 dark:border-[var(--hd-line)] text-[10px]"
+                                onClick={() => openPlayer(p.userId)}
+                                className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-night-950/90 border border-slate-200 dark:border-[var(--hd-line)] text-[10px]"
                               >
                                 <PlayerAvatar
                                   username={p.username}
@@ -1618,7 +1643,8 @@ export function ChatSidebar({
                         {reportClaims.map((c, idx) => (
                           <div
                             key={`${c.userId || c.username}-${idx}`}
-                            className="flex items-center justify-between gap-2 px-2.5 py-1 text-[11px]"
+                            onClick={() => openPlayer(c.userId || c.username)}
+                            className="cursor-pointer flex items-center justify-between gap-2 px-2.5 py-1 text-[11px]"
                           >
                             <div className="flex items-center gap-1.5 min-w-0">
                               <PlayerAvatar
@@ -1752,7 +1778,8 @@ export function ChatSidebar({
                             {triviaWinners.map((w) => (
                               <span
                                 key={w.userId}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-night-950/90 border border-emerald-500/35 text-[10px]"
+                                onClick={() => openPlayer(w.userId)}
+                                className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-night-950/90 border border-emerald-500/35 text-[10px]"
                               >
                                 <PlayerAvatar
                                   username={w.username}
@@ -1904,7 +1931,8 @@ export function ChatSidebar({
                             {reportClaims.map((c, idx) => (
                               <div
                                 key={`${c.userId || c.username}-${idx}`}
-                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] hover:bg-slate-50 dark:hover:bg-night-900"
+                                onClick={() => openPlayer(c.userId || c.username)}
+                                className="cursor-pointer flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] hover:bg-slate-50 dark:hover:bg-night-900"
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span className="text-[10px] font-mono tabular-nums text-slate-500 w-5 shrink-0">
@@ -1968,7 +1996,8 @@ export function ChatSidebar({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 font-semibold truncate ${
+                      onClick={isAdminChat ? undefined : () => openPlayer(m.userId)}
+                      className={`inline-flex items-center gap-1.5 font-semibold truncate ${isAdminChat ? '' : 'cursor-pointer hover:underline'} ${
                         isAdminChat ? 'text-amber-700 dark:text-amber-300 font-mono' : getUsernameColorClass(m.username)
                       }`}
                     >
@@ -1981,6 +2010,7 @@ export function ChatSidebar({
                       {isAdminChat && <Shield className="w-3 h-3 shrink-0" />}
                       <span className="truncate">{isAdminChat ? 'ADMIN' : m.username}</span>
                       {!isAdminChat && <VipBadge tier={m.meta?.vipTier as string | undefined} size="xs" />}
+                      {!isAdminChat && <BadgeTags userId={m.userId} />}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {user && !isAdminChat && m.userId !== user.id && (
@@ -2191,6 +2221,11 @@ export function ChatSidebar({
             </div>
           ) : (
             <>
+              <FriendList requests={social.requests} friends={social.friends} selectedId={friendPeer?.userId ?? null} supportUnread={supportUnread} onSelect={setFriendPeer} />
+              {friendPeer ? (
+                <FriendChat key={friendPeer.userId} userId={user.id} peer={friendPeer} />
+              ) : (
+              <>
               {user.isAdmin ? (
                 <div className="px-3 py-2 bg-slate-50 dark:bg-night-950 border-b border-slate-200 dark:border-[var(--hd-line)] space-y-2 shrink-0">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -2332,6 +2367,8 @@ export function ChatSidebar({
                   </button>
                 </div>
               </form>
+              </>
+              )}
             </>
           )}
         </div>

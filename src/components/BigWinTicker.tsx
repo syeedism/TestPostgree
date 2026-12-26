@@ -1,3 +1,4 @@
+import { openPlayer } from '../lib/social';
 import { useEffect, useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { formatBetUsd, formatMultiplier, gameDisplayName, isBigWin } from '../lib/betDisplay';
@@ -34,7 +35,7 @@ function WinItem({ bet }: { bet: BetRecord }) {
   return (
     <span className="inline-flex items-center gap-1.5 px-5 whitespace-nowrap text-[11px]">
       <Trophy className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" />
-      <span className="font-semibold text-stone-900 dark:text-white">{bet.username}</span>
+      <span onClick={(e) => { e.stopPropagation(); openPlayer(bet.userId); }} className="font-semibold text-stone-900 dark:text-white cursor-pointer hover:underline">{bet.username}</span>
       <span className="text-stone-600 dark:text-stone-300">won</span>
       <span className="font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
         {formatBetUsd(bet.payoutUsd)}

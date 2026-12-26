@@ -2,6 +2,7 @@ import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { notifyUserTransactionEvent, notifyUserWalletUpdated } from './rainEngine.ts';
 import { recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import type { UserRecord } from './types.ts';
+import { isIncognito } from './social.ts';
 import { hasMaintenancePass } from './maintenancePass.ts';
 
 const DAY_MS = 86_400_000;
@@ -55,7 +56,7 @@ export async function sendPlayerTip(
   }
   if (!target) throw new Error('Player not found.');
   if (target.id === sender.id) throw new Error('You cannot tip yourself.');
-  if (target.suspended) throw new Error('This player cannot receive tips.');
+  if (target.suspended || (isIncognito(target.id) && !sender.isAdmin)) throw new Error('This player cannot receive tips.');
 
   const amount = Math.round(Number(input.amountUsdt) * 100) / 100;
   if (!Number.isFinite(amount) || amount < limits.minUsd - 1e-9) {

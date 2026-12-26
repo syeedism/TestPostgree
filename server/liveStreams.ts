@@ -58,6 +58,30 @@ function loadGrants(): Promise<void> {
   return loaded;
 }
 
+export { loadGrants as loadStreamGrants };
+export const streamerIds = (): string[] => [...grants.keys()];
+
+/** Gives or removes the right to go live (the streamer badge). */
+export async function setStreamPermission(userId: string, allow: boolean, grantedBy: string): Promise<void> {
+  await loadGrants();
+  const p = await pool();
+  if (allow) {
+    const g = { userId, grantedBy, grantedAt: Date.now() };
+    if (p) {
+      await p.query(
+        'INSERT INTO stream_permissions (user_id, granted_by, granted_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET granted_by = $2, granted_at = $3',
+        [g.userId, g.grantedBy, g.grantedAt]
+      );
+    }
+    grants.set(userId, g);
+  } else {
+    if (p) await p.query('DELETE FROM stream_permissions WHERE user_id = $1', [userId]);
+    grants.delete(userId);
+    streamHub.endStreamsOfUser(userId, 'Admin removed stream permission.');
+  }
+  broadcastEvent('streams:permission', { userId, canStream: canUserStream(userId) });
+}
+
 export function isVerifiedAdminUser(user: UserRecord | undefined): boolean {
   return Boolean(user && user.isAdmin && user.email?.toLowerCase() === ADMIN_EMAIL && user.authMethod === 'google');
 }
@@ -144,26 +168,10 @@ export function registerLiveStreamRoutes(
       return;
     }
     try {
-      await loadGrants();
-      const p = await pool();
       const admin = req.authUser!;
-      if (allow === false) {
-        grants.delete(target.id);
-        if (p) await p.query('DELETE FROM stream_permissions WHERE user_id = $1', [target.id]);
-        streamHub.endStreamsOfUser(target.id, 'Admin removed stream permission.');
-        await audit(admin.email, 'REMOVE STREAM PERMISSION', target, 'Player can no longer go live');
-      } else {
-        const g = { userId: target.id, grantedBy: admin.email, grantedAt: Date.now() };
-        grants.set(target.id, g);
-        if (p) {
-          await p.query(
-            'INSERT INTO stream_permissions (user_id, granted_by, granted_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET granted_by = $2, granted_at = $3',
-            [g.userId, g.grantedBy, g.grantedAt]
-          );
-        }
-        await audit(admin.email, 'GIVE STREAM PERMISSION', target, 'Player can go live in the chat room');
-      }
-      broadcastEvent('streams:permission', { userId: target.id, canStream: canUserStream(target.id) });
+      await setStreamPermission(target.id, allow !== false, admin.email);
+      if (allow === false) await audit(admin.email, 'REMOVE STREAM PERMISSION', target, 'Player can no longer go live');
+      else await audit(admin.email, 'GIVE STREAM PERMISSION', target, 'Player can go live in the chat room');
       res.json({ ok: true, userId: target.id, username: target.username, canStream: canUserStream(target.id) });
     } catch (e) {
       fail(res, e);
