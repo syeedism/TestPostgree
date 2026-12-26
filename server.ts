@@ -27,6 +27,7 @@ import { startPokerTurnWatchdog } from './server/pokerEngine.ts';
 import { hydratePokerState, startPokerMttWatchdog } from './server/pokerMtt.ts';
 import { startFuturesWatchdog } from './server/futuresEngine.ts';
 import { startUserCashCodeSweep } from './server/userCashCodes.ts';
+import { attachStreamPeer, streamHub } from './server/liveStreams.ts';
 import {
   deleteExpiredSessionsDb,
   getSessionByTokenDb,
@@ -152,11 +153,23 @@ async function bootstrap() {
     wsAliveMap.set(ws, true);
     reconcileSchedulersNow();
     const client = registerWsClient(ws);
+    const streamPeer = attachStreamPeer((event, data) => {
+      if (ws.readyState !== 1) return;
+      try {
+        ws.send(JSON.stringify({ event, data }));
+      } catch {
+        // Ignore transient socket close
+      }
+    });
+    const setSocketUser = (uid?: string) => {
+      updateWsClientUser(client, uid);
+      streamPeer.setUser(uid);
+    };
 
     const cookieToken = extractCookieToken(req.headers.cookie);
     if (cookieToken) {
       void resolveWsTokenUserId(cookieToken).then((uid) => {
-        if (uid) updateWsClientUser(client, uid);
+        if (uid) setSocketUser(uid);
       });
     }
 
@@ -166,6 +179,7 @@ async function bootstrap() {
 
     ws.on('error', () => {
       unregisterWsClient(client);
+      streamPeer.close();
     });
 
     try {
@@ -193,6 +207,7 @@ async function bootstrap() {
               pinnedChatMessage: getPinnedChatMessage(),
               serverBootId: SERVER_BOOT_ID,
               recentBets: store.bets.slice(0, 40),
+              liveStreams: streamHub.list(),
             },
           })
         );
@@ -204,7 +219,7 @@ async function bootstrap() {
     ws.on('message', (raw) => {
       wsAliveMap.set(ws, true);
       try {
-        const msg = JSON.parse(raw.toString()) as { type?: string; token?: string };
+        const msg = JSON.parse(raw.toString()) as { type?: string; token?: string; [k: string]: unknown };
         if (msg.type === 'ping') {
           reconcileSchedulersNow();
           if (ws.readyState === 1) {
@@ -215,12 +230,16 @@ async function bootstrap() {
         if (msg.type === 'auth') {
           const candidateToken = msg.token || extractCookieToken(req.headers.cookie);
           if (!candidateToken) {
-            updateWsClientUser(client, undefined);
+            setSocketUser(undefined);
             return;
           }
           void resolveWsTokenUserId(candidateToken).then((uid) => {
-            updateWsClientUser(client, uid);
+            setSocketUser(uid);
           });
+          return;
+        }
+        if (typeof msg.type === 'string' && msg.type.startsWith('stream:')) {
+          streamPeer.handle(msg);
         }
       } catch {
         // Ignore malformed socket frames
@@ -229,6 +248,7 @@ async function bootstrap() {
 
     ws.on('close', () => {
       unregisterWsClient(client);
+      streamPeer.close();
     });
   });
 

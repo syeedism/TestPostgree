@@ -4,6 +4,7 @@ import { AdminApiPort } from './AdminApiPort';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
 import { AdminPokerBots } from './AdminPokerBots';
+import { AdminLiveStreams } from './AdminLiveStreams';
 import { AdminKycExport } from './AdminKycExport';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
@@ -50,6 +51,7 @@ import {
   Shield,
   Sliders,
   Spade,
+  Radio,
   Sparkles,
   Ticket,
   Trash2,
@@ -194,7 +196,8 @@ type PlatformSubTab =
   | 'banners'
   | 'bots'
   | 'poker_tables'
-  | 'poker_bots';
+  | 'poker_bots'
+  | 'live_streams';
 
 const ADMIN_GAME_EDGE_CONFIG: {
   id: GameType;
@@ -4980,6 +4983,7 @@ export function AdminConsoleView({
                 { id: 'bots', label: `Bots (${bots.length})`, icon: Bot },
                 { id: 'poker_tables', label: `Poker Tables (${pokerTables.length})`, icon: Spade },
                 { id: 'poker_bots', label: 'Poker Bots', icon: Spade },
+                { id: 'live_streams', label: 'Live Streams', icon: Radio },
               ] as const
             ).map((sub) => {
               const Icon = sub.icon;
@@ -8609,6 +8613,7 @@ export function AdminConsoleView({
           )}
 
           {platformSubTab === 'poker_bots' && <AdminPokerBots />}
+          {platformSubTab === 'live_streams' && <AdminLiveStreams />}
 
           {/* Poker Official Tournaments & Promo Cash Tables */}
           {platformSubTab === 'poker_tables' && (

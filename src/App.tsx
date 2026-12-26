@@ -56,6 +56,8 @@ import { isPokerHost, sendToPoker, shouldSendToPoker } from './lib/pokerHost';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
 import { ChatSidebar } from './components/ChatSidebar';
+import { LiveBroadcastPill } from './components/LiveStreamsPanel';
+import { bindStreamSocket, handleStreamEvent, setStreamList, setStreamUser, type LiveStreamSummary } from './lib/liveStreamClient';
 import { LiveBetsBar } from './components/LiveBetsBar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
 import { FuturesTradingPostgres } from './plugins/futures/FuturesTradingPostgres';
@@ -250,6 +252,11 @@ export default function App() {
   const [desktopChatOpen, setDesktopChatOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth >= 1180
   );
+  const [chatRoomOpen, setChatRoomOpen] = useState(false);
+  const liveStreamUserId = user?.id ?? null;
+  useEffect(() => {
+    setStreamUser(liveStreamUserId);
+  }, [liveStreamUserId]);
   const [walletRefreshTick, setWalletRefreshTick] = useState(0);
   const [adminQueueTick, setAdminQueueTick] = useState(0);
   const [focusPersonalChatUserId, setFocusPersonalChatUserId] = useState<string | null>(null);
@@ -747,6 +754,7 @@ export default function App() {
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
       wsRef.current = ws;
+      bindStreamSocket(ws);
 
       ws.onopen = () => {
         const token = getSessionToken();
@@ -768,6 +776,10 @@ export default function App() {
       ws.onmessage = (evt) => {
         try {
           const payload = JSON.parse(evt.data) as { event: string; data: unknown };
+          if (typeof payload.event === 'string' && payload.event.startsWith('stream')) {
+            handleStreamEvent(payload.event, payload.data);
+            return;
+          }
           if (payload.event === 'init') {
             const d = payload.data as {
               onlineCount: number;
@@ -789,7 +801,9 @@ export default function App() {
               ludoLobbies?: LudoLobbySummary[];
               serverBootId?: string;
               recentBets: BetRecord[];
+              liveStreams?: LiveStreamSummary[];
             };
+            setStreamList(d.liveStreams);
             const bootChanged =
               Boolean(d.serverBootId) &&
               serverBootIdRef.current !== null &&
@@ -1019,6 +1033,7 @@ export default function App() {
       };
 
       ws.onclose = () => {
+        if (wsRef.current === ws) bindStreamSocket(null);
         if (pingTimer) {
           clearInterval(pingTimer);
           pingTimer = null;
@@ -1358,10 +1373,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setDesktopChatOpen((v) => !v)}
-              aria-pressed={desktopChatOpen}
+              onClick={() => setChatRoomOpen((v) => !v)}
+              aria-pressed={chatRoomOpen}
               className="hidden lg:inline-flex hd-icon-btn whitespace-nowrap shrink-0"
-              title={desktopChatOpen ? 'Hide live chat panel' : 'Show live chat panel'}
+              title={chatRoomOpen ? 'Close the chat room' : 'Open the chat room'}
             >
               <MessageSquare className="w-4 h-4" />
               <span>Chat</span>
@@ -1871,15 +1886,18 @@ export default function App() {
           onRequireAuth={() => setAuthModalOpen(true)}
           onGoToWallet={() => {
             setMobileChatOpen(false);
+            setChatRoomOpen(false);
             setSection('wallet');
           }}
           onGoToGames={() => {
             setMobileChatOpen(false);
+            setChatRoomOpen(false);
             setSection('games');
           }}
           onOpenAdminPersonalChat={(uid) => {
             if (!user?.isAdmin) return;
             setMobileChatOpen(false);
+            setChatRoomOpen(false);
             setSection('admin');
             setFocusPersonalChatUserId(uid);
           }}
@@ -1887,12 +1905,20 @@ export default function App() {
           onCloseMobile={() => setMobileChatOpen(false)}
           desktopOpen={desktopChatOpen}
           onToggleDesktop={() => setDesktopChatOpen((v) => !v)}
+          roomOpen={chatRoomOpen}
+          onOpenRoom={() => setChatRoomOpen(true)}
+          onCloseRoom={() => setChatRoomOpen(false)}
+          onDockRoom={() => {
+            setChatRoomOpen(false);
+            setDesktopChatOpen(true);
+          }}
         />
       </div>
       </div>
       </div>
 
       <LiveBetsBar bets={recentBets} user={user} />
+      <LiveBroadcastPill />
 
       {mobileQuickMenuOpen && (
         <div
