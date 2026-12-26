@@ -25,7 +25,7 @@ export function HomeProfileCard({ user, onNavigateSection, onOpenTournament }: H
 
   return (
     <section aria-label="Profile overview" className="hd-profile h-full p-5 sm:p-7 animate-fade-up">
-      <div className="relative z-10 grid gap-6">
+      <div className="relative z-10 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
         <div className="min-w-0 space-y-5">
           <div className="flex items-center gap-4">
             <PlayerAvatar username={user.username} avatarUrl={user.avatarUrl} size="xl" isAdmin={user.isAdmin} />
@@ -91,9 +91,11 @@ export function HomeProfileCard({ user, onNavigateSection, onOpenTournament }: H
               <Crown className="h-4 w-4 text-violet-300" /> VIP Club
             </button>
           </div>
+        </div>
 
-          {onOpenTournament && (
-            <div className="hd-profile-tile p-4">
+        {onOpenTournament && (
+          <div className="min-w-0">
+            <div className="hd-profile-tile h-full p-4">
               <UpcomingTournaments
                 limit={3}
                 onDark
@@ -101,9 +103,8 @@ export function HomeProfileCard({ user, onNavigateSection, onOpenTournament }: H
                 onSeeAll={() => onOpenTournament(null)}
               />
             </div>
-          )}
-        </div>
-
+          </div>
+        )}
       </div>
     </section>
   );
