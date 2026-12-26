@@ -235,6 +235,7 @@ export function GameWindow({
       role="dialog"
       aria-modal={embedded ? undefined : true}
       aria-label={`${meta.label} game window`}
+      data-live-stream-target={meta.label}
     >
       {!embedded && <BrandIntro key={`intro-${game}`} variant="cover" seenKey={`game:${game}`} label={meta.label} />}
       <div className="game-engine-atmosphere" aria-hidden="true">
@@ -343,7 +344,6 @@ export function GameWindow({
 
       {/* Focused Game Panel Container */}
       <main
-        data-live-stream-target={meta.label}
         className={`relative z-10 flex-1 flex flex-col justify-center ${
           game === 'poker' ? 'p-2.5 sm:p-4' : 'p-3 sm:p-6'
         }`}
