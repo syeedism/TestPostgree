@@ -226,14 +226,16 @@
 .hd-tab[aria-current='page'] { color: var(--wallet-accent); }
 .hd-tab:active { transform: scale(0.95); }
 .hd-tab-center {
-  /* Hexagon logo button that sits inside the bar, between Casino and Search */
+  /* Hexagon logo button between Casino and Search */
   --hex: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
   position: relative;
   display: flex;
-  width: 3rem;
-  height: 3.35rem;
+  /* About 1.5x the bar's height, rising above the gold line */
+  width: 5rem;
+  height: 5.6rem;
+  margin-top: -1.85rem;
   justify-self: center;
-  align-self: center;
+  align-self: start;
   align-items: center;
   justify-content: center;
   clip-path: var(--hex);
@@ -244,8 +246,8 @@
 .hd-tab-center:active { transform: scale(0.94); }
 .hd-tab-center > video,
 .hd-tab-center > img {
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
   clip-path: var(--hex);
   object-fit: cover;
   background: #0B1020;
