@@ -6,6 +6,7 @@ import { AdminRainBotCard } from './AdminRainBotCard';
 import { AdminPokerBots } from './AdminPokerBots';
 import { AdminLiveStreams } from './AdminLiveStreams';
 import { AdminKycExport } from './AdminKycExport';
+import { AdminAddressReview } from './AdminAddressReview';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -504,6 +505,7 @@ export function AdminConsoleView({
     userId: string;
     front: { mimeType: string; dataUrl: string };
     back: { mimeType: string; dataUrl: string } | null;
+    warnings?: string[];
   } | null>(null);
   const [kycDocumentsBusyId, setKycDocumentsBusyId] = useState<string | null>(null);
   const [kycDocumentsError, setKycDocumentsError] = useState('');
@@ -2312,6 +2314,7 @@ export function AdminConsoleView({
       const documents = await apiRequest<{
         front: { mimeType: string; dataUrl: string };
         back: { mimeType: string; dataUrl: string } | null;
+        warnings?: string[];
       }>(`/api/admin/users/${userId}/kyc-documents`);
       setKycDocuments({ userId, ...documents });
     } catch (err) {
@@ -3751,6 +3754,7 @@ export function AdminConsoleView({
       {/* TAB 3: ALL USERS & FULL DETAILS INSPECTOR */}
       {activeTab === 'users' && (
         <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
+          <AdminAddressReview />
           <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -9140,6 +9144,16 @@ export function AdminConsoleView({
                     {kycDocumentsError && (
                       <div className="text-xs text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
                         {kycDocumentsError}
+                      </div>
+                    )}
+                    {kycDocuments?.userId === userDetails.user.id && (
+                      <div className="text-[11px] space-y-1">
+                        {kycDocuments.warnings?.map((w) => (
+                          <p key={w} className="text-amber-700 dark:text-amber-300">⚠ {w}</p>
+                        ))}
+                        {kycDocuments.warnings?.length === 0 && (
+                          <p className="text-slate-500">No warning signs found (this does not prove it is real).</p>
+                        )}
                       </div>
                     )}
                     {kycDocuments?.userId === userDetails.user.id && (

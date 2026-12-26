@@ -126,6 +126,8 @@ import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
+import { registerKycAddressRoutes } from './kycAddress.ts';
+import { imageWarnings } from './imageCheck.ts';
 import { registerLiveStreamRoutes } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
@@ -925,6 +927,16 @@ export function createApiRouter() {
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
   registerMaintenanceGameRoutes(router, requireAuth);
+  registerKycAddressRoutes(router, {
+    requireAuth,
+    requireAdmin,
+    parseImage: parseKycDocument,
+    onSubmitted: (username) => pushToAdmin('kyc', 'Proof of address', `${username} sent a proof of address for review.`, { screen: 'users' }),
+    onReviewed: async (admin, target, status, reason) => {
+      await appendAdminLog({ adminEmail: admin.email, action: `KYC ADDRESS -> ${status.toUpperCase()}`, targetUserId: target.id, targetUsername: target.username, reason: reason ?? 'Proof of address checked' });
+      saveNow();
+    },
+  });
   registerTelegramRoutes(router, requireAdmin);
   registerTelegramAdminRoutes(router);
   // Every newer studio slot, played by the studio's live engine from this site's seeds
@@ -4368,8 +4380,11 @@ export function createApiRouter() {
               ).toString('base64')}`,
             }
           : null;
+      const warnings = imageWarnings(front).map((w) => `Front: ${w}`);
+      if (back) warnings.push(...imageWarnings(Buffer.from(back.dataUrl.split(',')[1], 'base64')).map((w) => `Back: ${w}`));
       res.setHeader('Cache-Control', 'no-store');
       res.json({
+        warnings,
         front: {
           mimeType: kyc.frontDocumentMimeType,
           dataUrl: `data:${kyc.frontDocumentMimeType};base64,${front.toString('base64')}`,

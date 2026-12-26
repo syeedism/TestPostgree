@@ -29,6 +29,7 @@ export default defineConfig({
   tablesFilter: [
     '!app_releases',
     '!maintenance_rewards',
+    '!kyc_address',
     '!app_release_chunks',
     '!vault_positions',
     '!app_bonus_claims',

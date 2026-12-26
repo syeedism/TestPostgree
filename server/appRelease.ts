@@ -52,7 +52,7 @@ async function pool() {
  */
 const GH_REPO = () => process.env.GITHUB_DOWNLOAD_REPO || 'syeedism/hourdrop-online';
 const GH_TOKEN = () => process.env.GITHUB_DOWNLOAD_TOKEN || '';
-type GhAsset = { id: number; size: number; updatedAt: number };
+type GhAsset = { id: number; size: number; updatedAt: number; build: number };
 let ghCache: { at: number; assets: Partial<Record<AppKind, GhAsset>> } | null = null;
 
 async function githubAssets(): Promise<Partial<Record<AppKind, GhAsset>>> {
@@ -64,10 +64,10 @@ async function githubAssets(): Promise<Partial<Record<AppKind, GhAsset>>> {
       headers: { Authorization: `Bearer ${GH_TOKEN()}`, Accept: 'application/vnd.github+json', 'User-Agent': 'hourdrop-server' },
     });
     if (r.ok) {
-      const j = (await r.json()) as { assets?: { id: number; name: string; size: number; updated_at: string }[] };
+      const j = (await r.json()) as { assets?: { id: number; name: string; label?: string | null; size: number; updated_at: string }[] };
       for (const k of KINDS) {
         const a = (j.assets ?? []).find((x) => x.name === FILE_NAMES[k]);
-        if (a && a.size > 1_000_000) assets[k] = { id: a.id, size: a.size, updatedAt: Date.parse(a.updated_at) };
+        if (a && a.size > 1_000_000) assets[k] = { id: a.id, size: a.size, updatedAt: Date.parse(a.updated_at), build: Number(/^build-(\d+)$/.exec(a.label ?? '')?.[1] ?? 0) };
       }
     } else {
       console.warn('[app-release] GitHub release lookup failed:', r.status);
@@ -122,7 +122,7 @@ export function registerAppReleaseRoutes(router: Router, requireAdmin: Mw) {
     wrap(async (_req, res) => {
       const gh = (await githubAssets()).player;
       if (gh) {
-        res.json({ available: true, release: { version: `build ${new Date(gh.updatedAt).toISOString().slice(0, 10)}`, notes: '', size: gh.size, uploadedAt: gh.updatedAt } });
+        res.json({ available: true, release: { version: `build ${new Date(gh.updatedAt).toISOString().slice(0, 10)}`, notes: '', size: gh.size, uploadedAt: gh.updatedAt, build: gh.build } });
         return;
       }
       const p = await pool();

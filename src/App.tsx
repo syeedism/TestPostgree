@@ -47,6 +47,7 @@ import type {
 import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierModal } from './components/CashierModal';
+import { KycModal, openKyc } from './components/KycModal';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
@@ -1464,10 +1465,8 @@ export default function App() {
                         type="button"
                         role="menuitem"
                         onClick={() => {
-                          setSection('profile');
                           setProfileMenuOpen(false);
-                          requestProfileTab('kyc');
-                          window.setTimeout(() => document.getElementById('identity-verification')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+                          openKyc();
                         }}
                         className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
                       >
@@ -2106,6 +2105,8 @@ export default function App() {
           onWalletUpdated={() => setWalletRefreshTick((tick) => tick + 1)}
         />
       )}
+
+      {user && <KycModal user={user} onUserUpdate={handleUserUpdate} />}
 
       <AuthModal
         open={authModalOpen}
