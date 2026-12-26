@@ -92,7 +92,7 @@ const SECTION_TITLES: Partial<Record<SectionId, string>> = {
   futures: 'Futures',
   wallet: 'Wallet',
   profile: 'Profile & VIP',
-  security: 'Security & KYC',
+  security: 'Security',
   admin: 'Admin Console',
 };
 

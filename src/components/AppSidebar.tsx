@@ -197,7 +197,7 @@ export function AppSidebar({
     },
     {
       id: 'security',
-      label: 'Security & KYC',
+      label: 'Security',
       icon: ShieldCheck,
       activeClass:
         'bg-gradient-to-r from-rose-500/20 to-amber-500/10 border-rose-500/50 text-rose-800 dark:text-rose-300',
