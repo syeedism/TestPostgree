@@ -92,7 +92,7 @@ export function AdminLoansPanel() {
           <div>
             <h2 className="text-sm font-semibold text-slate-900 dark:text-white">DEGEN loans</h2>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              Players with the DEGEN badge can ask for $10 to $500, no interest, one loan at a time. Approving pays the Main Wallet at once. Deposits repay it automatically, and withdrawals and tips stay locked until it is repaid. Give the badge from a player's card.
+              Players with the DEGEN badge can ask for $10 to $500, no interest, one loan at a time. Approving pays the Main Wallet at once. Deposits repay it automatically. Until it is repaid, players can withdraw or tip only what is above what they owe. Give the badge from a player's card.
             </p>
           </div>
         </div>

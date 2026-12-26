@@ -6,6 +6,7 @@ import {
   cancelLoan,
   forgiveLoan,
   loanBlockReason,
+  withdrawableUsd,
   owedBy,
   rejectLoan,
   repayFromDeposit,
@@ -41,14 +42,20 @@ test('only DEGEN holders can ask, within $10 to $500, one at a time', () => {
   assert.equal(loan.status, 'cancelled');
 });
 
-test('approve pays the Main Wallet, blocks withdrawals, deposits repay it', () => {
+test('approve pays the Main Wallet, holds back what is owed, deposits repay it', () => {
   const p = store.users['u_degen'];
   p.balances.USDT = 0;
   const loan = requestLoan(p, 100, '');
   approveLoan(admin, loan.id, 'ok');
   assert.equal(p.balances.USDT, 100);
   assert.equal(owedBy(p.id), 100);
-  assert.match(loanBlockReason(p.id) ?? '', /\$100\.00 left/);
+  // $100 in the wallet, $100 owed: nothing free. With $300 in the wallet, $200 is free.
+  assert.match(loanBlockReason(p, 1) ?? '', /up to \$0\.00/);
+  p.balances.USDT = 300;
+  assert.equal(withdrawableUsd(p), 200);
+  assert.equal(loanBlockReason(p, 200), null);
+  assert.match(loanBlockReason(p, 200.01) ?? '', /owe \$100\.00.*up to \$200\.00/);
+  p.balances.USDT = 100;
   assert.throws(() => approveLoan(admin, loan.id, ''), /already decided/);
   assert.throws(() => requestLoan(p, 50, ''), /Repay/);
 
@@ -64,7 +71,7 @@ test('approve pays the Main Wallet, blocks withdrawals, deposits repay it', () =
   assert.equal(owedBy(p.id), 0);
   assert.equal(loan.status, 'repaid');
   assert.equal(p.balances.USDT, 230);
-  assert.equal(loanBlockReason(p.id), null);
+  assert.equal(loanBlockReason(p, 230), null);
   assert.ok(logs.includes('LOAN_APPROVED_PAID') && logs.includes('LOAN_REPAID_FROM_DEPOSIT'));
 });
 

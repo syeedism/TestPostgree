@@ -2303,11 +2303,6 @@ export function createApiRouter() {
       res.status(403).json({ error: 'KYC identity verification is required before withdrawing funds.' });
       return;
     }
-    const loanBlock = loanBlockReason(user.id);
-    if (loanBlock) {
-      res.status(403).json({ error: loanBlock });
-      return;
-    }
 
     // Main Wallet has 0x wagering on deposited funds; Rain & Bonus live in separate wallets.
 
@@ -2338,6 +2333,11 @@ export function createApiRouter() {
     }
     if ((user.balances.USDT || 0) + 1e-12 < amount) {
       res.status(400).json({ error: 'Insufficient Main USDT balance.' });
+      return;
+    }
+    const loanBlock = loanBlockReason(user, amount);
+    if (loanBlock) {
+      res.status(403).json({ error: loanBlock });
       return;
     }
 
@@ -3249,12 +3249,12 @@ export function createApiRouter() {
   router.post('/tips/send', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {
       const user = req.authUser!;
-      const loanBlock = loanBlockReason(user.id);
+      const body = (req.body || {}) as { toUserId?: unknown; toUsername?: unknown; amountUsdt?: unknown; note?: unknown };
+      const loanBlock = loanBlockReason(user, Math.round(Number(body.amountUsdt) * 100) / 100 || 0);
       if (loanBlock) {
         res.status(403).json({ error: loanBlock });
         return;
       }
-      const body = (req.body || {}) as { toUserId?: unknown; toUsername?: unknown; amountUsdt?: unknown; note?: unknown };
       const result = await sendPlayerTip(user, {
         toUserId: typeof body.toUserId === 'string' ? body.toUserId : undefined,
         toUsername: typeof body.toUsername === 'string' ? body.toUsername : undefined,

@@ -1213,6 +1213,12 @@ export function createUserRecord(params: {
   return user;
 }
 
+/** Loans register how much a player still owes, so the client can show what is free to withdraw. */
+let loanOwed: (userId: string) => number = () => 0;
+export function setLoanOwedLookup(fn: (userId: string) => number): void {
+  loanOwed = fn;
+}
+
 export function recordTransaction(
   userId: string,
   type: TransactionRecord['type'],
@@ -1398,6 +1404,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     support: hasBadge(user.id, 'support'),
     dev: hasBadge(user.id, 'dev'),
     degen: hasBadge(user.id, 'degen'),
+    loanOwedUsd: loanOwed(user.id),
     suspended: user.suspended,
     suspensionReason: user.suspensionReason,
     theme: user.theme === 'light' ? 'light' : 'dark',

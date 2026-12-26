@@ -4,7 +4,7 @@
  * Rules (simple defaults the owner can change):
  * - Only DEGEN badge holders can ask. $10 to $500 per loan, no interest, one open loan at a time.
  * - The admin approves or rejects each request. On approval the full amount goes to the Main Wallet.
- * - While a loan is unpaid the player cannot withdraw or send tips.
+ * - While a loan is unpaid the player can withdraw or tip only what is above the amount owed.
  * - Repayment is taken automatically from every deposit that is credited, and the player can also repay
  *   from the Main Wallet in the Loan tab. The admin can close a loan and forgive what is left.
  * Every approval, payout, rejection, repayment and forgiveness goes to the admin log.
@@ -12,7 +12,7 @@
 import crypto from 'node:crypto';
 import type { Request, Response, Router } from 'express';
 import type { UserRecord } from './types.ts';
-import { isDbLoaded, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
+import { isDbLoaded, recordTransaction, roundCrypto, saveNow, setLoanOwedLookup, store } from './store.ts';
 import { notifyUserTransactionEvent, notifyUserWalletUpdated } from './rainEngine.ts';
 import { upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
@@ -118,13 +118,22 @@ const persistSoon = (l: Loan) => void persist(l).catch((e) => console.error('[lo
 const isOpen = (l: Loan) => l.status === 'pending' || l.status === 'active';
 export const openLoanOf = (userId: string): Loan | null => loans.find((l) => l.userId === userId && isOpen(l)) ?? null;
 export const owedBy = (userId: string): number => loans.filter((l) => l.userId === userId && l.status === 'active').reduce((s, l) => s + l.owedUsd, 0);
+setLoanOwedLookup((id) => owedBy(id));
 export const loansOf = (userId: string): Loan[] => loans.filter((l) => l.userId === userId).slice(0, 20);
 export const allLoans = (): Loan[] => loans;
 
-/** A short reason shown when a withdrawal or tip is refused. Null when nothing is owed. */
-export function loanBlockReason(userId: string): string | null {
-  const owed = owedBy(userId);
-  return owed > 0 ? `You have $${owed.toFixed(2)} left to repay on your loan. Repay it in the Loan tab before withdrawing or tipping.` : null;
+/** Main Wallet money a player may withdraw or tip: everything above what the loan still owes. */
+export function withdrawableUsd(user: UserRecord): number {
+  return Math.max(0, cents((user.balances.USDT || 0) - owedBy(user.id)));
+}
+
+/** Null when the amount leaves enough in the Main Wallet to cover the loan; otherwise why it is refused. */
+export function loanBlockReason(user: UserRecord, amountUsd: number): string | null {
+  const owed = owedBy(user.id);
+  if (owed <= 0) return null;
+  const free = withdrawableUsd(user);
+  if (amountUsd <= free + 1e-9) return null;
+  return `You owe $${owed.toFixed(2)} on your loan, so you can withdraw or tip up to $${free.toFixed(2)} right now. Repay the loan in the Loan tab to free the rest.`;
 }
 
 export interface LoanDeps {
@@ -294,6 +303,7 @@ export function forgiveLoan(admin: UserRecord, id: string, noteRaw: unknown): Lo
   if (note) loan.adminNote = note;
   persistSoon(loan);
   const user = store.users[loan.userId];
+  notifyUserWalletUpdated(loan.userId);
   deps.log({ adminEmail: admin.email, action: 'LOAN_FORGIVEN', targetUserId: loan.userId, targetUsername: user?.username ?? 'unknown', reason: `Loan ${loan.id}: closed with $${left.toFixed(2)} forgiven${note ? ` · ${note}` : ''}` });
   return loan;
 }

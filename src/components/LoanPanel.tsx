@@ -98,7 +98,7 @@ export function LoanPanel({ user }: { user: ClientUser }) {
           <li>• Approved money goes to your Main Wallet.</li>
           <li>• One loan at a time.</li>
           <li>• Your next deposits repay it automatically.</li>
-          <li>• Withdrawals and tips stay locked until it is repaid.</li>
+          <li>• Until it is repaid, you can withdraw or tip only what is above what you owe.</li>
         </ul>
       </div>
 

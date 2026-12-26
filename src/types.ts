@@ -87,6 +87,8 @@ export interface ClientUser {
   dev?: boolean;
   /** DEGEN badge: can ask the platform for a loan. */
   degen?: boolean;
+  /** Still owed on a DEGEN loan; only Main Wallet money above this can be withdrawn or tipped. */
+  loanOwedUsd?: number;
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';
