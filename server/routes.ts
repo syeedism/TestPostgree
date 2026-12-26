@@ -2379,7 +2379,7 @@ export function createApiRouter() {
       const url = await createAegtSession({
         level: level2 ? 'level_3' : 'level_1',
         client_reference: user.id,
-        callback_url: `${process.env.APP_URL || 'https://hourdrop.online'}/api/kyc/aegt-callback`,
+        callback_url: `${(process.env.APP_URL || 'https://hourdrop.online').replace(/\/+$/, '')}/api/kyc/aegt-callback`,
         // Level 2 must be the same person as Level 1, so those details cannot be changed.
         ...(level2 ? { prefill: { full_name: user.kyc.fullName ?? '', dob: user.kyc.dateOfBirth ?? '', nationality: user.kyc.country ?? '', document_type: user.kyc.documentType ?? '' }, lock_details: true } : {}),
       });
