@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd .. && npm install --include=dev --legacy-peer-deps",
+  "buildCommand": "cd .. && npx vite build && rm -rf preview/dist && cp -r dist preview/dist",
+  "outputDirectory": "dist",
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ],
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://hourdrop.online/api/:path*" },
+    { "source": "/((?!api/|.*\\.).*)", "destination": "/index.html" }
+  ]
+}
