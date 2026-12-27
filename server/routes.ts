@@ -1,6 +1,7 @@
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
-import { chatCommandReply, parseChatCommand, topChatters } from './chatCommandsCore.ts';
+import { chatCommandReply, isPersonalCommand, parseChatCommand, personalCommandReply, topChatters, type PublicChatCommand } from './chatCommandsCore.ts';
+import { loadChatDuels, openDuelsSummary, registerChatDuelRoutes } from './chatDuels.ts';
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
@@ -713,6 +714,7 @@ export function createApiRouter() {
       await loadSocial();
       await loadAdminRain();
       await loadLoans();
+      await loadChatDuels().catch((err) => console.error('[duels] load failed:', err));
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
@@ -3230,6 +3232,7 @@ export function createApiRouter() {
     log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[loans] admin log failed:', err)),
   });
   registerLoanRoutes(router, { requireAuth, requireAdmin, sanitizeUser: sanitizeUserForClient });
+  registerChatDuelRoutes(router, { requireAuth, sanitizeUser: sanitizeUserForClient });
 
   registerAdminRainRoutes(router, {
     requireAuth,
@@ -3697,7 +3700,7 @@ export function createApiRouter() {
 
   // Fixed "zyp ..." commands for everyone. One answer per command every 20 s, so it cannot be used to flood chat.
   const commandAnsweredAt = new Map<string, number>();
-  const answerChatCommand = async (command: NonNullable<ReturnType<typeof parseChatCommand>>) => {
+  const answerChatCommand = async (command: PublicChatCommand) => {
     const now = Date.now();
     if (now - (commandAnsweredAt.get(command) || 0) < 20_000) return;
     commandAnsweredAt.set(command, now);
@@ -3722,6 +3725,7 @@ export function createApiRouter() {
         rainOn: !!store.rainConfig.autoRainEnabled,
         nextRainAt: store.nextRainAt,
         games: listChatGames().games.map((g) => CHAT_GAMES[g.game].name),
+        duels: openDuelsSummary(),
       })
     );
   };
@@ -3783,6 +3787,29 @@ export function createApiRouter() {
       return;
     }
 
+    // "zyp balance / kyc / wager / vip" show the player's own account, so neither the question nor the answer goes
+    // to public chat: only the asker sees the reply.
+    {
+      const personal = chatImageId ? null : parseChatCommand(clean);
+      if (personal && isPersonalCommand(personal)) {
+        const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
+        res.json({
+          privateReply: personalCommandReply(personal, {
+            mainUsd: Number(user.balances.USDT) || 0,
+            bonusUsd: Number(user.bonusBalanceUsdt) || 0,
+            rainUsd: Number(user.rainBalanceUsdt) || 0,
+            kycStatus: user.kyc?.status || 'unverified',
+            wagerCompletedUsd: Number(user.wagerCompletedUsd) || 0,
+            bonusWagerRemainingUsd: Number(user.bonusWagerRemainingUsd) || 0,
+            vipTier: vip.tier?.label ?? null,
+            nextVipTier: vip.nextTier?.label ?? null,
+            usdToNextVip: vip.remainingUsd,
+          }),
+        });
+        return;
+      }
+    }
+
     // @name tags: only real players count (up to 5), and each tagged player gets a pop-up.
     const mentions: Array<{ userId: string; username: string }> = [];
     for (const m of clean.matchAll(/@([A-Za-z0-9_]{3,20})/g)) {
@@ -3820,7 +3847,7 @@ export function createApiRouter() {
     broadcastChatMessage(msg);
     // Only the verified admin can call the assistant by name; for anyone else this is ignored.
     const command = chatImageId ? null : parseChatCommand(clean);
-    if (command) {
+    if (command && !isPersonalCommand(command)) {
       void answerChatCommand(command);
     } else if (isVerifiedAdmin && clean && botMentionedIn(clean)) {
       handleBotCall(user.email, clean, { kind: 'public' });

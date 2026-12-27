@@ -623,6 +623,7 @@ export interface ChatMessage {
     | 'trivia_winner'
     | 'admin_notice'
     | 'chat_game'
+    | 'chat_duel'
     | 'system';
   text: string;
   meta?: Record<string, unknown>;
