@@ -139,6 +139,7 @@ import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, 
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
+import { registerMyGamesRoutes } from './myGames.ts';
 import { depositLimitBlock, loadPlayerLimits, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
@@ -3256,6 +3257,15 @@ export function createApiRouter() {
     log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[loans] admin log failed:', err)),
   });
   registerLoanRoutes(router, { requireAuth, requireAdmin, sanitizeUser: sanitizeUserForClient });
+  // Favorites and recently played games for the lobby.
+  registerMyGamesRoutes(router, {
+    requireAuth,
+    betsFor: async (userId) => {
+      const mem = store.bets.filter((b) => b.userId === userId);
+      const fromDb = isDbLoaded() ? await getUserBetsDb(userId, 100).catch(() => []) : [];
+      return [...(fromDb ?? []), ...mem];
+    },
+  });
   registerPlayerLimitRoutes(router, { requireAuth });
 
   registerAdminRainRoutes(router, {

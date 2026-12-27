@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { SlotPosterArt } from './games/studio/SlotPosterArt';
 import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, Hourglass, LayoutGrid, Lock, Search, Swords } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, Heart, Hourglass, LayoutGrid, Lock, Search, Swords } from 'lucide-react';
+import { useMyGames } from '../lib/useMyGames';
 import { LoanPanel } from './LoanPanel';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
 import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
@@ -114,6 +115,7 @@ function GameTile({
   art,
   disabled,
   onClick,
+  fav,
 }: {
   name: string;
   meta: string;
@@ -121,8 +123,10 @@ function GameTile({
   art: ReactNode;
   disabled?: boolean;
   onClick?: () => void;
+  /** Shown for signed-in players: a heart in the tile's top-left corner. */
+  fav?: { on: boolean; onToggle: () => void };
 }) {
-  return (
+  const tile = (
     <button
       type="button"
       disabled={disabled}
@@ -149,6 +153,23 @@ function GameTile({
         )}
       </div>
     </button>
+  );
+  if (!fav) return tile;
+  return (
+    <div className="relative">
+      {tile}
+      <button
+        type="button"
+        aria-label={fav.on ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
+        aria-pressed={fav.on}
+        onClick={fav.onToggle}
+        className={`absolute left-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/60 transition sm:left-2 sm:top-2 sm:h-7 sm:w-7 ${
+          fav.on ? 'text-rose-400' : 'text-white/80 hover:text-rose-300'
+        }`}
+      >
+        <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4" fill={fav.on ? 'currentColor' : 'none'} />
+      </button>
+    </div>
   );
 }
 
@@ -495,7 +516,7 @@ function LobbyBar({
 }
 
 /** One horizontal shelf of games with arrows and a View all link. */
-function GameRow({ title, hint, onViewAll, children }: { title: string; hint?: string; onViewAll: () => void; children: ReactNode }) {
+function GameRow({ title, hint, onViewAll, children }: { title: string; hint?: string; onViewAll?: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const scroll = (dir: 1 | -1) => {
     const el = ref.current;
@@ -509,9 +530,11 @@ function GameRow({ title, hint, onViewAll, children }: { title: string; hint?: s
           {hint ? <p className="truncate text-xs text-stone-500 dark:text-mist-400">{hint}</p> : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" onClick={onViewAll} className="hd-ghost h-9 px-3 text-xs">
-            View all
-          </button>
+          {onViewAll ? (
+            <button type="button" onClick={onViewAll} className="hd-ghost h-9 px-3 text-xs">
+              View all
+            </button>
+          ) : null}
           <button type="button" onClick={() => scroll(-1)} className="hd-ghost hidden h-9 w-9 sm:inline-flex" aria-label={`Scroll ${title} left`}>
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -555,6 +578,40 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
     return () => window.removeEventListener('popstate', onPop);
   }, [onCategoryChange]);
   const launch = (g: GameType) => onLaunchGame(g);
+
+  // Favorites and recently played, for signed-in players only.
+  const { favorites, recent, toggleFavorite } = useMyGames(user?.id, user?.balances?.USDT);
+  const favFor = (g: GameType) => (user ? { on: favorites.includes(g), onToggle: () => void toggleFavorite(g) } : undefined);
+  const catalog = new Map<string, { name: string; meta: string; art: ReactNode; badge?: string }>();
+  HOURGINALS_GAMES.forEach((g, i) => {
+    if (g.appGame && !catalog.has(g.appGame))
+      catalog.set(g.appGame, { name: g.name, meta: g.tagline, art: <IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} /> });
+  });
+  for (const e of studioEntries()) if (!catalog.has(e.game)) catalog.set(e.game, { name: e.name, meta: e.meta, art: e.art, badge: e.badge });
+  if (!catalog.has('poker')) catalog.set('poker', { name: 'PvP Poker', meta: "Hold'em · Tourneys", art: <PokerArt />, badge: 'PvP' });
+  const personalRow = (ids: string[]) =>
+    ids
+      .filter((id) => catalog.has(id))
+      .map((id) => {
+        const c = catalog.get(id)!;
+        const g = id as GameType;
+        const paused = isPaused(g);
+        return (
+          <RowItem key={id}>
+            <GameTile
+              name={c.name}
+              meta={paused ? 'Paused' : c.meta}
+              badge={paused ? 'PAUSED' : c.badge}
+              disabled={paused && !user?.isAdmin}
+              art={c.art}
+              fav={favFor(g)}
+              onClick={() => launch(g)}
+            />
+          </RowItem>
+        );
+      });
+  const favoriteTiles = personalRow(favorites);
+  const recentTiles = personalRow(recent);
 
   const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
   const [query, setQuery] = useState('');
@@ -625,6 +682,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                   meta={r.blocked && !user?.isAdmin ? 'Paused' : r.meta}
                   disabled={r.blocked && !user?.isAdmin}
                   art={r.art}
+                  fav={favFor(r.game)}
                   onClick={() => launch(r.game)}
                 />
               ))}
@@ -637,6 +695,16 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
 
       {!query.trim() && open === null && (
         <div className="space-y-8">
+          {favoriteTiles.length ? (
+            <GameRow title="Favorites" hint="Tap the heart on any game to keep it here">
+              {favoriteTiles}
+            </GameRow>
+          ) : null}
+          {recentTiles.length ? (
+            <GameRow title="Recently played" hint="Pick up where you left off">
+              {recentTiles}
+            </GameRow>
+          ) : null}
           <GameRow title="HOURGINALS" hint={`${liveOriginals} provably fair originals`} onViewAll={() => openCategory('original')}>
             {HOURGINALS_GAMES.filter((g) => g.appGame).map((g, i) => {
               const paused = isPaused(g.appGame as GameType);
@@ -646,6 +714,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                     name={g.name}
                     meta={paused ? 'Paused' : `${rtpFor(g.appGame as GameType)}`}
                     disabled={paused && !user?.isAdmin}
+                    fav={favFor(g.appGame as GameType)}
                     onClick={() => launch(g.appGame as GameType)}
                     art={<IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} />}
                   />
@@ -665,6 +734,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                     badge={paused ? 'PAUSED' : e.badge}
                     disabled={paused && !user?.isAdmin}
                     art={e.art}
+                    fav={favFor(e.game)}
                     onClick={() => launch(e.game)}
                   />
                 </RowItem>
@@ -674,10 +744,10 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
 
           <GameRow title="PvP" hint="Play real people for real USDT" onViewAll={() => openCategory('pvp')}>
             <RowItem>
-              <GameTile name="PvP Poker" meta="Hold'em · All-in or Fold · Tourneys" badge="PvP" art={<PokerArt />} onClick={() => launch('poker')} />
+              <GameTile name="PvP Poker" meta="Hold'em · All-in or Fold · Tourneys" badge="PvP" art={<PokerArt />} fav={favFor('poker')} onClick={() => launch('poker')} />
             </RowItem>
             <RowItem>
-              <GameTile name="PvP Ludo" meta="2P · 3P · 4P · vs players or bots" badge="PvP" art={<LudoArt />} onClick={() => launch('ludo')} />
+              <GameTile name="PvP Ludo" meta="2P · 3P · 4P · vs players or bots" badge="PvP" art={<LudoArt />} fav={favFor('ludo')} onClick={() => launch('ludo')} />
             </RowItem>
           </GameRow>
         </div>
@@ -697,6 +767,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                   meta={!live ? 'Coming soon' : paused ? 'Paused' : g.tagline}
                   badge={live ? undefined : 'SOON'}
                   disabled={blocked}
+                  fav={live ? favFor(g.appGame as GameType) : undefined}
                   onClick={live ? () => launch(g.appGame as GameType) : undefined}
                   art={
                     <IconArt
