@@ -60,6 +60,7 @@ import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { PartnerGames } from './PartnerGames';
 import { VipTransferBanner } from './VipTransferBanner';
+import { ChallengesRow } from './ChallengesRow';
 
 interface HomeViewProps {
   user: ClientUser | null;
@@ -666,6 +667,7 @@ export function HomeView({
 
       {openFolder === null ? (
         <>
+        {category === null && <ChallengesRow onLaunchGame={onLaunchGame} />}
         <HomeGameGrids
           user={user}
           siteSettings={siteSettings}
