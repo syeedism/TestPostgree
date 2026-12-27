@@ -124,6 +124,7 @@ import { AdminAutoWithdraw } from './AdminAutoWithdraw';
 import AdminMultiFinder from './AdminMultiFinder';
 import { AdminVipPanel } from './AdminVipPanel';
 import { AdminLoansPanel } from './AdminLoansPanel';
+import { AdminChallengesPanel } from './AdminChallengesPanel';
 import { SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../lib/originalsSingleShot';
 import { AdminFuturesPanel } from './AdminFuturesPanel';
 import { CurrencyBadge, formatCryptoAmount, formatUsd, NetworkLabel } from './CryptoIcon';
@@ -187,7 +188,7 @@ function AdminAppPairButton() {
   );
 }
 
-type AdminTab = 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'loans' | 'futures' | 'chat' | 'ai' | 'platform';
+type AdminTab = 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'loans' | 'challenges' | 'futures' | 'chat' | 'ai' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
@@ -3018,6 +3019,11 @@ export function AdminConsoleView({
               icon: HandCoins,
             },
             {
+              id: 'challenges',
+              label: 'Challenges',
+              icon: Trophy,
+            },
+            {
               id: 'futures',
               label: 'Futures',
               icon: LineChart,
@@ -4018,6 +4024,7 @@ export function AdminConsoleView({
       )}
 
       {activeTab === 'loans' && <AdminLoansPanel />}
+      {activeTab === 'challenges' && <AdminChallengesPanel />}
 
       {activeTab === 'futures' && (
         <AdminFuturesPanel

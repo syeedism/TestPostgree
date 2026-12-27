@@ -120,6 +120,7 @@ import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { STUDIO_GAME_IDS, registerStudioRoutes } from './studioApi.ts';
 import { createStudioLiveClient } from './studioLive.ts';
+import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
 import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
@@ -721,6 +722,7 @@ export function createApiRouter() {
       await loadModerators();
       await loadSocial();
       await loadAdminRain();
+      await loadChallenges().catch((err) => console.error('[challenges] load failed:', err));
       await loadLoans();
       await loadPlayerLimits().catch((err) => console.error('[limits] load failed:', err));
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
@@ -1046,6 +1048,14 @@ export function createApiRouter() {
   });
   registerTelegramRoutes(router, requireAdmin);
   registerTelegramAdminRoutes(router);
+  // Challenges: first players to hit a set multiplier on a game win a prize.
+  setChallengeDeps({
+    log: async (admin, action, target, reason) =>
+      appendAdminLog({ adminEmail: admin?.email ?? 'Challenges (automatic)', action, targetUserId: target?.id, targetUsername: target?.username, reason }),
+    hideName: (userId) => isIncognito(userId),
+  });
+  onBetBroadcast((bet) => checkBetForChallenges(bet));
+  registerChallengeRoutes(router, { requireAdmin });
   // Every newer studio slot, played by the studio's live engine from this site's seeds
   const studioLive = createStudioLiveClient({
     baseUrl: process.env.STUDIO_ENGINE_URL || process.env.STUDIO_ORIGIN,
