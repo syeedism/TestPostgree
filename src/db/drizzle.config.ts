@@ -56,6 +56,10 @@ export default defineConfig({
     '!user_ip_log',
     '!user_device_log',
     '!user_country_log',
+    '!player_limits',
+    '!chat_duels',
+    '!challenges',
+    '!player_favorites',
   ],
   dbCredentials: connectionUrl
     ? {
