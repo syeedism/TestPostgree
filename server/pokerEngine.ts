@@ -23,6 +23,7 @@ import type {
   UserRecord,
 } from './types.ts';
 import { hasMaintenancePass } from './maintenancePass.ts';
+import { playLimitBlock } from './playerLimits.ts';
 
 export interface InternalPokerSeat {
   seatIndex: number;
@@ -1068,6 +1069,8 @@ export function performPokerAction(
 
 export function validateUserCanPlayPoker(user: UserRecord): string | null {
   if (user.suspended) return 'Account is suspended.';
+  const limitBlock = playLimitBlock(user, 0);
+  if (limitBlock) return limitBlock;
   const settings = store.rainConfig.siteSettings;
   if (settings?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     return settings.maintenanceMessage || 'Platform maintenance is in progress.';

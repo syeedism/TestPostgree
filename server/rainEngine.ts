@@ -132,7 +132,20 @@ export function broadcastChatCleared() {
   broadcastEvent('chat:cleared', { ts: Date.now() });
 }
 
+const betBroadcastHooks: ((bet: BetRecord) => void)[] = [];
+/** Runs for every bet sent to the live feed (for example to count losses toward a loss limit). */
+export function onBetBroadcast(fn: (bet: BetRecord) => void): void {
+  betBroadcastHooks.push(fn);
+}
+
 export function broadcastBet(bet: BetRecord) {
+  for (const fn of betBroadcastHooks) {
+    try {
+      fn(bet);
+    } catch (err) {
+      console.error('[bets] broadcast hook failed:', err);
+    }
+  }
   if (isDbLoaded()) {
     // Retry transient DB failures so a bet is not silently lost from history.
     void (async () => {

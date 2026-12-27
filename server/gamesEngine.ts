@@ -38,6 +38,7 @@ import {
 import { applyWagerProgression } from './rainEngine.ts';
 import type { BetRecord, Currency, GameType, UserRecord, WalletType } from './types.ts';
 import { hasMaintenancePass } from './maintenancePass.ts';
+import { playLimitBlock } from './playerLimits.ts';
 
 export function getGameHouseEdgePercent(game: GameType): number {
   const configured = store.rainConfig.gameHouseEdges?.[game];
@@ -116,6 +117,11 @@ export function validateBetParams(
   game?: GameType
 ): string | null {
   if (user.suspended) return 'Account is suspended.';
+  {
+    const rate = Number(store.rainConfig.rates?.[currency]) || 1;
+    const limitBlock = playLimitBlock(user, walletType === 'main' ? betAmount * rate : 0);
+    if (limitBlock) return limitBlock;
+  }
   const settings = store.rainConfig.siteSettings;
   if (settings?.maintenanceMode && !user.isAdmin && !hasMaintenancePass(user.id)) {
     return settings.maintenanceMessage || 'Platform maintenance is in progress.';
