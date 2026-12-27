@@ -4,7 +4,6 @@ import { chatCommandReply, parseChatCommand, topChatters } from './chatCommandsC
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
-import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
 import { recordUserDevice, recordUserIp } from './userIpLog.ts';
 import { clientIp } from './clientIp.ts';
 import { analyzeMultiAccount, sweepMultiAccounts } from './multiAccount.ts';
@@ -118,6 +117,7 @@ import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { STUDIO_GAME_IDS, registerStudioRoutes } from './studioApi.ts';
 import { createStudioLiveClient } from './studioLive.ts';
+import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
 import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
