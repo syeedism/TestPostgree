@@ -164,6 +164,21 @@ const INITIAL_RESET_TOKEN: string | null = (() => {
   }
 })();
 
+/** Bet lookup link (?bet=...): opens the fairness window on that bet. Read once at load. */
+const INITIAL_LOOKUP_BET: string | null = (() => {
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    const id = qs.get('bet');
+    if (!id) return null;
+    qs.delete('bet');
+    const rest = qs.toString();
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+    return id.length <= 80 ? id : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default function App() {
   const [section, setSection] = useState<SectionId>(() => {
     const wanted = new URLSearchParams(window.location.search).get('section');
@@ -254,8 +269,21 @@ export default function App() {
   }, []);
   const [resetToken, setResetToken] = useState<string | null>(INITIAL_RESET_TOKEN);
   const [authModalOpen, setAuthModalOpen] = useState(() => Boolean(resetToken));
-  const [fairnessModalOpen, setFairnessModalOpen] = useState(false);
+  const [fairnessModalOpen, setFairnessModalOpen] = useState(() => Boolean(INITIAL_LOOKUP_BET));
   const [inspectBet, setInspectBet] = useState<BetRecord | null>(null);
+  const [lookupBetId, setLookupBetId] = useState<string | null>(INITIAL_LOOKUP_BET);
+  useEffect(() => {
+    // A bet id clicked in live bets or chat opens the fairness window on that bet.
+    const onLookup = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id !== 'string' || !id) return;
+      setInspectBet(null);
+      setLookupBetId(id);
+      setFairnessModalOpen(true);
+    };
+    window.addEventListener('hourdrop:lookup-bet', onLookup);
+    return () => window.removeEventListener('hourdrop:lookup-bet', onLookup);
+  }, []);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [desktopChatOpen, setDesktopChatOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth >= 1180
@@ -2179,11 +2207,15 @@ export default function App() {
 
       <ProvablyFairModal
         open={fairnessModalOpen}
-        onClose={() => setFairnessModalOpen(false)}
+        onClose={() => {
+          setFairnessModalOpen(false);
+          setLookupBetId(null);
+        }}
         user={user}
         onUserUpdate={handleUserUpdate}
         inspectBet={inspectBet}
         onBetsUpdate={setRecentBets}
+        lookupId={lookupBetId}
       />
 
       <PlayerCard

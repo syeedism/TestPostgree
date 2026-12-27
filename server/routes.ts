@@ -4,6 +4,7 @@ import { chatCommandReply, parseChatCommand, topChatters } from './chatCommandsC
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
+import { parseBetLookupInput, publicBetView, rangeForPrefix, uniqueMatches } from './betLookupCore.ts';
 import { recordUserDevice, recordUserIp } from './userIpLog.ts';
 import { clientIp } from './clientIp.ts';
 import { analyzeMultiAccount, sweepMultiAccounts } from './multiAccount.ts';
@@ -100,6 +101,7 @@ import {
   getUserBetsDb,
   getBetsFeedDb,
   getBetByIdDb,
+  findBetsByIdRangeDb,
   upsertTriviaDropDb,
   upsertUserDb,
   upsertWagerRaceDb,
@@ -3907,6 +3909,55 @@ export function createApiRouter() {
       }
     }
     res.json({ bets: mergeBetsById(fromDb, mem, 50) });
+  });
+
+  // Bet ID lookup: anyone (signed in or not) can paste a bet id and see the bet with its fairness proof.
+  const allowBetLookup = createRateLimiter(10, 0.5);
+  router.get('/bets/lookup', async (req: Request, res: Response) => {
+    const clientKey = clientIp(req as unknown as { headers: Record<string, unknown>; ip?: string }) || 'unknown';
+    if (!allowBetLookup(clientKey)) {
+      res.set('Retry-After', '5').status(429).json({ error: 'Too many lookups. Wait a few seconds and try again.' });
+      return;
+    }
+    const query = parseBetLookupInput(req.query['id']);
+    if (!query) {
+      res.status(400).json({ error: 'Paste a bet ID, like #1A2B3C4D or bet_1a2b3c4d5e6f78.' });
+      return;
+    }
+    let fromDb: BetRecord[] | null = null;
+    if (isDbLoaded()) {
+      try {
+        if (query.kind === 'full') {
+          const one = await getBetByIdDb(query.id);
+          fromDb = one ? [one] : [];
+        } else {
+          const { lo, hi } = rangeForPrefix(query.prefix);
+          fromDb = await findBetsByIdRangeDb(lo, hi, 5);
+        }
+      } catch (err) {
+        console.error('[DB] bet lookup failed, using memory:', err);
+      }
+    }
+    const matches = uniqueMatches([store.bets, fromDb], query);
+    if (matches.length === 0) {
+      res.status(404).json({ error: 'No bet found with that ID.' });
+      return;
+    }
+    if (matches.length > 1) {
+      res.status(409).json({ error: 'More than one bet starts with that short ID. Paste the full bet ID instead.' });
+      return;
+    }
+    const bet = matches[0];
+    let viewer: { id: string; isAdmin: boolean } | null = null;
+    try {
+      const resolved = await resolveUserFromToken(extractSessionToken(req));
+      if (resolved) viewer = { id: resolved.user.id, isAdmin: Boolean(resolved.user.isAdmin) };
+    } catch {
+      // Looking up a bet does not need a session.
+    }
+    const hidePlayer = isIncognito(bet.userId) && !(viewer && (viewer.isAdmin || viewer.id === bet.userId));
+    res.set('Cache-Control', 'no-store');
+    res.json({ bet: publicBetView(bet, { hidePlayer }) });
   });
 
   router.post('/chat/share-bet', requireAuth, async (req: AuthedRequest, res: Response) => {

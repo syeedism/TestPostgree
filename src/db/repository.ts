@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, gte, inArray, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import { sanitizePromoTarget } from '../lib/promoLinks.ts';
 import { isVipTierId } from '../lib/vip.ts';
 import { ensurePostgresTables } from './ensureSchema.ts';
@@ -733,6 +733,21 @@ export async function getBetByIdDb(betId: string): Promise<BetRecord | null> {
     return rows[0] ? rowToBetRecord(rows[0]) : null;
   } catch (error) {
     throw wrapDbError('getBetByIdDb', error);
+  }
+}
+
+/** Bets whose id falls in [lo, hi] on the primary key, newest first (for short bet id lookups). */
+export async function findBetsByIdRangeDb(lo: string, hi: string, limit = 5): Promise<BetRecord[] | null> {
+  if (!isPostgresConfigured()) return null;
+  try {
+    const rows = await db
+      .select()
+      .from(bets)
+      .where(and(gte(bets.id, lo), lte(bets.id, hi)))
+      .limit(Math.min(20, Math.max(1, limit)));
+    return rows.map(rowToBetRecord);
+  } catch (error) {
+    throw wrapDbError('findBetsByIdRangeDb', error);
   }
 }
 
