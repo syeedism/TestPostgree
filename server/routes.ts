@@ -143,6 +143,7 @@ import { depositLimitBlock, loadPlayerLimits, playLimitBlock, recordBetForLimits
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
+import { registerMyGamesRoutes } from './myGames.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
 import { bonusCap } from './bonusCap.ts';
 import { registerAutoWithdraw } from './autoWithdraw.ts';
@@ -3260,6 +3261,15 @@ export function createApiRouter() {
     log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[loans] admin log failed:', err)),
   });
   registerLoanRoutes(router, { requireAuth, requireAdmin, sanitizeUser: sanitizeUserForClient });
+  // Favorites and recently played games for the lobby.
+  registerMyGamesRoutes(router, {
+    requireAuth,
+    betsFor: async (userId) => {
+      const mem = store.bets.filter((b) => b.userId === userId);
+      const fromDb = isDbLoaded() ? await getUserBetsDb(userId, 100).catch(() => []) : [];
+      return [...(fromDb ?? []), ...mem];
+    },
+  });
   registerPlayerLimitRoutes(router, { requireAuth });
 
   registerAdminRainRoutes(router, {
