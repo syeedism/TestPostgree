@@ -70,6 +70,8 @@ interface HomeViewProps {
   coinDrops: CoinDropRecord[];
   triviaDrops: TriviaDropRecord[];
   rainConfig: RainConfig;
+  /** False until the server's house edges arrive; tiles leave RTP blank until then. */
+  houseEdgesLoaded?: boolean;
   currentRainRound: RainRound | null;
   nextRainAt: number;
   currentWagerRainRound: RainRound | null;
@@ -414,6 +416,7 @@ export function HomeView({
   siteSettings,
   promoBanners,
   rainConfig,
+  houseEdgesLoaded = true,
   recentBets = [],
   onNavigateSection,
   onLaunchGame,
@@ -673,6 +676,7 @@ export function HomeView({
           category={category}
           onCategoryChange={setCategory}
           rtpFor={(id) => {
+            if (!houseEdgesLoaded) return '\u00a0';
             const edge = rainConfig.gameHouseEdges?.[id] ?? DEFAULT_HOME_HOUSE_EDGES[id];
             return `${(100 - edge).toFixed(1)}% RTP`;
           }}

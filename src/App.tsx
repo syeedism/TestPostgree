@@ -3,6 +3,7 @@ import { useStudioOpen } from './lib/studioOpen';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
+import { footerCurrencies } from './lib/footerCurrencies';
 import { applyWalletTheme } from './lib/walletTheme';
 import {
   apiRequest,
@@ -220,6 +221,8 @@ export default function App() {
   // Friend requests and unread friend messages, shown on the Chat buttons.
   const friendsWaiting = useFriends(user?.id).waiting;
   const [rainConfig, setRainConfig] = useState<RainConfig>(DEFAULT_RAIN_CONFIG);
+  // Game tiles show RTP only once the server's house edges arrive, so they never flash the built-in defaults.
+  const houseEdgesLoaded = rainConfig !== DEFAULT_RAIN_CONFIG;
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [promoBanners, setPromoBanners] = useState<PromoBannerConfig[]>([]);
   const [depositCurrencies, setDepositCurrencies] = useState<DepositCurrencyConfig[]>([]);
@@ -1683,6 +1686,7 @@ export default function App() {
                 coinDrops={coinDrops}
                 triviaDrops={triviaDrops}
                 rainConfig={rainConfig}
+                houseEdgesLoaded={houseEdgesLoaded}
                 currentRainRound={currentRainRound}
                 nextRainAt={nextRainAt}
                 currentWagerRainRound={currentWagerRainRound}
@@ -1911,23 +1915,14 @@ export default function App() {
             </div>
 
             <div className="mt-8 flex flex-col gap-4 border-t border-[var(--hd-line)] pt-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap gap-1.5" aria-label="Supported currencies">
-                {[
-                  ['₿', 'bitcoin'], ['◆', 'ethereum'], ['₮', 'tether'], ['$', 'usd coin'],
-                  ['≋', 'solana'], ['BNB', 'binance coin'], ['TRX', 'tron'], ['Ł', 'litecoin'],
-                  ['Ð', 'dogecoin'], ['POL', 'polygon'],
-                ].map(([symbol, label]) => (
-                  <span key={label} title={label} aria-label={label} className="hd-chip">{symbol}</span>
+              {/* Only what the cashier really takes: the enabled deposit coins and their networks, from the server. */}
+              <div className="flex flex-wrap items-center gap-1.5" aria-label="Supported currencies" data-testid="footer-currencies">
+                {footerCurrencies(depositCurrencies).map((c) => (
+                  <span key={c.symbol} title={`${c.symbol} on ${c.networks.join(', ')}`} className="hd-chip">
+                    <b className="font-semibold">{c.symbol}</b>
+                    <span className="text-[10px] opacity-75">{c.networks.join(' · ')}</span>
+                  </span>
                 ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5" aria-label="Payment methods">
-                <span className="hd-chip italic tracking-tight">VISA</span>
-                <span className="hd-chip !gap-0" aria-label="Mastercard">
-                  <i className="h-4 w-4 rounded-full bg-rose-500/90" />
-                  <i className="-ml-1.5 h-4 w-4 rounded-full bg-amber-400/90" />
-                </span>
-                <span className="hd-chip">●Pay</span>
-                <span className="hd-chip">G Pay</span>
               </div>
             </div>
             <p className="mt-6 text-[11px]">© {new Date().getFullYear()} {siteSettings.siteName || 'HourDrop'}. Play responsibly.</p>
