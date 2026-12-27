@@ -1,7 +1,7 @@
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { chatCommandReply, isPersonalCommand, parseChatCommand, personalCommandReply, topChatters, type PublicChatCommand } from './chatCommandsCore.ts';
-import { loadChatDuels, openDuelsSummary, registerChatDuelRoutes } from './chatDuels.ts';
+import { loadChatDuels, onDuelMoney, openDuelsSummary, registerChatDuelRoutes } from './chatDuels.ts';
 import { cancelChatGame, createChatGame, joinChatGame, listChatGames } from './chatGames.ts';
 import { hasConnectorKey, isConnectorAllowed } from './connectorAccess.ts';
 import { avatarLink, createRateLimiter, lookupAvatar, packJson } from './slimPayload.ts';
@@ -139,7 +139,7 @@ import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, 
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
-import { depositLimitBlock, loadPlayerLimits, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
+import { depositLimitBlock, loadPlayerLimits, playLimitBlock, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
@@ -442,6 +442,10 @@ onDepositCredited((user, creditedUsd) => {
 
 // Self-service limits: every settled bet counts toward the player's loss limit.
 onBetBroadcast((bet) => recordBetForLimits(bet));
+// Chat duel stakes and payouts count toward loss limits like any other main-wallet bet.
+onDuelMoney((userId, deltaUsd) =>
+  recordBetForLimits({ userId, betUsd: deltaUsd < 0 ? -deltaUsd : 0, payoutUsd: deltaUsd > 0 ? deltaUsd : 0, createdAt: Date.now(), walletType: 'main' })
+);
 
 async function appendAdminLog(params: {
   adminEmail: string;
@@ -4106,7 +4110,7 @@ export function createApiRouter() {
   });
 
   // Player-vs-player duels started from the chat menu.
-  registerChatDuelRoutes(router, { requireAuth, sanitizeUser: sanitizeUserForClient });
+  registerChatDuelRoutes(router, { requireAuth, extraGate: (u, usd) => playLimitBlock(u, usd), sanitizeUser: sanitizeUserForClient });
 
   router.get('/chat/games', (_req: AuthedRequest, res: Response) => {
     res.json(listChatGames());
