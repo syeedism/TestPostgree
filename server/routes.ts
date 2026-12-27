@@ -139,11 +139,11 @@ import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, 
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
-import { registerMyGamesRoutes } from './myGames.ts';
 import { depositLimitBlock, loadPlayerLimits, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
+import { registerMyGamesRoutes } from './myGames.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
 import { bonusCap } from './bonusCap.ts';
 import { registerAutoWithdraw } from './autoWithdraw.ts';
