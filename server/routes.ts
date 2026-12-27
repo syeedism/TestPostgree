@@ -714,8 +714,8 @@ export function createApiRouter() {
       await loadSocial();
       await loadAdminRain();
       await loadLoans();
-      await loadChatDuels().catch((err) => console.error('[duels] load failed:', err));
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
+      await loadChatDuels().catch((err) => console.error('[duels] load failed:', err));
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
       res.status(503).json({ error: 'Database is initializing or unavailable. Please try again.' });
@@ -3232,7 +3232,6 @@ export function createApiRouter() {
     log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[loans] admin log failed:', err)),
   });
   registerLoanRoutes(router, { requireAuth, requireAdmin, sanitizeUser: sanitizeUserForClient });
-  registerChatDuelRoutes(router, { requireAuth, sanitizeUser: sanitizeUserForClient });
 
   registerAdminRainRoutes(router, {
     requireAuth,
@@ -4031,6 +4030,9 @@ export function createApiRouter() {
       });
     }
   });
+
+  // Player-vs-player duels started from the chat menu.
+  registerChatDuelRoutes(router, { requireAuth, sanitizeUser: sanitizeUserForClient });
 
   router.get('/chat/games', (_req: AuthedRequest, res: Response) => {
     res.json(listChatGames());
