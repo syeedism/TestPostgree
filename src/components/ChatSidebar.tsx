@@ -1,4 +1,6 @@
 import ChatGameCard from './ChatGameCard';
+import ChatDuelCard, { rememberDuel, type ClientDuel } from './ChatDuelCard';
+import { DUEL_GAMES, DUEL_LIMITS, type DuelGame } from '../../server/chatDuelsCore';
 import { FriendChat, FriendList, FriendRequestBanner, useFriends } from './Friends';
 import { AdminRainPanel } from './AdminRainPanel';
 import { useAdminRain } from '../lib/adminRain';
@@ -18,6 +20,7 @@ import {
   Flame,
   Gift,
   Headphones,
+  Menu as MenuIcon,
   HelpCircle,
   Maximize2,
   MessageSquare,
@@ -336,6 +339,15 @@ export function ChatSidebar({
   const [dropMax, setDropMax] = useState('5');
   const [dropMins, setDropMins] = useState('2');
   const [dropBusy, setDropBusy] = useState(false);
+  // Chat menu: Drop, then each duel game in order.
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const [duelGame, setDuelGame] = useState<DuelGame | null>(null);
+  const [duelStake, setDuelStake] = useState('1');
+  const [duelOpponent, setDuelOpponent] = useState('');
+  const [duelPick, setDuelPick] = useState(0);
+  const [duelBusy, setDuelBusy] = useState(false);
+  // Answers to "zyp balance" and the like: shown only to this player, never posted.
+  const [privateReplies, setPrivateReplies] = useState<{ id: number; text: string }[]>([]);
   const [modFeedback, setModFeedback] = useState('');
 
   // Private support chat state
@@ -727,6 +739,32 @@ export function ChatSidebar({
     }
   };
 
+  const handleStartDuel = async () => {
+    if (!duelGame) return;
+    setChatError('');
+    setDuelBusy(true);
+    try {
+      const game = DUEL_GAMES.find((g) => g.id === duelGame)!;
+      const res = await apiRequest<{ duel: ClientDuel; user?: ClientUser }>('/api/chat/duels', {
+        method: 'POST',
+        body: JSON.stringify({
+          game: duelGame,
+          stakeUsd: Number(duelStake),
+          pick: game.picks.length ? duelPick : undefined,
+          opponent: duelOpponent.trim() || undefined,
+        }),
+      });
+      rememberDuel(res.duel);
+      if (res.user) onUserUpdate(res.user);
+      setDuelGame(null);
+      setDuelOpponent('');
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : 'Could not start the duel.');
+    } finally {
+      setDuelBusy(false);
+    }
+  };
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -740,10 +778,15 @@ export function ChatSidebar({
       const res = await apiRequest<{
         triviaWon?: { triviaId: string; amountUsdt: number; walletType: 'main' | 'bonus' } | null;
         user?: ClientUser;
+        privateReply?: string;
       }>('/api/chat/send', {
         method: 'POST',
         body: JSON.stringify({ text: text.trim() }),
       });
+      if (res.privateReply) {
+        const reply = res.privateReply;
+        setPrivateReplies((prev) => [...prev.slice(-2), { id: Date.now(), text: reply }]);
+      }
       if (res.user) {
         onUserUpdate(res.user);
       }
@@ -1758,6 +1801,10 @@ export function ChatSidebar({
                 return <ChatGameCard key={m.id} message={m} user={user} onRequireAuth={onRequireAuth} />;
               }
 
+              if (m.type === 'chat_duel') {
+                return <ChatDuelCard key={m.id} message={m} user={user} onRequireAuth={onRequireAuth} onUserUpdate={onUserUpdate} />;
+              }
+
               // 3. Trivia Live & Winner Cards
               if (m.type === 'trivia_live' || m.type === 'trivia_winner') {
                 const triviaId =
@@ -2196,9 +2243,56 @@ export function ChatSidebar({
             ) : user ? (
               user.canChat ? (
                 <>
+                {privateReplies.map((r) => (
+                  <div key={r.id} className="flex items-start gap-2 rounded-lg border border-sky-500/35 bg-sky-500/[0.07] px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-sky-100" data-testid="chat-private-reply">
+                    <span className="flex-1">{r.text}</span>
+                    <button type="button" onClick={() => setPrivateReplies((prev) => prev.filter((x) => x.id !== r.id))} className="shrink-0 text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Dismiss">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+                {duelGame && (() => {
+                  const g = DUEL_GAMES.find((x) => x.id === duelGame)!;
+                  return (
+                    <div className="rounded-lg border border-indigo-500/40 bg-indigo-500/5 p-2.5 space-y-2" data-testid="duel-form">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">{g.name}</p>
+                        <button type="button" onClick={() => setDuelGame(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Close">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-400">{g.text} Your stake comes from your Main Wallet; the winner takes both stakes. If nobody accepts in {DUEL_LIMITS.openSeconds / 60} minutes, you get it back.</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="text-[10px] text-slate-600 dark:text-slate-400">Stake (USDT)
+                          <input id="duel-stake" type="number" min={DUEL_LIMITS.minStakeUsd} max={DUEL_LIMITS.maxStakeUsd} step="0.1" value={duelStake} onChange={(e) => setDuelStake(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-900 px-2 py-1 text-xs text-slate-900 dark:text-white" />
+                        </label>
+                        <label className="text-[10px] text-slate-600 dark:text-slate-400">Challenge (optional)
+                          <input id="duel-opponent" type="text" maxLength={21} placeholder="@username or anyone" value={duelOpponent} onChange={(e) => setDuelOpponent(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-900 px-2 py-1 text-xs text-slate-900 dark:text-white" />
+                        </label>
+                      </div>
+                      {g.picks.length > 0 && (
+                        <div className="flex gap-1.5" role="radiogroup" aria-label="Your pick">
+                          {g.picks.map((p, i) => (
+                            <button key={p} type="button" role="radio" aria-checked={duelPick === i} onClick={() => setDuelPick(i)} className={`flex-1 rounded-md border px-2 py-1 text-[11px] font-semibold cursor-pointer ${duelPick === i ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'}`}>
+                              {p}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button type="button" disabled={duelBusy} onClick={() => void handleStartDuel()} className="w-full rounded-lg bg-indigo-500 hover:bg-indigo-400 py-1.5 text-xs font-bold text-white cursor-pointer disabled:opacity-50">
+                        {duelBusy ? 'Starting…' : `Start duel · stake $${Number(duelStake || 0).toFixed(2)}`}
+                      </button>
+                    </div>
+                  );
+                })()}
                 {dropOpen && (
                   <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-2.5 space-y-2">
-                    <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Start a coin drop. You pay the pot from your Main Wallet and the joiners share it. Unclaimed money comes back to you.</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Start a coin drop. You pay the pot from your Main Wallet and the joiners share it. Unclaimed money comes back to you.</p>
+                      <button type="button" onClick={() => setDropOpen(false)} className="shrink-0 text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Close">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                     <div className="grid grid-cols-3 gap-2">
                       <label className="text-[10px] text-slate-600 dark:text-slate-400">Pot (USDT)
                         <input type="number" min="1" step="0.5" value={dropPot} onChange={(e) => setDropPot(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-900 px-2 py-1 text-xs text-slate-900 dark:text-white" />
@@ -2216,15 +2310,44 @@ export function ChatSidebar({
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDropOpen((v) => !v)}
-                    className="p-2 rounded-lg border border-amber-500/40 text-amber-600 dark:text-amber-400 cursor-pointer shrink-0 text-xs font-bold"
-                    aria-label="Start a coin drop"
-                    title="Start a coin drop"
-                  >
-                    Drop
-                  </button>
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setChatMenuOpen((v) => !v)}
+                      className="p-2 rounded-lg border border-amber-500/40 text-amber-600 dark:text-amber-400 cursor-pointer"
+                      aria-label="Chat menu: drop and games"
+                      aria-expanded={chatMenuOpen}
+                      title="Drop and games"
+                      data-testid="chat-menu-button"
+                    >
+                      <MenuIcon className="w-4 h-4" />
+                    </button>
+                    {chatMenuOpen && (
+                      <div className="absolute bottom-full left-0 mb-2 w-56 rounded-xl border border-slate-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-900 shadow-xl p-1 z-20" role="menu" data-testid="chat-menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => { setChatMenuOpen(false); setDuelGame(null); setDropOpen(true); }}
+                          className="w-full text-left rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+                        >
+                          <span className="block font-bold text-amber-600 dark:text-amber-400">Drop</span>
+                          <span className="block text-[10px] text-slate-500">Share a coin drop with the chat</span>
+                        </button>
+                        <div className="px-3 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Duel a player</div>
+                        {DUEL_GAMES.map((g, i) => (
+                          <button
+                            key={g.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => { setChatMenuOpen(false); setDropOpen(false); setDuelGame(g.id); setDuelPick(0); }}
+                            className="w-full text-left rounded-lg px-3 py-2 text-xs hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <span className="block font-semibold text-slate-900 dark:text-white">{i + 1}. {g.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   <input
                     type="text"
                     maxLength={280}

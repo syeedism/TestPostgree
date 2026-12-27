@@ -951,6 +951,8 @@ export default function App() {
             }
           } else if (payload.event === 'poker:lobbies' || payload.event === 'poker:table') {
             setPokerRefreshTick((t) => t + 1);
+          } else if (payload.event === 'duels:update') {
+            window.dispatchEvent(new CustomEvent('duels:update', { detail: payload.data }));
           } else if (payload.event === 'games:updated') {
             window.dispatchEvent(new CustomEvent('chatgames:list', { detail: payload.data }));
           } else if (payload.event === 'games:result') {

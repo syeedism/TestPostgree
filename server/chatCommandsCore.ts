@@ -1,13 +1,24 @@
 /** Fixed "zyp ..." commands any player can use. No AI: player text never reaches the assistant. */
-export type ChatCommand = 'lb' | 'race' | 'rain' | 'games' | 'help';
+export type PublicChatCommand = 'lb' | 'race' | 'rain' | 'games' | 'duels' | 'help';
+/** Answered only to the player who asks, never in public chat. */
+export type PersonalChatCommand = 'balance' | 'kyc' | 'wager' | 'vip';
+export type ChatCommand = PublicChatCommand | PersonalChatCommand;
 
 const WORDS: Record<string, ChatCommand> = {
   lb: 'lb', leaderboard: 'lb',
   race: 'race',
   rain: 'rain',
   games: 'games', game: 'games',
+  duels: 'duels', duel: 'duels', pvp: 'duels',
   help: 'help', commands: 'help',
+  balance: 'balance', bal: 'balance',
+  kyc: 'kyc',
+  wager: 'wager', wagered: 'wager',
+  vip: 'vip', level: 'vip',
 };
+
+const PERSONAL = new Set<ChatCommand>(['balance', 'kyc', 'wager', 'vip']);
+export const isPersonalCommand = (c: ChatCommand): c is PersonalChatCommand => PERSONAL.has(c);
 
 /** Only a whole message like "zyp lb" or "@zyp rain?" counts. */
 export function parseChatCommand(text: string): ChatCommand | null {
@@ -46,12 +57,20 @@ export interface ChatCommandData {
   rainOn: boolean;
   nextRainAt: number;
   games: string[];
+  /** Open player duels, already written as short lines. */
+  duels?: string[];
 }
 
 const mins = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
 
-export function chatCommandReply(cmd: ChatCommand, d: ChatCommandData): string {
-  if (cmd === 'help') return 'Commands: zyp lb (top chatters, 24h), zyp race (wager race), zyp rain (next rain), zyp games (open games).';
+export function chatCommandReply(cmd: PublicChatCommand, d: ChatCommandData): string {
+  if (cmd === 'help') {
+    return 'Commands: zyp lb (top chatters, 24h), zyp race (wager race), zyp rain (next rain), zyp games (open games), zyp duels (open duels). Only you see: zyp balance, zyp wager, zyp vip, zyp kyc.';
+  }
+  if (cmd === 'duels') {
+    const list = d.duels || [];
+    return list.length ? `⚔️ Open duels: ${list.join(' | ')}. Accept one in the chat!` : 'No open duels. Start one from the chat menu.';
+  }
   if (cmd === 'rain') {
     if (!d.rainOn) return 'No rain is scheduled right now.';
     return d.nextRainAt > d.now ? `🌧 Next rain in about ${mins(d.nextRainAt - d.now)} min.` : '🌧 Rain is due now.';
@@ -73,4 +92,39 @@ export function chatCommandReply(cmd: ChatCommand, d: ChatCommandData): string {
   }
   const top = list(d.race.top);
   return `🏁 ${d.race.title} (${mins(d.race.endsAt - d.now)} min left): ${top.join(' | ') || 'no wagers yet'}`;
+}
+
+export interface PersonalCommandData {
+  mainUsd: number;
+  bonusUsd: number;
+  rainUsd: number;
+  kycStatus: 'unverified' | 'pending' | 'verified' | 'rejected';
+  wagerCompletedUsd: number;
+  bonusWagerRemainingUsd: number;
+  vipTier: string | null;
+  nextVipTier: string | null;
+  usdToNextVip: number;
+}
+
+const usd = (n: number) => `$${(Number.isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** Replies that show a player's own account. Sent only to that player. */
+export function personalCommandReply(cmd: PersonalChatCommand, d: PersonalCommandData): string {
+  if (cmd === 'balance') return `Your balance: Main ${usd(d.mainUsd)}, Bonus ${usd(d.bonusUsd)}, Rain ${usd(d.rainUsd)}. Only you can see this.`;
+  if (cmd === 'kyc') {
+    const s = {
+      unverified: 'not verified yet. You can verify in your Profile.',
+      pending: 'under review.',
+      verified: 'verified.',
+      rejected: 'rejected. You can send new documents in your Profile.',
+    }[d.kycStatus];
+    return `Your KYC is ${s} Only you can see this.`;
+  }
+  if (cmd === 'wager') {
+    const bonus = d.bonusWagerRemainingUsd > 0 ? ` ${usd(d.bonusWagerRemainingUsd)} wager is left on your Bonus Wallet.` : '';
+    return `You have wagered ${usd(d.wagerCompletedUsd)} in total.${bonus} Only you can see this.`;
+  }
+  const now = d.vipTier ? `You are ${d.vipTier}.` : 'You have no VIP level yet.';
+  const next = d.nextVipTier ? ` Wager ${usd(d.usdToNextVip)} more to reach ${d.nextVipTier}.` : '';
+  return `${now}${next} Only you can see this.`;
 }
