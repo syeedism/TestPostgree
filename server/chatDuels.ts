@@ -43,7 +43,24 @@ async function persist(d: Duel): Promise<void> {
   );
 }
 
+type MoneyListener = (userId: string, deltaUsd: number) => void;
+const moneyListeners: MoneyListener[] = [];
+/** Called for every duel stake (negative) and payout or refund (positive), so loss limits can count them. */
+export function onDuelMoney(fn: MoneyListener): void {
+  moneyListeners.push(fn);
+}
+function emitMoney(userId: string, deltaUsd: number): void {
+  for (const fn of moneyListeners) {
+    try {
+      fn(userId, deltaUsd);
+    } catch (err) {
+      console.error('[duels] money listener failed:', err);
+    }
+  }
+}
+
 async function moveMoney(user: UserRecord, deltaUsd: number, type: 'bet' | 'payout', details: string): Promise<void> {
+  emitMoney(user.id, deltaUsd);
   user.balances.USDT = roundCrypto('USDT', Math.max(0, (user.balances.USDT || 0) + deltaUsd));
   const tx = recordTransaction(user.id, type, 'USDT', deltaUsd, details, { walletType: 'main', status: 'approved' });
   saveNow();
@@ -182,6 +199,7 @@ export async function acceptDuel(user: UserRecord, duelId: string, rawPick: unkn
   d.opponentName = user.username;
   d.opponentPick = pick;
   user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) - d.stakeUsd);
+  emitMoney(user.id, -d.stakeUsd);
   d.result = resolveDuel(d.game, d.creatorPick, pick, (n) => crypto.randomInt(n));
   d.settledAt = Date.now();
   const name = duelGame(d.game)!.name;

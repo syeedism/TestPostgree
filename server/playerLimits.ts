@@ -92,7 +92,7 @@ async function refreshTotals(userId: string): Promise<void> {
   if (!p) return;
   refreshedAt.set(userId, Date.now());
   const since = Date.now() - PERIOD_MS.month - 3600_000;
-  const [betRows, depRows] = await Promise.all([
+  const [betRows, depRows, duelRows] = await Promise.all([
     p.query(
       `SELECT FLOOR(created_at_ms / 3600000) AS h, SUM(bet_usd - payout_usd) AS v FROM bets
        WHERE user_id = $1 AND created_at_ms >= $2 AND wallet_type = 'main' GROUP BY h`,
@@ -103,9 +103,18 @@ async function refreshTotals(userId: string): Promise<void> {
        WHERE user_id = $1 AND type = 'deposit' AND status = 'approved' AND COALESCE(reviewed_at_ms, created_at_ms) >= $2 GROUP BY h`,
       [userId, since]
     ),
+    // Chat duels move money through transactions, not the bets table: a stake is negative, a payout or refund positive.
+    p.query(
+      `SELECT FLOOR(created_at_ms / 3600000) AS h, -SUM(amount) AS v FROM transactions
+       WHERE user_id = $1 AND type IN ('bet', 'payout') AND status = 'approved' AND wallet_type = 'main'
+         AND details LIKE 'Chat duel %' AND created_at_ms >= $2 GROUP BY h`,
+      [userId, since]
+    ),
   ]);
   const toBuckets = (rows: { h: unknown; v: unknown }[]) => new Map(rows.map((r) => [Number(r.h), Number(r.v) || 0]));
-  lossBuckets.set(userId, toBuckets(betRows.rows));
+  const losses = toBuckets(betRows.rows);
+  for (const [h, v] of toBuckets(duelRows.rows)) losses.set(h, (losses.get(h) || 0) + v);
+  lossBuckets.set(userId, losses);
   depositBuckets.set(userId, toBuckets(depRows.rows));
 }
 
