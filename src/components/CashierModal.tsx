@@ -59,6 +59,8 @@ export function CashierModal({
 
   // Personal HD deposit address (BSC USDT). autoCredit=true means deposits credit with no request.
   const [hdInfo, setHdInfo] = useState<{ address: string; autoCredit: boolean } | null>(null);
+  // Set when the player's own break, self-exclusion or deposit limit turns deposits off.
+  const [depositLimitNote, setDepositLimitNote] = useState<string | null>(null);
 
   const fallbackCurrencies = useMemo<DepositCurrencyConfig[]>(
     () => [
@@ -207,6 +209,13 @@ export function CashierModal({
   useEffect(() => {
     if (!open || tab !== 'deposit') return;
     let cancelled = false;
+    apiRequest<{ blocked: string | null }>('/api/limits/deposit-status')
+      .then((r) => {
+        if (!cancelled) setDepositLimitNote(r.blocked);
+      })
+      .catch(() => {
+        if (!cancelled) setDepositLimitNote(null);
+      });
     apiRequest<{ address: string; autoCredit: boolean }>('/api/wallet/deposit-address')
       .then((r) => {
         if (!cancelled) setHdInfo({ address: r.address, autoCredit: Boolean(r.autoCredit) });
@@ -444,7 +453,11 @@ export function CashierModal({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {tab === 'deposit' && (
             <form onSubmit={handleDeposit} className="space-y-4">
-              {siteSettings?.depositsEnabled === false || enabledDepositCurrencies.length === 0 ? (
+              {depositLimitNote ? (
+                <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6 text-center text-xs text-stone-800 dark:text-amber-100" data-testid="deposit-limit-note">
+                  {depositLimitNote}
+                </div>
+              ) : siteSettings?.depositsEnabled === false || enabledDepositCurrencies.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-600 dark:border-white/[0.09] dark:bg-night-950 dark:text-slate-400">
                   Deposits are temporarily paused by Admin. Please check back shortly.
                 </div>

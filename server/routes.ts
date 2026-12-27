@@ -137,6 +137,7 @@ import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, 
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
+import { depositLimitBlock, loadPlayerLimits, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
@@ -217,6 +218,7 @@ import { findMtt, listMttSummaries, getMttDetail, createMtt, registerMtt, unregi
 import {
   applyWagerProgression,
   broadcastBet,
+  onBetBroadcast,
   broadcastChatCleared,
   broadcastChatMessage,
   broadcastChatPin,
@@ -433,7 +435,11 @@ async function issueSessionForUser(
 // Loans: every credited deposit first pays down an unpaid loan.
 onDepositCredited((user, creditedUsd) => {
   repayFromDeposit(user, creditedUsd);
+  recordDepositForLimits(user.id, creditedUsd);
 });
+
+// Self-service limits: every settled bet counts toward the player's loss limit.
+onBetBroadcast((bet) => recordBetForLimits(bet));
 
 async function appendAdminLog(params: {
   adminEmail: string;
@@ -715,6 +721,7 @@ export function createApiRouter() {
       await loadSocial();
       await loadAdminRain();
       await loadLoans();
+      await loadPlayerLimits().catch((err) => console.error('[limits] load failed:', err));
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
     } catch (err) {
       console.error('[DB] Failed to hydrate initial state:', err);
@@ -1975,6 +1982,11 @@ export function createApiRouter() {
       res.status(400).json({ error: 'Deposit amount is too small.' });
       return;
     }
+    const limitBlock = depositLimitBlock(user, creditUsdt);
+    if (limitBlock) {
+      res.status(403).json({ error: limitBlock });
+      return;
+    }
 
     const cleanTxHash = (txHash || '').trim().slice(0, 120);
     let assignedAddress = selectedCfg.address;
@@ -3232,6 +3244,7 @@ export function createApiRouter() {
     log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[loans] admin log failed:', err)),
   });
   registerLoanRoutes(router, { requireAuth, requireAdmin, sanitizeUser: sanitizeUserForClient });
+  registerPlayerLimitRoutes(router, { requireAuth });
 
   registerAdminRainRoutes(router, {
     requireAuth,
@@ -5179,6 +5192,11 @@ export function createApiRouter() {
 
   router.get('/wallet/deposit-address', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
+    const limitBlock = depositLimitBlock(user);
+    if (limitBlock) {
+      res.status(403).json({ error: limitBlock });
+      return;
+    }
     const hd = isHdWalletActive() ? await ensureUserHdAddress(user).catch(() => null) : null;
     res.json({
       network: 'BEP20',
