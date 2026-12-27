@@ -5,6 +5,7 @@ import { apiRequest } from '../lib/api';
 import { verifyBetInBrowser } from '../lib/fairness';
 import type { BetRecord, ClientUser, GameType, LegacyGameType } from '../types';
 import { ALL_KIT_LABELS } from '../lib/originalsSingleShot';
+import { BetLookup, type LookedUpBet } from './BetLookup';
 
 interface ProvablyFairModalProps {
   open: boolean;
@@ -13,6 +14,8 @@ interface ProvablyFairModalProps {
   onUserUpdate: (u: ClientUser) => void;
   inspectBet: BetRecord | null;
   onBetsUpdate?: (bets: BetRecord[]) => void;
+  /** A bet id to look up as soon as the modal opens (from a link or a bet id click). */
+  lookupId?: string | null;
 }
 
 export function ProvablyFairModal({
@@ -22,7 +25,16 @@ export function ProvablyFairModal({
   onUserUpdate,
   inspectBet,
   onBetsUpdate,
+  lookupId,
 }: ProvablyFairModalProps) {
+  // The bet shown above the verifier: the player's own bet, or one found by bet id.
+  const [inspected, setInspected] = useState<{
+    id: string;
+    game: GameType | LegacyGameType;
+    summary: string;
+    serverSeedRevealed?: string | null;
+    own: boolean;
+  } | null>(null);
   const [clientSeedInput, setClientSeedInput] = useState('');
   const [seedMessage, setSeedMessage] = useState('');
   const [seedError, setSeedError] = useState('');
@@ -47,7 +59,29 @@ export function ProvablyFairModal({
     }
   }, [user?.fairness.clientSeed]);
 
+  const loadLookedUpBet = (bet: LookedUpBet) => {
+    setVGame(bet.game as GameType | LegacyGameType);
+    setVServerHash(bet.serverSeedHash);
+    setVServerSeed(bet.serverSeedRevealed || '');
+    setVClientSeed(bet.clientSeed);
+    setVNonce(String(bet.nonce));
+    setVHouseEdge(String(typeof bet.gameData.houseEdge === 'number' ? bet.gameData.houseEdge : 1));
+    setVerifyOutput(null);
+    setInspected({
+      id: bet.id,
+      game: bet.game as GameType | LegacyGameType,
+      summary: bet.summary,
+      serverSeedRevealed: bet.serverSeedRevealed,
+      own: Boolean(user && bet.placedBy === user.username),
+    });
+  };
+
   useEffect(() => {
+    setInspected(
+      inspectBet
+        ? { id: inspectBet.id, game: inspectBet.game, summary: inspectBet.summary, serverSeedRevealed: inspectBet.serverSeedRevealed, own: true }
+        : null
+    );
     if (inspectBet) {
       setVGame(inspectBet.game);
       setVServerHash(inspectBet.serverSeedHash);
@@ -139,6 +173,8 @@ export function ProvablyFairModal({
         </div>
 
         <div className="p-5 space-y-6 max-h-[80vh] overflow-y-auto">
+          <BetLookup initialId={lookupId} onOpenInVerifier={loadLookedUpBet} />
+
           {user && (
             <div className="space-y-3 bg-stone-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4">
               <div className="flex items-center justify-between">
@@ -226,13 +262,15 @@ export function ProvablyFairModal({
 
           <div className="space-y-3 bg-stone-50 dark:bg-night-950 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl p-4">
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">In-Browser Outcome Verifier</h3>
-            {inspectBet && (
+            {inspected && (
               <div className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-lg px-3 py-2">
-                Inspecting <span className="font-semibold capitalize text-slate-900 dark:text-white">{gameDisplayName(inspectBet.game)}</span> bet{' '}
-                <span className="font-mono text-slate-500 dark:text-slate-400">#{inspectBet.id}</span> — {inspectBet.summary}
-                {!inspectBet.serverSeedRevealed && (
+                Inspecting <span className="font-semibold capitalize text-slate-900 dark:text-white">{gameDisplayName(inspected.game)}</span> bet{' '}
+                <span className="font-mono text-slate-500 dark:text-slate-400">#{inspected.id}</span> — {inspected.summary}
+                {!inspected.serverSeedRevealed && (
                   <span className="block text-[11px] text-yellow-700 dark:text-yellow-400 mt-1">
-                    Rotate your active server seed above to reveal the unhashed server seed for this round.
+                    {inspected.own
+                      ? 'Rotate your active server seed above to reveal the unhashed server seed for this round.'
+                      : 'The server seed for this round is not revealed yet. It shows once the player rotates their seed.'}
                   </span>
                 )}
               </div>

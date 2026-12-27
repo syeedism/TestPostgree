@@ -15,6 +15,7 @@ import {
 import type { BetRecord, ClientUser } from '../types';
 import { PlayerAvatar } from './PlayerAvatar';
 import { ShareBetButton } from './ShareBetButton';
+import { openBetLookup } from './BetLookup';
 
 type TabId = 'live' | 'mine' | 'high' | 'lucky';
 
@@ -189,7 +190,9 @@ export function LiveBetsTable({ bets, user, onRequireAuth }: LiveBetsTableProps)
                         </span>
                       </td>
                       <td className="px-2 py-2 font-mono text-stone-500 dark:text-stone-400" title={b.id}>
-                        {shortBetId(b.id)}
+                        <button type="button" onClick={(e) => { e.stopPropagation(); openBetLookup(b.id); }} className="hover:underline hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer" aria-label={`Look up bet ${shortBetId(b.id)}`}>
+                          {shortBetId(b.id)}
+                        </button>
                       </td>
                       <td className="px-2 py-2 font-mono tabular-nums text-stone-500 dark:text-stone-400 whitespace-nowrap">
                         {timeOf(b.createdAt)}

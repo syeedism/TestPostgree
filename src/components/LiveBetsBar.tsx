@@ -5,6 +5,7 @@ import { formatBetUsd, formatMultiplier, gameDisplayName, shortBetId } from '../
 import type { BetRecord, ClientUser } from '../types';
 import { PlayerAvatar } from './PlayerAvatar';
 import { ShareBetButton } from './ShareBetButton';
+import { openBetLookup } from './BetLookup';
 
 interface LiveBetsBarProps {
   bets: BetRecord[];
@@ -57,9 +58,9 @@ export function LiveBetsBar({ bets, user }: LiveBetsBarProps) {
                         {b.username}
                       </span>
                       <span className="text-stone-600 dark:text-stone-300">{gameDisplayName(b.game)}</span>
-                      <span className="font-mono text-stone-500 dark:text-stone-400" title={b.id}>
+                      <button type="button" onClick={(e) => { e.stopPropagation(); openBetLookup(b.id); }} className="font-mono text-stone-500 dark:text-stone-400 hover:underline hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer" title={b.id} aria-label={`Look up bet ${shortBetId(b.id)}`}>
                         {shortBetId(b.id)}
-                      </span>
+                      </button>
                       <span className="font-mono tabular-nums font-semibold text-stone-800 dark:text-stone-100">
                         {formatMultiplier(b.multiplier)}
                       </span>

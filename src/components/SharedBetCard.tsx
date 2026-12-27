@@ -1,4 +1,5 @@
 import { formatBetUsd, formatMultiplier, gameDisplayName, shortBetId, type SharedBetMeta } from '../lib/betDisplay';
+import { openBetLookup } from './BetLookup';
 
 /** Minimal chat card for a shared bet: placed by, bet ID, game, multiplier and result. */
 export function SharedBetCard({ bet }: { bet: SharedBetMeta }) {
@@ -24,9 +25,9 @@ export function SharedBetCard({ bet }: { bet: SharedBetMeta }) {
         <span className="truncate">
           Placed by <span className="font-semibold text-stone-800 dark:text-stone-200">{bet.placedBy}</span>
         </span>
-        <span className="font-mono shrink-0" title={bet.betId}>
+        <button type="button" onClick={() => openBetLookup(bet.betId)} className="font-mono shrink-0 hover:underline hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer" title={bet.betId} aria-label={`Look up bet ${shortBetId(bet.betId)}`}>
           {shortBetId(bet.betId)}
-        </span>
+        </button>
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="text-stone-500 dark:text-stone-400">Bet {formatBetUsd(bet.betUsd)}</span>
