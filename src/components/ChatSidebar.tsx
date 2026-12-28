@@ -56,6 +56,7 @@ import { SharedBetCard } from './SharedBetCard';
 import { SupportImage } from './SupportImage';
 import { VipBadge } from './VipBadge';
 import { LiveStreamsPanel } from './LiveStreamsPanel';
+import { ChatMessageMenu, type ChatMenuItem } from './ChatMessageMenu';
 import { useLiveStreams } from '../lib/liveStreamClient';
 
 function canAdminTipUserBase(m: { userId: string }, selfId?: string): boolean {
@@ -1513,41 +1514,42 @@ export function ChatSidebar({
                 siteSettings?.playerTipsEnabled !== false &&
                 canAdminTipUserBase(m, user?.id);
 
+              // Tip, pin and delete sit in one 3-dot menu per message (the @ tag button stays on its own).
+              const menuItems = (playerTip: boolean): ChatMenuItem[] => {
+                const items: ChatMenuItem[] = [];
+                if (canAdminTipUser || (playerTip && canPlayerTip)) {
+                  items.push({
+                    key: 'tip',
+                    label: `Tip ${m.username}`,
+                    icon: <Gift className="w-3.5 h-3.5" />,
+                    tone: 'accent',
+                    onSelect: () => {
+                      setTipTarget({ userId: m.userId, username: m.username });
+                      setTipAmount(user?.isAdmin ? '5.00' : '1.00');
+                    },
+                  });
+                }
+                if (user?.isAdmin) {
+                  items.push({
+                    key: 'pin',
+                    label: isPinned ? 'Unpin message' : 'Pin message',
+                    icon: <Pin className={`w-3.5 h-3.5 ${isPinned ? 'text-amber-500' : ''}`} />,
+                    onSelect: () => void handleTogglePin(m.id),
+                  });
+                  items.push({
+                    key: 'delete',
+                    label: 'Delete message',
+                    icon: <Trash2 className="w-3.5 h-3.5" />,
+                    tone: 'danger',
+                    onSelect: () => void handleRemoveMessage(m.id),
+                  });
+                }
+                return items;
+              };
               const modControls = user?.isAdmin && (
-                <div className="flex items-center gap-1 opacity-75 group-hover:opacity-100">
-                  {canAdminTipUser && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTipTarget({ userId: m.userId, username: m.username });
-                        setTipAmount('5.00');
-                      }}
-                      className="p-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
-                      title={`Tip ${m.username}`}
-                    >
-                      <Gift className="w-3 h-3" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void handleTogglePin(m.id)}
-                    className={`p-0.5 cursor-pointer ${
-                      isPinned ? 'text-amber-600 dark:text-amber-300' : 'text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
-                    }`}
-                    title={isPinned ? 'Unpin message' : 'Pin message'}
-                  >
-                    <Pin className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveMessage(m.id)}
-                    className="p-0.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
-                    title="Remove message"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
+                <ChatMessageMenu items={menuItems(false)} label={`Message options for ${m.username}`} />
               );
+              const messageMenu = <ChatMessageMenu items={menuItems(true)} label={`Message options for ${m.username}`} />;
 
               // 1. Admin Notice Card
               if (m.type === 'admin_notice') {
@@ -2154,21 +2156,7 @@ export function ChatSidebar({
                           @
                         </button>
                       )}
-                      {canPlayerTip && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTipTarget({ userId: m.userId, username: m.username });
-                            setTipAmount('1.00');
-                          }}
-                          className="p-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300 cursor-pointer"
-                          title={`Tip ${m.username}`}
-                          aria-label={`Tip ${m.username}`}
-                        >
-                          <Gift className="w-3 h-3" />
-                        </button>
-                      )}
-                      {modControls}
+                      {messageMenu}
                       <span className="text-[10px] font-mono tabular-nums text-slate-500">
                         {timeStr}
                       </span>
