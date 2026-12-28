@@ -296,8 +296,7 @@ export function AppSidebar({
         className={`hd-nav-tile ${opts.art ? 'hd-nav-tile-art' : ''} ${opts.dim ? 'opacity-55' : ''}`}
         style={opts.color ? ({ '--tile-c': opts.color } as CSSProperties) : undefined}
       >
-        {opts.art ? <OriginalArtSvg id={opts.art} className="hd-tile-art" crop /> : null}
-        <Icon aria-hidden="true" />
+        {opts.art ? <OriginalArtSvg id={opts.art} className="hd-tile-art" crop /> : <Icon aria-hidden="true" />}
         {opts.iconOnly ? null : <span className="line-clamp-2">{label}</span>}
         {opts.badge && <span className="hd-tile-badge">{opts.badge}</span>}
       </button>

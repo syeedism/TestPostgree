@@ -24,6 +24,8 @@ export function HomeProfileCard({ user, onOpenTournament }: HomeProfileCardProps
 
   return (
     <section aria-label="Profile overview" className="hd-profile h-full p-5 sm:p-7 animate-fade-up">
+      {/* Half of the HourDrop logo past the right edge, fading out to the left at medium opacity. */}
+      <img src="/assets/hourdrop-logo-cutout.webp" alt="" aria-hidden="true" className="hd-profile-logo" decoding="async" />
       <div className="relative z-10 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6">
         <div className="min-w-0 space-y-5">
           <div className="flex items-center gap-4">
