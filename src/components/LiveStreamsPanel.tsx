@@ -610,7 +610,8 @@ function FloatingLiveStreamWindow({ user }: { user: ClientUser | null }) {
             Viewers can see this window if it sits over the game.
           </p>
         )}
-        {showChat && <StreamChat canModerate={canModerate} compact className="h-48 sm:h-56" formClassName="pr-6" />}
+        {/* Not mounted while minimised, so new lines count as unread on the pill */}
+        {showChat && !minimized && <StreamChat canModerate={canModerate} compact className="h-48 sm:h-56" formClassName="pr-6" />}
         <div
           onPointerDown={startResize}
           className="absolute bottom-0 right-0 h-5 w-5 cursor-nwse-resize touch-none"
