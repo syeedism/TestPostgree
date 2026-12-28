@@ -13,6 +13,7 @@ import { openPlayer, type FriendRow } from '../lib/social';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Bell,
+  BellOff,
   Bot,
   Check,
   ChevronDown,
@@ -260,6 +261,38 @@ export function ChatSidebar({
       return false;
     }
   });
+  // Do not disturb: tags (@name) in chat send no pop-up or notification while it is on. Saved on the account.
+  const [dnd, setDnd] = useState(false);
+  const [dndBusy, setDndBusy] = useState(false);
+  useEffect(() => {
+    if (!user) {
+      setDnd(false);
+      return;
+    }
+    let live = true;
+    apiRequest<{ dnd?: boolean }>('/api/chat/dnd')
+      .then((r) => live && setDnd(Boolean(r.dnd)))
+      .catch(() => null);
+    return () => {
+      live = false;
+    };
+  }, [user?.id]);
+  const toggleDnd = async () => {
+    if (!user) {
+      onRequireAuth?.();
+      return;
+    }
+    const next = !dnd;
+    setDnd(next);
+    setDndBusy(true);
+    try {
+      await apiRequest('/api/chat/dnd', { method: 'POST', body: JSON.stringify({ enabled: next }) });
+    } catch {
+      setDnd(!next);
+    } finally {
+      setDndBusy(false);
+    }
+  };
   const toggleRainCollapsed = () => {
     setRainCollapsed((v) => {
       try {
@@ -2344,6 +2377,23 @@ export function ChatSidebar({
                       </div>
                     )}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => void toggleDnd()}
+                    disabled={dndBusy}
+                    aria-pressed={dnd}
+                    aria-label={dnd ? 'Do not disturb is on: tags will not notify you. Tap to turn off' : 'Turn on do not disturb: tags will not notify you'}
+                    title={dnd ? 'DND on: tags won\'t notify you' : 'DND: stop tag notifications'}
+                    data-testid="chat-dnd-toggle"
+                    className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-2 py-2 text-[10px] font-extrabold tracking-wide cursor-pointer disabled:opacity-60 ${
+                      dnd
+                        ? 'border-rose-500/60 bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                        : 'border-slate-300 text-slate-500 hover:text-slate-800 dark:border-[var(--hd-line)] dark:text-mist-400 dark:hover:text-white'
+                    }`}
+                  >
+                    {dnd ? <BellOff className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
+                    DND
+                  </button>
                   <input
                     type="text"
                     maxLength={280}
