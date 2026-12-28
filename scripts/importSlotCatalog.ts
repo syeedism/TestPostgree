@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import {
   normalizeSlotFeed,
   type NormalizedSlotRow,
@@ -11,9 +11,9 @@ import {
 const FEED_URL = process.env.SLOT_FEED_URL ?? 'https://slot.report/api/v1/slots.json';
 const OVERRIDES_PATH = process.env.SLOT_RTP_OVERRIDES_FILE ?? 'config/hourdrop-rtp-overrides.json';
 const MIN_EXPECTED_COUNT = Number(process.env.SLOT_MIN_COUNT ?? 500);
-const PRESERVE_DB_OVERRIDES = process.env.PRESERVE_DB_OVERRIDES === 'true';
+const PRESERVE_DB_OVERRIDES = process.env.PRESERVE_DB_OVERRIDES !== 'false';
 
-async function upsertBatch(pool: Pool, rows: NormalizedSlotRow[]) {
+async function upsertBatch(client: PoolClient, rows: NormalizedSlotRow[]) {
   const cols = [
     'slug', 'provider_slug', 'provider_name', 'title', 'grid', 'release_date',
     'hit_frequency', 'volatility', 'max_win', 'upstream_rtp', 'site_rtp',
@@ -34,7 +34,7 @@ async function upsertBatch(pool: Pool, rows: NormalizedSlotRow[]) {
   });
 
   const siteRtpUpdate = PRESERVE_DB_OVERRIDES
-    ? 'COALESCE(EXCLUDED.site_rtp, slot_catalog.site_rtp)'
+    ? 'COALESCE(slot_catalog.site_rtp, EXCLUDED.site_rtp)'
     : 'EXCLUDED.site_rtp';
 
   const sql = `
@@ -59,7 +59,7 @@ async function upsertBatch(pool: Pool, rows: NormalizedSlotRow[]) {
         WHEN ${PRESERVE_DB_OVERRIDES ? 'slot_catalog.site_rtp IS NOT NULL' : 'FALSE'} THEN slot_catalog.rtp_verified_at
         ELSE EXCLUDED.rtp_verified_at
       END,
-      rtp_drift_flag = EXCLUDED.rtp_drift_flag,
+      rtp_drift_flag = COALESCE(ABS((${siteRtpUpdate}) - EXCLUDED.upstream_rtp) > 0.5, FALSE),
       source_url = EXCLUDED.source_url,
       upstream_fetched_at = EXCLUDED.upstream_fetched_at,
       raw_payload = EXCLUDED.raw_payload,
@@ -67,14 +67,19 @@ async function upsertBatch(pool: Pool, rows: NormalizedSlotRow[]) {
       updated_at = NOW()
   `;
 
-  await pool.query(sql, values);
+  await client.query(sql, values);
 }
 
 async function main() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('Missing DATABASE_URL');
 
-  const res = await fetch(FEED_URL, { headers: { Accept: 'application/json' } });
+  if (!Number.isInteger(MIN_EXPECTED_COUNT) || MIN_EXPECTED_COUNT < 1) {
+    throw new Error('SLOT_MIN_COUNT must be a positive integer');
+  }
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (process.env.SLOT_API_KEY) headers['X-API-Key'] = process.env.SLOT_API_KEY;
+  const res = await fetch(FEED_URL, { headers, redirect: process.env.SLOT_API_KEY ? 'error' : 'follow' });
   if (!res.ok) throw new Error(`Upstream fetch failed: ${res.status} ${res.statusText}`);
 
   const payload = (await res.json()) as { results?: UpstreamSlotItem[] } | UpstreamSlotItem[];
@@ -90,18 +95,30 @@ async function main() {
   }
 
   const rows = normalizeSlotFeed(rawList, overrides);
+  if (rows.length < MIN_EXPECTED_COUNT) {
+    throw new Error(`Aborting ingest: normalized ${rows.length} slots (< ${MIN_EXPECTED_COUNT})`);
+  }
   const pool = new Pool({
     connectionString,
-    ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false },
+    ssl: process.env.PGSSLMODE === 'disable' ? false : true,
   });
 
   try {
-    const chunkSize = 200;
-    for (let i = 0; i < rows.length; i += chunkSize) {
-      await upsertBatch(pool, rows.slice(i, i + chunkSize));
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const chunkSize = 200;
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        await upsertBatch(client, rows.slice(i, i + chunkSize));
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
-    const drifted = rows.filter((r) => r.rtp_drift_flag).map((r) => r.slug);
-    console.log(`Imported ${rows.length} slots into Render Postgres. Drift flags: ${drifted.length}`);
+    console.log(`Imported ${rows.length} slots into Postgres.`);
   } finally {
     await pool.end();
   }
