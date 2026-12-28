@@ -36,6 +36,18 @@ export interface WatchState {
   media: MediaStream | null;
 }
 
+export interface StreamChatMessage {
+  id: string;
+  streamId: string;
+  userId: string;
+  username: string;
+  avatarUrl?: string;
+  isAdmin: boolean;
+  isHost: boolean;
+  text: string;
+  createdAt: number;
+}
+
 export interface LiveStreamState {
   streams: LiveStreamSummary[];
   canStream: boolean;
@@ -43,9 +55,27 @@ export interface LiveStreamState {
   host: HostState | null;
   watch: WatchState | null;
   notice: string;
+  /** Chat of the stream you are watching or hosting. Lives only as long as the stream. */
+  chat: StreamChatMessage[];
+  chatError: string;
+  /** New chat lines from others since a chat view was last on screen. */
+  chatUnread: number;
+  /** The stream (or, for the streamer, its chat) shows in a window that floats over the site. */
+  floating: boolean;
 }
 
-let state: LiveStreamState = { streams: [], canStream: false, userId: null, host: null, watch: null, notice: '' };
+let state: LiveStreamState = {
+  streams: [],
+  canStream: false,
+  userId: null,
+  host: null,
+  watch: null,
+  notice: '',
+  chat: [],
+  chatError: '',
+  chatUnread: 0,
+  floating: false,
+};
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<LiveStreamState>) {
@@ -172,7 +202,7 @@ export async function goLive(opts: { title?: string; game?: string } = {}) {
   }
   hostMedia = media;
   const title = (opts.title || '').trim() || `${game} live`;
-  set({ host: { streamId: null, status: 'starting', title, game, viewers: 0, cropped, preview: media }, notice: '' });
+  set({ host: { streamId: null, status: 'starting', title, game, viewers: 0, cropped, preview: media }, notice: '', ...emptyChat() });
   if (!send({ type: 'stream:start', title, game })) {
     stopHosting('Live connection is not ready. Try again in a moment.');
   }
@@ -185,7 +215,7 @@ export function stopHosting(notice = '') {
   hostPeers.clear();
   hostMedia?.getTracks().forEach((t) => t.stop());
   hostMedia = null;
-  set({ host: null, notice });
+  set({ host: null, notice, ...(state.watch ? {} : { ...emptyChat(), floating: false }) });
 }
 
 async function offerTo(viewerId: string) {
@@ -216,6 +246,71 @@ async function offerTo(viewerId: string) {
   }
 }
 
+// ---------- stream chat and floating window ----------
+
+function emptyChat() {
+  return { chat: [] as StreamChatMessage[], chatError: '', chatUnread: 0 };
+}
+
+/** The stream whose chat you are in: the one you watch, else the one you host. */
+export function chatStreamId(): string | null {
+  return state.watch?.streamId || state.host?.streamId || null;
+}
+
+export function sendStreamChat(text: string): boolean {
+  const streamId = chatStreamId();
+  const clean = text.trim();
+  if (!streamId || !clean) return false;
+  if (state.watch && state.watch.status === 'ended') {
+    set({ chatError: 'This stream has ended.' });
+    return false;
+  }
+  if (!send({ type: 'stream:chat', streamId, text: clean })) {
+    set({ chatError: 'Live connection is not ready. Try again in a moment.' });
+    return false;
+  }
+  if (state.chatError) set({ chatError: '' });
+  return true;
+}
+
+export function deleteStreamChat(messageId: string) {
+  const streamId = chatStreamId();
+  if (streamId) send({ type: 'stream:chat-delete', streamId, messageId });
+}
+
+export function markStreamChatSeen() {
+  if (state.chatUnread) set({ chatUnread: 0 });
+}
+
+export function clearStreamChatError() {
+  if (state.chatError) set({ chatError: '' });
+}
+
+export function setStreamFloating(floating: boolean) {
+  if (floating && !state.watch && !state.host) return;
+  if (state.floating !== floating) set({ floating });
+}
+
+// The live streams panel can be on screen in more than one place (chat room, Live tab). When the
+// last one closes while a stream is playing, the stream moves to the floating window and keeps going.
+let panelsOpen = 0;
+export function streamPanelMounted(): () => void {
+  panelsOpen += 1;
+  return () => {
+    panelsOpen -= 1;
+    window.setTimeout(() => {
+      if (panelsOpen === 0 && state.watch && state.watch.status !== 'ended' && !state.floating) set({ floating: true });
+    }, 0);
+  };
+}
+
+function onChatLine(line: StreamChatMessage) {
+  if (!line || line.streamId !== chatStreamId()) return;
+  if (state.chat.some((m) => m.id === line.id)) return;
+  const chat = [...state.chat, line].slice(-80);
+  set({ chat, chatUnread: line.userId === state.userId ? state.chatUnread : state.chatUnread + 1 });
+}
+
 // ---------- viewer ----------
 
 let viewerPc: RTCPeerConnection | null = null;
@@ -225,7 +320,7 @@ let viewerChain: Promise<unknown> = Promise.resolve();
 export function watchStream(streamId: string) {
   if (state.host?.streamId === streamId) return;
   closeViewer();
-  set({ watch: { streamId, status: 'connecting', media: null } });
+  set({ watch: { streamId, status: 'connecting', media: null }, ...emptyChat() });
   if (!send({ type: 'stream:join', streamId })) closeViewer('Live connection is not ready. Try again in a moment.', streamId);
 }
 
@@ -233,7 +328,7 @@ export function leaveStream() {
   const id = state.watch?.streamId;
   if (id) send({ type: 'stream:leave', streamId: id });
   closeViewer();
-  set({ watch: null });
+  set({ watch: null, ...(state.host ? {} : { ...emptyChat(), floating: false }) });
 }
 
 function closeViewer(message?: string, streamId?: string) {
@@ -315,7 +410,19 @@ export function handleStreamEvent(event: string, data: any): boolean {
       }
       return true;
     case 'stream:joined':
-      if (data?.streamId === state.watch?.streamId) viewerIce = Array.isArray(data?.iceServers) ? data.iceServers : [];
+      if (data?.streamId === state.watch?.streamId) {
+        viewerIce = Array.isArray(data?.iceServers) ? data.iceServers : [];
+        if (Array.isArray(data?.chat)) set({ chat: data.chat.slice(-80), chatUnread: 0 });
+      }
+      return true;
+    case 'stream:chat':
+      onChatLine(data as StreamChatMessage);
+      return true;
+    case 'stream:chat-deleted':
+      if (data?.streamId === chatStreamId()) set({ chat: state.chat.filter((m) => m.id !== data.messageId) });
+      return true;
+    case 'stream:chat-error':
+      if (!data?.streamId || data.streamId === chatStreamId()) set({ chatError: String(data?.error || 'Message not sent.') });
       return true;
     case 'stream:signal': {
       if (!data?.streamId || !data?.data) return true;
@@ -335,7 +442,11 @@ export function handleStreamEvent(event: string, data: any): boolean {
         for (const pc of hostPeers.values()) pc.close();
         hostPeers.clear();
         hostMedia = null;
-        set({ host: null, notice: data.reason && data.reason !== 'The streamer ended the stream.' ? String(data.reason) : '' });
+        set({
+          host: null,
+          notice: data.reason && data.reason !== 'The streamer ended the stream.' ? String(data.reason) : '',
+          ...(state.watch ? {} : { ...emptyChat(), floating: false }),
+        });
       } else if (data?.streamId === state.watch?.streamId) {
         closeViewer(String(data.reason || 'The stream ended.'));
       }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { MovableButton } from './MovableButton';
 import { Shield, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 
@@ -84,9 +85,9 @@ export function ModeratorPanel({ moderator, support }: { moderator: boolean; sup
   const thread = threads.find((t) => t.userId === openThread) ?? (openThread ? { userId: openThread, username: 'player', unread: 0, messages: [] } : undefined);
   return createPortal(
     <>
-      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-24 left-3 z-[60] flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-lg cursor-pointer">
+      <MovableButton storageKey="mod" onClick={() => setOpen(true)} title={moderator ? 'Moderator tools' : 'Support tools'} className="fixed bottom-24 left-3 z-[60] flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-lg cursor-pointer lg:bottom-4">
         <Shield className="h-4 w-4" /> {moderator ? 'Mod' : 'Support'}
-      </button>
+      </MovableButton>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/75 sm:items-center sm:p-4" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <section role="dialog" aria-modal="true" aria-label="Moderator" className="wallet-themed-surface flex h-[88dvh] w-full max-w-[640px] flex-col overflow-hidden rounded-t-3xl border sm:rounded-3xl text-slate-900 dark:text-white">

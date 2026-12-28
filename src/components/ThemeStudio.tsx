@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Minus, Palette, Plus, RotateCcw, X } from 'lucide-react';
+import { MovableButton } from './MovableButton';
 import { EDITOR_ATTR, ElementControls, ElementPicker } from './ElementEditor';
 import { apiRequest } from '../lib/api';
 import {
@@ -130,20 +131,20 @@ export function ThemeStudio({ saved, onSaved }: Props) {
 
   return (
     <>
-      <button
-        type="button"
+      <MovableButton
+        storageKey="edit-ui"
         onClick={() => {
           setDraft(sanitizeUiTheme(saved));
           setMsg('');
           setOpen((o) => !o);
         }}
-        className="fixed left-3 bottom-28 z-[96] inline-flex h-11 items-center gap-1.5 rounded-full border border-amber-400/50 bg-night-900 px-3.5 text-xs font-bold text-amber-300 shadow-xl cursor-pointer hover:brightness-110 md:left-[16.5rem] lg:bottom-6"
+        className="fixed left-3 bottom-[8.5rem] z-[96] inline-flex h-11 items-center gap-1.5 rounded-full border border-amber-400/50 bg-night-900 px-3.5 text-xs font-bold text-amber-300 shadow-xl cursor-pointer hover:brightness-110 md:left-[16.5rem] lg:bottom-16"
         aria-label="Edit site look"
         title="Edit UI (admin and DEV badge)"
         {...{ [EDITOR_ATTR]: '' }}
       >
         <Palette className="h-4 w-4" /> Edit UI
-      </button>
+      </MovableButton>
 
       {open && picking && (
         <ElementPicker

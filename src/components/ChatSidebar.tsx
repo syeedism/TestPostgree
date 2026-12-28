@@ -1004,7 +1004,9 @@ export function ChatSidebar({
         </button>
       </div>
 
-      {rainCollapsed ? (
+      {/* Rain: the full panel and the slim timer row slide into each other when minimized or opened */}
+      <div className={`hd-rain-fold shrink-0 ${rainCollapsed ? 'is-open' : ''}`} aria-hidden={!rainCollapsed} inert={!rainCollapsed} data-testid="rain-fold-collapsed">
+        <div className="hd-rain-fold-inner">
         <div className="px-2.5 py-1.5 border-b border-[var(--wallet-border)] dark:border-night-850 bg-[var(--valence-inset)] dark:bg-night-900 shrink-0">
           <button
             type="button"
@@ -1031,8 +1033,10 @@ export function ChatSidebar({
             <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-mist-400" aria-hidden="true" />
           </button>
         </div>
-      ) : (
-        <>
+        </div>
+      </div>
+      <div className={`hd-rain-fold shrink-0 ${rainCollapsed ? '' : 'is-open'}`} aria-hidden={rainCollapsed} inert={rainCollapsed} data-testid="rain-fold-full">
+        <div className="hd-rain-fold-inner">
       {/* Interactive Dual Claim Airdrop Card (Balance Rain + Wager Rain) */}
       <div className="p-2.5 border-b border-[var(--wallet-border)] dark:border-night-850 bg-[var(--valence-inset)] dark:bg-night-900 shrink-0 transition-colors duration-250">
         <div className="mb-1.5 flex items-center justify-between px-0.5">
@@ -1373,8 +1377,8 @@ export function ChatSidebar({
           )}
         </div>
       </div>
-        </>
-      )}
+        </div>
+      </div>
 
       {activeTab === 'live' ? (
         <LiveStreamsPanel user={user} onRequireAuth={onRequireAuth} showHeader={false} className="relative flex-1" />

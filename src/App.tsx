@@ -51,6 +51,7 @@ import { CashierSheet } from './components/CashierSheet';
 import { ProfileMenu, VipStrip } from './components/ProfileMenu';
 import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
+import { MovableButton } from './components/MovableButton';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
@@ -60,7 +61,7 @@ import { isPokerHost, sendToPoker, shouldSendToPoker } from './lib/pokerHost';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
 import { ChatSidebar } from './components/ChatSidebar';
-import { LiveBroadcastPill } from './components/LiveStreamsPanel';
+import { FloatingLiveStream, LiveBroadcastPill } from './components/LiveStreamsPanel';
 import { bindStreamSocket, handleStreamEvent, setStreamList, setStreamUser, type LiveStreamSummary } from './lib/liveStreamClient';
 import { LiveBetsBar } from './components/LiveBetsBar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
@@ -1794,16 +1795,16 @@ export default function App() {
             )}
 
             {user?.isAdmin && section !== 'admin' && (
-              <button
-                type="button"
+              <MovableButton
+                storageKey="admin"
                 onClick={() => setSection('admin')}
                 data-testid="admin-quick-access"
                 title="Open Admin Console"
-                className="fixed bottom-24 left-3 md:left-[16.5rem] lg:bottom-6 z-40 inline-flex items-center gap-1.5 rounded-full border border-fuchsia-500/50 bg-white/95 px-3 py-2 text-xs font-bold text-fuchsia-700 shadow-lg backdrop-blur-md transition-colors hover:bg-fuchsia-50 dark:bg-night-900/95 dark:text-fuchsia-300 dark:hover:bg-night-850 lg:bottom-4"
+                className="fixed bottom-24 left-3 md:left-[16.5rem] z-40 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-fuchsia-500/50 bg-white/95 px-3 py-2 text-xs font-bold text-fuchsia-700 shadow-lg backdrop-blur-md transition-colors hover:bg-fuchsia-50 dark:bg-night-900/95 dark:text-fuchsia-300 dark:hover:bg-night-850 lg:bottom-4"
               >
                 <Shield className="h-4 w-4" />
                 Admin
-              </button>
+              </MovableButton>
             )}
 
             {section === 'admin' && user?.isAdmin && (
@@ -1970,6 +1971,7 @@ export default function App() {
 
       <LiveBetsBar bets={recentBets} user={user} />
       <LiveBroadcastPill />
+      <FloatingLiveStream user={user} />
 
       {mobileQuickMenuOpen && (
         <div
