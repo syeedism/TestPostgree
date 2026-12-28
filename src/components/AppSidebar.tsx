@@ -27,6 +27,7 @@ import {
   Scale,
   Shield,
   ShieldCheck,
+  ArrowLeftRight,
   SlidersHorizontal,
   Spade,
   Smartphone,
@@ -38,6 +39,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ClientUser, GameType, SiteSettings } from '../types';
+import { AegtVerifiedBadge } from './AegtVerifiedBadge';
 import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
 import { HOURGINALS_GAMES } from '../data/hourginals';
@@ -82,6 +84,7 @@ interface AppSidebarProps {
   onSelectGame: (g: GameType) => void;
   onOpenFairness: () => void;
   onOpenSupport: () => void;
+  onOpenVipTransfer?: () => void;
   onRequireAuth: () => void;
 }
 
@@ -108,6 +111,7 @@ export function AppSidebar({
   onSelectGame,
   onOpenFairness,
   onOpenSupport,
+  onOpenVipTransfer,
   onRequireAuth,
 }: AppSidebarProps) {
   const [showAllGames, setShowAllGames] = useState(false);
@@ -327,6 +331,7 @@ export function AppSidebar({
               requestProfileTab('vip');
               onSelectSection('profile');
             }, { color: '#B7A3FF' })}
+            {onOpenVipTransfer && tile('vip-transfer', 'VIP Transfer', ArrowLeftRight, onOpenVipTransfer, { color: '#7CC4FF' })}
             {siteSettings?.affiliateEnabled &&
               tile('refer', 'Refer & Earn', Gift, () => {
                 onSelectSection('wallet');
@@ -600,6 +605,20 @@ export function AppSidebar({
               {!isMini && <span className="truncate">VIP Club</span>}
               {!isMini && <span className="hd-nav-meta">Rakeback</span>}
             </button>
+            {onOpenVipTransfer && (
+              <button
+                type="button"
+                title={isMini ? 'VIP Transfer' : undefined}
+                onClick={() => {
+                  close();
+                  onOpenVipTransfer();
+                }}
+                className={navCls}
+              >
+                <ArrowLeftRight className="hd-nav-icon !text-sky-300" aria-hidden="true" />
+                {!isMini && <span className="truncate">VIP Transfer</span>}
+              </button>
+            )}
             {siteSettings?.affiliateEnabled && (
               <button
                 type="button"
@@ -819,6 +838,11 @@ export function AppSidebar({
                 Sign In to Play
               </button>
             ))}
+          {!isMini && (
+            <div className="flex justify-center pt-0.5" data-testid="sidebar-aegt">
+              <AegtVerifiedBadge size="small" />
+            </div>
+          )}
         </div>
       </div>
     );

@@ -48,6 +48,7 @@ import type {
 import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierSheet } from './components/CashierSheet';
+import { VipTransferModal } from './components/VipTransferBanner';
 import { ProfileMenu } from './components/ProfileMenu';
 import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
@@ -222,6 +223,7 @@ export default function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileQuickMenuOpen, setMobileQuickMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [vipTransferOpen, setVipTransferOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => applyTheme(getStoredTheme()));
   const [winterEffects, setWinterEffects] = useState(false);
   const [user, setUser] = useState<ClientUser | null>(null);
@@ -1392,6 +1394,7 @@ export default function App() {
           setFairnessModalOpen(true);
         }}
         onOpenSupport={() => setPersonalChatOpen(true)}
+        onOpenVipTransfer={() => (user ? setVipTransferOpen(true) : setAuthModalOpen(true))}
         onRequireAuth={() => setAuthModalOpen(true)}
       />
       <div className="flex flex-1 min-w-0 flex-col">
@@ -2148,6 +2151,16 @@ export default function App() {
         onOpenChat={openFriendsChat}
         onOpenVip={openVipReloads}
       />
+
+      {user && vipTransferOpen && (
+        <VipTransferModal
+          onClose={() => setVipTransferOpen(false)}
+          onGoToWallet={() => {
+            setVipTransferOpen(false);
+            setSection('wallet');
+          }}
+        />
+      )}
 
       {user && (
         <CashierSheet

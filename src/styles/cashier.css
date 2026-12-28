@@ -285,3 +285,30 @@ html:not(.dark) .hd-side-logo { opacity: 0.14; }
   transition: border-color 160ms ease;
 }
 .hd-side-user:hover { border-color: color-mix(in srgb, var(--wallet-accent, #f4c364) 55%, transparent); }
+
+/* Promo banners: a row that swipes side by side. */
+.hd-promo-track {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.hd-promo-track::-webkit-scrollbar { display: none; }
+.hd-promo-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
+.hd-promo-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.6rem; height: 1.6rem; border-radius: 0.55rem;
+  border: 1px solid var(--hd-line); color: var(--valence-text, #e7e5e4);
+  background: color-mix(in srgb, var(--valence-text, #fff) 5%, transparent);
+}
+.hd-promo-dot {
+  width: 0.4rem; height: 0.4rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--valence-text, #fff) 28%, transparent);
+  transition: width 220ms ease, background-color 220ms ease;
+}
+.hd-promo-dot.is-active { width: 1.1rem; background: var(--wallet-accent, #f5b81c); }
+@media (prefers-reduced-motion: reduce) { .hd-promo-track { scroll-behavior: auto; } .hd-promo-dot { transition: none; } }
