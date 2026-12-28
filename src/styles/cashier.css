@@ -208,7 +208,7 @@
   box-shadow: 0 0 14px -3px rgba(232, 121, 249, 0.8);
 }
 
-/* HOURGINALS tiles: the game's poster art sits behind the icon and label at medium opacity. */
+/* HOURGINALS tiles: the game's poster art fills the tile at full opacity, with no icon on top. */
 .hd-nav-tile-art { isolation: isolate; background: linear-gradient(160deg, color-mix(in srgb, var(--tile-c) 55%, #120a1e), color-mix(in srgb, var(--tile-c) 22%, #0b0712)); }
 .hd-nav-tile > .hd-tile-art {
   position: absolute;
@@ -221,7 +221,7 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-  opacity: 0.5;
+  opacity: 1;
   pointer-events: none;
 }
 .hd-nav-tile-art > svg:not(.hd-tile-art) { color: #fff; background: color-mix(in srgb, #000 28%, transparent); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
