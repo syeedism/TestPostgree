@@ -410,16 +410,18 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 1.5rem;
-  border: 1px solid var(--hd-line);
+  /* Dark golden: deep bronze washed with warm gold light from the top right. */
+  border: 1px solid rgba(242, 184, 80, 0.32);
   background:
-    radial-gradient(110% 140% at 100% 0%, rgba(242, 184, 80, 0.14), transparent 55%),
-    linear-gradient(160deg, #18213F 0%, #0E1428 75%);
-  color: #EEF0FA;
+    radial-gradient(110% 140% at 100% 0%, rgba(255, 200, 90, 0.28), transparent 55%),
+    linear-gradient(160deg, #4A3410 0%, #2A1D07 55%, #1A1104 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 140, 0.18);
+  color: #FBF3E2;
 }
 :root:not(.dark) .hd-profile {
   background:
-    radial-gradient(110% 140% at 100% 0%, rgba(242, 184, 80, 0.2), transparent 55%),
-    linear-gradient(160deg, #1E284A 0%, #121A33 75%);
+    radial-gradient(110% 140% at 100% 0%, rgba(255, 205, 100, 0.34), transparent 55%),
+    linear-gradient(160deg, #553C13 0%, #32230A 55%, #1F1505 100%);
 }
 /* Home profile / VIP panel: a large half HourDrop logo, past the right edge and fading out to the left. */
 .hd-profile-logo {
@@ -447,8 +449,8 @@
 }
 .hd-profile-tile {
   border-radius: 1rem;
-  border: 1px solid rgba(143, 152, 190, 0.16);
-  background: rgba(7, 11, 23, 0.4);
+  border: 1px solid rgba(242, 184, 80, 0.2);
+  background: rgba(20, 12, 2, 0.42);
 }
 
 
