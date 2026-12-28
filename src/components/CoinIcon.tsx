@@ -40,6 +40,14 @@ export function CoinIcon({ coin, size = 36 }: { coin: string; size?: number }) {
       </svg>
     );
   }
+  if (c === 'BNB') {
+    return (
+      <svg {...common}>
+        <circle cx="20" cy="20" r="20" fill="#F3BA2F" />
+        <text x="20" y="24.6" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1E2026" fontFamily="sans-serif">BNB</text>
+      </svg>
+    );
+  }
   if (c === 'TRX') {
     return (
       <svg {...common}>

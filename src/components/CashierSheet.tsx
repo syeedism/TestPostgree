@@ -173,9 +173,10 @@ export function CashierSheet({
   const [hdInfo, setHdInfo] = useState<{ address: string; autoCredit: boolean } | null>(null);
   // Coins on Solana and Tron that have personal auto-credit addresses, and those addresses once fetched.
   const [autoCoins, setAutoCoins] = useState<Array<{ coin: string; chain: ChainCode }>>([]);
-  const [chainAddr, setChainAddr] = useState<Partial<Record<ChainCode, string>>>({});
+  // Personal addresses fetched this session, by `${coin}:${chain}` (BNB on BEP20 asks the server to watch for BNB).
+  const [chainAddr, setChainAddr] = useState<Record<string, string>>({});
   // Networks whose personal address could not be fetched this time the cashier was opened.
-  const [chainAddrFailed, setChainAddrFailed] = useState<Partial<Record<ChainCode, boolean>>>({});
+  const [chainAddrFailed, setChainAddrFailed] = useState<Record<string, boolean>>({});
   const [depositLimitNote, setDepositLimitNote] = useState<string | null>(null);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -236,7 +237,11 @@ export function CashierSheet({
         .filter((d) => !d.chain || coinAllowedOnChain(d.coin, d.chain)),
     [allCurrencies, hdInfo?.autoCredit]
   );
-  const withdrawOptions = useMemo(() => withdrawOptionsFrom(allCurrencies), [allCurrencies]);
+  // BNB and USDC on BEP20 personal addresses are deposit-only; withdrawals still follow the admin's currencies.
+  const withdrawOptions = useMemo(
+    () => withdrawOptionsFrom(allCurrencies.filter((c) => !(c.id.startsWith('hd_') && normalizeChain(c.network) === 'BEP20'))),
+    [allCurrencies]
+  );
 
   const coinsForTab = useMemo(() => {
     const list = tab === 'deposit' ? depositChoices.map((d) => d.coin) : withdrawOptions.map((o) => o.coin);
@@ -334,11 +339,11 @@ export function CashierSheet({
   );
   const isAutoDeposit = Boolean(
     (hdInfo?.autoCredit && hdInfo.address && activeChoice && activeChoice.coin === 'USDT' && activeChoice.chain === 'BEP20') ||
-      (isChainAuto && activeChoice?.chain && chainAddr[activeChoice.chain])
+      (isChainAuto && activeChoice?.chain && chainAddr[`${activeChoice.coin}:${activeChoice.chain}`])
   );
   const depositAddress = useMemo(() => {
     if (!activeChoice) return '';
-    if (isChainAuto && activeChoice.chain) return chainAddr[activeChoice.chain] || '';
+    if (isChainAuto && activeChoice.chain) return chainAddr[`${activeChoice.coin}:${activeChoice.chain}`] || '';
     if (isAutoDeposit && hdInfo) return hdInfo.address;
     if (activeChoice.coin === 'USDT' && (activeChoice.chain === 'ERC20' || activeChoice.chain === 'BEP20')) {
       const own = user?.depositAddresses?.[activeChoice.chain];
@@ -355,15 +360,18 @@ export function CashierSheet({
   }, [activeChoice, isAutoDeposit, isChainAuto, chainAddr, hdInfo, user?.depositAddresses]);
 
   // Fetch the player's personal Solana or Tron address when that network is picked.
-  const needChain =
-    isChainAuto && activeChoice?.chain && !chainAddr[activeChoice.chain] && !chainAddrFailed[activeChoice.chain] ? activeChoice.chain : null;
+  const choiceKey = activeChoice?.chain ? `${activeChoice.coin}:${activeChoice.chain}` : '';
+  const needChain = isChainAuto && choiceKey && !chainAddr[choiceKey] && !chainAddrFailed[choiceKey] ? choiceKey : null;
   useEffect(() => {
     if (!open) setChainAddrFailed({});
   }, [open]);
   useEffect(() => {
     if (!open || !needChain) return;
     let live = true;
-    apiRequest<{ address: string; autoCredit: boolean }>(`/api/wallet/deposit-address?chain=${needChain}`)
+    const [needCoin, needNet] = needChain.split(':');
+    apiRequest<{ address: string; autoCredit: boolean }>(
+      `/api/wallet/deposit-address?chain=${encodeURIComponent(needNet)}&coin=${encodeURIComponent(needCoin)}`
+    )
       .then((r) => {
         if (!live) return;
         if (r.autoCredit && r.address) setChainAddr((m) => ({ ...m, [needChain]: r.address }));
@@ -691,7 +699,7 @@ export function CashierSheet({
               <p className="mt-1 break-all font-mono text-[11.5px] leading-snug text-stone-800 dark:text-stone-100" data-testid="cashier-deposit-address">{depositAddress}</p>
             ) : (
               <p className="mt-1 text-[12px] leading-snug text-stone-600 dark:text-stone-300" data-testid="cashier-deposit-address-wait">
-                {isChainAuto && activeChoice?.chain && chainAddrFailed[activeChoice.chain]
+                {isChainAuto && choiceKey && chainAddrFailed[choiceKey]
                   ? 'Your personal address is not available right now. Close the cashier and open it again in a minute.'
                   : 'Getting your personal address…'}
               </p>

@@ -3,10 +3,15 @@ import test from 'node:test';
 import {
   derivationPathForUser,
   readHdConfig,
+  bnbSweepWei,
+  bnbWeiToUsd,
+  pickBnbDeposits,
   rawToUsd,
   scanHdDeposits,
   sweepHdDeposits,
   usdToRaw,
+  type BnbTransfer,
+  type BscToken,
   type HdChain,
   type HdScanState,
   type TransferLog,
@@ -249,4 +254,111 @@ test('a failed sweep is reported and does not stop other addresses', async () =>
   assert.equal(res[0].error, 'nonce too low');
   assert.equal(res[1].error, undefined);
   assert.equal(chain.sweeps.length, 1);
+});
+
+// ---------------------------------------------------------------- USDC and BNB on BEP20
+
+class MultiCoinChain extends FakeChain {
+  usdc = new Map<string, bigint>();
+  tokenSweeps: Array<[string, BscToken, string, bigint]> = [];
+  bnbSweeps: Array<[string, string, bigint, bigint]> = [];
+  async tokenBalance(t: BscToken, a: string) {
+    return t === 'USDC' ? this.usdc.get(a) ?? 0n : this.usdt.get(a) ?? 0n;
+  }
+  async sweepToken(path: string, t: BscToken, to: string, amt: bigint) {
+    this.tokenSweeps.push([path, t, to, amt]);
+    return '0xtok';
+  }
+  async sweepBnb(path: string, to: string, wei: bigint, gasPrice: bigint) {
+    this.bnbSweeps.push([path, to, wei, gasPrice]);
+    return '0xbnb';
+  }
+}
+
+test('USDC logs are credited 1:1 and tagged as USDC', async () => {
+  const chain = new FakeChain();
+  chain.logs = [{ txHash: '0xC1', logIndex: 1, blockNumber: 800, to: '0xaaaa', amountRaw: 12n * E18, token: 'USDC' }];
+  const got: Array<{ key: string; token: string; amountUsd: number }> = [];
+  const { deps } = scanSetup(chain, []);
+  deps.credit = ((d: { key: string; token: string; amountUsd: number }) => {
+    got.push(d);
+    return true;
+  }) as unknown as typeof deps.credit;
+  await scanHdDeposits(deps as never);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].token, 'USDC');
+  assert.equal(got[0].amountUsd, 12);
+});
+
+test('BNB: value floors to the cent; sweep leaves exactly the fee', () => {
+  assert.equal(bnbWeiToUsd(E18 / 10n, 612.349), 61.23);
+  assert.equal(bnbWeiToUsd(0n, 600), 0);
+  assert.equal(bnbWeiToUsd(E18, 0), 0);
+  assert.equal(bnbSweepWei(1_000_000n, 10n), 1_000_000n - 210_000n);
+  assert.equal(bnbSweepWei(100n, 10n), 0n);
+});
+
+test('BNB deposits: only to watched addresses, never from our own wallets, once, above the minimum', async () => {
+  const watched = new Map([['0xaaaa', 'u1']]);
+  const own = new Set(['0xgas', '0xbbbb']);
+  const used = new Set(['0xold#bnb']);
+  const t = (txHash: string, from: string, to: string, valueWei: bigint): BnbTransfer => ({ txHash, from, to, valueWei, blockNumber: 1 });
+  const picks = await pickBnbDeposits(
+    [
+      t('0xA', '0xplayer', '0xaaaa', E18 / 100n), // $6 at $600: credited
+      t('0xA', '0xplayer', '0xaaaa', E18 / 100n), // same tx twice: once
+      t('0xB', '0xgas', '0xaaaa', E18 / 100n), // gas top-up: ignored
+      t('0xC', '0xbbbb', '0xaaaa', E18 / 100n), // from another deposit address: ignored
+      t('0xD', '0xplayer', '0xcccc', E18), // not watched
+      t('0xE', '0xplayer', '0xaaaa', E18 / 1000n), // $0.60: below minimum
+      t('0xOLD', '0xplayer', '0xaaaa', E18), // already credited
+    ],
+    watched,
+    own,
+    (k) => used.has(k),
+    600,
+    1
+  );
+  assert.deepEqual(picks.map((p) => [p.key, p.userId, p.amountUsd]), [['0xa#bnb', 'u1', 6]]);
+});
+
+test('sweep moves USDT, USDC and then BNB; leftover gas alone empties the address', async () => {
+  const chain = new MultiCoinChain();
+  chain.usdt.set('0xaaaa', 40n * E18);
+  chain.usdc.set('0xaaaa', 9n * E18);
+  chain.bnb.set('0xaaaa', E18 / 50n); // 0.02 BNB ≈ $12: enough gas, and worth sweeping
+  chain.bnb.set('0xeeee', 30_000_000_000_000n); // 0.00003 BNB of leftover gas
+  const empty: string[] = [];
+  const res = await sweepHdDeposits({
+    chain,
+    cfg: sweepCfg(),
+    bnbPriceUsd: 600,
+    candidates: () => [
+      { address: '0xaaaa', userId: 'u1', path: "m/44'/60'/0'/1/2" },
+      { address: '0xeeee', userId: 'u5', path: "m/44'/60'/0'/9/9" },
+    ],
+    onSwept: () => undefined,
+    onEmpty: (a) => empty.push(a),
+  });
+  assert.deepEqual(res.map((r) => r.coin), ['USDT', 'USDC', 'BNB']);
+  assert.equal(chain.topUps.length, 0);
+  assert.equal(chain.tokenSweeps[0][1], 'USDC');
+  assert.equal(chain.bnbSweeps[0][2], E18 / 50n - 21_000n * chain.gas);
+  assert.deepEqual(empty, ['0xeeee']);
+});
+
+test('without a BNB price nothing BNB is swept and a real BNB balance keeps the address', async () => {
+  const chain = new MultiCoinChain();
+  chain.bnb.set('0xaaaa', E18);
+  const empty: string[] = [];
+  const res = await sweepHdDeposits({
+    chain,
+    cfg: sweepCfg(),
+    candidates: () => [{ address: '0xaaaa', userId: 'u1', path: "m/44'/60'/0'/1/2" }],
+    onSwept: () => undefined,
+    onEmpty: (a) => empty.push(a),
+  });
+  assert.equal(res.length, 0);
+  assert.equal(chain.bnbSweeps.length, 0);
+  assert.deepEqual(empty, []);
 });

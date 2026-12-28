@@ -61,6 +61,7 @@ export default defineConfig({
     '!challenges',
     '!player_favorites',
     '!hd_chain_watch',
+    '!hd_bnb_watch',
   ],
   dbCredentials: connectionUrl
     ? {

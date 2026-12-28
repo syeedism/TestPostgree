@@ -1329,13 +1329,14 @@ export function getWagerDepositRule(): { minDepositUsd: number; depositWithinDay
   };
 }
 
-/** Coin of the player's latest credited deposit: USDC, SOL or TRX when it came in as that coin, otherwise USDT. */
-export function lastDepositCoinFor(userId: string): 'USDT' | 'USDC' | 'SOL' | 'TRX' {
+/** Coin of the player's latest credited deposit: USDC, BNB, SOL or TRX when it came in as that coin, otherwise USDT. */
+export function lastDepositCoinFor(userId: string): 'USDT' | 'USDC' | 'BNB' | 'SOL' | 'TRX' {
   // Transactions are kept newest first.
   const tx = store.transactions.find((t) => t.userId === userId && t.type === 'deposit' && t.status === 'approved');
   const net = (tx?.network || '').toUpperCase();
   if (net === 'SOL' || net.startsWith('SOL·')) return 'SOL';
   if (net === 'TRX' || net.startsWith('TRX·')) return 'TRX';
+  if (net.startsWith('BNB·')) return 'BNB';
   if (net.startsWith('USDC·')) return 'USDC';
   return 'USDT';
 }

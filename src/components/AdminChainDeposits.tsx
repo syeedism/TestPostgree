@@ -32,6 +32,14 @@ interface ChainsStatus {
   hasSolGasKey?: boolean;
 }
 
+interface BnbStatus {
+  watched: number;
+  watchingNow: number;
+  lastRunAt: number;
+  lastError: string | null;
+  credited: number;
+}
+
 const when = (ms: number) => (ms ? new Date(ms).toLocaleString() : 'never');
 const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-6)}` : a);
 
@@ -41,13 +49,17 @@ const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-6)}
  */
 export function AdminChainDeposits() {
   const [s, setS] = useState<ChainsStatus | null>(null);
+  const [bnb, setBnb] = useState<BnbStatus | null>(null);
   const [busy, setBusy] = useState<'' | 'scan' | 'sweep'>('');
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
-    apiRequest<{ chains?: ChainsStatus }>('/api/admin/hd-wallet/status')
-      .then((r) => setS(r.chains ?? null))
+    apiRequest<{ chains?: ChainsStatus; bnb?: BnbStatus; active?: boolean }>('/api/admin/hd-wallet/status')
+      .then((r) => {
+        setS(r.chains ?? null);
+        setBnb(r.active && r.bnb ? r.bnb : null);
+      })
       .catch((e) => setError(e instanceof Error ? e.message : 'Could not load.'));
   }, []);
   useEffect(load, [load]);
@@ -59,8 +71,9 @@ export function AdminChainDeposits() {
     setNote('');
     try {
       if (kind === 'scan') {
-        const r = await apiRequest<{ result: { checked: number; credited: number }; status: ChainsStatus }>('/api/admin/hd-chains/scan', { method: 'POST' });
+        const r = await apiRequest<{ result: { checked: number; credited: number }; status: ChainsStatus; bnb?: BnbStatus }>('/api/admin/hd-chains/scan', { method: 'POST' });
         setS(r.status);
+        if (r.bnb) setBnb(r.bnb);
         setNote(`Checked ${r.result.checked} address(es), credited ${r.result.credited} deposit(s).`);
       } else {
         const r = await apiRequest<{ moved: number; status: ChainsStatus }>('/api/admin/hd-chains/sweep', { method: 'POST' });
@@ -84,7 +97,7 @@ export function AdminChainDeposits() {
           <p className="text-slate-600 dark:text-slate-400">{state}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" disabled={!s?.active || Boolean(busy)} onClick={() => void run('scan')} className="px-3 py-2 rounded-lg font-bold cursor-pointer disabled:opacity-50 bg-slate-200 text-slate-900 dark:bg-slate-800 dark:text-white">
+          <button type="button" disabled={!(s?.active || bnb) || Boolean(busy)} onClick={() => void run('scan')} className="px-3 py-2 rounded-lg font-bold cursor-pointer disabled:opacity-50 bg-slate-200 text-slate-900 dark:bg-slate-800 dark:text-white">
             {busy === 'scan' ? 'Checking…' : 'Check deposits now'}
           </button>
           {s?.active && (s.solSweep || s.tronSweep) && (
@@ -112,6 +125,12 @@ export function AdminChainDeposits() {
             {s.solSweep ? ` · Solana gas wallet: ${s.hasSolGasKey ? 'set' : 'missing'}` : ''}
           </p>
         </>
+      )}
+      {bnb && (
+        <p className="text-slate-600 dark:text-slate-400">
+          BNB on BNB Chain: {bnb.watched} address(es) watched for BNB, {bnb.watchingNow} now · credited since restart {bnb.credited} · last check {when(bnb.lastRunAt)}
+          {bnb.lastError ? <span className="block text-rose-600 dark:text-rose-400">{bnb.lastError}</span> : null}
+        </p>
       )}
       {s?.recentSweeps.length ? (
         <ul className="space-y-0.5 text-slate-500">

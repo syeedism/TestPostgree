@@ -1,12 +1,12 @@
 /**
- * Market prices in USD for the native coins the cashier takes (SOL, TRX).
+ * Market prices in USD for the native coins the cashier takes (BNB, SOL, TRX).
  * Binance first, Coinbase as the fallback, cached for 30 seconds. USDT is always 1.
  */
 const CACHE_MS = 30_000;
 const MAX_STALE_MS = 10 * 60_000;
 const TIMEOUT_MS = 4000;
 
-export const PRICED_COINS = ['SOL', 'TRX'] as const;
+export const PRICED_COINS = ['BNB', 'SOL', 'TRX'] as const;
 export type PricedCoin = (typeof PRICED_COINS)[number];
 
 let cache: { at: number; prices: Partial<Record<PricedCoin, number>> } | null = null;
