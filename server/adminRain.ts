@@ -20,6 +20,8 @@ import {
 import { broadcastChatMessage, broadcastEvent, notifyUserWalletUpdated } from './rainEngine.ts';
 import { upsertRainRoundDb, upsertTransactionDb, upsertUserDb } from '../src/db/repository.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
+import { getRainJoinRules, rainJoinRuleBlocker } from './rainJoinRules.ts';
+import { ruleIsActive } from './rainJoinRulesCore.ts';
 
 export interface AdminRainSettings {
   /** Total paid out, split equally between everyone who joined. */
@@ -158,7 +160,7 @@ export function startAdminRain(raw: unknown, admin: UserRecord, now = Date.now()
     s.maxJoiners > 0 ? `first ${s.maxJoiners} players` : '',
   ].filter(Boolean);
   announce(
-    `${s.title}: $${s.potUsd.toFixed(2)} pot, open for ${s.durationMinutes} min. ${rules.length ? `Needs ${rules.join(', ')}.` : 'Everyone signed in can join.'} Tap Join in the Admin Rain panel.`,
+    `${s.title}: $${s.potUsd.toFixed(2)} pot, open for ${s.durationMinutes} min. ${rules.length ? `Needs ${rules.join(', ')}.` : ruleIsActive(getRainJoinRules().admin) ? '' : 'Everyone signed in can join.'}${ruleIsActive(getRainJoinRules().admin) ? ' Join rules apply: see the Admin Rain panel.' : ''} Tap Join in the Admin Rain panel.`,
     { roundId: round.roundId, wagerPotUsd: s.potUsd, durationMinutes: s.durationMinutes },
     'rainbot_live',
   );
@@ -173,6 +175,8 @@ export function adminRainBlocker(user: UserRecord, round: AdminRainRound, now = 
   if (round.participants.some((p) => p.userId === user.id)) return 'You have already joined this Admin Rain.';
   const rule = round.adminRain;
   if (rule.maxJoiners > 0 && round.participants.length >= rule.maxJoiners) return 'This Admin Rain is full.';
+  const joinRule = rainJoinRuleBlocker(user, 'admin', now);
+  if (joinRule) return joinRule;
   if (user.rainBypassRequirements) return null;
   const balance = getUsdValue(user.balances);
   if (rule.minBalanceUsd > 0 && balance + 1e-9 < rule.minBalanceUsd) return `Needs $${rule.minBalanceUsd.toFixed(2)} in your wallet (you have $${balance.toFixed(2)}).`;

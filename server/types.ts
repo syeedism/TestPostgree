@@ -783,6 +783,8 @@ export interface CoinDropRecord {
   claims: CoinDropClaim[];
   totalDistributedUsd: number;
   createdBy: string;
+  /** Player drop shown without the host's name. Other players see createdBy as 'anonymous'; admin sees the real host. */
+  anonymous?: boolean;
 }
 
 export interface TriviaWinner {

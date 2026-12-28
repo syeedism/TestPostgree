@@ -148,6 +148,7 @@ import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLo
 import { depositLimitBlock, loadPlayerLimits, playLimitBlock, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { isChatDnd, loadChatDnd, registerChatDndRoutes } from './chatDnd.ts';
+import { loadRainJoinRules, recordChatActivity, registerRainJoinRuleRoutes } from './rainJoinRules.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { registerMyGamesRoutes } from './myGames.ts';
@@ -250,6 +251,7 @@ import {
   getOnlineUserCount,
   getWagerRaceSummaries,
   joinCoinDropForUser,
+  sanitizeCoinDropForClient,
   joinRainAsRandomBotForAdmin,
   joinRainForBot,
   joinRainForUser,
@@ -735,6 +737,7 @@ export function createApiRouter() {
       await ensureDbLoaded();
       await loadMaintenancePasses();
       await loadChatDnd();
+      await loadRainJoinRules();
       await loadModerators();
       await loadSocial();
       await loadAdminRain();
@@ -1171,7 +1174,7 @@ export function createApiRouter() {
       currentWagerRainRound: store.currentWagerRainRound,
       nextWagerRainAt: store.nextWagerRainAt,
       wagerRainHistory: store.wagerRainHistory.slice(0, 10),
-      coinDrops: (store.coinDrops || []).slice(0, 15),
+      coinDrops: (store.coinDrops || []).slice(0, 15).map((d) => sanitizeCoinDropForClient(d, currentUser?.id)),
       triviaDrops: (store.triviaDrops || []).slice(0, 15).map(sanitizeTriviaForClient),
       wagerRaces: getWagerRaceSummaries(),
       ludoLobbies: listLudoLobbySummaries(),
@@ -3343,6 +3346,15 @@ export function createApiRouter() {
     },
   });
 
+  registerRainJoinRuleRoutes(router, {
+    requireAuth,
+    requireAdmin,
+    log: async (admin, action, reason) => {
+      await appendAdminLog({ adminEmail: admin.email, action, reason });
+    },
+    onChange: () => broadcastEvent('rain-rules:updated', { at: Date.now() }),
+  });
+
   // Mod, support, streamer and dev badge holders get through maintenance like players with a pass.
   letBadgesThroughMaintenance((id) => isChatModerator(id) || hasBadge(id, 'support') || hasBadge(id, 'dev') || streamerIds().includes(id));
 
@@ -3385,12 +3397,13 @@ export function createApiRouter() {
   router.post('/chat/coindrops/create', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {
       const user = req.authUser!;
-      const body = (req.body || {}) as { potUsdt?: unknown; maxParticipants?: unknown; durationMinutes?: unknown; title?: unknown };
+      const body = (req.body || {}) as { potUsdt?: unknown; maxParticipants?: unknown; durationMinutes?: unknown; title?: unknown; anonymous?: unknown };
       const drop = await startPlayerCoinDrop(user, {
         potUsdt: Number(body.potUsdt),
         maxParticipants: Number(body.maxParticipants),
         durationMinutes: Number(body.durationMinutes),
         title: typeof body.title === 'string' ? body.title : undefined,
+        anonymous: body.anonymous === true,
       });
       res.json({ drop, user: sanitizeUserForClient(user) });
     } catch (error) {
@@ -3956,6 +3969,8 @@ export function createApiRouter() {
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
+    // Counts toward the chat activity rule that rains can require (admin messages don't count).
+    if (!isVerifiedAdmin) recordChatActivity(user.id);
     // Fixed commands first ("zyp lb" ...). Any other "zyp ..." question goes to public zyp, which has no tools and
     // no player data (server/publicZypCore.ts). The verified admin's own zyp calls were handled above, privately.
     const command = chatImageId ? null : parseChatCommand(clean);
@@ -4188,6 +4203,7 @@ export function createApiRouter() {
       const result = joinCoinDropForUser(user, req.params.dropId);
       res.json({
         ...result,
+        drop: sanitizeCoinDropForClient(result.drop, user.id),
         user: sanitizeUserForClient(user),
       });
     } catch (err) {
@@ -4523,7 +4539,10 @@ export function createApiRouter() {
       promoBanners: store.promoBanners,
       depositCurrencies: store.depositCurrencies,
       cashCodes: store.cashCodes || [],
-      coinDrops: (store.coinDrops || []).slice(0, 20),
+      // Admin sees who really started each player drop, anonymous ones included.
+      coinDrops: (store.coinDrops || []).slice(0, 20).map((d) =>
+        d.createdBy.startsWith('user:') ? { ...d, hostUsername: store.users[d.createdBy.slice(5)]?.username } : d
+      ),
       triviaDrops: (store.triviaDrops || []).slice(0, 20),
       wagerRaces: getWagerRaceSummaries(),
       currentRainRound: store.currentRainRound,
