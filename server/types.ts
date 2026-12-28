@@ -569,6 +569,8 @@ export interface SiteSettings {
   depositMatchWagerMult?: number;
   /** Name the admin AI bot uses when it posts in chat or DMs players. */
   aiBotName?: string;
+  /** Any player can ask zyp questions in live chat (no tools, no player data). */
+  zypPublicEnabled?: boolean;
   supportEmail: string;
   telegramUrl: string;
   discordUrl: string;

@@ -65,7 +65,7 @@ const mins = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
 
 export function chatCommandReply(cmd: PublicChatCommand, d: ChatCommandData): string {
   if (cmd === 'help') {
-    return 'Commands: zyp lb (top chatters, 24h), zyp race (wager race), zyp rain (next rain), zyp games (open games), zyp duels (open duels). Only you see: zyp balance, zyp wager, zyp vip, zyp kyc.';
+    return 'Commands: zyp lb (top chatters, 24h), zyp race (wager race), zyp rain (next rain), zyp games (open games), zyp duels (open duels). Only you see: zyp balance, zyp wager, zyp vip, zyp kyc. Or just ask: zyp tell me a joke.';
   }
   if (cmd === 'duels') {
     const list = d.duels || [];

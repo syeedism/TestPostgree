@@ -60,6 +60,17 @@ import {
   broadcastRainState,
 } from './rainEngine.ts';
 import { callClaude, useClaude } from './claudeBrain.ts';
+import {
+  PUBLIC_ZYP_SYSTEM,
+  ZypLimiter,
+  buildChatContext,
+  buildPublicZypPrompt,
+  cannedPublicReply,
+  classifyPublicAsk,
+  extractPublicQuestion,
+  redactForPublic,
+  sanitizePublicReply,
+} from './publicZypCore.ts';
 import { validatePlayerTimer } from './playerTimerCore.ts';
 import { validateCashCodePlan } from './cashCodeCore.ts';
 import { pickForDelete } from './chatDeleteCore.ts';
@@ -807,7 +818,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         replyToId: target.id,
         replyToUsername: target.username,
         replyToSnippet: String(target.text ?? '').slice(0, 100),
-        message: v.value,
+        message: redactForPublic(v.value),
         createdAt,
       }));
       return { status: 'WAITING_FOR_ADMIN_CONFIRMATION', note: 'Nothing has been posted yet.', proposal: describePending(action) };
@@ -881,7 +892,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         kind: 'chat_post' as const,
         id,
         adminEmail,
-        messages: [v.value],
+        messages: [redactForPublic(v.value)],
         intervalSec: 0,
         createdAt,
       }));
@@ -897,6 +908,7 @@ async function runTool(adminEmail: string, name: string, input: Record<string, u
         id,
         adminEmail,
         ...v.value,
+        messages: v.value.messages.map(redactForPublic),
         ...(rv.value ? { reveal: rv.value } : {}),
         createdAt,
       }));
@@ -1264,8 +1276,10 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
       if (!question) return;
       const deliver = async (reply: string) => {
         if (!reply) return;
+        // The admin's zyp answers never go to public chat: a question asked there is answered in the admin's own
+        // personal chat, where only the admin can read it.
         if (place.kind === 'public') {
-          postBotChat(reply);
+          await tellAdminInOwnThread(adminEmail, reply);
           return;
         }
         const targetId = place.kind === 'own_thread' ? place.adminUserId : place.playerId;
@@ -1304,8 +1318,6 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
             }
           }
           let result = done.join('\n');
-          // Never post a new code in the public chat by accident.
-          if (place.kind === 'public') result = result.replace(/Cash code [A-Z0-9_-]+ is ready/g, 'Your cash code is ready (see Cash codes in admin)');
           await deliver(result.slice(0, 900));
           return;
         }
@@ -1316,10 +1328,11 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
           return;
         }
       }
-      const priv = place.kind === 'own_thread';
+      // A call from public chat is answered privately (see deliver), so it gets the same rules as the admin's own chat.
+      const priv = place.kind === 'own_thread' || place.kind === 'public';
       const where =
         place.kind === 'public'
-          ? 'the PUBLIC live chat'
+          ? 'the public live chat; your answer goes only to the admin\'s own private chat, never to the public'
           : place.kind === 'player_thread'
             ? "a player's private support thread"
             : "the admin's own private chat (only the admin sees it)";
@@ -1329,6 +1342,7 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
           ? 'You may use read-only lookups and the propose_ action tools. '
           : 'Other people can read your reply here, and the admin has chosen to ask for data in this place on purpose, so when they ask for player or platform data, use your lookup tools and show it here. Keep it to what they asked for, refer to players by username and amounts, and only include emails, IP addresses or wallet addresses if the admin explicitly asked for those. '
         + 'Any other question, even one unrelated to the casino, you answer fully and helpfully from your own knowledge. ') +
+        'Public chat: never put player data in public on your own. Only when the admin clearly tells you to show something to everyone (for example to expose a scammer), prepare it with propose_chat_post or propose_chat_reply. Such a post may name the username and what the account did on this site (multi-accounting, linked usernames, tip or rain abuse, chargebacks, ban status), never an email, real name, phone, IP, location, KYC or ID details, wallet addresses, balances or transaction history, even if the admin asks. ' +
         'Actions: you can never do anything directly. A propose_ tool only prepares the action; the admin then types "yes" (or "no") to you in chat. After proposing, say plainly what is waiting and ask them to reply yes or no, and never say it was done. ' +
         'Talk like a real teammate: natural and warm, in the language and mood of the question, work out what they actually need (use the recent messages for "him", "that one", "same for the other"), and when the ask was vague say your assumption in a few words. Ask a question only if a wrong guess would cost money or hit the wrong player. For investigations of multiple accounts use find_multi_accounts and explain the story and how sure you are. ' +
         'Reply as a short chat message: as short as the question allows (up to about 6 short sentences for harder questions), plain text, no markdown, no bullet lists, no headings. Match the language of the question.]\n' +
@@ -1367,6 +1381,100 @@ export function handleBotCall(adminEmail: string, text: string, place: BotCallPl
       inFlight.delete(key);
     }
   })();
+}
+
+// ---------------------------------------------------------------------------
+// Public zyp: any player can ask "zyp ..." in live chat (see publicZypCore.ts for the safety model)
+// ---------------------------------------------------------------------------
+
+const publicLimiter = new ZypLimiter();
+const publicInFlight = new Set<string>();
+
+/** The question in a public "zyp ..." message, or null when the message does not start by calling zyp. */
+export function publicZypQuestion(text: string): string | null {
+  return extractPublicQuestion(text, callNames());
+}
+
+/** A plain model call with NO tools and no player data: only the system text and one user message. */
+async function callPublicModel(system: string, userText: string): Promise<string> {
+  if (useClaude()) {
+    const out = await callClaude([{ role: 'user', content: userText }], system, undefined);
+    return out.content.map((b) => (b.type === 'text' ? b.text : '')).join(' ').trim();
+  }
+  // Short jokes need little thinking, and thinking is billed as output, so keep it low (cheaper and faster).
+  const body = (thinking: boolean) =>
+    JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      generationConfig: { maxOutputTokens: 1024, temperature: 1, ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) },
+    });
+  const backups = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.1-flash-lite,gemini-3.5-flash-lite')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  const model = (process.env.ZYP_PUBLIC_MODEL || '').trim();
+  const models = [...new Set([model || GEMINI_MODEL(), ...backups])].filter(Boolean);
+  for (const m of models) {
+    try {
+      const send = (thinking: boolean) =>
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY() },
+          body: body(thinking),
+          signal: AbortSignal.timeout(30_000),
+        });
+      let r = await send(true);
+      if (r.status === 400) r = await send(false); // a model without the thinking setting
+      if (!r.ok) continue;
+      const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      const text = (j.candidates?.[0]?.content?.parts ?? [])
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text)
+        .join(' ')
+        .trim();
+      if (text) return text;
+    } catch {
+      /* try the next model */
+    }
+  }
+  throw new Error('No model answered.');
+}
+
+/**
+ * Answers a player's public "zyp ..." question. The caller has already posted the player's message.
+ * Returns a private note for the asker when zyp will not answer now (rate limit), otherwise null.
+ * The model gets no tools and no player data, so nothing private can leak and nothing can be credited.
+ */
+export function handlePublicZypCall(player: { id: string; username: string }, question: string): string | null {
+  if (settings().zypPublicEnabled === false) return null;
+  const kind = classifyPublicAsk(question);
+  const canned = cannedPublicReply(kind);
+  const now = Date.now();
+  if (canned) {
+    const wait = publicLimiter.takeCanned(player.id, now);
+    if (wait) return wait;
+    setTimeout(() => postBotChat(`@${player.username} ${canned}`), 600);
+    return null;
+  }
+  if (!isAdminAiConfigured()) return null;
+  if (publicInFlight.has(player.id)) return 'zyp is still thinking about your last question 🤔';
+  const wait = publicLimiter.take(player.id, now);
+  if (wait) return wait;
+  publicInFlight.add(player.id);
+  void (async () => {
+    try {
+      const context = buildChatContext(store.chatMessages.slice(-40), Date.now());
+      const raw = await callPublicModel(PUBLIC_ZYP_SYSTEM(aiBotName()), buildPublicZypPrompt(player.username, question, context));
+      const reply = sanitizePublicReply(raw, kind);
+      if (reply) postBotChat(`@${player.username} ${reply}`);
+    } catch (err) {
+      console.warn('[AI] public zyp failed:', err instanceof Error ? err.message : err);
+      postBotChat(`@${player.username} My brain just buffered 🌀 Ask me again in a bit.`);
+    } finally {
+      publicInFlight.delete(player.id);
+    }
+  })();
+  return null;
 }
 
 // ---------------------------------------------------------------------------

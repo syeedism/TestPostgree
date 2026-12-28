@@ -162,6 +162,8 @@ import {
   botMentionedIn,
   postBotChat,
   handleBotCall,
+  handlePublicZypCall,
+  publicZypQuestion,
   isAssistantHandle,
 } from './adminAi.ts';
 import { bep20AutoCoins, ensureUserHdAddress, getHdStatus, isHdWalletActive, runBnbScan, runHdScan, runHdSweep, watchBnbDeposits } from './hdWallet.ts';
@@ -3883,6 +3885,14 @@ export function createApiRouter() {
       }
     }
 
+    // The admin talking to zyp in live chat: the question and the answer stay private (answer in the admin's own
+    // personal chat), so nothing the admin asks about players is ever shown in public.
+    if (isVerifiedAdmin && !chatImageId && clean && botMentionedIn(clean) && !parseChatCommand(clean)) {
+      handleBotCall(user.email, clean, { kind: 'public' });
+      res.json({ privateReply: 'Only you see this: zyp will answer you in the Personal tab, in your own chat.' });
+      return;
+    }
+
     // @name tags: only real players count (up to 5), and each tagged player gets a pop-up.
     const mentions: Array<{ userId: string; username: string }> = [];
     for (const m of clean.matchAll(/@([A-Za-z0-9_]{3,20})/g)) {
@@ -3918,12 +3928,15 @@ export function createApiRouter() {
       createdAt: Date.now(),
     };
     broadcastChatMessage(msg);
-    // Only the verified admin can call the assistant by name; for anyone else this is ignored.
+    // Fixed commands first ("zyp lb" ...). Any other "zyp ..." question goes to public zyp, which has no tools and
+    // no player data (server/publicZypCore.ts). The verified admin's own zyp calls were handled above, privately.
     const command = chatImageId ? null : parseChatCommand(clean);
+    let zypNote: string | null = null;
     if (command && !isPersonalCommand(command)) {
       void answerChatCommand(command);
-    } else if (isVerifiedAdmin && clean && botMentionedIn(clean)) {
-      handleBotCall(user.email, clean, { kind: 'public' });
+    } else if (!isVerifiedAdmin && !chatImageId && clean) {
+      const question = publicZypQuestion(clean);
+      if (question) zypNote = handlePublicZypCall({ id: user.id, username: user.username }, question);
     }
     for (const t of mentions) {
       notifyUserTransactionEvent(t.userId, {
@@ -3961,6 +3974,7 @@ export function createApiRouter() {
       message: msg,
       triviaWon,
       user: triviaWon ? sanitizeUserForClient(user) : undefined,
+      ...(zypNote ? { privateReply: zypNote } : {}),
     });
   });
 
