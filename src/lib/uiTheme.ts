@@ -16,6 +16,36 @@ export interface UiElementEdit {
   scale?: number;
 }
 
+/** A new element a DEV added in edit mode. It is drawn on top of the page, attached to an existing element or to the screen. */
+export type UiAddedKind = 'button' | 'link' | 'text' | 'image';
+export interface UiAddedElement {
+  id: string;
+  kind: UiAddedKind;
+  /** Words on a button, link or text. */
+  text?: string;
+  /** Where a button or link goes: https://… or a path on this site starting with '/'. */
+  href?: string;
+  /** Picture address for an image: https://… only. */
+  src?: string;
+  /** Open the link in a new tab. */
+  newTab?: boolean;
+  /** 'screen' stays in the same spot while scrolling; 'page' sits on the page next to an existing element. */
+  pin: 'page' | 'screen';
+  /** The existing element it is attached to when pinned to the page ('body' = the top-left of the page). */
+  anchor?: string;
+  /** Offset in pixels from the anchor's (or the screen's) top-left corner. */
+  x: number;
+  y: number;
+  /** Size in pixels. */
+  w: number;
+  h: number;
+  /** Text size in pixels. */
+  fontSize?: number;
+  /** Text color and background color, #RRGGBB. */
+  color?: string;
+  bg?: string;
+}
+
 export interface UiTheme {
   /** Main button / accent color (gold by default). */
   primary?: string;
@@ -35,11 +65,15 @@ export interface UiTheme {
   /** Whole-site zoom in percent, 100 = as built. */
   zoom?: number;
   elements?: UiElementEdit[];
+  /** New buttons, links, text and pictures. */
+  added?: UiAddedElement[];
 }
 
 export const UI_ZOOM_MIN = 75;
 export const UI_ZOOM_MAX = 130;
 export const UI_MAX_ELEMENTS = 150;
+export const UI_MAX_ADDED = 40;
+export const UI_ADDED_TEXT_MAX = 300;
 const MAX_MOVE = 2000;
 
 /**
@@ -78,6 +112,77 @@ function sanitizeElements(raw: unknown): UiElementEdit[] {
   return out;
 }
 
+const ADDED_KINDS: UiAddedKind[] = ['button', 'link', 'text', 'image'];
+const ADDED_ID = /^[a-z0-9]{4,24}$/;
+const clampInt = (v: unknown, min: number, max: number, dflt: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : dflt;
+};
+/** https:// addresses, or a path on this site. Never javascript:, data: or other schemes. */
+export function safeHref(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const s = v.trim();
+  if (!s || s.length > 500 || /[\s<>"'`\\]/.test(s)) return undefined;
+  if (/^\/(?!\/)/.test(s)) return s;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' && u.hostname ? u.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+export function safeImageSrc(v: unknown): string | undefined {
+  const h = safeHref(v);
+  return h && h.startsWith('https://') ? h : h && h.startsWith('/') ? h : undefined;
+}
+const cleanText = (v: unknown) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, UI_ADDED_TEXT_MAX) : '');
+
+function sanitizeAdded(raw: unknown): UiAddedElement[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: UiAddedElement[] = [];
+  for (const item of raw) {
+    if (out.length >= UI_MAX_ADDED) break;
+    const r = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    if (typeof r.id !== 'string' || !ADDED_ID.test(r.id) || seen.has(r.id)) continue;
+    if (!ADDED_KINDS.includes(r.kind as UiAddedKind)) continue;
+    const kind = r.kind as UiAddedKind;
+    const pin = r.pin === 'screen' ? 'screen' : 'page';
+    const e: UiAddedElement = {
+      id: r.id,
+      kind,
+      pin,
+      x: clampInt(r.x, -MAX_MOVE * 5, MAX_MOVE * 5, 0),
+      y: clampInt(r.y, -MAX_MOVE * 5, MAX_MOVE * 5, 0),
+      w: clampInt(r.w, 16, 1600, kind === 'text' ? 200 : 140),
+      h: clampInt(r.h, 12, 1600, 44),
+    };
+    if (pin === 'page') e.anchor = isSafeSelector(r.anchor) ? r.anchor : 'body';
+    if (kind === 'image') {
+      const src = safeImageSrc(r.src);
+      if (!src) continue;
+      e.src = src;
+      const alt = cleanText(r.text);
+      if (alt) e.text = alt;
+    } else {
+      const text = cleanText(r.text);
+      if (!text) continue;
+      e.text = text;
+    }
+    if (kind === 'button' || kind === 'link' || kind === 'image') {
+      const href = safeHref(r.href);
+      if (href) e.href = href;
+      if (href && r.newTab === true) e.newTab = true;
+    }
+    if (kind !== 'image') e.fontSize = clampInt(r.fontSize, 8, 72, kind === 'text' ? 14 : 14);
+    if (typeof r.color === 'string' && HEX.test(r.color)) e.color = r.color.toUpperCase();
+    if (typeof r.bg === 'string' && HEX.test(r.bg)) e.bg = r.bg.toUpperCase();
+    seen.add(r.id);
+    out.push(e);
+  }
+  return out;
+}
+
 export const UI_THEME_DEFAULT_COLORS = {
   primary: '#E5A13A',
   secondary: '#F7803F',
@@ -107,6 +212,8 @@ export function sanitizeUiTheme(raw: unknown): UiTheme {
   }
   const elements = sanitizeElements(r.elements);
   if (elements.length) out.elements = elements;
+  const added = sanitizeAdded(r.added);
+  if (added.length) out.added = added;
   return out;
 }
 
@@ -213,10 +320,11 @@ export function buildThemeCss(input: UiTheme | undefined | null): string {
   if (t.bodyFont && t.bodyFont !== 'default') root.push(`--font-sans:${BODY_FONTS[t.bodyFont]}`);
   if (t.zoom && t.zoom !== 100) rules.push(`html{font-size:${t.zoom}%}`);
   for (const e of t.elements ?? []) {
+    // transform (not translate/scale) so it adds to whatever translate or scale the element already has, instead of replacing it.
     const parts: string[] = [];
-    if (e.x || e.y) parts.push(`translate:${e.x ?? 0}px ${e.y ?? 0}px`);
-    if (e.scale) parts.push(`scale:${e.scale}`);
-    if (parts.length) rules.push(`${e.sel}{${parts.join(';')}}`);
+    if (e.x || e.y) parts.push(`translate(${e.x ?? 0}px,${e.y ?? 0}px)`);
+    if (e.scale) parts.push(`scale(${e.scale})`);
+    if (parts.length) rules.push(`${e.sel}{transform:${parts.join(' ')}}`);
   }
   if (t.motion === 'calm') {
     rules.push('*:not(.animate-spin),*:not(.animate-spin)::before,*:not(.animate-spin)::after{animation-iteration-count:1!important}');
