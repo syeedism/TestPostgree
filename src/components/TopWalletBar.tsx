@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeftRight, Check, ChevronDown, LayoutGrid, Vault, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, CloudRain, Gift, LayoutGrid, Vault, Wallet } from 'lucide-react';
 import type { ClientUser, WalletType } from '../types';
 import { CoinIcon } from './CoinIcon';
 
@@ -10,6 +10,24 @@ interface TopWalletBarProps {
   onOpenWallet: (tab?: 'deposit' | 'withdraw') => void;
   onGoToWallet?: () => void;
   compact?: boolean;
+}
+
+/** Main shows the coin of the latest deposit (USDT, SOL or TRX); Rain a rain cloud; Bonus a gift. */
+function WalletIcon({ wallet, coin, size }: { wallet: WalletType; coin: string; size: number }) {
+  if (wallet === 'main') return <CoinIcon coin={coin} size={size} />;
+  const Icon = wallet === 'rain' ? CloudRain : Gift;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid={`wallet-icon-${wallet}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-[0.7rem] ${
+        wallet === 'rain' ? 'bg-gradient-to-br from-sky-300 to-sky-500 text-slate-950' : 'bg-gradient-to-br from-rose-300 to-rose-500 text-white'
+      }`}
+      style={{ width: size, height: size }}
+    >
+      <Icon style={{ width: size * 0.55, height: size * 0.55 }} strokeWidth={2.5} />
+    </span>
+  );
 }
 
 function formatWalletUsd(amount: number): string {
@@ -168,7 +186,7 @@ export function TopWalletBar({
           title={`${activeWalletObj.label} Wallet (${activeWalletObj.statusHint}) — tap to see all wallets`}
           className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full py-0.5 pr-1 text-left"
         >
-          <CoinIcon coin={activeWalletObj.id === 'main' ? user.lastDepositCoin || 'USDT' : 'USDT'} size={32} />
+          <WalletIcon wallet={activeWalletObj.id} coin={user.lastDepositCoin || 'USDT'} size={32} />
           <span className="min-w-0 flex-1 leading-none">
             <span
               className={`block truncate font-mono font-black tabular-nums text-white ${
@@ -246,7 +264,7 @@ export function TopWalletBar({
                         : 'hover:bg-stone-50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    <CoinIcon coin={w.id === 'main' ? user.lastDepositCoin || 'USDT' : 'USDT'} size={34} />
+                    <WalletIcon wallet={w.id} coin={user.lastDepositCoin || 'USDT'} size={34} />
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="block truncate font-mono text-xl font-black tabular-nums text-stone-900 dark:text-white">
                         {formatWalletUsd(w.balance)}

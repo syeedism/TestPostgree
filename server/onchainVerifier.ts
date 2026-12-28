@@ -481,7 +481,7 @@ async function fetchRecentTronTrc20Transfers(
   try {
     const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(
       recipientAddress
-    )}/transactions/trc20?only_to=true&limit=25&contract_address=${token.contract}`;
+    )}/transactions/trc20?only_to=true&only_confirmed=true&limit=25&contract_address=${token.contract}`;
     const json = (await fetchJsonWithTimeout(url, tronHeaders(), 4500)) as {
       data?: Array<{
         transaction_id?: string;
@@ -672,7 +672,7 @@ async function fetchRecentSolanaTransfers(
     for (const acct of watchAccounts) {
       const sigs = await solanaRpc<Array<{ signature: string; blockTime?: number | null; err?: unknown }>>(
         'getSignaturesForAddress',
-        [acct, { limit: 15, commitment: 'confirmed' }]
+        [acct, { limit: 15, commitment: 'finalized' }]
       );
       for (const s of sigs || []) {
         if (s.err || seen.has(s.signature)) continue;
@@ -681,7 +681,7 @@ async function fetchRecentSolanaTransfers(
         seen.add(s.signature);
         const tx = await solanaRpc<SolParsedTx | null>('getTransaction', [
           s.signature,
-          { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' },
+          { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'finalized' },
         ]);
         if (!tx?.meta || tx.meta.err) continue;
         let amount = 0;
