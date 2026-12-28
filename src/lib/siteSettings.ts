@@ -52,6 +52,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceProgressPct: null,
   maintenanceComebackAt: '',
   maintenanceUpdates: [],
+  maintenanceJobs: [],
+  maintenanceShowBadge: true,
+  maintenanceTheme: 'ember',
   maintenanceMessage:
     'Platform maintenance is currently in progress. Gaming and cashier actions are temporarily paused.',
   registrationsOpen: true,

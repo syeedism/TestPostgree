@@ -440,6 +440,13 @@ export interface RainRound {
 export type AnnouncementTone = 'emerald' | 'cyan' | 'amber' | 'rose';
 export type AnnouncementCtaTarget = 'none' | 'wallet' | 'rain' | 'games';
 
+/** One line of the job list on the maintenance poster. */
+export interface MaintenanceJob {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface MaintenanceUpdate {
   id: string;
   text: string;
@@ -516,6 +523,12 @@ export interface SiteSettings {
   maintenanceComebackAt?: string;
   /** Status board posts shown on the maintenance poster (newest first). */
   maintenanceUpdates?: MaintenanceUpdate[];
+  /** Numbered job list on the maintenance poster ([] = hidden). */
+  maintenanceJobs?: MaintenanceJob[];
+  /** Show the AEGT Verified badge on the maintenance poster. */
+  maintenanceShowBadge?: boolean;
+  /** Colour theme of the maintenance poster. */
+  maintenanceTheme?: 'midnight' | 'ember' | 'emerald' | 'violet';
   registrationsOpen: boolean;
   chatEnabled: boolean;
   botsEnabled: boolean;

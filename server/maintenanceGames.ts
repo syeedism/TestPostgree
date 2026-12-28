@@ -114,6 +114,25 @@ export function registerMaintenanceGameRoutes(router: Router, requireAuth: Guard
     }
   });
 
+  // The player's own money totals for the maintenance poster (approved deposits, withdrawals waiting or being paid, paid withdrawals).
+  router.get('/maintenance/my-totals', requireAuth, (req: AuthedReq, res: Response) => {
+    const user = req.authUser!;
+    let pendingWithdrawUsd = 0;
+    let withdrawnUsd = 0;
+    for (const t of store.transactions) {
+      if (t.userId !== user.id || t.type !== 'withdrawal') continue;
+      const usd = Math.abs(Number(t.usdValue || t.amount || 0));
+      if (t.status === 'pending') pendingWithdrawUsd += usd;
+      else if (t.status === 'approved') withdrawnUsd += usd;
+    }
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    res.json({
+      depositedUsd: r2(Number(user.totalDepositedUsd || 0)),
+      pendingWithdrawUsd: r2(pendingWithdrawUsd),
+      withdrawnUsd: r2(withdrawnUsd),
+    });
+  });
+
   router.get('/maintenance/games/quiz', requireAuth, (req: AuthedReq, res: Response) => {
     const id = req.authUser!.id;
     const q = pending.get(id) ?? buildQuestion(crypto.randomInt(QUESTIONS.length), (n) => crypto.randomInt(n));

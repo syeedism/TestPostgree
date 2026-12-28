@@ -281,6 +281,9 @@ function toLocalDateTimeInput(ms: number): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+
+const FINAL_UPGRADE_JOBS = ['Add coins', 'Web3 addition', 'Finalising UI check', 'Finalising transaction check', 'Go live'];
+
 export function AdminConsoleView({
   queueRefreshTick = 0,
   latestSupportMessage = null,
@@ -5367,8 +5370,112 @@ export function AdminConsoleView({
                     />
                   </div>
                 </div>
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                      Poster job list
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          maintenanceHeadline: 'FINAL UPGRADE',
+                          maintenanceComebackAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+                          maintenanceShowBadge: true,
+                          maintenanceTheme: 'midnight',
+                          maintenanceJobs: FINAL_UPGRADE_JOBS.map((text, i) => ({ id: `final-${i + 1}`, text, done: false })),
+                        }))
+                      }
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-slate-950 cursor-pointer"
+                    >
+                      Fill Final upgrade (24h timer)
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Tick a job when it is finished. The first unticked job shows as in progress.
+                  </p>
+                  <ul className="space-y-1.5">
+                    {(siteDraft.maintenanceJobs || []).map((j, idx) => (
+                      <li key={j.id} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={j.done}
+                          aria-label={`Job ${idx + 1} done`}
+                          onChange={(e) =>
+                            setSiteDraft((p) => ({
+                              ...p,
+                              maintenanceJobs: (p.maintenanceJobs || []).map((x) => (x.id === j.id ? { ...x, done: e.target.checked } : x)),
+                            }))
+                          }
+                        />
+                        <span className="w-5 text-xs font-mono text-slate-500">{idx + 1}.</span>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={j.text}
+                          onChange={(e) =>
+                            setSiteDraft((p) => ({
+                              ...p,
+                              maintenanceJobs: (p.maintenanceJobs || []).map((x) => (x.id === j.id ? { ...x, text: e.target.value } : x)),
+                            }))
+                          }
+                          className="flex-1 bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSiteDraft((p) => ({ ...p, maintenanceJobs: (p.maintenanceJobs || []).filter((x) => x.id !== j.id) }))
+                          }
+                          className="shrink-0 text-xs text-rose-500 hover:text-rose-400 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled={(siteDraft.maintenanceJobs || []).length >= 12}
+                      onClick={() =>
+                        setSiteDraft((p) => ({
+                          ...p,
+                          maintenanceJobs: [...(p.maintenanceJobs || []), { id: `job-${Date.now().toString(36)}`, text: 'New job', done: false }],
+                        }))
+                      }
+                      className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-50 cursor-pointer"
+                    >
+                      Add job
+                    </button>
+                    <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={siteDraft.maintenanceShowBadge !== false}
+                        onChange={(e) => setSiteDraft((p) => ({ ...p, maintenanceShowBadge: e.target.checked }))}
+                      />
+                      Show the AEGT Verified badge on the poster
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      Poster colours
+                      <select
+                        value={siteDraft.maintenanceTheme ?? 'ember'}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({ ...p, maintenanceTheme: e.target.value as NonNullable<typeof p.maintenanceTheme> }))
+                        }
+                        className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-900 dark:text-white"
+                      >
+                        <option value="midnight">Midnight gold</option>
+                        <option value="ember">Ember</option>
+                        <option value="emerald">Emerald</option>
+                        <option value="violet">Neon violet</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+
                 <p className="text-[11px] text-slate-500">
-                  Headline, return time and the on/off switch apply when you press Save below. Status board posts go live instantly.
+                  Headline, return time, job list and the on/off switch apply when you press Save below. Status board posts go live instantly.
                 </p>
 
                 <div className="rounded-lg border border-slate-200 dark:border-slate-800 p-3 space-y-2">
