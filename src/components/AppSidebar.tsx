@@ -41,6 +41,7 @@ import type { ClientUser, GameType, SiteSettings } from '../types';
 import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
 import { HOURGINALS_GAMES } from '../data/hourginals';
+import { OriginalArtSvg, thumbTheme } from './OriginalThumb';
 import { requestProfileTab } from './ProfileView';
 import { requestPairTarget } from './AppPairCard';
 
@@ -269,7 +270,7 @@ export function AppSidebar({
       label: string,
       Icon: typeof Home,
       onClick: () => void,
-      opts: { current?: boolean; badge?: string; color?: string; disabled?: boolean; dim?: boolean } = {}
+      opts: { current?: boolean; badge?: string; color?: string; disabled?: boolean; dim?: boolean; art?: string } = {}
     ) => (
       <button
         key={key}
@@ -280,9 +281,10 @@ export function AppSidebar({
         }}
         disabled={opts.disabled}
         aria-current={opts.current ? 'page' : undefined}
-        className={`hd-nav-tile ${opts.dim ? 'opacity-55' : ''}`}
+        className={`hd-nav-tile ${opts.art ? 'hd-nav-tile-art' : ''} ${opts.dim ? 'opacity-55' : ''}`}
         style={opts.color ? ({ '--tile-c': opts.color } as CSSProperties) : undefined}
       >
+        {opts.art ? <OriginalArtSvg id={opts.art} className="hd-tile-art" crop /> : null}
         <Icon aria-hidden="true" />
         <span className="line-clamp-2">{label}</span>
         {opts.badge && <span className="hd-tile-badge">{opts.badge}</span>}
@@ -333,14 +335,15 @@ export function AppSidebar({
             <span className="text-[var(--wallet-accent)]">{GAME_SHORTCUTS.length}</span>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
-            {(showAllGames ? GAME_SHORTCUTS : GAME_SHORTCUTS.slice(0, 9)).map((game, gameIdx) => {
+            {(showAllGames ? GAME_SHORTCUTS : GAME_SHORTCUTS.slice(0, 9)).map((game) => {
               const target = game.appGame;
               const isPaused = Boolean(target && siteSettings?.disabledGames?.includes(target));
               return tile(`g-${game.id}`, game.name, game.icon, () => {
                 if (target) onSelectGame(target);
               }, {
                 current: Boolean(target) && section === 'games' && activeGame === target,
-                color: gameIconColor(gameIdx),
+                color: thumbTheme(game.id).from,
+                art: game.id,
                 disabled: !target,
                 badge: !target ? 'SOON' : isPaused ? 'OFF' : undefined,
                 dim: isPaused,
@@ -646,8 +649,9 @@ export function AppSidebar({
                     onSelectGame(target);
                     close();
                   }}
-                  className={`${navCls} !min-h-9 ${isPaused ? 'opacity-55' : ''}`}
+                  className={`${navCls} !min-h-9 relative isolate overflow-hidden ${isPaused ? 'opacity-55' : ''}`}
                 >
+                  {!isMini && <OriginalArtSvg id={game.id} className="hd-row-art" crop />}
                   <Icon className="hd-nav-icon" style={{ color: hue }} aria-hidden="true" />
                   {!isMini && <span className="truncate">{game.name}</span>}
                   {!isMini && (soon || isPaused) && <span className="hd-nav-meta">{soon ? 'Soon' : 'Paused'}</span>}
