@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import { HOURGINALS_GAMES } from '../data/hourginals';
 import { useEffect, useState } from 'react';
 import { ALL_KIT_EDGES } from '../lib/originalsSingleShot';
-import { isPromoExternalTarget, sanitizePromoAnimation } from '../lib/promoLinks';
+import { isPromoExternalTarget } from '../lib/promoLinks';
 import {
   ArrowLeft,
   ArrowRight,
@@ -59,7 +59,7 @@ import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
 import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { PartnerGames } from './PartnerGames';
-import { VipTransferBanner } from './VipTransferBanner';
+import { PromoCarousel } from './PromoCarousel';
 import { ChallengesRow } from './ChallengesRow';
 
 interface HomeViewProps {
@@ -446,39 +446,17 @@ export function HomeView({
     window.addEventListener('hourdrop:open-category', open);
     return () => window.removeEventListener('hourdrop:open-category', open);
   }, []);
-  const [activePromoIdx, setActivePromoIdx] = useState(0);
-  const [promoDir, setPromoDir] = useState<1 | -1>(1);
-  const [promoPaused, setPromoPaused] = useState(false);
   const brandName = siteSettings?.siteName || 'HourDrop';
 
   const enabledPromos = (Array.isArray(promoBanners) ? promoBanners : []).filter(
     (b) => b && b.enabled
   );
 
-  useEffect(() => {
-    if (enabledPromos.length <= 1 || promoPaused) return;
-    const timer = setInterval(() => {
-      setPromoDir(1);
-      setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length);
-    }, 7000);
-    return () => clearInterval(timer);
-  }, [enabledPromos.length, promoPaused]);
-
-  const safePromoIdx =
-    enabledPromos.length > 0 ? activePromoIdx % enabledPromos.length : 0;
-  const activePromo = enabledPromos[safePromoIdx] ?? null;
 
   const markZoneImgFailed = (id: HomeFolderId) => {
     setFailedZoneImgs((prev) => ({ ...prev, [id]: true }));
   };
 
-  const promoAnimation = sanitizePromoAnimation(siteSettings?.promoAnimation);
-  const promoAnimClass =
-    promoAnimation === 'flip'
-      ? 'promo-anim-flip'
-      : promoDir === 1
-        ? 'promo-anim-slide-next'
-        : 'promo-anim-slide-prev';
 
   const handlePromoCta = (target: PromoBannerConfig['ctaTarget']) => {
     if (isPromoExternalTarget(target)) {
@@ -543,129 +521,9 @@ export function HomeView({
         )
       )}
 
-      {/* Offers: VIP transfer and the admin's promotions side by side. */}
-      {openFolder === null && category === null && (
-      <div className="hd-strip gap-3 sm:gap-4 xl:grid-cols-2">
-        <VipTransferBanner user={user} onRequireAuth={onRequireAuth} onGoToWallet={() => onNavigateSection('wallet')} />
-      {/* Promotional Banners Section */}
-      {activePromo && (
-        <section
-          aria-label="Promotional announcements"
-          onMouseEnter={() => setPromoPaused(true)}
-          onMouseLeave={() => setPromoPaused(false)}
-          className="animate-fade-up overflow-x-clip"
-          style={{ perspective: '1200px' }}
-        >
-          {(() => {
-            const style = getPromoStyle(activePromo.accentColor);
-            const PromoIcon = style.Icon;
-            return (
-              <div
-                key={activePromo.id}
-                className={`${promoAnimClass} relative flex h-full min-h-[150px] flex-col justify-center overflow-hidden rounded-2xl border border-[var(--hd-line)] bg-white dark:bg-night-900 p-5 sm:p-6`}
-              >
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${style.glow}`}
-                />
-
-                <div className="relative z-10 flex flex-col justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div
-                      className={`w-9 h-9 rounded-xl border ${style.iconBox} flex items-center justify-center shrink-0 mt-0.5`}
-                    >
-                      <PromoIcon className="w-5 h-5" />
-                    </div>
-                    <div className="space-y-1.5 min-w-0">
-                      <div
-                        className={`text-xs font-semibold ${style.kicker}`}
-                      >
-                        {activePromo.badge}
-                      </div>
-                      <h2 className="font-display text-base sm:text-lg font-extrabold text-stone-950 dark:text-white tracking-tight leading-snug">
-                        {activePromo.title}
-                      </h2>
-                      <p className="text-xs text-stone-600 dark:text-stone-300 max-w-2xl leading-snug line-clamp-2">
-                        {activePromo.subtitle}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    {enabledPromos.length > 1 && (
-                      <div className="inline-flex items-center gap-1 mr-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPromoDir(-1);
-                            setActivePromoIdx(
-                              (idx) => (idx - 1 + enabledPromos.length) % enabledPromos.length
-                            );
-                          }}
-                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
-                          aria-label="Previous promotion"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="px-2 text-[11px] font-mono tabular-nums text-stone-500 dark:text-stone-400">
-                          {safePromoIdx + 1}/{enabledPromos.length}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPromoDir(1);
-                            setActivePromoIdx((idx) => (idx + 1) % enabledPromos.length);
-                          }}
-                          className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 dark:bg-night-850 dark:hover:bg-night-750 border border-stone-200 dark:border-[var(--hd-line)] text-stone-700 dark:text-stone-300 cursor-pointer transition-colors"
-                          aria-label="Next promotion"
-                        >
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handlePromoCta(activePromo.ctaTarget)}
-                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl ${style.cta} hover:brightness-105 font-bold text-xs whitespace-nowrap shrink-0 cursor-pointer shadow-sm transition-all`}
-                    >
-                      <span>{activePromo.ctaText}</span>
-                      {isPromoExternalTarget(activePromo.ctaTarget) ? (
-                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                      ) : (
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {enabledPromos.length > 1 && (
-                  <div className="relative z-10 mt-2.5 pt-2 border-t border-stone-200/70 dark:border-white/[0.08] flex flex-wrap items-center gap-1.5">
-                    {enabledPromos.map((banner, idx) => (
-                      <button
-                        key={banner.id}
-                        type="button"
-                        onClick={() => {
-                          setPromoDir(idx >= safePromoIdx ? 1 : -1);
-                          setActivePromoIdx(idx);
-                        }}
-                        className={`text-left text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
-                          idx === safePromoIdx
-                            ? 'bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-200 font-semibold'
-                            : 'bg-transparent border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {banner.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-        </section>
-      )}
-      </div>
+      {/* The admin's promotions: short banners that swipe side by side. */}
+      {openFolder === null && category === null && enabledPromos.length > 0 && (
+        <PromoCarousel promos={enabledPromos} getStyle={getPromoStyle} onCta={handlePromoCta} intervalSec={5} />
       )}
 
       {openFolder === null ? (
