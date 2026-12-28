@@ -15,6 +15,8 @@ import { soundFX } from '../lib/sound';
 import type { ClientUser, RainConfig, RainRound, WagerRaceRecord } from '../types';
 import { CurrencyBadge, formatCryptoAmount, formatUsd } from './CryptoIcon';
 import { PlayerAvatar } from './PlayerAvatar';
+import { RainJoinNeeds } from './RainJoinNeeds';
+import { refreshRainRules, useRainRuleProgress } from '../lib/rainRules';
 
 interface RainViewProps {
   user: ClientUser | null;
@@ -70,6 +72,7 @@ export function RainView({
 }: RainViewProps) {
   const [now, setNow] = useState(Date.now());
   const [claimingType, setClaimingType] = useState<'balance' | 'wager' | null>(null);
+  const rainRules = useRainRuleProgress(user?.id);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [ledgerTab, setLedgerTab] = useState<'balance' | 'wager'>('wager');
 
@@ -209,6 +212,7 @@ export function RainView({
         });
       }
     } catch (err) {
+      void refreshRainRules();
       setFeedback({
         ok: false,
         msg: err instanceof Error ? err.message : 'Unable to join rain.',
@@ -420,6 +424,7 @@ export function RainView({
             </div>
           </div>
 
+          {user && !user.isAdmin && <RainJoinNeeds progress={rainRules.balance} />}
           <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs">
               {user?.isAdmin ? (
@@ -597,6 +602,7 @@ export function RainView({
             </div>
           </div>
 
+          {user && !user.isAdmin && <RainJoinNeeds progress={rainRules.wager} />}
           <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 text-xs">
               {user?.isAdmin ? (

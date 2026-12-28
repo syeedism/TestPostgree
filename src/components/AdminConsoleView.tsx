@@ -1,3 +1,4 @@
+import { AdminRainJoinRules } from './RainJoinNeeds';
 import { BadgeControls } from './BadgeControls';
 import AdminChatGames from './AdminChatGames';
 import { AdminAppRelease } from './AdminAppRelease';
@@ -4265,6 +4266,12 @@ export function AdminConsoleView({
                             ${d.potUsdt.toFixed(2)} USDT · {d.participants.length}/{d.maxParticipants}{' '}
                             joined · Min ${d.minBalanceUsd}/${d.minWagerUsd} wager
                           </div>
+                          {d.createdBy.startsWith('user:') && (
+                            <div className="text-[11px] text-slate-600 dark:text-slate-400" data-testid="admin-coindrop-host">
+                              Host: @{d.hostUsername || d.createdBy.slice(5)}
+                              {d.anonymous && <span className="ml-1.5 rounded bg-slate-200 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold">Sent as anonymous</span>}
+                            </div>
+                          )}
                         </div>
                         {d.status === 'LIVE' && (
                           <button
@@ -6997,6 +7004,8 @@ export function AdminConsoleView({
           </div>
           )}
 
+          {platformSubTab === 'balance_rain' && <AdminRainJoinRules initialKind="balance" />}
+
           {platformSubTab === 'balance_rain' && (
             <AdminRainBotCard
               kind="balance"
@@ -7248,6 +7257,8 @@ export function AdminConsoleView({
             </form>
           </div>
           )}
+
+          {platformSubTab === 'wager_rain' && <AdminRainJoinRules initialKind="wager" />}
 
           {/* Admin Wager Race Manager */}
           {platformSubTab === 'wager_race' && (

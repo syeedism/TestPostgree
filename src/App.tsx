@@ -972,6 +972,8 @@ export default function App() {
             setChatMessages((prev) => prev.map((m) => (m.id === d.messageId ? { ...m, meta: d.meta } : m)));
           } else if (payload.event === 'admin-rain:state') {
             window.dispatchEvent(new CustomEvent('admin-rain:state', { detail: payload.data }));
+          } else if (payload.event === 'rain-rules:updated') {
+            window.dispatchEvent(new CustomEvent('rain-rules:updated'));
           } else if (payload.event === 'social:update') {
             window.dispatchEvent(new Event('social:update'));
           } else if (payload.event === 'badges:update') {

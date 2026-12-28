@@ -59,6 +59,8 @@ export default defineConfig({
     '!user_country_log',
     '!player_limits',
     '!chat_dnd',
+    '!rain_join_rules',
+    '!chat_activity',
     '!chat_duels',
     '!challenges',
     '!player_favorites',

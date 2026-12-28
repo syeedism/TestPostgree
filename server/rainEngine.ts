@@ -5,6 +5,7 @@ import type { WebSocket } from 'ws';
 import { pickRainBotCount, pickRainBotShareUsd, resolveRainBotSettings } from '../src/lib/rainBots.ts';
 import { RAINBOT_DEFAULT_NAME, resolveRainbotMessage } from '../src/lib/rainbotMessages.ts';
 import { tickAdminRain } from './adminRain.ts';
+import { rainJoinRuleBlocker } from './rainJoinRules.ts';
 import {
   addWalletWagerRequirement,
   DEFAULT_SITE_SETTINGS,
@@ -187,8 +188,14 @@ export function broadcastDepositCurrencies() {
   broadcastEvent('deposit_currencies:updated', store.depositCurrencies);
 }
 
+/** Hides the host of an anonymous drop from everyone but the host. Admin endpoints use the raw record. */
+export function sanitizeCoinDropForClient(drop: CoinDropRecord, viewerId?: string): CoinDropRecord {
+  if (!drop.anonymous || (viewerId && drop.createdBy === `user:${viewerId}`)) return drop;
+  return { ...drop, createdBy: 'anonymous' };
+}
+
 export function broadcastCoinDrops() {
-  broadcastEvent('coindrop:updated', (store.coinDrops || []).slice(0, 15));
+  broadcastEvent('coindrop:updated', (store.coinDrops || []).slice(0, 15).map((d) => sanitizeCoinDropForClient(d)));
 }
 
 export function broadcastTriviaDrops() {
@@ -773,6 +780,8 @@ export function joinRainForUser(user: UserRecord) {
   if (round.participants.some((p) => p.userId === user.id)) {
     throw new Error('You have already joined this rain round.');
   }
+  const balanceRule = rainJoinRuleBlocker(user, 'balance', now);
+  if (balanceRule) throw new Error(balanceRule);
 
   const balanceUsd = getUsdValue(user.balances);
   const hasBypass = Boolean(user.rainBypassRequirements);
@@ -1113,6 +1122,8 @@ export function joinWagerRainForUser(user: UserRecord) {
   if (round.participants.some((p) => p.userId === user.id)) {
     throw new Error('You have already joined this wager rain round.');
   }
+  const wagerRule = rainJoinRuleBlocker(user, 'wager', now);
+  if (wagerRule) throw new Error(wagerRule);
 
   const minWagerUsd = round.minWagerUsd ?? store.rainConfig.wagerRainMinWagerUsd ?? 1000;
   const minOdd = round.minOdd ?? store.rainConfig.wagerRainMinOdd ?? 1.2;
@@ -1635,6 +1646,8 @@ export function createCoinDrop(params: {
   createdBy: string;
   /** Set when a player (not the admin) starts the drop and funds the pot. */
   owner?: { userId: string; username: string; avatarUrl?: string };
+  /** Player drop sent as anonymous: chat shows "Anonymous", never the host. */
+  anonymous?: boolean;
 }): CoinDropRecord {
   const now = Date.now();
   if (!Array.isArray(store.coinDrops)) store.coinDrops = [];
@@ -1657,7 +1670,9 @@ export function createCoinDrop(params: {
     claims: [],
     totalDistributedUsd: 0,
     createdBy: params.owner ? `user:${params.owner.userId}` : params.createdBy,
+    ...(params.owner && params.anonymous ? { anonymous: true } : {}),
   };
+  const anon = Boolean(params.owner && params.anonymous);
 
   store.coinDrops.unshift(drop);
   if (store.coinDrops.length > 40) store.coinDrops.length = 40;
@@ -1669,13 +1684,13 @@ export function createCoinDrop(params: {
 
   broadcastChatMessage({
     id: `msg-${crypto.randomUUID()}`,
-    userId: params.owner ? params.owner.userId : 'rainbot',
-    username: params.owner ? params.owner.username : 'ADMIN Coin Drop',
-    avatarUrl: params.owner?.avatarUrl,
+    userId: anon ? 'anonymous' : params.owner ? params.owner.userId : 'rainbot',
+    username: anon ? 'Anonymous' : params.owner ? params.owner.username : 'ADMIN Coin Drop',
+    avatarUrl: anon ? undefined : params.owner?.avatarUrl,
     isAdmin: !params.owner,
     type: 'coindrop_live',
     text: `${drop.title} (${drop.id}) — $${drop.potUsdt.toFixed(2)} USDT pot for up to ${drop.maxParticipants} joiners (${durationMin}m). ${reqSummary}`,
-    meta: { coinDropId: drop.id, ...(params.owner ? { ownerUserId: params.owner.userId } : {}) },
+    meta: { coinDropId: drop.id, ...(anon ? { anonymous: true } : params.owner ? { ownerUserId: params.owner.userId } : {}) },
     createdAt: now,
   });
 

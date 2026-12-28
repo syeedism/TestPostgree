@@ -12,7 +12,7 @@ import { hasMaintenancePass } from './maintenancePass.ts';
 
 export async function startPlayerCoinDrop(
   user: UserRecord,
-  input: { potUsdt: number; maxParticipants: number; durationMinutes: number; title?: string }
+  input: { potUsdt: number; maxParticipants: number; durationMinutes: number; title?: string; anonymous?: boolean }
 ): Promise<CoinDropRecord> {
   const limits = getPlayerTipLimits();
   if (!limits.enabled) throw new Error('Player tipping and drops are turned off by Admin.');
@@ -40,7 +40,8 @@ export async function startPlayerCoinDrop(
 
   // Take the pot synchronously so two quick taps cannot spend the same money twice.
   user.balances.USDT = roundCrypto('USDT', Math.max(0, balance - pot));
-  const title = (input.title || '').trim().slice(0, 60) || `@${user.username}'s Coin Drop`;
+  const anonymous = input.anonymous === true;
+  const title = (input.title || '').trim().slice(0, 60) || (anonymous ? 'Anonymous Coin Drop' : `@${user.username}'s Coin Drop`);
   let drop: CoinDropRecord;
   try {
     drop = createCoinDrop({
@@ -55,12 +56,13 @@ export async function startPlayerCoinDrop(
       wagerMultiplier: 0,
       createdBy: `user:${user.id}`,
       owner: { userId: user.id, username: user.username, avatarUrl: user.avatarUrl },
+      anonymous,
     });
   } catch (e) {
     user.balances.USDT = roundCrypto('USDT', (user.balances.USDT || 0) + pot);
     throw e;
   }
-  const tx = recordTransaction(user.id, 'tip', 'USDT', -pot, `Coin Drop "${drop.title}" pot (${drop.id})`, { walletType: 'main', status: 'approved' });
+  const tx = recordTransaction(user.id, 'tip', 'USDT', -pot, `Coin Drop "${drop.title}" pot (${drop.id})${anonymous ? ' · sent as anonymous' : ''}`, { walletType: 'main', status: 'approved' });
   saveNow();
   await Promise.all([upsertUserDb(user), upsertTransactionDb(tx)]);
   notifyUserWalletUpdated(user.id);

@@ -3,6 +3,8 @@ import { CloudRain, Gift, Users } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { adminRainShare, loadAdminRain, type AdminRainRound, type AdminRainSettings } from '../lib/adminRain';
 import type { ClientUser } from '../types';
+import { RainJoinNeeds } from './RainJoinNeeds';
+import { refreshRainRules, useRainRuleProgress } from '../lib/rainRules';
 
 const DEFAULTS: AdminRainSettings = { potUsd: 10, durationMinutes: 10, minBalanceUsd: 0, minWagerUsd: 0, lookbackDays: 7, minOdd: 1.2, maxJoiners: 0, title: 'Admin Rain' };
 
@@ -95,6 +97,7 @@ export function AdminRainPanel({ user, round, onRequireAuth }: { user: ClientUse
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [blocker, setBlocker] = useState<string | null>(null);
+  const rainRules = useRainRuleProgress(user?.id);
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(t);
@@ -122,6 +125,7 @@ export function AdminRainPanel({ user, round, onRequireAuth }: { user: ClientUse
       await loadAdminRain();
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Could not join.');
+      void refreshRainRules();
     } finally {
       setBusy(false);
     }
@@ -178,7 +182,10 @@ export function AdminRainPanel({ user, round, onRequireAuth }: { user: ClientUse
           </div>
         </div>
       </div>
-      <p className="text-[10.5px] text-slate-500 dark:text-slate-400">Who can join: {adminRainRules(round.adminRain)}</p>
+      {!(rainRules.admin?.active && adminRainRules(round.adminRain) === 'Everyone signed in') && (
+        <p className="text-[10.5px] text-slate-500 dark:text-slate-400">Who can join: {adminRainRules(round.adminRain)}</p>
+      )}
+      {user && !user.isAdmin && !joined && <RainJoinNeeds progress={rainRules.admin} />}
       {joined ? (
         <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 py-2 text-center text-xs font-semibold text-emerald-700 dark:text-emerald-300">You've joined. Paid when the timer ends.</div>
       ) : (
@@ -186,7 +193,7 @@ export function AdminRainPanel({ user, round, onRequireAuth }: { user: ClientUse
           {user ? 'Join Admin Rain' : 'Sign in to join'}
         </button>
       )}
-      {!joined && user && blocker && <p className="text-[11px] text-amber-700 dark:text-amber-300">{blocker}</p>}
+      {!joined && user && blocker && !(rainRules.admin?.active && !rainRules.admin.ok) && <p className="text-[11px] text-amber-700 dark:text-amber-300">{blocker}</p>}
       {note && <p className="text-[11px] text-slate-600 dark:text-slate-300">{note}</p>}
       {user?.isAdmin && (
         <div className="flex gap-2 pt-1">

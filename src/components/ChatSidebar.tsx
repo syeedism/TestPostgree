@@ -3,6 +3,8 @@ import ChatDuelCard, { rememberDuel, type ClientDuel } from './ChatDuelCard';
 import { DUEL_GAMES, DUEL_LIMITS, type DuelGame } from '../../server/chatDuelsCore';
 import { FriendChat, FriendList, FriendRequestBanner, useFriends } from './Friends';
 import { AdminRainPanel } from './AdminRainPanel';
+import { RainJoinNeeds } from './RainJoinNeeds';
+import { refreshRainRules, useRainRuleProgress } from '../lib/rainRules';
 import { useAdminRain } from '../lib/adminRain';
 import { BadgeTags } from './BadgeTags';
 import { BadgeIcon } from './BadgeEmblem';
@@ -22,6 +24,7 @@ import {
   Coins,
   Copy,
   ExternalLink,
+  EyeOff,
   Flame,
   Gift,
   Headphones,
@@ -376,6 +379,9 @@ export function ChatSidebar({
   const [dropPot, setDropPot] = useState('5');
   const [dropMax, setDropMax] = useState('5');
   const [dropMins, setDropMins] = useState('2');
+  const [dropAnon, setDropAnon] = useState(false);
+  // The admin's extra rain join rules (chat activity, deposit, wager) and this player's progress.
+  const rainRules = useRainRuleProgress(user?.id);
   const [dropBusy, setDropBusy] = useState(false);
   // Chat menu: Drop, then each duel game in order.
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
@@ -641,6 +647,7 @@ export function ChatSidebar({
         });
       }
     } catch (err) {
+      void refreshRainRules();
       setClaimFeedback({
         type: 'err',
         msg: err instanceof Error ? err.message : 'Unable to join rain.',
@@ -766,7 +773,7 @@ export function ChatSidebar({
     try {
       const res = await apiRequest<{ user?: ClientUser }>('/api/chat/coindrops/create', {
         method: 'POST',
-        body: JSON.stringify({ potUsdt: Number(dropPot), maxParticipants: Number(dropMax), durationMinutes: Number(dropMins) }),
+        body: JSON.stringify({ potUsdt: Number(dropPot), maxParticipants: Number(dropMax), durationMinutes: Number(dropMins), anonymous: dropAnon }),
       });
       if (res.user) onUserUpdate(res.user);
       setDropOpen(false);
@@ -1247,6 +1254,8 @@ export function ChatSidebar({
                 </div>
               )}
 
+              {user && !user.isAdmin && <RainJoinNeeds progress={rainRules.balance} />}
+
               {user?.isAdmin && isLive ? (
                 <button
                   type="button"
@@ -1263,7 +1272,16 @@ export function ChatSidebar({
                     : `Next drop in ${formatCountdown(countdownMs)}`}
                 </div>
               ) : user ? (
-                user.rainEligible ? (
+                rainRules.balance && !rainRules.balance.ok ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-2 px-3 rounded-lg bg-white dark:bg-night-950 border border-slate-300 dark:border-white/[0.1] text-amber-700 dark:text-amber-300 font-medium text-xs cursor-not-allowed opacity-80"
+                    data-testid="rain-join-locked-balance"
+                  >
+                    Meet the rules above to join
+                  </button>
+                ) : user.rainEligible ? (
                   <button
                     type="button"
                     disabled={claiming || user.joinedThisRound}
@@ -1350,6 +1368,8 @@ export function ChatSidebar({
                 </div>
               )}
 
+              {user && !user.isAdmin && <RainJoinNeeds progress={rainRules.wager} />}
+
               {user?.isAdmin && isWagerLive && rainConfig.wagerRainEnabled ? (
                 <button
                   type="button"
@@ -1366,7 +1386,16 @@ export function ChatSidebar({
                     : `Next wager drop in ${formatCountdown(wagerCountdownMs)}`}
                 </div>
               ) : user ? (
-                user.wagerRainEligible ? (
+                rainRules.wager && !rainRules.wager.ok ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-2 px-3 rounded-lg bg-white dark:bg-night-950 border border-slate-300 dark:border-white/[0.1] text-emerald-700 dark:text-emerald-300 font-medium text-xs cursor-not-allowed opacity-80"
+                    data-testid="rain-join-locked-wager"
+                  >
+                    Meet the rules above to join
+                  </button>
+                ) : user.wagerRainEligible ? (
                   <button
                     type="button"
                     disabled={claiming || user.joinedWagerRound}
@@ -2333,8 +2362,13 @@ export function ChatSidebar({
                         <input type="number" min="1" max="30" value={dropMins} onChange={(e) => setDropMins(e.target.value)} className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-900 px-2 py-1 text-xs text-slate-900 dark:text-white" />
                       </label>
                     </div>
+                    <label className="flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-900 px-2 py-1.5 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer" data-testid="coindrop-anonymous">
+                      <input type="checkbox" checked={dropAnon} onChange={(e) => setDropAnon(e.target.checked)} className="accent-amber-500" />
+                      <span className="inline-flex items-center gap-1 font-semibold"><EyeOff className="w-3.5 h-3.5" />Drop as anonymous</span>
+                      <span className="text-slate-500 dark:text-slate-400">Players won't see your name.</span>
+                    </label>
                     <button type="button" disabled={dropBusy} onClick={(e) => void handleStartDrop(e as unknown as React.FormEvent)} className="w-full rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 py-1.5 text-xs font-bold text-stone-950 cursor-pointer disabled:opacity-50">
-                      {dropBusy ? 'Starting…' : `Start drop · pay $${Number(dropPot || 0).toFixed(2)}`}
+                      {dropBusy ? 'Starting…' : `Start ${dropAnon ? 'anonymous ' : ''}drop · pay $${Number(dropPot || 0).toFixed(2)}`}
                     </button>
                   </div>
                 )}
