@@ -14,6 +14,7 @@ import { sendDepositApprovedEmail } from './emailService.ts';
 import { addWalletWagerRequirement, isDbLoaded, recordTransaction, roundCrypto, saveNow, store } from './store.ts';
 import { computeDepositMatch } from './depositMatchCore.ts';
 import type { TransactionRecord, UserRecord } from './types.ts';
+import { normalizeChain, tronAddressToHex, isSolanaAddress } from './chainAddress.ts';
 
 const TRANSFER_TOPIC =
   '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
@@ -481,7 +482,7 @@ async function fetchRecentTronTrc20Transfers(
     const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(
       recipientAddress
     )}/transactions/trc20?only_to=true&limit=25&contract_address=${token.contract}`;
-    const json = (await fetchJsonWithTimeout(url, {}, 4500)) as {
+    const json = (await fetchJsonWithTimeout(url, tronHeaders(), 4500)) as {
       data?: Array<{
         transaction_id?: string;
         to?: string;
@@ -547,6 +548,187 @@ async function fetchRecentBtcTransfers(
     console.warn('On-chain BTC scan warning:', err instanceof Error ? err.message : err);
   }
   return results;
+}
+
+async function fetchRecentTronTrxTransfers(
+  recipientAddress: string,
+  earliestMs: number
+): Promise<OnchainTransferMatch[]> {
+  const hex = tronAddressToHex(recipientAddress);
+  if (!hex) return [];
+  const results: OnchainTransferMatch[] = [];
+  try {
+    const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(
+      recipientAddress
+    )}/transactions?only_to=true&only_confirmed=true&limit=30&min_timestamp=${Math.max(0, Math.floor(earliestMs))}`;
+    const json = (await fetchJsonWithTimeout(url, tronHeaders(), 4500)) as {
+      data?: Array<{
+        txID?: string;
+        block_timestamp?: number;
+        blockNumber?: number;
+        ret?: Array<{ contractRet?: string }>;
+        raw_data?: { contract?: Array<{ type?: string; parameter?: { value?: { amount?: number; to_address?: string } } }> };
+      }>;
+    };
+    for (const row of json.data || []) {
+      if (!row.txID || row.ret?.[0]?.contractRet !== 'SUCCESS') continue;
+      const c = row.raw_data?.contract?.[0];
+      if (c?.type !== 'TransferContract') continue;
+      const v = c.parameter?.value;
+      if (!v || String(v.to_address || '').toLowerCase() !== hex) continue;
+      const tsMs = Number(row.block_timestamp) || 0;
+      if (tsMs < earliestMs) continue;
+      const sun = Number(v.amount) || 0;
+      if (sun <= 0) continue;
+      results.push({
+        txHash: row.txID.toLowerCase(),
+        network: 'TRC20',
+        symbol: 'TRX',
+        amount: sun / 1e6,
+        timestampMs: tsMs,
+        blockNumber: row.blockNumber,
+        confirmations: 1,
+      });
+    }
+  } catch (err) {
+    console.warn('On-chain TRX scan warning:', err instanceof Error ? err.message : err);
+  }
+  return results;
+}
+
+/** TronGrid works without a key; an optional TRONGRID_API_KEY raises its rate limit. */
+function tronHeaders(): RequestInit {
+  const key = (process.env.TRONGRID_API_KEY || '').trim();
+  return key ? { headers: { 'TRON-PRO-API-KEY': key } } : {};
+}
+
+const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+
+function solanaRpcUrls(): string[] {
+  const list = (process.env.SOLANA_RPC_URL || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => /^https:\/\//.test(s));
+  return list.length ? list : ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
+}
+
+async function solanaRpc<T>(method: string, params: unknown[]): Promise<T> {
+  let lastErr: unknown = null;
+  for (const url of solanaRpcUrls()) {
+    try {
+      const json = (await fetchJsonWithTimeout(
+        url,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        },
+        6000
+      )) as { result?: T; error?: { message?: string } };
+      if (json.error) throw new Error(json.error.message || 'Solana RPC error');
+      return json.result as T;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Solana RPC unavailable');
+}
+
+interface SolParsedTx {
+  blockTime?: number | null;
+  slot?: number;
+  meta?: {
+    err?: unknown;
+    preBalances?: number[];
+    postBalances?: number[];
+    preTokenBalances?: Array<{ owner?: string; mint?: string; uiTokenAmount?: { amount?: string; decimals?: number } }>;
+    postTokenBalances?: Array<{ owner?: string; mint?: string; uiTokenAmount?: { amount?: string; decimals?: number } }>;
+  } | null;
+  transaction?: { message?: { accountKeys?: Array<{ pubkey?: string } | string> } };
+}
+
+/** Recent incoming SOL (native) or USDT (SPL) to a Solana owner address, read from the public RPC. */
+async function fetchRecentSolanaTransfers(
+  ownerAddress: string,
+  symbol: string,
+  earliestMs: number
+): Promise<OnchainTransferMatch[]> {
+  if (!isSolanaAddress(ownerAddress)) return [];
+  const sym = symbol.toUpperCase();
+  if (sym !== 'SOL' && sym !== 'USDT') return [];
+  const results: OnchainTransferMatch[] = [];
+  try {
+    // USDT lands on the owner's token account(s), so read those accounts' history.
+    let watchAccounts: string[] = [ownerAddress];
+    if (sym === 'USDT') {
+      const tokenAccounts = await solanaRpc<{ value?: Array<{ pubkey: string }> }>('getTokenAccountsByOwner', [
+        ownerAddress,
+        { mint: SOLANA_USDT_MINT },
+        { encoding: 'jsonParsed', commitment: 'confirmed' },
+      ]);
+      watchAccounts = (tokenAccounts.value || []).map((a) => a.pubkey).slice(0, 3);
+    }
+    const seen = new Set<string>();
+    for (const acct of watchAccounts) {
+      const sigs = await solanaRpc<Array<{ signature: string; blockTime?: number | null; err?: unknown }>>(
+        'getSignaturesForAddress',
+        [acct, { limit: 15, commitment: 'confirmed' }]
+      );
+      for (const s of sigs || []) {
+        if (s.err || seen.has(s.signature)) continue;
+        const tsMs = (Number(s.blockTime) || 0) * 1000;
+        if (tsMs && tsMs < earliestMs) continue;
+        seen.add(s.signature);
+        const tx = await solanaRpc<SolParsedTx | null>('getTransaction', [
+          s.signature,
+          { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' },
+        ]);
+        if (!tx?.meta || tx.meta.err) continue;
+        let amount = 0;
+        if (sym === 'SOL') {
+          const keys = tx.transaction?.message?.accountKeys || [];
+          const idx = keys.findIndex((k) => (typeof k === 'string' ? k : k.pubkey) === ownerAddress);
+          if (idx < 0) continue;
+          const delta = (tx.meta.postBalances?.[idx] ?? 0) - (tx.meta.preBalances?.[idx] ?? 0);
+          amount = delta / 1e9;
+        } else {
+          const sum = (rows?: NonNullable<SolParsedTx['meta']>['postTokenBalances']) =>
+            (rows || [])
+              .filter((r) => r.owner === ownerAddress && r.mint === SOLANA_USDT_MINT)
+              .reduce((acc, r) => acc + BigInt(r.uiTokenAmount?.amount || '0'), 0n);
+          const delta = sum(tx.meta.postTokenBalances) - sum(tx.meta.preTokenBalances);
+          amount = Number(delta) / 1e6;
+        }
+        if (amount <= 0) continue;
+        results.push({
+          // Solana signatures are case-sensitive base58; duplicates are checked case-insensitively.
+          txHash: s.signature,
+          network: 'SOL',
+          symbol: sym,
+          amount,
+          timestampMs: tsMs || (Number(tx.blockTime) || 0) * 1000,
+          blockNumber: tx.slot,
+          confirmations: 1,
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('On-chain Solana scan warning:', err instanceof Error ? err.message : err);
+  }
+  return results;
+}
+
+/** Every non-EVM chain the watcher can read, chosen by network and coin. */
+async function fetchNonEvmCandidates(exp: DepositExpectation, earliestMs: number): Promise<OnchainTransferMatch[]> {
+  const chain = normalizeChain(exp.network);
+  if (chain === 'TRC20') {
+    return exp.symbol === 'TRX'
+      ? fetchRecentTronTrxTransfers(exp.recipientAddress, earliestMs)
+      : fetchRecentTronTrc20Transfers(exp.recipientAddress, exp.symbol, earliestMs);
+  }
+  if (chain === 'SOL') return fetchRecentSolanaTransfers(exp.recipientAddress, exp.symbol, earliestMs);
+  if (exp.network === 'BTC' || exp.symbol === 'BTC') return fetchRecentBtcTransfers(exp.recipientAddress, earliestMs);
+  return [];
 }
 
 function collectUsedOnchainHashes(): Set<string> {
@@ -748,19 +930,13 @@ export async function verifySinglePendingDepositOnchain(
       exp.symbol,
       earliestMs
     );
-  } else if (exp.network === 'TRC20') {
-    candidates = await fetchRecentTronTrc20Transfers(
-      exp.recipientAddress,
-      exp.symbol,
-      earliestMs
-    );
-  } else if (exp.network === 'BTC' || exp.symbol === 'BTC') {
-    candidates = await fetchRecentBtcTransfers(exp.recipientAddress, earliestMs);
+  } else {
+    candidates = await fetchNonEvmCandidates(exp, earliestMs);
   }
 
   const match = candidates.find(
     (c) =>
-      !usedHashes.has(c.txHash) &&
+      !usedHashes.has(c.txHash.toLowerCase()) &&
       c.timestampMs >= earliestMs &&
       isAmountMatch(c.amount, exp.nativeAmount)
   );
@@ -843,23 +1019,15 @@ export async function scanAllPendingDepositsOnchain(): Promise<OnchainScanSummar
             exp.symbol,
             earliestMs
           );
-        } else if (exp.network === 'TRC20') {
-          transfers = await fetchRecentTronTrc20Transfers(
-            exp.recipientAddress,
-            exp.symbol,
-            earliestMs
-          );
-        } else if (exp.network === 'BTC' || exp.symbol === 'BTC') {
-          transfers = await fetchRecentBtcTransfers(exp.recipientAddress, earliestMs);
         } else {
-          transfers = [];
+          transfers = await fetchNonEvmCandidates(exp, earliestMs);
         }
         groupCache.set(groupKey, transfers);
       }
 
       const match = transfers.find(
         (c) =>
-          !usedHashes.has(c.txHash) &&
+          !usedHashes.has(c.txHash.toLowerCase()) &&
           c.timestampMs >= earliestMs &&
           isAmountMatch(c.amount, exp.nativeAmount)
       );
@@ -872,7 +1040,7 @@ export async function scanAllPendingDepositsOnchain(): Promise<OnchainScanSummar
         isAutoOnchain: true,
       });
       if (approved) {
-        usedHashes.add(match.txHash);
+        usedHashes.add(match.txHash.toLowerCase());
         approvedTxIds.push(tx.id);
       }
     }

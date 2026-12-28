@@ -1,3 +1,5 @@
+import { CHAIN_LABELS, coinAllowedOnChain, isAddressForChain, normalizeChain, txNetworkTagFor, withdrawOptionsFrom, type ChainCode } from './chainAddress.ts';
+import { getCoinPrices, getCoinUsdPrice } from './coinPrices.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { chatCommandReply, isPersonalCommand, parseChatCommand, personalCommandReply, topChatters, type PublicChatCommand } from './chatCommandsCore.ts';
@@ -1915,6 +1917,12 @@ export function createApiRouter() {
     });
   });
 
+  // Market prices for the native coins the cashier converts (SOL, TRX). USDT is always $1.
+  router.get('/wallet/coin-prices', async (_req: AuthedRequest, res: Response) => {
+    const prices = await getCoinPrices().catch(() => ({}));
+    res.json({ prices: { USDT: 1, ...prices }, at: Date.now() });
+  });
+
   router.post('/wallet/deposit', requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.authUser!;
     if (user.suspended) {
@@ -1966,7 +1974,11 @@ export function createApiRouter() {
     }
 
     const currency: Currency = 'USDT';
-    const usdRate = selectedCfg.usdRate > 0 ? selectedCfg.usdRate : 1;
+    // SOL and TRX are converted at the market rate; the admin's fixed rate is only a fallback.
+    const livePrice = ['SOL', 'TRX'].includes(selectedCfg.symbol.toUpperCase())
+      ? await getCoinUsdPrice(selectedCfg.symbol)
+      : null;
+    const usdRate = livePrice ?? (selectedCfg.usdRate > 0 ? selectedCfg.usdRate : 1);
     let nativeAmt = 0;
     let creditUsdt = 0;
 
@@ -2337,12 +2349,20 @@ export function createApiRouter() {
 
     // Main Wallet has 0x wagering on deposited funds; Rain & Bonus live in separate wallets.
 
-    const { network, amount, address } = req.body as {
-      network?: UsdtNetwork;
+    const { network, amount, address, coin } = req.body as {
+      network?: string;
       amount?: number;
       address?: string;
+      coin?: string;
     };
-    const cleanNetwork: UsdtNetwork = network === 'BEP20' ? 'BEP20' : 'ERC20';
+    const cleanCoin = String(coin || 'USDT').trim().toUpperCase();
+    const chain: ChainCode = normalizeChain(network) ?? 'ERC20';
+    const allowed = withdrawOptionsFrom(ensureDefaultDepositCurrencies(store.depositCurrencies));
+    if (!coinAllowedOnChain(cleanCoin, chain) || !allowed.some((o) => o.coin === cleanCoin && o.chain === chain)) {
+      res.status(400).json({ error: `${cleanCoin} withdrawals on ${CHAIN_LABELS[chain]} are not available.` });
+      return;
+    }
+    const cleanNetwork = txNetworkTagFor(cleanCoin, chain);
     const currency: Currency = 'USDT';
 
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
@@ -2358,9 +2378,19 @@ export function createApiRouter() {
       return;
     }
     const cleanAddr = (address || '').trim();
-    if (!/^0x[a-fA-F0-9]{40}$/.test(cleanAddr) && (cleanAddr.length < 16 || cleanAddr.length > 120)) {
-      res.status(400).json({ error: 'Enter a valid ERC20 or BEP20 USDT destination address.' });
+    if (!isAddressForChain(chain, cleanAddr)) {
+      res.status(400).json({ error: `Enter a valid ${CHAIN_LABELS[chain]} address for ${cleanCoin}.` });
       return;
+    }
+    // SOL and TRX are paid at the market rate when the request is made.
+    let payoutNote = `${roundCrypto(currency, amount)} USDT`;
+    if (cleanCoin !== 'USDT') {
+      const price = await getCoinUsdPrice(cleanCoin);
+      if (!price) {
+        res.status(503).json({ error: `The ${cleanCoin} price is not available right now. Please try again in a minute.` });
+        return;
+      }
+      payoutNote = `${Number((amount / price).toFixed(6))} ${cleanCoin} (≈ ${roundCrypto(currency, amount)} USDT @ $${price.toFixed(4)})`;
     }
     if ((user.balances.USDT || 0) + 1e-12 < amount) {
       res.status(400).json({ error: 'Insufficient Main USDT balance.' });
@@ -2379,7 +2409,7 @@ export function createApiRouter() {
       'withdrawal',
       currency,
       -cleanAmount,
-      `USDT (${cleanNetwork}) withdrawal pending admin approval (5–20 mins${settings.requireKycForWithdrawal ? ' · KYC Verified' : ' · No KYC'}): ${cleanAmount} USDT to ${cleanAddr.slice(0, 10)}...${cleanAddr.slice(-6)}`,
+      `${cleanCoin} (${cleanNetwork}) withdrawal pending admin approval (5–20 mins${settings.requireKycForWithdrawal ? ' · KYC Verified' : ' · No KYC'}): ${payoutNote} to ${cleanAddr.slice(0, 10)}...${cleanAddr.slice(-6)}`,
       {
         status: 'pending',
         network: cleanNetwork,
@@ -2390,7 +2420,7 @@ export function createApiRouter() {
     saveNow();
     await upsertUserDb(user);
     await upsertTransactionDb(tx);
-    pushToAdmin('approvals', 'Withdrawal request', `${user.username}: ${cleanAmount.toFixed(2)} USDT (${cleanNetwork})`, { screen: 'requests' });
+    pushToAdmin('approvals', 'Withdrawal request', `${user.username}: ${cleanAmount.toFixed(2)} USD as ${cleanCoin} (${cleanNetwork})`, { screen: 'requests' });
     notifyAdminWalletQueueChanged();
     notifyUserTransactionEvent(user.id, {
       id: `ntf_${crypto.randomUUID().slice(0, 10)}`,
@@ -2400,7 +2430,7 @@ export function createApiRouter() {
       amount: cleanAmount,
       network: cleanNetwork,
       address: cleanAddr,
-      message: `Withdrawal request submitted: ${cleanAmount.toFixed(2)} USDT (${cleanNetwork}) awaiting admin approval.`,
+      message: `Withdrawal request submitted: ${payoutNote} (${cleanNetwork}) awaiting admin approval.`,
       createdAt: tx.createdAt,
     });
     notifyAdminTransactionRequest({
@@ -6033,6 +6063,17 @@ export function createApiRouter() {
       res.status(400).json({ error: 'Deposit address must be between 10 and 140 characters.' });
       return;
     }
+    {
+      const chain = normalizeChain(cleanNetwork);
+      if ((chain === 'TRC20' || chain === 'SOL') && !isAddressForChain(chain, cleanAddress)) {
+        res.status(400).json({ error: `That is not a valid ${CHAIN_LABELS[chain]} address.` });
+        return;
+      }
+      if (chain && !coinAllowedOnChain(cleanSymbol, chain) && ['SOL', 'TRX'].includes(cleanSymbol)) {
+        res.status(400).json({ error: `${cleanSymbol} is not a coin on ${CHAIN_LABELS[chain]}.` });
+        return;
+      }
+    }
     if (!Number.isFinite(parsedRate) || parsedRate <= 0 || parsedRate > 10_000_000) {
       res.status(400).json({ error: 'USD conversion rate must be greater than $0.' });
       return;
@@ -6135,6 +6176,11 @@ export function createApiRouter() {
       const cleanAddr = address.trim().slice(0, 140);
       if (cleanAddr.length < 10) {
         res.status(400).json({ error: 'Deposit address must be at least 10 characters.' });
+        return;
+      }
+      const chain = normalizeChain(item.network);
+      if ((chain === 'TRC20' || chain === 'SOL') && !isAddressForChain(chain, cleanAddr)) {
+        res.status(400).json({ error: `That is not a valid ${CHAIN_LABELS[chain]} address.` });
         return;
       }
       item.address = cleanAddr;
