@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeftRight, Check, ChevronDown, LayoutGrid, Vault, Wallet } from 'lucide-react';
 import type { ClientUser, WalletType } from '../types';
-import { SmartBalanceIcon } from './SmartBalanceIcon';
+import { CoinIcon } from './CoinIcon';
 
 interface TopWalletBarProps {
   user: ClientUser;
@@ -168,13 +168,7 @@ export function TopWalletBar({
           title={`${activeWalletObj.label} Wallet (${activeWalletObj.statusHint}) — tap to see all wallets`}
           className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full py-0.5 pr-1 text-left"
         >
-          <SmartBalanceIcon
-            walletType={activeWalletObj.id}
-            balance={activeWalletObj.balance}
-            progressPct={activeWalletObj.progressPct}
-            size="md"
-            active
-          />
+          <CoinIcon coin={activeWalletObj.id === 'main' ? user.lastDepositCoin || 'USDT' : 'USDT'} size={32} />
           <span className="min-w-0 flex-1 leading-none">
             <span
               className={`block truncate font-mono font-black tabular-nums text-white ${
@@ -252,13 +246,7 @@ export function TopWalletBar({
                         : 'hover:bg-stone-50 dark:hover:bg-white/[0.04]'
                     }`}
                   >
-                    <SmartBalanceIcon
-                      walletType={w.id}
-                      balance={w.balance}
-                      progressPct={w.progressPct}
-                      size="md"
-                      active={isActive}
-                    />
+                    <CoinIcon coin={w.id === 'main' ? user.lastDepositCoin || 'USDT' : 'USDT'} size={34} />
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="block truncate font-mono text-xl font-black tabular-nums text-stone-900 dark:text-white">
                         {formatWalletUsd(w.balance)}

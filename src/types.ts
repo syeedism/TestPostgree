@@ -89,6 +89,8 @@ export interface ClientUser {
   degen?: boolean;
   /** Still owed on a DEGEN loan; only Main Wallet money above this can be withdrawn or tipped. */
   loanOwedUsd?: number;
+  /** Coin of the latest credited deposit (the header balance icon shows it). */
+  lastDepositCoin?: 'USDT' | 'SOL' | 'TRX';
   suspended: boolean;
   suspensionReason?: string;
   theme?: 'dark' | 'light';

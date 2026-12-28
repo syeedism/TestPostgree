@@ -1329,6 +1329,16 @@ export function getWagerDepositRule(): { minDepositUsd: number; depositWithinDay
   };
 }
 
+/** Coin of the player's latest credited deposit: SOL or TRX when it came in as that coin, otherwise USDT. */
+export function lastDepositCoinFor(userId: string): 'USDT' | 'SOL' | 'TRX' {
+  // Transactions are kept newest first.
+  const tx = store.transactions.find((t) => t.userId === userId && t.type === 'deposit' && t.status === 'approved');
+  const net = (tx?.network || '').toUpperCase();
+  if (net === 'SOL' || net.startsWith('SOL·')) return 'SOL';
+  if (net === 'TRX' || net.startsWith('TRX·')) return 'TRX';
+  return 'USDT';
+}
+
 export function sanitizeUserForClient(user: UserRecord) {
   const now = Date.now();
   const totalBalanceUsd = getUsdValue(user.balances);
@@ -1430,6 +1440,7 @@ export function sanitizeUserForClient(user: UserRecord) {
     dev: hasBadge(user.id, 'dev'),
     degen: hasBadge(user.id, 'degen'),
     loanOwedUsd: loanOwed(user.id),
+    lastDepositCoin: lastDepositCoinFor(user.id),
     suspended: user.suspended,
     suspensionReason: user.suspensionReason,
     theme: user.theme === 'light' ? 'light' : 'dark',
