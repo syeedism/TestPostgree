@@ -32,7 +32,7 @@ import {
   type SharedBetMeta,
 } from '../src/lib/betDisplay.ts';
 import express from 'express';
-import type { Request, Response, NextFunction } from 'express';
+import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import QRCode from 'qrcode';
 import {
   DEFAULT_USDT_DEPOSIT_ADDRESS,
@@ -122,6 +122,8 @@ import { claimAppBonus, releaseAppBonus } from './appBonus.ts';
 import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { STUDIO_GAME_IDS, registerStudioRoutes } from './studioApi.ts';
+import { createOxOriginalsRouter } from './oxOriginals.ts';
+import { hasActiveOxSession, loadOxSessions } from './oxSessions.ts';
 import { createStudioLiveClient } from './studioLive.ts';
 import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
 import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
@@ -1094,6 +1096,17 @@ export function createApiRouter() {
       return result;
     },
   });
+
+  // Ox Originals in the floating game window: same wallet, seeds and bet records as HourDrop's own originals
+  void loadOxSessions().catch(() => undefined);
+  router.use(
+    '/originals',
+    createOxOriginalsRouter({
+      requireAuth: requireAuth as unknown as RequestHandler,
+      broadcastBet,
+      sanitizeUser: sanitizeUserForClient,
+    })
+  );
 
   // Generous for shared mobile networks, but stops one address from flooding the heaviest endpoint.
   const allowBootstrap = createRateLimiter(30, 2);
@@ -2792,6 +2805,10 @@ export function createApiRouter() {
       user.activeOriginals
     ) {
       res.status(400).json({ error: 'Finish your active game round before changing client seed.' });
+      return;
+    }
+    if (hasActiveOxSession(user.id)) {
+      res.status(400).json({ error: 'Finish your open Ox Originals round before changing client seed.' });
       return;
     }
     const { clientSeed } = req.body as { clientSeed?: string };

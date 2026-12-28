@@ -17,6 +17,7 @@ import {
   Hourglass,
   Headphones,
   Home,
+  Gamepad2,
   Medal,
   MessageSquare,
   Moon,
@@ -40,6 +41,7 @@ import {
 } from 'lucide-react';
 import type { ClientUser, GameType, SiteSettings } from '../types';
 import { AegtVerifiedBadge } from './AegtVerifiedBadge';
+import { setOxWindowEnabled, useOxWindowEnabled } from '../lib/oxWindowPref';
 import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
 import { HOURGINALS_GAMES } from '../data/hourginals';
@@ -115,6 +117,7 @@ export function AppSidebar({
   onRequireAuth,
 }: AppSidebarProps) {
   const [showAllGames, setShowAllGames] = useState(false);
+  const oxWindowOn = useOxWindowEnabled();
   // Show the Download button only when an APK is published.
   const [apkAvailable, setApkAvailable] = useState(false);
   useEffect(() => {
@@ -800,6 +803,32 @@ export function AppSidebar({
 
         {/* Theme and account summary */}
         <div className={`shrink-0 border-t border-[var(--hd-line)] ${isMini ? 'p-2' : 'p-3'} space-y-3`}>
+          {!siteSettings?.disabledGames?.includes('originals_ox') && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={oxWindowOn}
+              data-testid="sidebar-ox-switch"
+              onClick={() => setOxWindowEnabled(!oxWindowOn)}
+              title={oxWindowOn ? 'Hide the floating games window' : 'Show the floating games window'}
+              className={`${navCls} !min-h-9`}
+            >
+              <Gamepad2 aria-hidden="true" />
+              {!isMini && <span>Floating games</span>}
+              {!isMini && (
+                <span
+                  aria-hidden="true"
+                  className={`!ml-auto relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    oxWindowOn ? 'bg-amber-500' : 'bg-stone-400/50 dark:bg-white/15'
+                  }`}
+                >
+                  <span
+                    className={`absolute h-4 w-4 rounded-full bg-white shadow transition-transform ${oxWindowOn ? 'translate-x-[18px]' : 'translate-x-0.5'}`}
+                  />
+                </span>
+              )}
+            </button>
+          )}
           {onToggleTheme && isMini && (
             <button
               type="button"

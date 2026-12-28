@@ -22,7 +22,8 @@ export type LegacyGameType =
   | 'color_game'
   | 'sands_of_amun'
   | 'aurelia_keno';
-export type GameType = 'ludo' | 'poker' | 'originals_dice' | OriginalsAppGame;
+/** originals_ox: every Ox Originals game in the floating window (the game itself is in gameData.oxGame). */
+export type GameType = 'ludo' | 'poker' | 'originals_dice' | 'originals_ox' | OriginalsAppGame;
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';

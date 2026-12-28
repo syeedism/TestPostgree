@@ -104,5 +104,6 @@ export const ALL_GAME_LABELS: Record<GameType, string> = {
   ludo: 'PvP Ludo',
   poker: 'PvP Poker',
   originals_dice: 'Dice',
+  originals_ox: 'Ox Originals',
   ...ALL_KIT_LABELS,
 };

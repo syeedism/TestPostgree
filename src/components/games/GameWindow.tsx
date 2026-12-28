@@ -60,6 +60,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   ludo: 2,
   poker: 0,
   originals_dice: 1,
+  originals_ox: 1,
   ...ALL_KIT_EDGES,
 };
 
@@ -73,6 +74,7 @@ export const GAME_META: Record<GameType, { label: string; icon: LucideIcon; icon
     iconBg: 'bg-gradient-to-br from-emerald-500 via-teal-500 to-amber-400 text-stone-950',
   },
   originals_dice: { label: 'Dice', icon: Dices, iconBg: GOLD_ICON_BG },
+  originals_ox: { label: 'Ox Originals', icon: Dices, iconBg: GOLD_ICON_BG },
   ...(Object.fromEntries(
     [...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [
       g.appGame,

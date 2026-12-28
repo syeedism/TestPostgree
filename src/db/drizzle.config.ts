@@ -66,6 +66,7 @@ export default defineConfig({
     '!hd_bnb_watch',
     '!slot_catalog',
     '!slot_catalog_effective',
+    '!ox_game_sessions',
   ],
   dbCredentials: connectionUrl
     ? {

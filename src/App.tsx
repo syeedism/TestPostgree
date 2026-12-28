@@ -53,6 +53,7 @@ import { ProfileMenu } from './components/ProfileMenu';
 import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
 import { MovableButton } from './components/MovableButton';
+import { OxGameWindow } from './components/OxGameWindow';
 import { ChatEdgeToggle } from './components/ChatEdgeToggle';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
@@ -2217,6 +2218,22 @@ export default function App() {
       {(user?.isAdmin || user?.dev) && (
         <ThemeStudio saved={siteSettings.uiTheme} onSaved={(s) => setSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...s })} />
       )}
+
+      <OxGameWindow
+        user={user}
+        hidden={
+          (siteSettings.maintenanceMode && !user?.isAdmin && !user?.maintenancePass) ||
+          Boolean(siteSettings.disabledGames?.includes('originals_ox'))
+        }
+        hideLauncher={mobileSidebarOpen}
+        onRequireAuth={() => setAuthModalOpen(true)}
+        onOpenCashier={() => openCashierModal('deposit')}
+        onOpenFairness={() => {
+          setInspectBet(null);
+          setFairnessModalOpen(true);
+        }}
+        onUserUpdate={handleUserUpdate}
+      />
 
       <ProvablyFairModal
         open={fairnessModalOpen}

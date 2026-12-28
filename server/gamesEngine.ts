@@ -40,6 +40,7 @@ import { applyWagerProgression } from './rainEngine.ts';
 import type { BetRecord, Currency, GameType, UserRecord, WalletType } from './types.ts';
 import { hasMaintenancePass } from './maintenancePass.ts';
 import { playLimitBlock } from './playerLimits.ts';
+import { hasActiveOxSession } from './oxSessions.ts';
 
 export function getGameHouseEdgePercent(game: GameType): number {
   const configured = store.rainConfig.gameHouseEdges?.[game];
@@ -522,6 +523,86 @@ export async function playStudioLiveRound(
 }
 
 // ===================================================
+// 2c-ter. OX ORIGINALS — rounds worked out by the Ox engine, settled here
+// ===================================================
+export interface ExternalRoundMoves {
+  game: GameType;
+  /** Shown on the wallet transactions, e.g. "Ox Mines" */
+  label: string;
+  /** Money taken from the wallet in this step (a round start, a Blackjack double) */
+  stakes: number[];
+  /** Money paid back in this step (a win, a push, a partial refund) */
+  payouts: number[];
+  /** The finished round, when this step ends it */
+  bet?: {
+    betAmount: number;
+    multiplier: number;
+    effectiveOdd: number;
+    summary: string;
+    serverSeedHash: string;
+    clientSeed: string;
+    nonce: number;
+    gameData: Record<string, unknown>;
+  };
+}
+
+/**
+ * Moves the money and records the bet for an Ox Originals step (server/oxOriginals.ts). The Ox engine has already
+ * worked out the round without touching money, and validateBetParams has already checked each stake, so here the
+ * wallet, the transactions, the payout cap, wager, rakeback and the bet record work exactly like HourDrop's own
+ * originals. Everything up to saveAndSyncPlayer runs without waiting, so no other bet can slip in between.
+ */
+export async function commitExternalRound(user: UserRecord, moves: ExternalRoundMoves) {
+  const currency: Currency = 'USDT';
+  const walletType: WalletType = 'main';
+  const txs: Array<Parameters<typeof recordGameTx>> = [];
+  for (const stake of moves.stakes) {
+    const amount = roundCrypto(currency, stake);
+    if (!(amount > 0)) continue;
+    addWalletBalance(user, walletType, -amount);
+    txs.push([user, 'bet', currency, -amount, `${moves.label} (${walletLabel(walletType)})`, walletType]);
+  }
+  let paid = 0;
+  for (const raw of moves.payouts) {
+    const payout = raw > 0 ? capGamePayout(currency, raw) : 0;
+    if (!(payout > 0)) continue;
+    paid += payout;
+    addWalletBalance(user, walletType, payout);
+    txs.push([user, 'payout', currency, payout, `${moves.label} payout`, walletType]);
+  }
+  paid = roundCrypto(currency, paid);
+
+  let bet: BetRecord | undefined;
+  if (moves.bet) {
+    const b = moves.bet;
+    const multiplier = b.betAmount > 0 ? paid / b.betAmount : 0;
+    const won = paid > b.betAmount + 1e-9;
+    bet = finalizeBetRecord({
+      user,
+      game: moves.game,
+      currency,
+      walletType,
+      betAmount: b.betAmount,
+      multiplier: won ? multiplier : 0,
+      effectiveOdd: b.effectiveOdd,
+      payoutAmount: paid,
+      won,
+      // Like HourDrop's own originals: small safe wins (under 1.20x) do not count toward wager; every loss does.
+      qualifiesForWager: !(paid >= b.betAmount && multiplier < 1.2),
+      summary: b.summary,
+      serverSeedHash: b.serverSeedHash,
+      clientSeed: b.clientSeed,
+      nonce: b.nonce,
+      gameData: b.gameData,
+    });
+  }
+
+  for (const tx of txs) await recordGameTx(...tx);
+  await saveAndSyncPlayer(user, bet);
+  return { bet, paid };
+}
+
+// ===================================================
 // 2d. ORIGINALS KIT — stepwise games (start -> step... -> cash out)
 // ===================================================
 function originalsContext(user: UserRecord, nonce: number): StepwiseContext {
@@ -843,6 +924,8 @@ export async function rotateServerSeed(user: UserRecord) {
   ) {
     throw new Error('Complete your active game before rotating your server seed.');
   }
+  // An open Ox round was dealt from this seed; showing the seed now would give its answer away.
+  if (hasActiveOxSession(user.id)) throw new Error('Finish your open Ox Originals round before rotating your server seed.');
   const oldSeed = user.fairness.serverSeed;
   const oldHash = user.fairness.serverSeedHash;
   const oldClient = user.fairness.clientSeed;
