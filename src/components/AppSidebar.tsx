@@ -42,6 +42,9 @@ import { formatUsd } from './CryptoIcon';
 import { VipSidebarRow } from './VipBadge';
 import { HOURGINALS_GAMES } from '../data/hourginals';
 import { OriginalArtSvg, thumbTheme } from './OriginalThumb';
+import { resolveVipStatus } from '../lib/vip';
+import { VIP_TIER_STYLES } from './VipBadge';
+import { PlayerAvatar } from './PlayerAvatar';
 import { requestProfileTab } from './ProfileView';
 import { requestPairTarget } from './AppPairCard';
 
@@ -270,7 +273,7 @@ export function AppSidebar({
       label: string,
       Icon: typeof Home,
       onClick: () => void,
-      opts: { current?: boolean; badge?: string; color?: string; disabled?: boolean; dim?: boolean; art?: string } = {}
+      opts: { current?: boolean; badge?: string; color?: string; disabled?: boolean; dim?: boolean; art?: string; iconOnly?: boolean } = {}
     ) => (
       <button
         key={key}
@@ -281,12 +284,14 @@ export function AppSidebar({
         }}
         disabled={opts.disabled}
         aria-current={opts.current ? 'page' : undefined}
+        aria-label={opts.iconOnly ? `${label}${opts.badge ? ` (${opts.badge === 'SOON' ? 'coming soon' : 'paused'})` : ''}` : undefined}
+        title={opts.iconOnly ? label : undefined}
         className={`hd-nav-tile ${opts.art ? 'hd-nav-tile-art' : ''} ${opts.dim ? 'opacity-55' : ''}`}
         style={opts.color ? ({ '--tile-c': opts.color } as CSSProperties) : undefined}
       >
         {opts.art ? <OriginalArtSvg id={opts.art} className="hd-tile-art" crop /> : null}
         <Icon aria-hidden="true" />
-        <span className="line-clamp-2">{label}</span>
+        {opts.iconOnly ? null : <span className="line-clamp-2">{label}</span>}
         {opts.badge && <span className="hd-tile-badge">{opts.badge}</span>}
       </button>
     );
@@ -344,6 +349,7 @@ export function AppSidebar({
                 current: Boolean(target) && section === 'games' && activeGame === target,
                 color: thumbTheme(game.id).from,
                 art: game.id,
+                iconOnly: true,
                 disabled: !target,
                 badge: !target ? 'SOON' : isPaused ? 'OFF' : undefined,
                 dim: isPaused,
@@ -392,7 +398,9 @@ export function AppSidebar({
       </div>
     );
     return (
-      <div className="relative flex flex-col h-full">
+      <div className="relative isolate flex flex-col h-full overflow-hidden">
+        {/* A large half HourDrop logo, faded into the background. */}
+        <img src="/assets/hourdrop-logo-cutout.webp" alt="" aria-hidden="true" className="hd-side-logo" decoding="async" />
         {/* Brand row */}
         <div className={`flex items-center ${isMini ? 'justify-center px-2' : 'justify-between pl-4 pr-3'} h-16 shrink-0`}>
           {isMobileDrawer && <h2 className="font-display text-xl font-extrabold text-[var(--valence-text)]">Navigation</h2>}
@@ -434,6 +442,42 @@ export function AppSidebar({
         </div>
 
         <div className={`flex-1 overflow-y-auto ${isMini ? 'px-2' : 'px-2.5'} pb-4 space-y-5`}>
+          {/* Who is signed in, with a thin VIP progress line. Opens Profile > VIP. */}
+          {user && !isMini && (() => {
+            const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
+            const style = vip.tier ? VIP_TIER_STYLES[vip.tier.id] : null;
+            const nextStyle = vip.nextTier ? VIP_TIER_STYLES[vip.nextTier.id] : null;
+            const pct = vip.nextTier ? Math.round(vip.progressPct) : 100;
+            return (
+              <button
+                type="button"
+                data-testid="sidebar-user-vip"
+                aria-label={`${user.username}, ${vip.tier ? vip.tier.label : 'Unranked'}${vip.nextTier ? `, ${pct}% to ${vip.nextTier.label}` : ''}. Open VIP`}
+                onClick={() => {
+                  requestProfileTab('vip');
+                  onSelectSection('profile');
+                  close();
+                }}
+                className="hd-side-user"
+              >
+                <PlayerAvatar username={user.username} avatarUrl={user.avatarUrl} size="sm" isAdmin={user.isAdmin} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[13px] font-extrabold text-[var(--valence-text)]">{user.username}</span>
+                    <span className={`shrink-0 text-[10.5px] font-bold ${style?.text ?? 'text-stone-500 dark:text-stone-400'}`}>
+                      {vip.tier ? vip.tier.label : 'Unranked'}
+                    </span>
+                  </span>
+                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-stone-200 dark:bg-white/10">
+                    <span className={`block h-full rounded-full ${(nextStyle ?? style)?.solid ?? 'bg-amber-500'}`} style={{ width: `${pct}%` }} />
+                  </span>
+                  <span className="mt-0.5 block truncate text-[10px] text-stone-500 dark:text-stone-400">
+                    {vip.nextTier ? `${pct}% to ${vip.nextTier.label}` : 'Top tier reached'}
+                  </span>
+                </span>
+              </button>
+            );
+          })()}
           {/* My badges: every badge with its logo, perks and how to get it. */}
           <button
             type="button"
