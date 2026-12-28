@@ -14,29 +14,32 @@ import { useOxWindowEnabled } from '../lib/oxWindowPref';
 
 const OPEN_KEY = 'hd.ox.open';
 const MIN_KEY = 'hd.ox.min';
-const SIZE_KEY = 'hd.ox.size';
-const MIN_W = 280;
-const MIN_H = 320;
+const SCALE_KEY = 'hd.ox.scale';
+/**
+ * The game page is always laid out at this size, then scaled as one picture to the window's size. So making the
+ * window smaller or bigger zooms the whole game with it, keeping its shape, instead of moving things around.
+ */
+const BASE_W = 420;
+const BASE_H = 760;
+const BAR_H = 32;
+const MIN_SCALE = 0.45;
 
-const maxW = () => Math.max(MIN_W, window.innerWidth - 12);
-const maxH = () => Math.max(MIN_H, window.innerHeight - 24);
-const fit = (s: { w: number; h: number }) => ({
-  w: Math.round(Math.min(maxW(), Math.max(MIN_W, s.w))),
-  h: Math.round(Math.min(maxH(), Math.max(MIN_H, s.h))),
-});
-const defaultSize = () =>
+const maxScale = () =>
+  Math.max(MIN_SCALE, Math.min(1.6, (window.innerWidth - 12) / BASE_W, (window.innerHeight - 24 - BAR_H) / BASE_H));
+const fitScale = (s: number) => Math.round(Math.min(maxScale(), Math.max(MIN_SCALE, s)) * 1000) / 1000;
+const defaultScale = () =>
   window.innerWidth < 640
-    ? { w: window.innerWidth - 16, h: Math.min(600, Math.round(window.innerHeight * 0.72)) }
-    : { w: 420, h: Math.min(680, window.innerHeight - 120) };
+    ? Math.min((window.innerWidth - 16) / BASE_W, (window.innerHeight * 0.72) / BASE_H)
+    : Math.min(0.9, (window.innerHeight - 140) / BASE_H);
 
-function readSize() {
+function readScale() {
   try {
-    const v = JSON.parse(window.localStorage.getItem(SIZE_KEY) || 'null') as { w?: number; h?: number } | null;
-    if (v && typeof v.w === 'number' && typeof v.h === 'number') return fit({ w: v.w, h: v.h });
+    const v = Number(window.localStorage.getItem(SCALE_KEY));
+    if (Number.isFinite(v) && v > 0) return fitScale(v);
   } catch {
     // Ignore a broken saved size
   }
-  return fit(defaultSize());
+  return fitScale(defaultScale());
 }
 const readFlag = (k: string) => {
   try {
@@ -124,7 +127,7 @@ function OxWindow({
   onUserUpdate,
 }: Omit<Props, 'hidden' | 'hideLauncher'> & { onClose: () => void }) {
   const { targetRef, handleProps, remember } = useDragPosition('ox-window');
-  const [size, setSize] = useState(readSize);
+  const [scale, setScale] = useState(readScale);
   const [minimized, setMinimized] = useState(() => readFlag(MIN_KEY));
   const [resizing, setResizing] = useState(false);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -138,7 +141,7 @@ function OxWindow({
   };
 
   useEffect(() => {
-    const onResize = () => setSize((s) => fit(s));
+    const onResize = () => setScale((v) => fitScale(v));
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -216,16 +219,19 @@ function OxWindow({
     []
   );
 
+  // The corner zooms the window: the game keeps its shape and grows or shrinks with it
   const startResize = (e: ReactPointerEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     const sx = e.clientX;
     const sy = e.clientY;
-    const start = size;
+    const start = scale;
     setResizing(true);
     const move = (ev: PointerEvent) => {
       ev.preventDefault();
-      setSize(fit({ w: start.w + (ev.clientX - sx), h: start.h + (ev.clientY - sy) }));
+      const byW = (BASE_W * start + (ev.clientX - sx)) / BASE_W;
+      const byH = (BASE_H * start + (ev.clientY - sy)) / BASE_H;
+      setScale(fitScale((byW + byH) / 2));
       requestAnimationFrame(remember);
     };
     const up = () => {
@@ -233,13 +239,13 @@ function OxWindow({
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       setResizing(false);
-      setSize((s) => {
+      setScale((v) => {
         try {
-          window.localStorage.setItem(SIZE_KEY, JSON.stringify(s));
+          window.localStorage.setItem(SCALE_KEY, String(v));
         } catch {
           // Private mode
         }
-        return s;
+        return v;
       });
     };
     window.addEventListener('pointermove', move, { passive: false });
@@ -253,7 +259,7 @@ function OxWindow({
       role="dialog"
       aria-label="Ox Originals games"
       data-testid="ox-window"
-      style={minimized ? undefined : { width: size.w, height: size.h }}
+      style={minimized ? undefined : { width: Math.round(BASE_W * scale) }}
       className={`group fixed bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] right-2 z-[66] flex flex-col overflow-hidden border border-amber-400/40 bg-[#0c0e12] text-white shadow-2xl shadow-black/50 animate-fade-up data-[dragging]:opacity-95 lg:bottom-4 lg:right-4 ${
         minimized ? 'rounded-full' : 'rounded-2xl'
       }`}
@@ -290,13 +296,17 @@ function OxWindow({
       </div>
 
       {/* Kept loaded while minimised, so an open round is still on screen when the window comes back */}
-      <div className={`relative min-h-0 flex-1 ${minimized ? 'hidden' : ''}`}>
+      <div
+        className={`relative shrink-0 overflow-hidden ${minimized ? 'hidden' : ''}`}
+        style={{ width: Math.round(BASE_W * scale), height: Math.round(BASE_H * scale) }}
+      >
         <iframe
           ref={frameRef}
           src="/ox.html"
           title="Ox Originals games"
           allow="autoplay; clipboard-write"
-          className={`h-full w-full border-0 bg-[#0c0e12] group-data-[dragging]:pointer-events-none ${resizing ? 'pointer-events-none' : ''}`}
+          style={{ width: BASE_W, height: BASE_H, transform: `scale(${scale})`, transformOrigin: '0 0' }}
+          className={`absolute left-0 top-0 border-0 bg-[#0c0e12] group-data-[dragging]:pointer-events-none ${resizing ? 'pointer-events-none' : ''}`}
         />
         <div
           onPointerDown={startResize}
