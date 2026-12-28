@@ -64,6 +64,8 @@ export default defineConfig({
     '!player_favorites',
     '!hd_chain_watch',
     '!hd_bnb_watch',
+    '!slot_catalog',
+    '!slot_catalog_effective',
   ],
   dbCredentials: connectionUrl
     ? {
