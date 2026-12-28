@@ -58,6 +58,7 @@ export default defineConfig({
     '!user_device_log',
     '!user_country_log',
     '!player_limits',
+    '!chat_dnd',
     '!chat_duels',
     '!challenges',
     '!player_favorites',

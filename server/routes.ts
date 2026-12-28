@@ -145,6 +145,7 @@ import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
 import { depositLimitBlock, loadPlayerLimits, playLimitBlock, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
+import { isChatDnd, loadChatDnd, registerChatDndRoutes } from './chatDnd.ts';
 import { loadStreamGrants, registerLiveStreamRoutes, setStreamPermission, streamerIds } from './liveStreams.ts';
 import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { registerMyGamesRoutes } from './myGames.ts';
@@ -731,6 +732,7 @@ export function createApiRouter() {
     try {
       await ensureDbLoaded();
       await loadMaintenancePasses();
+      await loadChatDnd();
       await loadModerators();
       await loadSocial();
       await loadAdminRain();
@@ -1029,6 +1031,7 @@ export function createApiRouter() {
       await appendAdminLog({ adminEmail: actor.email, action, targetUserId: target.id, targetUsername: target.username, reason });
     },
   });
+  registerChatDndRoutes(router, requireAuth);
   registerMaintenancePassRoutes(router, requireAdmin, (id) => store.users[id], async (admin, target, enabled) => {
     await appendAdminLog({ adminEmail: admin.email, action: enabled ? 'MAINTENANCE PASS ON' : 'MAINTENANCE PASS OFF', targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
   });
@@ -3946,7 +3949,8 @@ export function createApiRouter() {
       const question = publicZypQuestion(clean);
       if (question) zypNote = handlePublicZypCall({ id: user.id, username: user.username }, question);
     }
-    for (const t of mentions) {
+    // Players with chat Do not disturb on still see the @tag in chat, but get no pop-up or notification.
+    for (const t of mentions.filter((x) => !isChatDnd(x.userId))) {
       notifyUserTransactionEvent(t.userId, {
         id: `notif_${crypto.randomUUID().slice(0, 12)}`,
         txId: msg.id,
