@@ -84,7 +84,7 @@ export function OriginalsDiceGame({
   const walletType = controlledWalletType ?? internalWalletType;
   const setWalletType = onWalletTypeChange ?? setInternalWalletType;
 
-  const [betAmount, setBetAmount] = useState('10.0000');
+  const [betAmount, setBetAmount] = useState('0.1000');
   const [mode, setMode] = useState<DiceMode>('over');
   const [target, setTarget] = useState(50.5);
   const [loading, setLoading] = useState(false);

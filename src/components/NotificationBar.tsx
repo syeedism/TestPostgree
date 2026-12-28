@@ -41,7 +41,9 @@ export function NotificationBar({
   onOpenChat,
   onOpenVip,
 }: NotificationBarProps) {
-  const unreadUser = userNotifications.filter((n) => !n.read);
+  // Tags, tips and team messages already show as a small notice at the top and stay in the bell,
+  // so this bar only keeps deposit and withdrawal news.
+  const unreadUser = userNotifications.filter((n) => !n.read && (n.type === 'deposit' || n.type === 'withdrawal'));
   const unreadAdmin = isAdmin ? adminAlerts.filter((a) => !a.read) : [];
 
   if (unreadUser.length === 0 && unreadAdmin.length === 0) {
@@ -53,7 +55,7 @@ export function NotificationBar({
 
   return (
     <div className="border-b border-stone-200 dark:border-[var(--hd-line)] bg-white dark:bg-night-925">
-      <div className="max-w-[1640px] mx-auto px-4 sm:px-6 py-2 flex flex-col gap-2">
+      <div className="max-w-[1640px] mx-auto px-3 sm:px-6 py-1.5 flex flex-col gap-1.5">
         {isAdmin && latestAdmin && (
           <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 rounded-lg bg-red-50 dark:bg-red-500/12 border border-red-300 dark:border-red-500/40 text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -100,7 +102,7 @@ export function NotificationBar({
 
         {latestUser && (
           <div
-            className={`flex flex-wrap items-center justify-between gap-3 px-3.5 py-2 rounded-lg border text-xs ${
+            className={`flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[11px] ${
               latestUser.status === 'approved'
                 ? 'bg-blue-50 dark:bg-blue-600/12 border-blue-300 dark:border-blue-500/40'
                 : latestUser.status === 'rejected'
@@ -108,9 +110,9 @@ export function NotificationBar({
                 : 'bg-yellow-50 dark:bg-yellow-400/10 border-yellow-300 dark:border-yellow-400/35'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <span
-                className={`p-1.5 rounded-md shrink-0 ${
+                className={`p-1 rounded-md shrink-0 ${
                   latestUser.type === 'tip'
                     ? 'bg-yellow-400/15 dark:bg-yellow-400/20 text-yellow-700 dark:text-yellow-300'
                     : latestUser.status === 'approved'
@@ -130,11 +132,11 @@ export function NotificationBar({
                   <Clock className="w-3.5 h-3.5" />
                 )}
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 truncate">
                 <span className="text-slate-800 dark:text-slate-100">{latestUser.message}</span>
                 {unreadUser.length > 1 && (
-                  <span className="ml-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                    (+{unreadUser.length - 1} more in bell)
+                  <span className="ml-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                    +{unreadUser.length - 1}
                   </span>
                 )}
               </div>
@@ -148,14 +150,14 @@ export function NotificationBar({
                   else if (isVipReloadNotification(latestUser.id) && onOpenVip) onOpenVip();
                   else onGoToWallet();
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white hover:bg-stone-100 dark:bg-night-950 dark:hover:bg-night-850 border border-stone-300 dark:border-[var(--hd-line)] text-[11px] font-medium text-amber-700 dark:text-amber-400 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-stone-100 dark:bg-night-950 dark:hover:bg-night-850 border border-stone-300 dark:border-[var(--hd-line)] text-[10.5px] font-medium text-amber-700 dark:text-amber-400 cursor-pointer"
               >
                 <span>
                   {isSocialNotification(latestUser.id) && onOpenChat
                     ? 'Open chat'
                     : isVipReloadNotification(latestUser.id) && onOpenVip
                       ? 'Open VIP'
-                      : 'Open Wallet'}
+                      : 'Wallet'}
                 </span>
                 <ArrowRight className="w-3 h-3" />
               </button>

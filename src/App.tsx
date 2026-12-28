@@ -48,10 +48,12 @@ import type {
 import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierSheet } from './components/CashierSheet';
+import { VipTransferModal } from './components/VipTransferBanner';
 import { ProfileMenu } from './components/ProfileMenu';
 import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
 import { MovableButton } from './components/MovableButton';
+import { ChatEdgeToggle } from './components/ChatEdgeToggle';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
 import { AuthModal } from './components/AuthModal';
@@ -223,6 +225,7 @@ export default function App() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [mobileQuickMenuOpen, setMobileQuickMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [vipTransferOpen, setVipTransferOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => applyTheme(getStoredTheme()));
   const [winterEffects, setWinterEffects] = useState(false);
   const [user, setUser] = useState<ClientUser | null>(null);
@@ -984,7 +987,7 @@ export default function App() {
           } else if (payload.event === 'tx:notification') {
             const notif = payload.data as TxNotification;
             if (isVipReloadNotification(notif.id)) refreshVipReloads();
-            if ((notif.type === 'deposit' || notif.type === 'withdrawal' || notif.type === 'admin') && notif.status !== 'pending') {
+            if ((notif.type === 'deposit' || notif.type === 'withdrawal' || notif.type === 'admin' || notif.type === 'tip') && notif.status !== 'pending') {
               setTxPopups((prev) => (prev.some((n) => n.id === notif.id) ? prev : [...prev, notif].slice(-5)));
               soundFX.win();
             }
@@ -1393,6 +1396,7 @@ export default function App() {
           setFairnessModalOpen(true);
         }}
         onOpenSupport={() => setPersonalChatOpen(true)}
+        onOpenVipTransfer={() => (user ? setVipTransferOpen(true) : setAuthModalOpen(true))}
         onRequireAuth={() => setAuthModalOpen(true)}
       />
       <div className="flex flex-1 min-w-0 flex-col">
@@ -1965,6 +1969,17 @@ export default function App() {
       </div>
       </div>
 
+      {!(siteSettings.maintenanceMode && !user?.isAdmin && !user?.maintenancePass) && (
+        <ChatEdgeToggle
+          mobileOpen={mobileChatOpen}
+          desktopOpen={desktopChatOpen}
+          roomOpen={chatRoomOpen}
+          hideOnMobile={openedGames.length > 0 && !mobileChatOpen}
+          onOpenMobile={() => setMobileChatOpen(true)}
+          onCloseMobile={() => setMobileChatOpen(false)}
+          onToggleDesktop={() => setDesktopChatOpen((v) => !v)}
+        />
+      )}
       <LiveBetsBar bets={recentBets} user={user} />
       <LiveBroadcastPill />
       <FloatingLiveStream user={user} />
@@ -2060,30 +2075,32 @@ export default function App() {
       </nav>
 
       {rainToast && (
-        <div className="fixed bottom-5 left-5 z-50 max-w-sm bg-white dark:bg-night-900 border border-amber-500/50 dark:border-amber-400/50 shadow-2xl rounded-xl p-4 flex items-start gap-3 animate-fade-up">
-          <div className="p-2 rounded-lg bg-gradient-to-br from-red-500/20 via-amber-500/20 to-orange-500/20 text-amber-600 dark:text-amber-400 shrink-0">
-            <Bell className="w-4 h-4" />
-          </div>
-          <div className="flex-1 min-w-0 text-xs">
-            <div className="font-semibold text-slate-900 dark:text-white">
-              You Joined {rainToast.rainType === 'wager' ? 'Wager Rain' : 'Balance Rain'} ({rainToast.roundId})
-            </div>
-            <p className="text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
-              Entry confirmed! Est. payout{' '}
-              <span className="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                {formatUsd(rainToast.estimatedUsd)}
-              </span>{' '}
-              ({rainToast.estimatedCrypto} {rainToast.currency}) will be credited when the timer
-              ends.
+        <div
+          className="txp-small fixed left-1/2 z-[121] flex w-[min(92vw,340px)] -translate-x-1/2 items-center gap-2 rounded-xl border border-amber-500/40 bg-white/95 px-2.5 py-2 shadow-xl backdrop-blur-md dark:bg-night-900/95"
+          style={{ top: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
+          role="status"
+          data-testid="rain-joined-toast"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300">
+            <Bell className="h-3.5 w-3.5" />
+          </span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[11.5px] font-bold text-slate-900 dark:text-white">
+              Joined {rainToast.rainType === 'wager' ? 'Wager Rain' : 'Balance Rain'}
+            </p>
+            <p className="truncate text-[10.5px] text-slate-600 dark:text-mist-300">
+              Est.{' '}
+              <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">{formatUsd(rainToast.estimatedUsd)}</span>{' '}
+              when the timer ends
             </p>
           </div>
           <button
             type="button"
             onClick={() => setRainToast(null)}
-            className="text-slate-400 hover:text-slate-800 dark:hover:text-white p-0.5 shrink-0 cursor-pointer"
+            className="shrink-0 cursor-pointer rounded p-0.5 text-slate-400 hover:text-slate-800 dark:hover:text-white"
             aria-label="Dismiss notification"
           >
-            <X className="w-4 h-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -2149,6 +2166,16 @@ export default function App() {
         onOpenChat={openFriendsChat}
         onOpenVip={openVipReloads}
       />
+
+      {user && vipTransferOpen && (
+        <VipTransferModal
+          onClose={() => setVipTransferOpen(false)}
+          onGoToWallet={() => {
+            setVipTransferOpen(false);
+            setSection('wallet');
+          }}
+        />
+      )}
 
       {user && (
         <CashierSheet

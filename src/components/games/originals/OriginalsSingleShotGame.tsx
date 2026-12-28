@@ -362,7 +362,7 @@ function OriginalsSingleShotInner({
   const walletType = controlledWalletType ?? internalWalletType;
   const setWalletType = onWalletTypeChange ?? setInternalWalletType;
 
-  const [betAmount, setBetAmount] = useState('10.0000');
+  const [betAmount, setBetAmount] = useState('0.1000');
   const [values, setValues] = useState<Record<string, string | number>>(() =>
     Object.fromEntries((CONTROL_OVERRIDES[kitId] ?? spec?.controls ?? []).map((c) => [c.key, c.defaultValue as string | number]))
   );

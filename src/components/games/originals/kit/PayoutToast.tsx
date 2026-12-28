@@ -33,7 +33,7 @@ export function PayoutToast({ result, showSummary = false, holdMs = 2600 }: { re
     <div
       key={tick}
       aria-live="polite"
-      className="pointer-events-none fixed left-1/2 z-[200] w-[min(92vw,420px)]"
+      className="pointer-events-none fixed left-1/2 z-[200] w-max max-w-[min(80vw,240px)]"
       style={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', transform: 'translateX(-50%)' }}
     >
       <style>{`
@@ -42,9 +42,9 @@ export function PayoutToast({ result, showSummary = false, holdMs = 2600 }: { re
         @keyframes pt-shine{0%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
       `}</style>
       <div
-        className={`relative overflow-hidden rounded-2xl border px-4 py-2.5 text-center backdrop-blur-md ${
+        className={`relative overflow-hidden rounded-xl border px-3.5 py-1.5 text-center backdrop-blur-md ${
           win
-            ? 'border-emerald-300/70 bg-emerald-600/90 text-white shadow-[0_0_40px_rgba(16,185,129,.55)]'
+            ? 'border-emerald-300/70 bg-emerald-600/90 text-white shadow-[0_0_22px_rgba(16,185,129,.45)]'
             : 'border-rose-300/40 bg-slate-900/90 text-rose-100 shadow-[0_8px_30px_rgba(0,0,0,.55)]'
         }`}
         style={{ animation: `${win ? 'pt-win' : 'pt-lose'} ${holdMs}ms ease-out forwards` }}
@@ -52,11 +52,11 @@ export function PayoutToast({ result, showSummary = false, holdMs = 2600 }: { re
         {win && (
           <span aria-hidden className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/35 to-transparent" style={{ animation: 'pt-shine 900ms ease-out 150ms 1' }} />
         )}
-        <div className="relative text-[11px] font-bold uppercase tracking-[0.2em] opacity-90">{win ? 'You won' : 'No win'}</div>
-        <div className="relative text-3xl sm:text-4xl font-black font-mono tabular-nums leading-tight">
+        <div className="relative text-[9px] font-bold uppercase tracking-[0.18em] opacity-90">{win ? 'You won' : 'No win'}</div>
+        <div className="relative text-lg sm:text-xl font-black font-mono tabular-nums leading-tight">
           {win ? `+${formatCryptoAmount(shown.payout, 'USDT')} USDT` : x}
         </div>
-        <div className="relative text-xs font-mono opacity-90">
+        <div className="relative text-[10px] font-mono opacity-90">
           {win ? x : 'Better luck next round'}
           {showSummary && shown.summary ? ` · ${shown.summary}` : ''}
         </div>

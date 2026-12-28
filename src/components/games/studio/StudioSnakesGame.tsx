@@ -44,7 +44,7 @@ export function StudioSnakesGame({ user, walletType: controlledWallet, onWalletT
   const session = user?.activeOriginals?.kitId === KIT ? user.activeOriginals : null;
   const walletType = controlledWallet ?? (session?.walletType as WalletType | undefined) ?? ownWallet;
   const setWalletType = onWalletTypeChange ?? setOwnWallet;
-  const [bet, setBet] = useState(session?.betAmount ?? 1);
+  const [bet, setBet] = useState(session?.betAmount ?? 0.1);
   const [turbo, setTurbo] = useState(false);
   const [muted, setMuted] = useState(() => slotAudio.isMuted());
   /** The finished-round response waits here until the animation is over. */

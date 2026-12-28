@@ -1,7 +1,7 @@
 import { isSocialNotification } from '../lib/social';
 import { isVipReloadNotification } from '../lib/vipReload';
-import { useEffect } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Megaphone, X, XCircle } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { ArrowDownToLine, ArrowUpFromLine, AtSign, CheckCircle2, Gift, Megaphone, UserPlus, X, XCircle } from 'lucide-react';
 import type { TxNotification } from '../types';
 
 interface Props {
@@ -13,8 +13,104 @@ interface Props {
   onGoToWallet: () => void;
 }
 
+const isMoneyMove = (n: TxNotification) => n.type === 'deposit' || n.type === 'withdrawal';
+
+/**
+ * Deposits and withdrawals get the full pop-up card. Everything else (tags, tips, friend requests,
+ * VIP reloads, messages from the team) shows as a small notice at the top of the screen.
+ */
+export function TxPopup(props: Props) {
+  const big = props.items.filter(isMoneyMove);
+  const small = props.items.filter((n) => !isMoneyMove(n));
+  return (
+    <>
+      <SmallNotices {...props} items={small} />
+      <MoneyPopup {...props} items={big} />
+    </>
+  );
+}
+
+function SmallNotices({ items, onDismiss, onGoToWallet, onOpenChat, onOpenVip }: Props) {
+  const shown = items.slice(0, 3);
+  if (shown.length === 0) return null;
+  return (
+    <div
+      className="pointer-events-none fixed left-1/2 z-[120] flex w-[min(92vw,340px)] -translate-x-1/2 flex-col gap-1.5"
+      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 10px)' }}
+      data-testid="small-notices"
+    >
+      {shown.map((n) => (
+        <SmallNotice key={n.id} n={n} onDismiss={onDismiss} onGoToWallet={onGoToWallet} onOpenChat={onOpenChat} onOpenVip={onOpenVip} />
+      ))}
+    </div>
+  );
+}
+
+function SmallNotice({
+  n,
+  onDismiss,
+  onGoToWallet,
+  onOpenChat,
+  onOpenVip,
+}: Omit<Props, 'items'> & { n: TxNotification }) {
+  // The page re-renders often (chat, prices), so keep the timer tied to this notice only.
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
+  useEffect(() => {
+    const t = window.setTimeout(() => dismiss.current(n.id), 6_000);
+    return () => window.clearTimeout(t);
+  }, [n.id]);
+  const social = isSocialNotification(n.id);
+  const vip = isVipReloadNotification(n.id);
+  const tag = /tagged you/i.test(n.title || '');
+  const tip = n.type === 'tip';
+  const Icon = tip ? Gift : tag ? AtSign : social ? UserPlus : Megaphone;
+  const title = tip ? 'You got a tip' : n.title || 'Message from HourDrop';
+  const action = social || tag
+    ? onOpenChat && { label: 'Open chat', run: onOpenChat }
+    : vip
+      ? onOpenVip && { label: 'Open VIP', run: onOpenVip }
+      : tip || n.amount > 0
+        ? { label: 'Wallet', run: onGoToWallet }
+        : null;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="txp-small pointer-events-auto flex items-center gap-2 rounded-xl border border-amber-500/30 bg-night-900/95 px-2.5 py-2 text-mist-50 shadow-[0_10px_30px_-10px_rgba(0,0,0,.7)] backdrop-blur-md"
+      data-testid="small-notice"
+    >
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${tip ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'}`}>
+        <Icon className="h-3.5 w-3.5" />
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-[11.5px] font-bold">
+          {title}
+          {tip && n.amount > 0 && <span className="ml-1 font-mono text-emerald-400">+${n.amount.toFixed(2)}</span>}
+        </p>
+        <p className="line-clamp-2 text-[10.5px] text-mist-300">{n.message}</p>
+      </div>
+      {action && (
+        <button
+          type="button"
+          onClick={() => {
+            onDismiss(n.id);
+            action.run();
+          }}
+          className="shrink-0 rounded-lg bg-amber-400 px-2 py-1 text-[10.5px] font-bold text-stone-950 hover:bg-amber-300"
+        >
+          {action.label}
+        </button>
+      )}
+      <button type="button" onClick={() => onDismiss(n.id)} aria-label="Close" className="shrink-0 rounded p-0.5 text-mist-400 hover:text-white">
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
 /** Pop-up shown when a deposit is credited or a withdrawal is approved (or rejected). */
-export function TxPopup({ items, onDismiss, onGoToWallet, onOpenChat, onOpenVip }: Props) {
+function MoneyPopup({ items, onDismiss, onGoToWallet, onOpenChat, onOpenVip }: Props) {
   const current = items[0];
 
   useEffect(() => {
