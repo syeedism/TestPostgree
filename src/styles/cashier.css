@@ -98,16 +98,22 @@
 
 /* Navigation tiles (sidebar and the phone navigation sheet) */
 .hd-nav-tile {
+  --tile-c: var(--wallet-accent, #f4c364);
   position: relative;
   display: flex;
   min-height: 4.6rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  overflow: hidden;
   border-radius: 0.95rem;
-  border: 1px solid var(--hd-line, rgba(255, 255, 255, 0.07));
-  background: color-mix(in srgb, var(--valence-surface, #1b1c22) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tile-c) 34%, transparent);
+  /* Each tile is washed in its own colour, brightest in the top corner. */
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--tile-c) 30%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tile-c) 16%, var(--valence-surface, #1b1c22)), color-mix(in srgb, var(--tile-c) 5%, var(--valence-surface, #1b1c22)));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tile-c) 22%, transparent);
   padding: 0.55rem 0.25rem;
   text-align: center;
   font-size: 10.5px;
@@ -115,21 +121,31 @@
   line-height: 1.15;
   color: var(--valence-text, #fff);
   cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
-.hd-nav-tile:hover { border-color: color-mix(in srgb, var(--wallet-accent) 45%, transparent); }
+.hd-nav-tile:hover { border-color: color-mix(in srgb, var(--tile-c) 65%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tile-c) 30%, transparent), 0 6px 18px -8px color-mix(in srgb, var(--tile-c) 60%, transparent); }
 .hd-nav-tile:active { transform: scale(0.97); }
-.hd-nav-tile > svg { width: 1.25rem; height: 1.25rem; }
+/* The icon sits in a glowing chip of the tile's colour. */
+.hd-nav-tile > svg {
+  box-sizing: content-box;
+  width: 1.2rem;
+  height: 1.2rem;
+  padding: 0.38rem;
+  border-radius: 0.7rem;
+  color: var(--tile-c);
+  background: color-mix(in srgb, var(--tile-c) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile-c) 35%, transparent), 0 0 14px -4px color-mix(in srgb, var(--tile-c) 70%, transparent);
+}
 .hd-nav-tile[aria-current='page'] {
-  border-color: color-mix(in srgb, var(--wallet-accent) 70%, transparent);
-  background: color-mix(in srgb, var(--wallet-accent) 14%, var(--valence-surface, #1b1c22));
+  border-color: color-mix(in srgb, var(--tile-c) 85%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tile-c) 45%, transparent), 0 8px 22px -10px color-mix(in srgb, var(--tile-c) 75%, transparent);
 }
 .hd-nav-tile .hd-tile-badge {
   position: absolute;
   top: 0.3rem;
   right: 0.3rem;
   border-radius: 999px;
-  background: var(--wallet-accent);
+  background: var(--tile-c);
   padding: 0 0.3rem;
   font-size: 8.5px;
   font-weight: 800;
@@ -162,4 +178,32 @@
 @media (prefers-reduced-motion: reduce) {
   .hd-cashier-in { animation: hd-cashier-fade-in 150ms ease-out both; }
   .hd-cashier-out { animation: hd-cashier-fade-out 150ms ease-in both; }
+}
+
+/* My badges entry at the top of the sidebar */
+.hd-badges-entry {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(217, 70, 239, 0.45);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(217, 70, 239, 0.28), transparent 60%),
+    linear-gradient(100deg, rgba(56, 189, 248, 0.16), rgba(244, 195, 100, 0.12));
+  text-align: left;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.hd-badges-entry:hover, .hd-badges-entry[aria-current='page'] { border-color: rgba(232, 121, 249, 0.9); box-shadow: 0 6px 20px -10px rgba(217, 70, 239, 0.8); }
+.hd-badges-entry-icon {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.7rem;
+  color: #fff;
+  background: linear-gradient(135deg, #e879f9, #38bdf8 55%, #f4c364);
+  box-shadow: 0 0 14px -3px rgba(232, 121, 249, 0.8);
 }

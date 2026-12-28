@@ -65,6 +65,7 @@ import { FloatingLiveStream, LiveBroadcastPill, StreamAreaFrame } from './compon
 import { bindStreamSocket, handleStreamEvent, setStreamList, setStreamUser, type LiveStreamSummary } from './lib/liveStreamClient';
 import { LiveBetsBar } from './components/LiveBetsBar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
+import { BadgesView } from './components/BadgesView';
 import { FuturesTradingPostgres } from './plugins/futures/FuturesTradingPostgres';
 import { HomeView } from './components/HomeView';
 import { GamesHub } from './components/games/GamesHub';
@@ -101,6 +102,7 @@ const SECTION_TITLES: Partial<Record<SectionId, string>> = {
   wallet: 'Wallet',
   profile: 'Profile & VIP',
   security: 'Security',
+  badges: 'My badges',
   admin: 'Admin Console',
 };
 
@@ -186,7 +188,7 @@ const INITIAL_LOOKUP_BET: string | null = (() => {
 export default function App() {
   const [section, setSection] = useState<SectionId>(() => {
     const wanted = new URLSearchParams(window.location.search).get('section');
-    return wanted === 'games' || wanted === 'profile' ? wanted : 'home';
+    return wanted === 'games' || wanted === 'profile' || wanted === 'badges' ? wanted : 'home';
   });
   const [cashierModal, setCashierModal] = useState<{
     open: boolean;
@@ -969,6 +971,8 @@ export default function App() {
             window.dispatchEvent(new Event('social:update'));
           } else if (payload.event === 'badges:update') {
             window.dispatchEvent(new Event('badges:update'));
+          } else if (payload.event === 'badge-info:update') {
+            window.dispatchEvent(new Event('badge-info:update'));
           } else if (payload.event === 'support:remove') {
             // Drop the cached newest message so no screen adds a deleted one back.
             setLatestSupportMessage(null);
@@ -1770,6 +1774,8 @@ export default function App() {
                 appBonus={siteSettings.appBonusEnabled ? { amount: siteSettings.appBonusUsdt, mult: siteSettings.appBonusWagerMult } : null}
               />
             )}
+
+            {section === 'badges' && <BadgesView user={user} onRequireAuth={() => setAuthModalOpen(true)} />}
 
             {section === 'security' && (
               <SecurityView

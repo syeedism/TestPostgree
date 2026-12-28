@@ -25,6 +25,7 @@ import {
   Copy,
   Crown,
   HandCoins,
+  Medal,
   LineChart,
   Database,
   Download,
@@ -124,6 +125,7 @@ import { AdminAutoWithdraw } from './AdminAutoWithdraw';
 import { AdminChainDeposits } from './AdminChainDeposits';
 import AdminMultiFinder from './AdminMultiFinder';
 import { AdminVipPanel } from './AdminVipPanel';
+import { AdminBadgesPanel } from './AdminBadgesPanel';
 import { AdminLoansPanel } from './AdminLoansPanel';
 import { AdminChallengesPanel } from './AdminChallengesPanel';
 import { SINGLE_SHOT_GAMES, STEPWISE_GAMES } from '../lib/originalsSingleShot';
@@ -189,7 +191,7 @@ function AdminAppPairButton() {
   );
 }
 
-type AdminTab = 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'loans' | 'challenges' | 'futures' | 'chat' | 'ai' | 'platform';
+type AdminTab = 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'badges' | 'loans' | 'challenges' | 'futures' | 'chat' | 'ai' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
 type PlatformSubTab =
   | 'site_cms'
@@ -3018,6 +3020,11 @@ export function AdminConsoleView({
               icon: Crown,
             },
             {
+              id: 'badges',
+              label: 'Badges',
+              icon: Medal,
+            },
+            {
               id: 'loans',
               label: 'Loans',
               icon: HandCoins,
@@ -4028,6 +4035,7 @@ export function AdminConsoleView({
         <AdminVipPanel users={users} onBadgeChanged={handleVipBadgeChanged} />
       )}
 
+      {activeTab === 'badges' && <AdminBadgesPanel />}
       {activeTab === 'loans' && <AdminLoansPanel />}
       {activeTab === 'challenges' && <AdminChallengesPanel />}
 

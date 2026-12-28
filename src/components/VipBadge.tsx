@@ -1,4 +1,4 @@
-import { Award, Crown, Gem, Hexagon, Star, Medal } from 'lucide-react';
+import { Award, Coins, Crown, Gem, Hexagon, Sparkle, Star, Medal } from 'lucide-react';
 import type { ComponentType } from 'react';
 import {
   VIP_TIERS,
@@ -27,19 +27,19 @@ export const VIP_TIER_STYLES: Record<VipTierId, TierStyle> = {
     text: 'text-orange-600 dark:text-orange-400',
   },
   silver: {
-    Icon: Medal,
+    Icon: Award,
     chip: 'bg-slate-400/20 border-slate-400/55 text-slate-700 dark:text-slate-200',
     solid: 'bg-slate-400',
     text: 'text-slate-600 dark:text-slate-300',
   },
   gold: {
-    Icon: Award,
+    Icon: Coins,
     chip: 'bg-yellow-400/20 border-yellow-500/55 text-yellow-700 dark:text-yellow-300',
     solid: 'bg-yellow-400',
     text: 'text-yellow-600 dark:text-yellow-400',
   },
   platinum: {
-    Icon: Crown,
+    Icon: Sparkle,
     chip: 'bg-cyan-400/15 border-cyan-400/50 text-cyan-700 dark:text-cyan-200',
     solid: 'bg-cyan-400',
     text: 'text-cyan-600 dark:text-cyan-300',

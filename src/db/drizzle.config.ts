@@ -37,6 +37,7 @@ export default defineConfig({
     '!social_friends',
     '!social_messages',
     '!social_badges',
+    '!badge_info',
     '!chat_timeouts',
     '!app_release_chunks',
     '!vault_positions',

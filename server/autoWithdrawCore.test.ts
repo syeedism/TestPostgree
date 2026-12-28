@@ -32,6 +32,7 @@ test('risky requests stay manual', () => {
     { user: { suspended: false, hasDeposited: true, createdAt: NOW - 86_400_000 } },
     { depositAddresses: new Set([addr]) },
     { history: [tx({ id: 'x', userId: 'u2' })] },
+    { badgeReview: true },
   ];
   for (const x of cases) assert.ok(manualReason(c(x), cfg), JSON.stringify(x, (_k, v) => (v instanceof Set ? [...v] : v)));
 });

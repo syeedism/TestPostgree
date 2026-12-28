@@ -5,6 +5,9 @@ import { FriendChat, FriendList, FriendRequestBanner, useFriends } from './Frien
 import { AdminRainPanel } from './AdminRainPanel';
 import { useAdminRain } from '../lib/adminRain';
 import { BadgeTags } from './BadgeTags';
+import { BadgeIcon } from './BadgeEmblem';
+
+const NO_DEPOSIT_BADGE = ['nodepo'];
 import { openPlayer, type FriendRow } from '../lib/social';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -2141,8 +2144,8 @@ export function ChatSidebar({
                       />
                       {isAdminChat && <Shield className="w-3 h-3 shrink-0" />}
                       <span className="truncate">{isAdminChat ? 'ADMIN' : m.username}</span>
-                      {!isAdminChat && <VipBadge tier={m.meta?.vipTier as string | undefined} size="xs" />}
-                      {!isAdminChat && <BadgeTags userId={m.userId} />}
+                      {!isAdminChat && typeof m.meta?.vipTier === 'string' && <BadgeIcon id={`vip_${m.meta.vipTier}`} />}
+                      {!isAdminChat && <BadgeTags userId={m.userId} extra={m.meta?.noDeposit ? NO_DEPOSIT_BADGE : undefined} />}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {user && !isAdminChat && m.userId !== user.id && (

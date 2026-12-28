@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { acceptFriend, canMessage, friendState, pair, requestFriend, seesStats, sendMessage, tipIsPrivate, useSocialDb, loadSocial, isIncognito } from './social.ts';
+import { acceptFriend, badgeSendsWithdrawalsToReview, canMessage, friendState, hasBadge, pair, requestFriend, saveBadgeInfo, seesStats, sendMessage, setBadge, tipIsPrivate, useSocialDb, loadSocial, isIncognito } from './social.ts';
 
 /** Just enough of the two tables for the rules. */
 function fake(privacy: any[] = []) {
@@ -71,4 +71,30 @@ test('admin and support can always write and be answered; others respect the set
   await sendMessage('help', 'closed', 'hello', staff);
   assert.equal(await canMessage('closed', 'help', staff), true);
   assert.equal((await sendMessage('closed', 'help', 'thanks', staff)).text, 'thanks');
+});
+
+test('title badges and badge info: words only, off by default, admin texts kept', async () => {
+  const rows: any[] = [];
+  const d = {
+    query: async (sql: string, p: any[] = []) => {
+      if (sql.startsWith('INSERT INTO social_badges')) rows.push({ user_id: p[0], badge: p[1] });
+      if (sql.startsWith('SELECT user_id, badge FROM social_badges')) return { rows };
+      return { rows: [], rowCount: 0 };
+    },
+  };
+  useSocialDb(() => d);
+  await loadSocial();
+  await setBadge('p1', 'scammer', true);
+  await setBadge('p1', 'loser', true);
+  assert.equal(hasBadge('p1', 'scammer'), true);
+  // No switch is on until the admin saves one.
+  assert.equal(badgeSendsWithdrawalsToReview('p1'), false);
+  await assert.rejects(saveBadgeInfo('nope', {}), /does not exist/);
+  await assert.rejects(saveBadgeInfo('king', { perks: 'x'.repeat(601) }), /600/);
+  const saved = await saveBadgeInfo('loser', { name: ' LOSER ', perks: 'Free hugs', reviewWithdrawals: false });
+  assert.equal(saved.name, 'LOSER');
+  assert.equal(badgeSendsWithdrawalsToReview('p1'), false);
+  await saveBadgeInfo('scammer', { reviewWithdrawals: true });
+  assert.equal(badgeSendsWithdrawalsToReview('p1'), true);
+  assert.equal(badgeSendsWithdrawalsToReview('p2'), false);
 });

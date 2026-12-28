@@ -1,22 +1,31 @@
-import { useBadges } from '../lib/badges';
+import { isNoDepoOff, useBadges } from '../lib/badges';
+import { useBadgeDef } from '../lib/badgeInfo';
+import { BadgeEmblem, BadgeIcon } from './BadgeEmblem';
 
-const STYLE: Record<string, [string, string]> = {
-  mod: ['MOD', 'bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'],
-  support: ['SUPPORT', 'bg-sky-500/15 border-sky-500/45 text-sky-700 dark:text-sky-300'],
-  streamer: ['STREAMER', 'bg-rose-500/15 border-rose-500/45 text-rose-700 dark:text-rose-300'],
-  dev: ['DEV', 'bg-violet-500/15 border-violet-500/45 text-violet-700 dark:text-violet-300'],
-  degen: ['DEGEN', 'bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300'],
-};
+/** A badge with its logo and name, for the player card where there is room. */
+function NamedBadge({ id }: { id: string }) {
+  const badge = useBadgeDef(id);
+  if (!badge) return null;
+  return (
+    <span
+      title={badge.meaning}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-md border py-px pl-0.5 pr-1.5 text-[9.5px] font-bold ${badge.warning ? 'border-red-500/70 bg-red-500/15 text-red-600 dark:text-red-300' : 'border-white/15 bg-black/5 dark:bg-white/5'}`}
+      style={badge.warning ? undefined : { color: badge.color }}
+    >
+      <BadgeEmblem badge={badge} size={14} />
+      {badge.name}
+    </span>
+  );
+}
 
-export function BadgeTags({ userId }: { userId: string }) {
-  const badges = useBadges(userId);
+/** A player's admin-given badges. Icons only (tap for the name) unless withNames is set. */
+export function BadgeTags({ userId, withNames = false, size = 16, extra = [] }: { userId: string; withNames?: boolean; size?: number; extra?: string[] }) {
+  const listed = useBadges(userId);
+  const added = extra.filter((b) => !listed.includes(b) && !(b === 'nodepo' && isNoDepoOff(userId)));
+  const badges = added.length ? [...listed, ...added] : listed;
   return (
     <>
-      {badges.map((b) => (
-        <span key={b} className={`shrink-0 rounded border px-1 py-px text-[9px] font-bold ${STYLE[b]?.[1] ?? ''}`}>
-          {STYLE[b]?.[0] ?? b}
-        </span>
-      ))}
+      {badges.map((b) => (withNames ? <NamedBadge key={b} id={b} /> : <BadgeIcon key={b} id={b} size={size} />))}
     </>
   );
 }

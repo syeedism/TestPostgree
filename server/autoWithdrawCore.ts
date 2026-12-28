@@ -43,6 +43,8 @@ export interface Candidate {
   depositAddresses: Set<string>;
   enabledSince: number;
   now: number;
+  /** One of the player's badges has "withdrawals wait for admin review" turned on (Admin > Badges). */
+  badgeReview?: boolean;
 }
 
 /** Why this request must be paid by hand, or null when it may be paid automatically. */
@@ -56,6 +58,7 @@ export function manualReason(c: Candidate, cfg: AutoConfig): string | null {
   if (!/^0x[0-9a-f]{40}$/.test(to) || /^0x0{40}$/.test(to) || to === BSC_USDT_CONTRACT.toLowerCase()) return 'bad address';
   if (c.depositAddresses.has(to)) return 'address is a deposit address on this site';
   if (!user || user.suspended) return 'account is suspended or missing';
+  if (c.badgeReview) return 'a badge sends this player to admin review';
   if (!user.hasDeposited) return 'account never deposited';
   if (now - user.createdAt < cfg.minAccountDays * 86_400_000) return 'account is too new';
   const amount = Math.abs(tx.amount);

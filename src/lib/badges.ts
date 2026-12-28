@@ -3,6 +3,8 @@ import { apiRequest } from './api';
 
 /** Who carries which staff badge. One shared copy for every name on screen. */
 let badges: Record<string, string[]> = {};
+/** Players the admin took NO DEPO off by hand: their older chat lines stop showing it too. */
+let noDepoOff = new Set<string>();
 let loaded = false;
 const listeners = new Set<() => void>();
 const NONE: string[] = [];
@@ -10,7 +12,9 @@ const NONE: string[] = [];
 export async function loadBadges(): Promise<void> {
   loaded = true;
   try {
-    badges = (await apiRequest<{ badges: Record<string, string[]> }>('/api/badges')).badges;
+    const r = await apiRequest<{ badges: Record<string, string[]>; noDepoOff?: string[] }>('/api/badges');
+    badges = r.badges;
+    noDepoOff = new Set(r.noDepoOff ?? []);
     listeners.forEach((f) => f());
   } catch {
     loaded = false;
@@ -26,3 +30,5 @@ function subscribe(listener: () => void) {
 if (typeof window !== 'undefined') window.addEventListener('badges:update', () => void loadBadges());
 
 export const useBadges = (userId: string): string[] => useSyncExternalStore(subscribe, () => badges[userId] ?? NONE, () => NONE);
+
+export const isNoDepoOff = (userId: string): boolean => noDepoOff.has(userId);
