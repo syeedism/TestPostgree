@@ -150,7 +150,7 @@ import { cancelError, decisionError } from './withdrawalFlow.ts';
 import { registerMyGamesRoutes } from './myGames.ts';
 import { expireRainBypasses, setRainBypass } from './rainBypass.ts';
 import { bonusCap } from './bonusCap.ts';
-import { registerAutoWithdraw } from './autoWithdraw.ts';
+import { payoutWords, registerAutoWithdraw } from './autoWithdraw.ts';
 import { registerTelegramRoutes } from './telegramInbox.ts';
 import { adminBotInternalKey, registerTelegramAdminRoutes } from './telegramAdminBot.ts';
 import {
@@ -897,12 +897,13 @@ export function createApiRouter() {
       const target = store.users[tx.userId];
       if (!target || tx.status !== 'pending') return;
       const amount = Math.abs(tx.amount);
+      const { coin, words } = payoutWords(tx);
       tx.status = 'approved';
       tx.reviewedAt = Date.now();
-      tx.details = `USDT (BEP20) withdrawal paid: ${amount} USDT to ${tx.address?.slice(0, 10)}...${tx.address?.slice(-6)} · TX ${tx.txHash?.slice(0, 12)}`;
+      tx.details = `${coin} (BEP20) withdrawal paid: ${words} to ${tx.address?.slice(0, 10)}...${tx.address?.slice(-6)} · TX ${tx.txHash?.slice(0, 12)}`;
       saveNow();
       await upsertTransactionDb(tx);
-      await appendAdminLog({ adminEmail: 'system', action: 'AUTO_APPROVE_WITHDRAWAL', targetUserId: target.id, targetUsername: target.username, reason: `${amount} USDT (BEP20) TX ${tx.txHash}` });
+      await appendAdminLog({ adminEmail: 'system', action: 'AUTO_APPROVE_WITHDRAWAL', targetUserId: target.id, targetUsername: target.username, reason: `${words} (BEP20) TX ${tx.txHash}` });
       notifyUserWalletUpdated(target.id);
       notifyAdminWalletQueueChanged();
       notifyUserTransactionEvent(target.id, {
@@ -914,11 +915,11 @@ export function createApiRouter() {
         network: tx.network,
         address: tx.address,
         txHash: tx.txHash,
-        message: `Withdrawal sent: ${amount.toFixed(2)} USDT (BEP20).`,
+        message: coin === 'USDT' ? `Withdrawal sent: ${amount.toFixed(2)} USDT (BEP20).` : `Withdrawal sent: ${words} on BNB Smart Chain.`,
         createdAt: Date.now(),
       });
       void sendWithdrawApprovedEmail(target, tx);
-      pushToAdmin('approvals', 'Auto withdrawal sent', `${target.username}: ${amount.toFixed(2)} USDT`, { screen: 'requests' });
+      pushToAdmin('approvals', 'Auto withdrawal sent', `${target.username}: ${coin === 'USDT' ? `${amount.toFixed(2)} USDT` : words}`, { screen: 'requests' });
     },
   });
 
@@ -2366,6 +2367,8 @@ export function createApiRouter() {
     const allowed = withdrawOptionsFrom([
       ...ensureDefaultDepositCurrencies(store.depositCurrencies),
       ...activeAutoCoins().map((a) => ({ symbol: a.coin, network: a.chain, enabled: true })),
+      // BNB and USDC on BNB Smart Chain can be withdrawn whenever players can deposit them to their own address.
+      ...bep20AutoCoins().map((a) => ({ symbol: a.coin, network: a.chain, enabled: true })),
     ]);
     if (!coinAllowedOnChain(cleanCoin, chain) || !allowed.some((o) => o.coin === cleanCoin && o.chain === chain)) {
       res.status(400).json({ error: `${cleanCoin} withdrawals on ${CHAIN_LABELS[chain]} are not available.` });
@@ -2391,7 +2394,7 @@ export function createApiRouter() {
       res.status(400).json({ error: `Enter a valid ${CHAIN_LABELS[chain]} address for ${cleanCoin}.` });
       return;
     }
-    // Stablecoins pay 1:1; SOL and TRX are paid at the market rate when the request is made.
+    // Stablecoins pay 1:1; BNB, SOL and TRX are paid at the market rate when the request is made.
     let payoutNote = `${roundCrypto(currency, amount)} ${cleanCoin}`;
     if (!isStablecoin(cleanCoin)) {
       const price = await getCoinUsdPrice(cleanCoin);

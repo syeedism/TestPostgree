@@ -1,9 +1,9 @@
 /**
- * Rules for automatic withdrawals (BEP20 USDT only). Pure, so they can be unit-tested.
+ * Rules for automatic withdrawals on BNB Smart Chain (USDT, USDC and native BNB). Pure, so they can be unit-tested.
  * The hard limits come from the server's environment on purpose: nothing in the admin panel, the
  * assistant or the connector can raise them.
  */
-import { BSC_USDT_CONTRACT } from './hdWalletCore.ts';
+import { BSC_USDC_CONTRACT, BSC_USDT_CONTRACT } from './hdWalletCore.ts';
 import type { TransactionRecord } from './types.ts';
 
 export const AUTO_REVIEWER = 'auto-withdraw';
@@ -47,15 +47,41 @@ export interface Candidate {
   badgeReview?: boolean;
 }
 
+export type AutoCoin = 'USDT' | 'USDC' | 'BNB';
+
+/** Network tags of the BEP20 withdrawals the worker can pay (see txNetworkTagFor). */
+export const AUTO_NETWORKS: Record<string, AutoCoin> = { BEP20: 'USDT', 'USDC·BEP20': 'USDC', 'BNB·BEP20': 'BNB' };
+
+/**
+ * The BNB amount quoted to the player when they asked, read back from the request's own text
+ * ("… 0.012345 BNB (≈ 7.50 USDT @ $607.5300)"). Null when it is missing or does not add up.
+ */
+export function quotedBnb(details: string, usdAmount: number): { bnb: string; priceUsd: number } | null {
+  const m = /([0-9]+(?:\.[0-9]{1,18})?) BNB \(≈ ([0-9]+(?:\.[0-9]+)?) USDT @ \$([0-9]+(?:\.[0-9]+)?)\)/.exec(details || '');
+  if (!m) return null;
+  const bnb = Number(m[1]);
+  const usd = Number(m[2]);
+  const price = Number(m[3]);
+  if (!(bnb > 0) || !(price > 0) || !(usd > 0)) return null;
+  // The quote must match the amount taken from the balance, and its own price, within a cent or 1%.
+  if (Math.abs(usd - usdAmount) > 0.01) return null;
+  if (Math.abs(bnb * price - usd) > Math.max(0.01, usd * 0.01)) return null;
+  return { bnb: m[1], priceUsd: price };
+}
+
 /** Why this request must be paid by hand, or null when it may be paid automatically. */
 export function manualReason(c: Candidate, cfg: AutoConfig): string | null {
   const { tx, user, now } = c;
   if (tx.type !== 'withdrawal' || tx.status !== 'pending' || tx.processingAt) return 'not waiting';
   if (tx.createdAt < c.enabledSince) return 'requested before auto withdrawal was turned on';
   if (now - tx.createdAt < cfg.delayMs) return 'too new';
-  if (tx.network !== 'BEP20') return 'not BEP20';
+  const coin = AUTO_NETWORKS[tx.network || ''];
+  if (!coin) return 'not BEP20';
   const to = (tx.address || '').toLowerCase();
-  if (!/^0x[0-9a-f]{40}$/.test(to) || /^0x0{40}$/.test(to) || to === BSC_USDT_CONTRACT.toLowerCase()) return 'bad address';
+  if (!/^0x[0-9a-f]{40}$/.test(to) || /^0x0{40}$/.test(to) || to === BSC_USDT_CONTRACT.toLowerCase() || to === BSC_USDC_CONTRACT.toLowerCase()) {
+    return 'bad address';
+  }
+  if (coin === 'BNB' && !quotedBnb(tx.details, Math.abs(tx.amount))) return 'BNB amount could not be read from the request';
   if (c.depositAddresses.has(to)) return 'address is a deposit address on this site';
   if (!user || user.suspended) return 'account is suspended or missing';
   if (c.badgeReview) return 'a badge sends this player to admin review';

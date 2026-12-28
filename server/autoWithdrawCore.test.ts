@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTO_REVIEWER, manualReason, readAutoConfig, type Candidate } from './autoWithdrawCore.ts';
+import { AUTO_REVIEWER, manualReason, quotedBnb, readAutoConfig, type Candidate } from './autoWithdrawCore.ts';
 import type { TransactionRecord } from './types.ts';
 
 const NOW = 10 * 86_400_000;
@@ -48,4 +48,22 @@ test('daily limits count only automatic payments of the last 24 hours', () => {
 test('a bad or missing key gives no key', () => {
   assert.equal(readAutoConfig({ AUTO_WD_PRIVATE_KEY: 'abc' }).privateKey, '');
   assert.equal(readAutoConfig({ AUTO_WD_PRIVATE_KEY: 'f'.repeat(64) }).privateKey, `0x${'f'.repeat(64)}`);
+});
+
+
+test('BNB quote is read back from the request text and must add up', () => {
+  const text = 'BNB (BNB·BEP20) withdrawal pending admin approval (5–20 mins · KYC Verified): 0.012345 BNB (≈ 7.5 USDT @ $607.5300) to 0xabc...';
+  assert.deepEqual(quotedBnb(text, 7.5), { bnb: '0.012345', priceUsd: 607.53 });
+  assert.equal(quotedBnb(text, 9), null); // amount taken from the balance differs
+  assert.equal(quotedBnb('0.5 BNB (≈ 7.5 USDT @ $607.5300)', 7.5), null); // BNB × price does not match
+  assert.equal(quotedBnb('7.5 USDT', 7.5), null);
+});
+
+test('USDC and BNB on BNB Chain may be paid automatically; other networks wait', () => {
+  const okBnb = 'x: 0.012345 BNB (≈ 7.5 USDT @ $607.5300) to 0x';
+  assert.equal(manualReason(c({ tx: tx({ network: 'USDC·BEP20' }) }), cfg), null);
+  assert.equal(manualReason(c({ tx: tx({ network: 'BNB·BEP20', amount: -7.5, details: okBnb }) }), cfg), null);
+  assert.equal(manualReason(c({ tx: tx({ network: 'BNB·BEP20', amount: -7.5, details: 'no quote' }) }), cfg), 'BNB amount could not be read from the request');
+  assert.equal(manualReason(c({ tx: tx({ network: 'SOL' }) }), cfg), 'not BEP20');
+  assert.equal(manualReason(c({ tx: tx({ network: 'USDC·BEP20', address: '0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d' }) }), cfg), 'bad address');
 });

@@ -6,6 +6,7 @@ interface Status {
   hasKey: boolean;
   address: string | null;
   usdt: number | null;
+  usdc?: number | null;
   bnb: number | null;
   maxUsd: number;
   userDailyUsd: number;
@@ -59,7 +60,7 @@ export function AdminAutoWithdraw() {
       {s && !s.hasKey && <p className="text-amber-700 dark:text-amber-300">Add AUTO_WD_PRIVATE_KEY in Render to use this.</p>}
       {s?.address && (
         <p className="text-slate-600 dark:text-slate-400 break-all">
-          Payout wallet {s.address}: {s.usdt?.toFixed(2) ?? '?'} USDT, {s.bnb?.toFixed(4) ?? '?'} BNB
+          Payout wallet {s.address}: {s.usdt?.toFixed(2) ?? '?'} USDT, {s.usdc?.toFixed(2) ?? '?'} USDC, {s.bnb?.toFixed(4) ?? '?'} BNB. Pays USDT, USDC and BNB withdrawals on BNB Chain.
         </p>
       )}
       {s && (
