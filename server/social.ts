@@ -4,6 +4,7 @@
  */
 import type { Request, Response, Router } from 'express';
 import type { UserRecord } from './types.ts';
+import { TITLE_BADGE_IDS, catalogBadge, cleanBadgeInfo, isCatalogBadge, type BadgeInfoOverride } from '../src/lib/badgeCatalog.ts';
 
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS "social_privacy" ("user_id" text PRIMARY KEY NOT NULL, "incognito" boolean NOT NULL, "hide_tips" boolean NOT NULL, "no_requests" boolean NOT NULL, "no_messages" boolean NOT NULL)`,
@@ -11,6 +12,7 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS "social_friends" ("low_id" text NOT NULL, "high_id" text NOT NULL, "requested_by" text NOT NULL, "accepted" boolean NOT NULL, "created_at" bigint NOT NULL, PRIMARY KEY ("low_id", "high_id"))`,
   `CREATE TABLE IF NOT EXISTS "social_messages" ("id" text PRIMARY KEY NOT NULL, "from_id" text NOT NULL, "to_id" text NOT NULL, "body" text NOT NULL, "created_at" bigint NOT NULL, "read_at" bigint)`,
   `CREATE INDEX IF NOT EXISTS "social_messages_pair_idx" ON "social_messages" ("to_id", "from_id", "created_at" DESC)`,
+  `CREATE TABLE IF NOT EXISTS "badge_info" ("badge" text PRIMARY KEY NOT NULL, "name" text NOT NULL, "perks" text NOT NULL, "requirements" text NOT NULL, "restrictions" text NOT NULL, "warning" boolean, "review_withdrawals" boolean NOT NULL, "updated_at" bigint NOT NULL)`,
 ];
 export const MAX_PENDING_SENT = 30;
 export const MAX_MESSAGE = 500;
@@ -28,10 +30,42 @@ const incognito = new Set<string>();
 const hiddenTips = new Set<string>();
 const noRequests = new Set<string>();
 const noMessages = new Set<string>();
-/** Given by the admin. Mod and streamer are the existing moderator and stream permissions, so support, dev and degen live here. DEGEN lets a player ask for a loan. */
-export const BADGES = ['support', 'dev', 'degen'] as const;
+/**
+ * Given by the admin. Mod and streamer are the existing moderator and stream permissions, so support, dev and degen live here.
+ * DEGEN lets a player ask for a loan. The title badges (king, queen, ... scammer) are names only: no powers, no maintenance pass,
+ * and nothing about money or withdrawals ever reads them.
+ */
+export const BADGES = ['support', 'dev', 'degen', ...TITLE_BADGE_IDS] as const;
 export type Badge = (typeof BADGES)[number];
-const badges: Record<Badge, Set<string>> = { support: new Set(), dev: new Set(), degen: new Set() };
+const badges = Object.fromEntries(BADGES.map((b) => [b, new Set<string>()])) as Record<Badge, Set<string>>;
+/** Players the admin took the automatic NO DEPO badge off by hand. Stored in social_badges as "nodepo_off" so it never comes back by itself. */
+const noDepoOff = new Set<string>();
+export const noDepoRemovedByHand = (userId: string): boolean => noDepoOff.has(userId);
+export async function setNoDepoShown(userId: string, shown: boolean): Promise<void> {
+  await db()?.query(
+    shown ? 'DELETE FROM social_badges WHERE user_id = $1 AND badge = $2' : 'INSERT INTO social_badges (user_id, badge) VALUES ($1,$2) ON CONFLICT (user_id, badge) DO NOTHING',
+    [userId, 'nodepo_off'],
+  );
+  toggle(noDepoOff, userId, !shown);
+}
+/** What the admin wrote for each badge on the My badges page. Words only. */
+const badgeInfo = new Map<string, BadgeInfoOverride>();
+export const badgeInfoAll = (): Record<string, BadgeInfoOverride> => Object.fromEntries(badgeInfo);
+
+/** True when one of this player's admin-given badges has "withdrawals wait for admin review" turned on. Off for every badge until the admin sets it. */
+export const badgeSendsWithdrawalsToReview = (userId: string): boolean =>
+  BADGES.some((b) => badges[b].has(userId) && badgeInfo.get(b)?.reviewWithdrawals === true);
+
+export async function saveBadgeInfo(badge: string, raw: unknown): Promise<BadgeInfoOverride> {
+  if (!isCatalogBadge(badge)) throw new Error('That badge does not exist.');
+  const info = cleanBadgeInfo(raw);
+  await db()?.query(
+    'INSERT INTO badge_info (badge, name, perks, requirements, restrictions, warning, review_withdrawals, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (badge) DO UPDATE SET name = EXCLUDED.name, perks = EXCLUDED.perks, requirements = EXCLUDED.requirements, restrictions = EXCLUDED.restrictions, warning = EXCLUDED.warning, review_withdrawals = EXCLUDED.review_withdrawals, updated_at = EXCLUDED.updated_at',
+    [badge, info.name ?? '', info.perks ?? '', info.requirements ?? '', info.restrictions ?? '', info.warning ?? null, info.reviewWithdrawals === true, Date.now()],
+  );
+  badgeInfo.set(badge, info);
+  return info;
+}
 export const hasBadge = (userId: string, badge: Badge): boolean => badges[badge].has(userId);
 
 const toggle = (set: Set<string>, id: string, on: boolean) => void (on ? set.add(id) : set.delete(id));
@@ -74,11 +108,26 @@ export function loadSocial(): Promise<void> {
     const p = db();
     if (!p) return;
     for (const q of TABLES) await p.query(q);
-    for (const set of [incognito, hiddenTips, noRequests, noMessages, badges.support, badges.dev, badges.degen]) set.clear();
+    for (const set of [incognito, hiddenTips, noRequests, noMessages, noDepoOff, ...Object.values(badges)]) set.clear();
+    badgeInfo.clear();
     for (const r of (await p.query('SELECT user_id, incognito, hide_tips, no_requests, no_messages FROM social_privacy')).rows) {
       remember(r.user_id, { incognito: r.incognito, hideTips: r.hide_tips, allowRequests: !r.no_requests, messages: r.no_messages ? 'none' : 'friends' });
     }
-    for (const r of (await p.query('SELECT user_id, badge FROM social_badges')).rows) badges[r.badge as Badge]?.add(r.user_id);
+    for (const r of (await p.query('SELECT user_id, badge FROM social_badges')).rows) {
+      if (r.badge === 'nodepo_off') noDepoOff.add(r.user_id);
+      else badges[r.badge as Badge]?.add(r.user_id);
+    }
+    for (const r of (await p.query('SELECT badge, name, perks, requirements, restrictions, warning, review_withdrawals FROM badge_info')).rows) {
+      if (!catalogBadge(r.badge)) continue;
+      badgeInfo.set(r.badge, {
+        name: r.name,
+        perks: r.perks,
+        requirements: r.requirements,
+        restrictions: r.restrictions,
+        ...(typeof r.warning === 'boolean' ? { warning: r.warning } : {}),
+        reviewWithdrawals: r.review_withdrawals === true,
+      });
+    }
   })().catch((err) => {
     loading = null;
     console.error('[social] could not load:', err);
@@ -201,6 +250,8 @@ export interface SocialDeps {
   streamerIds: () => string[];
   /** Tells every open page to reload the badges, and the player to reload their account. */
   badgesChanged: (userId: string) => void;
+  /** Tells every open page to reload the badge names, perks and requirements. */
+  badgeInfoChanged: () => void;
   log: (actor: UserRecord, action: string, target: UserRecord) => Promise<void>;
   /** Saves only the site look (colours, fonts, zoom, moved elements) and returns the new site settings. */
   saveTheme: (actor: UserRecord, theme: unknown) => Promise<unknown>;
@@ -231,25 +282,45 @@ export function registerSocialRoutes(router: Router, deps: SocialDeps): void {
     const u = deps.getUser(id);
     return Boolean(u && !u.suspended && (deps.isAdmin(u) || badges.support.has(id)));
   };
+  /** NO DEPO is given by itself to every player with no credited deposit, and leaves after the first one. If the admin removes it by hand it stays off. */
+  const noDepositYet = (id: string): boolean => {
+    const u = deps.getUser(id);
+    return Boolean(u && !deps.isAdmin(u) && !u.hasDeposited && !noDepoOff.has(id));
+  };
   const badgesOf = (id: string): string[] => [
     ...(deps.isModerator(id) ? ['mod'] : []),
     ...(badges.support.has(id) ? ['support'] : []),
     ...(deps.streamerIds().includes(id) ? ['streamer'] : []),
     ...(badges.dev.has(id) ? ['dev'] : []),
     ...(badges.degen.has(id) ? ['degen'] : []),
+    ...TITLE_BADGE_IDS.filter((b) => badges[b].has(id)),
+    ...(noDepositYet(id) ? ['nodepo'] : []),
   ];
 
   router.get('/badges', run(async (_req, res) => {
-    const ids = new Set([...deps.moderatorIds(), ...badges.support, ...deps.streamerIds(), ...badges.dev, ...badges.degen]);
-    res.json({ badges: Object.fromEntries([...ids].map((id) => [id, badgesOf(id)])) });
+    // The automatic NO DEPO badge is left out of this list (it would hold every new account); chat messages carry it instead.
+    const ids = new Set([...deps.moderatorIds(), ...deps.streamerIds(), ...Object.values(badges).flatMap((set) => [...set])]);
+    res.json({ badges: Object.fromEntries([...ids].map((id) => [id, badgesOf(id)])), noDepoOff: [...noDepoOff] });
+  }));
+
+  /** Names, perks and requirements the admin wrote. Anyone may read them; the My badges page shows them. */
+  router.get('/badges/info', run(async (_req, res) => res.json({ info: badgeInfoAll() })));
+
+  router.post('/admin/badges/info', deps.requireAdmin, run(async (req, res, me) => {
+    const { badge, ...rest } = (req.body ?? {}) as Record<string, unknown>;
+    const info = await saveBadgeInfo(String(badge ?? ''), rest);
+    await deps.log(me, `BADGE INFO ${String(badge).toUpperCase()} SAVED`, me);
+    deps.badgeInfoChanged();
+    res.json({ badge, info });
   }));
 
   router.post('/admin/users/:id/badges', deps.requireAdmin, run(async (req, res, me) => {
     const target = deps.getUser(String(req.params.id));
     const { badge, enabled } = (req.body ?? {}) as { badge?: unknown; enabled?: unknown };
     if (!target) return res.status(404).json({ error: 'Player not found.' });
-    if (typeof enabled !== 'boolean' || !['mod', 'support', 'streamer', 'dev', 'degen'].includes(badge as string)) throw new Error('Choose mod, support, streamer, dev or degen.');
+    if (typeof enabled !== 'boolean' || !['mod', 'streamer', 'nodepo', ...BADGES].includes(badge as string)) throw new Error(`Choose one of: mod, streamer, nodepo, ${BADGES.join(', ')}.`);
     if (badge === 'mod') await deps.setModerator(target.id, enabled);
+    else if (badge === 'nodepo') await setNoDepoShown(target.id, enabled);
     else if (badge === 'streamer') await deps.setStreamer(target.id, enabled, me.email);
     else await setBadge(target.id, badge as Badge, enabled);
     await deps.log(me, `BADGE ${String(badge).toUpperCase()} ${enabled ? 'GIVEN' : 'REMOVED'}`, target);

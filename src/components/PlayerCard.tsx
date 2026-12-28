@@ -131,7 +131,7 @@ export function PlayerCard({
                   <div className="font-bold truncate">@{card.username}</div>
                   <span className="flex flex-wrap gap-1">
                     <VipBadge tier={stats?.vipTier ?? undefined} size="xs" />
-                    <BadgeTags userId={card.id} />
+                    <BadgeTags userId={card.id} withNames />
                   </span>
                 </div>
               </div>

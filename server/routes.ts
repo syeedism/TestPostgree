@@ -137,7 +137,7 @@ import { addressStatus, decideAddress, registerKycAddressRoutes, saveAegtAddress
 import { imageWarnings } from './imageCheck.ts';
 import { aegtEnabled, aegtNote, aegtReasons, createAegtSession, recordAegt, startAegt } from './aegt.ts';
 import { openCallback, parseAegt } from './aegtCore.ts';
-import { hasBadge, isIncognito, loadSocial, registerSocialRoutes, tipIsPrivate, useSocialDb } from './social.ts';
+import { hasBadge, isIncognito, loadSocial, noDepoRemovedByHand, registerSocialRoutes, tipIsPrivate, useSocialDb } from './social.ts';
 import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, setModerator, registerModeratorRoutes, useModeratorDb } from './moderator.ts';
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
@@ -3266,6 +3266,7 @@ export function createApiRouter() {
       broadcastEvent('badges:update', {});
       notifyUserWalletUpdated(userId);
     },
+    badgeInfoChanged: () => broadcastEvent('badge-info:update', {}),
     log: async (actor, action, target) => {
       await appendAdminLog({ adminEmail: actor.email, action, targetUserId: target.id, targetUsername: target.username, reason: 'Set by admin' });
     },
@@ -3916,10 +3917,12 @@ export function createApiRouter() {
       isAdmin: isVerifiedAdmin,
       type: 'user' as const,
       text: clean,
-      ...(senderVip || chatImageId || mentions.length > 0
+      ...(senderVip || chatImageId || mentions.length > 0 || (!isVerifiedAdmin && !user.hasDeposited && !noDepoRemovedByHand(user.id))
         ? {
             meta: {
               ...(senderVip ? { vipTier: senderVip.id } : {}),
+              // NO DEPO (no deposit yet) shows next to the name; the badge goes away by itself after the first deposit.
+              ...(!isVerifiedAdmin && !user.hasDeposited && !noDepoRemovedByHand(user.id) ? { noDeposit: true } : {}),
               ...(chatImageId ? { imageId: chatImageId } : {}),
               ...(mentions.length > 0 ? { mentions } : {}),
             },
@@ -4146,7 +4149,7 @@ export function createApiRouter() {
       isAdmin: isVerifiedAdmin,
       type: 'user',
       text: `Shared bet ${shortBetId(bet.id)}: ${gameDisplayName(bet.game)} ${formatMultiplier(bet.multiplier)}`,
-      meta: { sharedBet, ...(senderVip ? { vipTier: senderVip.id } : {}) },
+      meta: { sharedBet, ...(senderVip ? { vipTier: senderVip.id } : {}), ...(!isVerifiedAdmin && !user.hasDeposited && !noDepoRemovedByHand(user.id) ? { noDeposit: true } : {}) },
       createdAt: now,
     };
     broadcastChatMessage(msg);

@@ -11,6 +11,7 @@ import { getWalletRequestsDb, upsertTransactionDb } from '../src/db/repository.t
 import { AUTO_REVIEWER, manualReason, readAutoConfig } from './autoWithdrawCore.ts';
 import { BSC_USDT_CONTRACT, readHdConfig, usdToRaw } from './hdWalletCore.ts';
 import { analyzeMultiAccount } from './multiAccount.ts';
+import { badgeSendsWithdrawalsToReview, loadSocial } from './social.ts';
 import { isDbLoaded, store } from './store.ts';
 import type { TransactionRecord } from './types.ts';
 
@@ -150,6 +151,7 @@ async function tick(hooks: AutoHooks) {
   busy = true;
   try {
     await loadState();
+    await loadSocial();
     // Unfinished payments are settled even after the switch is turned off.
     await resolveUnfinished(hooks);
     if (!enabledSince) return;
@@ -163,7 +165,7 @@ async function tick(hooks: AutoHooks) {
     const next = store.transactions
       .filter((t) => t.type === 'withdrawal' && t.status === 'pending' && !t.processingAt && !suspects.has(t.id))
       .sort((a, b) => a.createdAt - b.createdAt)
-      .find((t) => !manualReason({ tx: t, user: store.users[t.userId], history: all, depositAddresses, enabledSince, now: Date.now() }, cfg));
+      .find((t) => !manualReason({ tx: t, user: store.users[t.userId], history: all, depositAddresses, enabledSince, now: Date.now(), badgeReview: badgeSendsWithdrawalsToReview(t.userId) }, cfg));
     if (next) {
       const report = await analyzeMultiAccount(store.users[next.userId]);
       if (report.candidates.some((x) => x.verdict === 'likely' || x.verdict === 'very_likely')) suspects.add(next.id);

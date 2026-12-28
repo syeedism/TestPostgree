@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { supportSenderLabel } from '../lib/badges';
 import { ExternalLink, Headphones, ImagePlus, Minimize2, Send, Shield, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useChatImage } from '../lib/chatImage';
@@ -174,7 +175,7 @@ export function PersonalChatBox({
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-stone-50/70 dark:bg-night-950/75">
             {messages.length === 0 ? (
               <div className="text-center text-xs text-slate-500 dark:text-slate-400 py-10 px-4 leading-relaxed">
-                This is your private 1-on-1 inbox. Messages sent directly by ADMIN appear here in real time, and you can reply anytime.
+                This is your private 1-on-1 inbox. Replies from ADMIN and HourDrop Support appear here in real time, and you can reply anytime.
               </div>
             ) : (
               messages.map((m) => {
@@ -197,7 +198,7 @@ export function PersonalChatBox({
                             isAdminMsg ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-300'
                           }`}
                         >
-                          {isAdminMsg ? 'ADMIN' : user.username}
+                          {isAdminMsg ? supportSenderLabel(m) : user.username}
                         </span>
                         <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                           {new Date(m.createdAt).toLocaleTimeString([], {

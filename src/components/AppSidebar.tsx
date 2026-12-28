@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import {
   Building2,
   ChevronDown,
+  ChevronRight,
   CloudRain,
   Crown,
   Dices,
@@ -16,6 +17,7 @@ import {
   Hourglass,
   Headphones,
   Home,
+  Medal,
   MessageSquare,
   Moon,
   Palette,
@@ -56,6 +58,7 @@ export type AppSectionId =
   | 'wallet'
   | 'profile'
   | 'security'
+  | 'badges'
   | 'admin';
 
 interface AppSidebarProps {
@@ -278,8 +281,9 @@ export function AppSidebar({
         disabled={opts.disabled}
         aria-current={opts.current ? 'page' : undefined}
         className={`hd-nav-tile ${opts.dim ? 'opacity-55' : ''}`}
+        style={opts.color ? ({ '--tile-c': opts.color } as CSSProperties) : undefined}
       >
-        <Icon aria-hidden="true" style={opts.color ? { color: opts.color } : undefined} />
+        <Icon aria-hidden="true" />
         <span className="line-clamp-2">{label}</span>
         {opts.badge && <span className="hd-tile-badge">{opts.badge}</span>}
       </button>
@@ -369,8 +373,8 @@ export function AppSidebar({
           <div className="grid grid-cols-3 gap-1.5">
             {tile('fair', 'Provably Fair', Scale, onOpenFairness, { color: '#C9E265' })}
             {user && !user.isAdmin && tile('support', 'Personal support', MessageSquare, onOpenSupport, { color: '#7CC4FF' })}
-            <a href={supportHref} target="_blank" rel="noopener noreferrer" onClick={close} className="hd-nav-tile">
-              <Headphones aria-hidden="true" style={{ color: '#4FD6A0' }} />
+            <a href={supportHref} target="_blank" rel="noopener noreferrer" onClick={close} className="hd-nav-tile" style={{ '--tile-c': '#4FD6A0' } as CSSProperties}>
+              <Headphones aria-hidden="true" />
               <span>Live support</span>
             </a>
             {onToggleTheme && tile('theme', theme === 'dark' ? 'Light theme' : 'Dark theme', theme === 'dark' ? Sun : Moon, onToggleTheme, { color: '#F4C364' })}
@@ -427,6 +431,31 @@ export function AppSidebar({
         </div>
 
         <div className={`flex-1 overflow-y-auto ${isMini ? 'px-2' : 'px-2.5'} pb-4 space-y-5`}>
+          {/* My badges: every badge with its logo, perks and how to get it. */}
+          <button
+            type="button"
+            title={isMini ? 'My badges' : undefined}
+            aria-label="My badges"
+            aria-current={section === 'badges' ? 'page' : undefined}
+            data-testid="sidebar-badges"
+            onClick={() => {
+              onSelectSection('badges');
+              close();
+            }}
+            className={`hd-badges-entry ${isMini ? 'min-h-11 justify-center' : 'px-3 py-2.5'}`}
+          >
+            <span className="hd-badges-entry-icon">
+              <Medal className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
+            </span>
+            {!isMini && (
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-bold text-stone-900 dark:text-white">My badges</span>
+                <span className="block truncate text-[11px] text-stone-500 dark:text-stone-400">Your badges, perks and how to earn more</span>
+              </span>
+            )}
+            {!isMini && <ChevronRight className="h-4 w-4 shrink-0 text-fuchsia-300" aria-hidden="true" />}
+          </button>
+
           {/* DEGEN loan: shown to everyone; the page explains the badge to players without it. */}
           <button
             type="button"

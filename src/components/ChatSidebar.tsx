@@ -5,6 +5,10 @@ import { FriendChat, FriendList, FriendRequestBanner, useFriends } from './Frien
 import { AdminRainPanel } from './AdminRainPanel';
 import { useAdminRain } from '../lib/adminRain';
 import { BadgeTags } from './BadgeTags';
+import { BadgeIcon } from './BadgeEmblem';
+import { supportSenderLabel } from '../lib/badges';
+
+const NO_DEPOSIT_BADGE = ['nodepo'];
 import { openPlayer, type FriendRow } from '../lib/social';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -2141,8 +2145,8 @@ export function ChatSidebar({
                       />
                       {isAdminChat && <Shield className="w-3 h-3 shrink-0" />}
                       <span className="truncate">{isAdminChat ? 'ADMIN' : m.username}</span>
-                      {!isAdminChat && <VipBadge tier={m.meta?.vipTier as string | undefined} size="xs" />}
-                      {!isAdminChat && <BadgeTags userId={m.userId} />}
+                      {!isAdminChat && typeof m.meta?.vipTier === 'string' && <BadgeIcon id={`vip_${m.meta.vipTier}`} />}
+                      {!isAdminChat && <BadgeTags userId={m.userId} extra={m.meta?.noDeposit ? NO_DEPOSIT_BADGE : undefined} />}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
                       {user && !isAdminChat && m.userId !== user.id && (
@@ -2464,7 +2468,7 @@ export function ChatSidebar({
                 <div className="px-3 py-2 bg-slate-50 dark:bg-night-950 border-b border-slate-200 dark:border-[var(--hd-line)] flex items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2 text-xs min-w-0">
                     <Shield className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span className="font-semibold text-slate-900 dark:text-white truncate">Personal Box · ADMIN</span>
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">Personal Box · Support</span>
                   </div>
                   <a
                     href={
@@ -2491,7 +2495,7 @@ export function ChatSidebar({
                   <div className="text-center text-xs text-slate-500 dark:text-slate-400 py-8 px-3">
                     {user.isAdmin
                       ? 'No personal messages with this player yet. Send a direct message below.'
-                      : 'Need help with a deposit, withdrawal, or bonus? Send a private message to ADMIN Support.'}
+                      : 'Need help with a deposit, withdrawal, or bonus? Send a private message to HourDrop Support.'}
                   </div>
                 ) : (
                   activeSupportFeed.map((m) => {
@@ -2516,7 +2520,7 @@ export function ChatSidebar({
                                 m.senderRole === 'admin' ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-400'
                               }`}
                             >
-                              {m.senderRole === 'admin' ? 'ADMIN Support' : m.username}
+                              {m.senderRole === 'admin' ? (user.isAdmin ? m.senderName || 'ADMIN Support' : supportSenderLabel(m)) : m.username}
                             </span>
                             <span className="text-[10px] font-mono text-slate-500">
                               {new Date(m.createdAt).toLocaleTimeString([], {
