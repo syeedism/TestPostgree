@@ -3287,7 +3287,7 @@ export function createApiRouter() {
         action: 'UPDATE_SITE_LOOK',
         targetUserId: actor.id,
         targetUsername: actor.username,
-        reason: `Site look saved by @${actor.username} · ${next.uiTheme.elements?.length ?? 0} moved elements · zoom ${next.uiTheme.zoom ?? 100}%`,
+        reason: `Site look saved by @${actor.username} · ${next.uiTheme.elements?.length ?? 0} moved elements · ${next.uiTheme.added?.length ?? 0} added elements · zoom ${next.uiTheme.zoom ?? 100}%`,
       });
       saveNow();
       markAdminSyncNeeded();

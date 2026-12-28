@@ -92,6 +92,7 @@ import { ALL_KIT_EDGES } from './lib/originalsSingleShot';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallPrompt';
 import { StartupSplash } from './components/StartupSplash';
 import { ThemeStudio, applyUiThemeCss } from './components/ThemeStudio';
+import { AddedElements } from './components/AddedElements';
 import { buildThemeCss } from './lib/uiTheme';
 
 type SectionId = AppSectionId;
@@ -1640,7 +1641,7 @@ export default function App() {
 
       <div className="flex-1 flex min-w-0">
 
-        <main className="flex-1 min-w-0 px-3 pt-4 sm:px-5 lg:px-7 lg:pt-6 pb-28 lg:pb-10 max-w-[1440px] mx-auto w-full flex flex-col justify-between">
+        <main data-hd="main" className="flex-1 min-w-0 px-3 pt-4 sm:px-5 lg:px-7 lg:pt-6 pb-28 lg:pb-10 max-w-[1440px] mx-auto w-full flex flex-col justify-between">
           <div>
             {siteSettings.maintenanceMode && (
               <div className="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex items-start gap-3">
@@ -2212,6 +2213,7 @@ export default function App() {
         siteName={siteSettings.siteName}
       />
 
+      <AddedElements items={siteSettings.uiTheme?.added} />
       {(user?.isAdmin || user?.dev) && (
         <ThemeStudio saved={siteSettings.uiTheme} onSaved={(s) => setSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...s })} />
       )}
