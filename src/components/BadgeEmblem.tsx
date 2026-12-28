@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type SVGProps } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   BanknoteX,
@@ -127,13 +128,14 @@ export function BadgeEmblem({ badge, size = 40, className = '' }: { badge: Resol
  */
 export function BadgeIcon({ id, size = 16 }: { id: string; size?: number }) {
   const badge = useBadgeDef(id);
-  const [open, setOpen] = useState(false);
+  // Where the label shows (screen pixels). Drawn on the page body so a clipped chat row never hides it.
+  const [open, setOpen] = useState<{ x: number; y: number } | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => setOpen(false), 2600);
+    const t = window.setTimeout(() => setOpen(null), 2600);
     const away = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node)) setOpen(null);
     };
     window.addEventListener('pointerdown', away);
     return () => {
@@ -153,22 +155,26 @@ export function BadgeIcon({ id, size = 16 }: { id: string; size?: number }) {
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        setOpen((v) => !v);
+        const r = e.currentTarget.getBoundingClientRect();
+        setOpen((v) => (v ? null : { x: r.left + r.width / 2, y: r.top }));
       }}
       className="relative inline-flex shrink-0 cursor-pointer items-center rounded-sm align-middle focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
     >
       <BadgeEmblem badge={badge} size={size} />
-      {open && (
-        <span
-          role="status"
-          className={`pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-lg border px-2 py-1 text-[10.5px] font-semibold normal-case tracking-normal shadow-xl ${
-            badge.warning ? 'border-red-500/70 bg-red-950/95 text-red-100' : 'border-white/15 bg-night-900/95 text-white'
-          }`}
-        >
-          <span className="font-extrabold" style={{ color: badge.warning ? '#FCA5A5' : badge.color }}>{badge.name}</span>
-          <span className="opacity-80"> · {badge.meaning}</span>
-        </span>
-      )}
+      {open &&
+        createPortal(
+          <span
+            role="status"
+            style={{ left: Math.min(Math.max(open.x, 90), window.innerWidth - 90), top: Math.max(open.y - 6, 8) }}
+            className={`pointer-events-none fixed z-[200] max-w-[min(18rem,92vw)] -translate-x-1/2 -translate-y-full rounded-lg border px-2 py-1 text-center text-[11px] font-semibold leading-snug shadow-xl ${
+              badge.warning ? 'border-red-500/70 bg-red-950/95 text-red-100' : 'border-white/15 bg-[#10131c]/95 text-white'
+            }`}
+          >
+            <span className="font-extrabold" style={{ color: badge.warning ? '#FCA5A5' : badge.color }}>{badge.name}</span>
+            <span className="opacity-80"> · {badge.meaning}</span>
+          </span>,
+          document.body,
+        )}
     </button>
   );
 }

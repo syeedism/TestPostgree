@@ -32,3 +32,10 @@ if (typeof window !== 'undefined') window.addEventListener('badges:update', () =
 export const useBadges = (userId: string): string[] => useSyncExternalStore(subscribe, () => badges[userId] ?? NONE, () => NONE);
 
 export const isNoDepoOff = (userId: string): boolean => noDepoOff.has(userId);
+
+/**
+ * Who a player sees on a support reply: "ADMIN" only when the admin account itself wrote it; replies from
+ * support or mod staff and from zyp show as "Support". Admin-account replies are saved as "ADMIN Support".
+ */
+export const supportSenderLabel = (m: { senderRole: string; senderName?: string }): string =>
+  m.senderRole !== 'admin' ? '' : m.senderName === 'ADMIN Support' ? 'ADMIN' : 'Support';
