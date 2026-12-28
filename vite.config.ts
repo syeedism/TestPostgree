@@ -92,7 +92,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // /download must reach the server (it streams the APK); otherwise the offline cache answers with the home page.
-          navigateFallbackDenylist: [/^\/api/, /^\/ws/, /^\/download/],
+          navigateFallbackDenylist: [/^\/api/, /^\/ws/, /^\/download/, /^\/ox\.html/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -148,6 +148,15 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        // ox.html is the Ox Originals game window, opened inside the floating window on the main site
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          ox: path.resolve(__dirname, 'ox.html'),
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

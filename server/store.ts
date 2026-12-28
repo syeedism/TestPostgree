@@ -48,6 +48,7 @@ export const ALL_GAME_TYPES: GameType[] = [
   'ludo',
   'poker',
   'originals_dice',
+  'originals_ox',
   ...SINGLE_SHOT_APP_GAMES,
   ...STEPWISE_APP_GAMES,
 ];
@@ -56,6 +57,8 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   ludo: 2,
   poker: 0,
   originals_dice: 1,
+  // Ox Originals keep the house edge built into each game's own maths; this value is not used by them.
+  originals_ox: 1,
   ...ALL_KIT_EDGES,
 };
 

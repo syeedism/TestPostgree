@@ -1,0 +1,223 @@
+/* Only this folder is scanned, so the game window ships its own small stylesheet */
+@import "tailwindcss" source("./");
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --ox-bg: #08090b;
+  --ox-header: #0d0f12;
+  --ox-sidebar: #121419;
+  --ox-surface: #15181f;
+  --ox-surface-2: #1c2029;
+  --ox-border: #232833;
+  --ox-border-soft: #1a1e26;
+  --ox-gold: #f7c948;
+  --ox-gold-hover: #ffd45e;
+  --ox-lime: #8be000;
+  --ox-win: #10d473;
+  --ox-loss: #f04856;
+  --ox-text: #f4f4f4;
+  --ox-muted: #9aa3b2;
+  --ox-dim: #667085;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--ox-bg);
+  color: var(--ox-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom dark scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #272c38;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #363d4d;
+}
+
+@keyframes ox-pop-in {
+  0% { transform: scale(0.86); opacity: 0; }
+  70% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ox-flip-coin {
+  0% { transform: rotateY(0deg) scale(1); }
+  50% { transform: rotateY(720deg) scale(1.16); }
+  100% { transform: rotateY(1440deg) scale(1); }
+}
+
+@keyframes ox-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes ox-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes ox-reel-blur {
+  0% { transform: translateY(-18px); opacity: 0.7; }
+  50% { transform: translateY(18px); opacity: 0.85; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes ox-fade-up {
+  0% { transform: translateY(8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.animate-pop-in {
+  animation: ox-pop-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-coin-flip {
+  animation: ox-flip-coin 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-shake {
+  animation: ox-shake 0.32s ease-in-out;
+}
+
+.animate-float {
+  animation: ox-float 3.2s ease-in-out infinite;
+}
+
+.animate-reel-spin {
+  animation: ox-reel-blur 0.14s linear infinite;
+}
+
+.animate-fade-up {
+  animation: ox-fade-up 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ox-card-deal {
+  0% { transform: translate(32px, -24px) scale(0.92); opacity: 0; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes ox-gem-pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ox-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px) scale(1.06); }
+}
+
+.animate-card-deal {
+  animation: ox-card-deal 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gem-pop {
+  animation: ox-gem-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hop {
+  animation: ox-hop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Range input styled to match exact Ox Dice slider handle */
+input[type="range"].ox-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].ox-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 32px;
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, transparent 22%, rgba(25,20,18,0.42) 22% 30%, transparent 30% 46%, rgba(25,20,18,0.42) 46% 54%, transparent 54% 70%, rgba(25,20,18,0.42) 70% 78%, transparent 78%),
+    linear-gradient(180deg, #ff885f 0%, #f2744a 55%, #dc5a32 100%);
+  background-size: 100% 52%, 100% 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+  border: 1px solid #ffb092;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  margin-top: -11px;
+  transition: transform 0.1s ease;
+}
+
+input[type="range"].ox-slider::-webkit-slider-thumb:active {
+  transform: scale(1.06);
+}
+
+input[type="range"].ox-slider::-moz-range-thumb {
+  width: 30px;
+  height: 32px;
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, transparent 22%, rgba(25,20,18,0.42) 22% 30%, transparent 30% 46%, rgba(25,20,18,0.42) 46% 54%, transparent 54% 70%, rgba(25,20,18,0.42) 70% 78%, transparent 78%),
+    linear-gradient(180deg, #ff885f 0%, #f2744a 55%, #dc5a32 100%);
+  background-size: 100% 52%, 100% 100%;
+  background-position: center, center;
+  background-repeat: no-repeat;
+  border: 1px solid #ffb092;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-coin-flip,
+  .animate-shake,
+  .animate-float,
+  .animate-reel-spin,
+  .animate-fade-up,
+  .animate-card-deal,
+  .animate-gem-pop,
+  .animate-hop {
+    animation: none !important;
+  }
+}

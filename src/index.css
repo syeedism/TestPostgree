@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The Ox game window (src/ox) has its own stylesheet */
+@source not "./ox";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

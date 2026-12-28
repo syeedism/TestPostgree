@@ -36,6 +36,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   ludo: 2,
   poker: 0,
   originals_dice: 1,
+  originals_ox: 1,
   ...ALL_KIT_EDGES,
 };
 

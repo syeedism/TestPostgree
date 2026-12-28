@@ -54,6 +54,7 @@ const GAME_NAMES: Record<GameType | LegacyGameType, string> = {
   coin_flip: 'Coin Flip',
   target_drop: 'Target Drop',
   originals_dice: 'Dice',
+  originals_ox: 'Ox Originals',
   ...ALL_KIT_LABELS,
 };
 
