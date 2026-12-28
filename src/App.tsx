@@ -61,7 +61,7 @@ import { isPokerHost, sendToPoker, shouldSendToPoker } from './lib/pokerHost';
 import { ProvablyFairModal } from './components/ProvablyFairModal';
 import { BigWinTicker } from './components/BigWinTicker';
 import { ChatSidebar } from './components/ChatSidebar';
-import { FloatingLiveStream, LiveBroadcastPill } from './components/LiveStreamsPanel';
+import { FloatingLiveStream, LiveBroadcastPill, StreamAreaFrame } from './components/LiveStreamsPanel';
 import { bindStreamSocket, handleStreamEvent, setStreamList, setStreamUser, type LiveStreamSummary } from './lib/liveStreamClient';
 import { LiveBetsBar } from './components/LiveBetsBar';
 import { AppSidebar, type AppSectionId } from './components/AppSidebar';
@@ -1972,6 +1972,7 @@ export default function App() {
       <LiveBetsBar bets={recentBets} user={user} />
       <LiveBroadcastPill />
       <FloatingLiveStream user={user} />
+      <StreamAreaFrame />
 
       {mobileQuickMenuOpen && (
         <div

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ChevronDown, ChevronUp, Eye, MessageCircle, PictureInPicture2, Radio, Square, Tv, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Crop, Eye, Gamepad2, Maximize, MessageCircle, PictureInPicture2, Radio, Square, Tv, Volume2, VolumeX, X } from 'lucide-react';
 import type { ClientUser } from '../types';
 import { PlayerAvatar } from './PlayerAvatar';
 import {
@@ -8,14 +8,20 @@ import {
   currentGameName,
   goLive,
   leaveStream,
+  placeStreamArea,
+  readStreamArea,
   regionCropSupported,
+  setStreamArea,
+  setStreamAreaEditing,
   setStreamFloating,
   stopHosting,
   streamPanelMounted,
   streamingSupported,
   useLiveStreams,
   watchStream,
+  type AreaRect,
   type LiveStreamSummary,
+  type StreamArea,
 } from '../lib/liveStreamClient';
 import { useDragPosition } from '../lib/useDragPosition';
 import { StreamChat } from './StreamChat';
@@ -241,10 +247,13 @@ export function LiveStreamsPanel({
               </button>
             </div>
             <p className="text-[11px] text-slate-600 dark:text-mist-300">
-              {live.host.cropped
-                ? 'Viewers see only the game window.'
-                : 'Viewers see the whole tab you shared, including anything on screen like balances.'}
+              {live.host.area === 'custom'
+                ? 'Viewers see only the area you marked.'
+                : live.host.cropped
+                  ? 'Viewers see only the game window.'
+                  : 'Viewers see the whole tab you shared, including anything on screen like balances.'}
             </p>
+            {live.host.status === 'live' && <StreamAreaPicker />}
             {live.host.status === 'live' && !watching && (
               live.floating ? (
                 <button
@@ -411,6 +420,174 @@ export function LiveBroadcastPill() {
       >
         End
       </button>
+    </div>
+  );
+}
+
+const AREA_CHOICES: Array<{ id: StreamArea; label: string; icon: typeof Gamepad2 }> = [
+  { id: 'game', label: 'Game', icon: Gamepad2 },
+  { id: 'custom', label: 'My area', icon: Crop },
+  { id: 'tab', label: 'Whole tab', icon: Maximize },
+];
+
+/** Lets the streamer change what viewers see while live: the open game, their own area, or the whole tab. */
+export function StreamAreaPicker({ compact = false }: { compact?: boolean }) {
+  const live = useLiveStreams();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const host = live.host;
+  if (!host) return null;
+  if (!host.canCrop) {
+    return compact ? null : (
+      <p className="text-[10.5px] text-slate-500 dark:text-mist-400">
+        To change what viewers see while live, stream from Chrome or Edge and share this tab.
+      </p>
+    );
+  }
+  const pick = async (id: StreamArea) => {
+    setError('');
+    if (id === 'custom' && host.area === 'custom') {
+      setStreamAreaEditing(!live.areaEditing);
+      return;
+    }
+    setBusy(true);
+    try {
+      await setStreamArea(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not change the streamed area.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-1" data-testid="stream-area-picker">
+      {!compact && <p className="text-[10.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-mist-400">Viewers see</p>}
+      <div className="flex gap-1">
+        {AREA_CHOICES.map(({ id, label, icon: Icon }) => {
+          const on = host.area === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              data-no-drag
+              disabled={busy}
+              onClick={() => void pick(id)}
+              aria-pressed={on}
+              className={`inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border px-1.5 py-1 text-[10.5px] font-semibold disabled:opacity-60 ${
+                on
+                  ? 'border-rose-500 bg-rose-600 text-white'
+                  : 'border-[var(--wallet-border)] bg-[var(--valence-surface)] text-slate-700 hover:border-rose-400 dark:border-night-800 dark:bg-night-900 dark:text-mist-200'
+              }`}
+            >
+              <Icon className="h-3 w-3" aria-hidden="true" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {host.area === 'custom' && (
+        <button
+          type="button"
+          data-no-drag
+          onClick={() => setStreamAreaEditing(!live.areaEditing)}
+          className="w-full cursor-pointer rounded-md px-1.5 py-1 text-[10.5px] font-semibold text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
+        >
+          {live.areaEditing ? 'Done adjusting' : 'Move or resize my area'}
+        </button>
+      )}
+      {error && <p className="text-[10.5px] text-red-600 dark:text-red-300">{error}</p>}
+    </div>
+  );
+}
+
+const MIN_AREA = 0.12;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+/**
+ * The frame the streamer drags and resizes to choose their own stream area. Everything inside the
+ * frame is what viewers see; the frame's border and buttons sit just outside it, so they stay off stream.
+ */
+export function StreamAreaFrame() {
+  const live = useLiveStreams();
+  const [rect, setRect] = useState<AreaRect>(() => readStreamArea());
+  const show = Boolean(live.host && live.host.area === 'custom' && live.areaEditing);
+
+  useEffect(() => {
+    if (show) setRect(readStreamArea());
+  }, [show]);
+
+  if (!show) return null;
+
+  const start = (e: ReactPointerEvent<HTMLElement>, mode: 'move' | 'nw' | 'ne' | 'sw' | 'se') => {
+    e.preventDefault();
+    e.stopPropagation();
+    const sx = e.clientX;
+    const sy = e.clientY;
+    const r0 = rect;
+    let last = r0;
+    const move = (ev: PointerEvent) => {
+      const dx = (ev.clientX - sx) / window.innerWidth;
+      const dy = (ev.clientY - sy) / window.innerHeight;
+      let { x, y, w, h } = r0;
+      if (mode === 'move') {
+        x = clamp01(Math.min(1 - w, x + dx));
+        y = clamp01(Math.min(1 - h, y + dy));
+      } else {
+        if (mode === 'nw' || mode === 'sw') {
+          const nx = clamp01(Math.min(r0.x + r0.w - MIN_AREA, r0.x + dx));
+          w = r0.w + (r0.x - nx);
+          x = nx;
+        } else {
+          w = Math.max(MIN_AREA, Math.min(1 - r0.x, r0.w + dx));
+        }
+        if (mode === 'nw' || mode === 'ne') {
+          const ny = clamp01(Math.min(r0.y + r0.h - MIN_AREA, r0.y + dy));
+          h = r0.h + (r0.y - ny);
+          y = ny;
+        } else {
+          h = Math.max(MIN_AREA, Math.min(1 - r0.y, r0.h + dy));
+        }
+      }
+      last = { x, y, w, h };
+      setRect(last);
+      placeStreamArea(last);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      placeStreamArea(last, true);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  const handle = 'absolute h-4 w-4 rounded-full border-2 border-white bg-rose-600 shadow touch-none';
+  return (
+    <div
+      className="fixed z-[90] touch-none"
+      data-testid="stream-area-frame"
+      style={{ left: `${rect.x * 100}vw`, top: `${rect.y * 100}vh`, width: `${rect.w * 100}vw`, height: `${rect.h * 100}vh` }}
+    >
+      {/* Drag anywhere inside to move. The inside stays clear so viewers see the page, not the frame. */}
+      <div onPointerDown={(e) => start(e, 'move')} className="absolute inset-0 cursor-move" title="Drag to move your stream area" />
+      <div className="pointer-events-none absolute -inset-[3px] rounded-[3px] border-[3px] border-dashed border-rose-500" aria-hidden="true" />
+      <span onPointerDown={(e) => start(e, 'nw')} className={`${handle} -left-3 -top-3 cursor-nwse-resize`} />
+      <span onPointerDown={(e) => start(e, 'ne')} className={`${handle} -right-3 -top-3 cursor-nesw-resize`} />
+      <span onPointerDown={(e) => start(e, 'sw')} className={`${handle} -bottom-3 -left-3 cursor-nesw-resize`} />
+      <span onPointerDown={(e) => start(e, 'se')} className={`${handle} -bottom-3 -right-3 cursor-nwse-resize`} />
+      <div className={`absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-night-950/95 py-1 pl-3 pr-1 text-[11px] font-semibold text-white shadow-lg ${rect.y > 0.08 ? '-top-11' : '-bottom-11'}`}>
+        <Crop className="h-3.5 w-3.5 text-rose-400" aria-hidden="true" />
+        Your stream area
+        <button
+          type="button"
+          onClick={() => setStreamAreaEditing(false)}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1 text-[10.5px] hover:bg-rose-500"
+        >
+          <Check className="h-3 w-3" /> Done
+        </button>
+      </div>
     </div>
   );
 }
@@ -606,9 +783,10 @@ function FloatingLiveStreamWindow({ user }: { user: ClientUser | null }) {
           </div>
         )}
         {hostOnly && (
-          <p className="border-b border-[var(--wallet-border)] px-2.5 py-1 text-[10px] text-slate-500 dark:border-night-850 dark:text-mist-400">
-            Viewers can see this window if it sits over the game.
-          </p>
+          <div className="space-y-1 border-b border-[var(--wallet-border)] px-2.5 py-1.5 dark:border-night-850">
+            <StreamAreaPicker compact />
+            <p className="text-[10px] text-slate-500 dark:text-mist-400">Viewers can see this window if it sits inside what you stream.</p>
+          </div>
         )}
         {/* Not mounted while minimised, so new lines count as unread on the pill */}
         {showChat && !minimized && <StreamChat canModerate={canModerate} compact className="h-48 sm:h-56" formClassName="pr-6" />}
