@@ -1,5 +1,5 @@
 export type RtpSource = 'upstream' | 'provider_sheet' | 'lab_cert' | 'manual_override';
-export type VolatilityBucket = 'low' | 'medium' | 'high' | 'very_high' | 'extreme';
+export type VolatilityBucket = 'low' | 'medium_low' | 'medium' | 'medium_high' | 'high' | 'very_high' | 'extreme';
 
 export interface UpstreamSlotItem {
   slug?: string;
@@ -64,8 +64,8 @@ function toNumber(val: unknown): number | null {
 
 function normalizeVolatility(val: unknown): VolatilityBucket | null {
   if (typeof val !== 'string') return null;
-  const v = val.toLowerCase().trim().replace(/\\s+/g, '_');
-  if (v === 'low' || v === 'medium' || v === 'high' || v === 'very_high' || v === 'extreme') {
+  const v = val.toLowerCase().trim().replace(/[\s-]+/g, '_');
+  if (v === 'low' || v === 'medium_low' || v === 'medium' || v === 'medium_high' || v === 'high' || v === 'very_high' || v === 'extreme') {
     return v;
   }
   return null;
