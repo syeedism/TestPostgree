@@ -237,11 +237,8 @@ export function CashierSheet({
         .filter((d) => !d.chain || coinAllowedOnChain(d.coin, d.chain)),
     [allCurrencies, hdInfo?.autoCredit]
   );
-  // BNB and USDC on BEP20 personal addresses are deposit-only; withdrawals still follow the admin's currencies.
-  const withdrawOptions = useMemo(
-    () => withdrawOptionsFrom(allCurrencies.filter((c) => !(c.id.startsWith('hd_') && normalizeChain(c.network) === 'BEP20'))),
-    [allCurrencies]
-  );
+  // Coins with personal addresses (BNB and USDC on BNB Chain, SOL, TRX) can also be withdrawn.
+  const withdrawOptions = useMemo(() => withdrawOptionsFrom(allCurrencies), [allCurrencies]);
 
   const coinsForTab = useMemo(() => {
     const list = tab === 'deposit' ? depositChoices.map((d) => d.coin) : withdrawOptions.map((o) => o.coin);
@@ -768,6 +765,8 @@ export function CashierSheet({
         ['Amount', <span className="font-mono">{formatUsd(wdAmountNum)}</span>],
         ['You receive', <span className="font-mono">{isStablecoin(coin) ? `${wdAmountNum.toFixed(2)} ${coin}` : `≈ ${wdNative.toFixed(6)} ${coin}`}</span>],
       ];
+      // On BNB Chain the payout wallet pays the blockchain fee; nothing comes off the amount above.
+      if (chain === 'BEP20') rows.push(['Network fee', <span>Paid by {siteSettings?.siteName || 'HourDrop'}</span>]);
       return (
         <div className="space-y-3" data-testid="cashier-withdraw-review">
           <div className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-stone-50 dark:divide-white/[0.06] dark:border-white/[0.07] dark:bg-white/[0.03]">

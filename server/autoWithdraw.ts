@@ -8,8 +8,8 @@
 import type { Request, Response, Router } from 'express';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { getWalletRequestsDb, upsertTransactionDb } from '../src/db/repository.ts';
-import { AUTO_REVIEWER, manualReason, readAutoConfig } from './autoWithdrawCore.ts';
-import { BSC_USDT_CONTRACT, readHdConfig, usdToRaw } from './hdWalletCore.ts';
+import { AUTO_NETWORKS, AUTO_REVIEWER, manualReason, quotedBnb, readAutoConfig, type AutoCoin } from './autoWithdrawCore.ts';
+import { BSC_TOKENS, BSC_USDT_CONTRACT, readHdConfig, usdToRaw } from './hdWalletCore.ts';
 import { analyzeMultiAccount } from './multiAccount.ts';
 import { badgeSendsWithdrawalsToReview, loadSocial } from './social.ts';
 import { isDbLoaded, store } from './store.ts';
@@ -50,12 +50,10 @@ async function chain() {
   const network = ethers.Network.from(56);
   const provider = new ethers.JsonRpcProvider(readHdConfig(process.env).rpcUrls[0], network, { staticNetwork: network, batchMaxCount: 1 });
   const wallet = new ethers.Wallet(cfg.privateKey, provider);
-  const token = new ethers.Contract(
-    BSC_USDT_CONTRACT,
-    ['function balanceOf(address) view returns (uint256)', 'function transfer(address to, uint256 amount) returns (bool)'],
-    wallet
-  );
-  return { ethers, provider, wallet, token };
+  const abi = ['function balanceOf(address) view returns (uint256)', 'function transfer(address to, uint256 amount) returns (bool)'];
+  const token = new ethers.Contract(BSC_USDT_CONTRACT, abi, wallet);
+  const usdc = new ethers.Contract(BSC_TOKENS.USDC, abi, wallet);
+  return { ethers, provider, wallet, token, usdc };
 }
 
 async function history(): Promise<TransactionRecord[]> {
@@ -108,16 +106,40 @@ async function resolveUnfinished(hooks: AutoHooks) {
   }
 }
 
+/** What the player receives, in words ("7.5 USDC", "0.012 BNB (≈ 7.5 USDT @ $607.53)"). */
+export function payoutWords(tx: TransactionRecord): { coin: AutoCoin; words: string } {
+  const coin = AUTO_NETWORKS[tx.network || ''] ?? 'USDT';
+  const usd = Math.abs(tx.amount);
+  if (coin !== 'BNB') return { coin, words: `${usd} ${coin}` };
+  const q = quotedBnb(tx.details, usd);
+  return { coin, words: q ? `${q.bnb} BNB (≈ ${usd} USDT @ $${q.priceUsd.toFixed(4)})` : `≈ ${usd} USD in BNB` };
+}
+
 async function pay(tx: TransactionRecord, hooks: AutoHooks) {
-  const { ethers, provider, wallet, token } = await chain();
-  const amount = usdToRaw(Math.abs(tx.amount));
-  if (((await token.balanceOf(wallet.address)) as bigint) < amount) throw new Error('Payout wallet has too little USDT.');
-  if ((await provider.getBalance(wallet.address)) < MIN_BNB) throw new Error('Payout wallet has too little BNB for gas.');
+  const { ethers, provider, wallet, token, usdc } = await chain();
+  const { coin, words } = payoutWords(tx);
+  const bnbBalance = await provider.getBalance(wallet.address);
+  let request: { to?: string | null; data?: string; value?: bigint };
+  const to = ethers.getAddress(tx.address!.toLowerCase());
+  if (coin === 'BNB') {
+    const q = quotedBnb(tx.details, Math.abs(tx.amount));
+    if (!q) throw new Error('BNB amount could not be read from the request.');
+    const value = ethers.parseEther(q.bnb);
+    if (bnbBalance < value + MIN_BNB) throw new Error('Payout wallet has too little BNB.');
+    request = { to, value };
+  } else {
+    const amount = usdToRaw(Math.abs(tx.amount));
+    const contract = coin === 'USDC' ? usdc : token;
+    if (((await contract.balanceOf(wallet.address)) as bigint) < amount) throw new Error(`Payout wallet has too little ${coin}.`);
+    if (bnbBalance < MIN_BNB) throw new Error('Payout wallet has too little BNB for gas.');
+    request = await contract.transfer.populateTransaction(to, amount);
+  }
   // Check again: the player may have cancelled, or the admin acted, while we were looking.
   if (tx.status !== 'pending' || tx.processingAt) return;
   tx.processingAt = Date.now();
   tx.reviewedBy = AUTO_REVIEWER;
-  tx.details = `USDT (BEP20) withdrawal processing: ${Math.abs(tx.amount)} USDT`;
+  // Keeps the quoted BNB amount in the text, so a payment handed back to the admin still shows it.
+  tx.details = `${coin} (BEP20) withdrawal processing: ${words}`;
   try {
     await upsertTransactionDb(tx);
   } catch (e) {
@@ -129,7 +151,6 @@ async function pay(tx: TransactionRecord, hooks: AutoHooks) {
 
   let signed: string;
   try {
-    const request = await token.transfer.populateTransaction(ethers.getAddress(tx.address!.toLowerCase()), amount);
     const full = await wallet.populateTransaction(request);
     signed = await wallet.signTransaction(full);
     tx.txHash = ethers.Transaction.from(signed).hash!;
@@ -192,12 +213,14 @@ export function registerAutoWithdraw(
     await loadState();
     let address: string | null = null;
     let usdt: number | null = null;
+    let usdcBal: number | null = null;
     let bnb: number | null = null;
     if (cfg.privateKey) {
       try {
-        const { ethers, provider, wallet, token } = await chain();
+        const { ethers, provider, wallet, token, usdc } = await chain();
         address = wallet.address;
         usdt = Number(ethers.formatUnits((await token.balanceOf(wallet.address)) as bigint, 18));
+        usdcBal = Number(ethers.formatUnits((await usdc.balanceOf(wallet.address)) as bigint, 18));
         bnb = Number(ethers.formatEther(await provider.getBalance(wallet.address)));
       } catch (e) {
         lastProblem = ((e as Error)?.message || 'error').slice(0, 200);
@@ -208,6 +231,7 @@ export function registerAutoWithdraw(
       hasKey: Boolean(cfg.privateKey),
       address,
       usdt,
+      usdc: usdcBal,
       bnb,
       maxUsd: cfg.maxUsd,
       userDailyUsd: cfg.userDailyUsd,
