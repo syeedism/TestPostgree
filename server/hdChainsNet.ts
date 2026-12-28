@@ -68,6 +68,7 @@ export function resetDerivationCache(): void {
   tronRoot = null;
   solSeedHex = null;
   addressCache.clear();
+  parsedCache.clear();
 }
 
 const addressCache = new Map<string, string>();
@@ -109,6 +110,14 @@ async function withSolana<T>(fn: (c: InstanceType<SolWeb3['Connection']>) => Pro
   throw last instanceof Error ? last : new Error('Solana RPC unavailable');
 }
 
+// Each finalized signature is read once: what it paid this address never changes, so the scan
+// does not fetch the same transactions again every pass (public RPCs rate-limit that quickly).
+const parsedCache = new Map<string, Incoming | null>();
+function rememberParsed(key: string, value: Incoming | null) {
+  if (parsedCache.size > 20_000) parsedCache.clear();
+  parsedCache.set(key, value);
+}
+
 /** Recent finalized incoming SOL, USDT and USDC to one owner address. */
 export async function solanaIncoming(owner: string): Promise<Incoming[]> {
   const sol = await loadSol();
@@ -124,14 +133,27 @@ export async function solanaIncoming(owner: string): Promise<Incoming[]> {
     const sigs = await withSolana((c) => c.getSignaturesForAddress(new sol.PublicKey(w.account), { limit: 15 }, 'finalized'));
     for (const s of sigs) {
       if (s.err) continue;
+      const cacheKey = `${w.account}:${s.signature}`;
+      if (parsedCache.has(cacheKey)) {
+        const hit = parsedCache.get(cacheKey);
+        if (hit) out.push(hit);
+        continue;
+      }
       const tx = await withSolana((c) =>
         c.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0, commitment: 'finalized' })
       );
-      if (!tx?.meta || tx.meta.err) continue;
+      if (!tx) continue; // not served yet; try again next pass
+      if (!tx.meta || tx.meta.err) {
+        rememberParsed(cacheKey, null);
+        continue;
+      }
       let amount = 0;
       if (w.coin === 'SOL') {
         const idx = tx.transaction.message.accountKeys.findIndex((k) => k.pubkey.toBase58() === owner);
-        if (idx < 0) continue;
+        if (idx < 0) {
+          rememberParsed(cacheKey, null);
+          continue;
+        }
         amount = ((tx.meta.postBalances[idx] ?? 0) - (tx.meta.preBalances[idx] ?? 0)) / sol.LAMPORTS_PER_SOL;
       } else {
         const mint = SOLANA_MINTS[w.coin as 'USDT' | 'USDC'];
@@ -141,8 +163,11 @@ export async function solanaIncoming(owner: string): Promise<Incoming[]> {
             .reduce((acc, r) => acc + BigInt(r.uiTokenAmount.amount || '0'), 0n);
         amount = Number(sum(tx.meta.postTokenBalances) - sum(tx.meta.preTokenBalances)) / 1e6;
       }
-      if (amount <= 0) continue;
-      out.push({
+      if (amount <= 0) {
+        rememberParsed(cacheKey, null);
+        continue;
+      }
+      const inc: Incoming = {
         key: w.coin === 'SOL' ? s.signature : `${s.signature}#${w.coin}`,
         txHash: s.signature,
         chain: 'SOL',
@@ -150,7 +175,9 @@ export async function solanaIncoming(owner: string): Promise<Incoming[]> {
         address: owner,
         amount,
         timestampMs: (Number(s.blockTime ?? tx.blockTime) || 0) * 1000,
-      });
+      };
+      rememberParsed(cacheKey, inc);
+      out.push(inc);
     }
   }
   return out;

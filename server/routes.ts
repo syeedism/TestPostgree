@@ -166,7 +166,7 @@ import {
   publicZypQuestion,
   isAssistantHandle,
 } from './adminAi.ts';
-import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
+import { bep20AutoCoins, ensureUserHdAddress, getHdStatus, isHdWalletActive, runBnbScan, runHdScan, runHdSweep, watchBnbDeposits } from './hdWallet.ts';
 import { activeAutoCoins, ensureChainAddress, getChainsStatus, runChainsScan, runChainsSweep } from './hdChains.ts';
 import {
   normalizeWalletType,
@@ -1978,8 +1978,8 @@ export function createApiRouter() {
     }
 
     const currency: Currency = 'USDT';
-    // SOL and TRX are converted at the market rate; the admin's fixed rate is only a fallback.
-    const livePrice = ['SOL', 'TRX'].includes(selectedCfg.symbol.toUpperCase())
+    // BNB, SOL and TRX are converted at the market rate; the admin's fixed rate is only a fallback.
+    const livePrice = ['BNB', 'SOL', 'TRX'].includes(selectedCfg.symbol.toUpperCase())
       ? await getCoinUsdPrice(selectedCfg.symbol)
       : null;
     const usdRate = livePrice ?? (selectedCfg.usdRate > 0 ? selectedCfg.usdRate : 1);
@@ -5300,22 +5300,28 @@ export function createApiRouter() {
       return;
     }
     const wanted = String((req.query as { chain?: string }).chain || '').toUpperCase();
+    const wantedCoin = String((req.query as { coin?: string }).coin || '').toUpperCase();
+    const autoCoinsNow = () => [...bep20AutoCoins(), ...activeAutoCoins()];
     if (wanted === 'SOL' || wanted === 'TRC20') {
       const addr = await ensureChainAddress(user.id, wanted).catch((err) => {
         console.error('[HD chains] address failed:', err instanceof Error ? err.message : err);
         return null;
       });
-      res.json({ network: wanted, address: addr || '', autoCredit: Boolean(addr), autoCoins: activeAutoCoins() });
+      res.json({ network: wanted, address: addr || '', autoCredit: Boolean(addr), autoCoins: autoCoinsNow() });
       return;
     }
     const hd = isHdWalletActive() ? await ensureUserHdAddress(user).catch(() => null) : null;
+    // Native BNB is only looked for on addresses whose owner picked BNB (it needs block reads).
+    if (hd && wanted === 'BEP20' && wantedCoin === 'BNB') {
+      await watchBnbDeposits(user).catch((err) => console.error('[HD] BNB watch failed:', err instanceof Error ? err.message : err));
+    }
     res.json({
       network: 'BEP20',
       symbol: 'USDT',
       address: hd || user.depositAddresses.BEP20,
       autoCredit: Boolean(hd),
-      // Coins on Solana and Tron that have personal addresses right now.
-      autoCoins: activeAutoCoins(),
+      // Coins (besides USDT on BEP20) that go to a personal address right now.
+      autoCoins: autoCoinsNow(),
     });
   });
 
@@ -5363,8 +5369,10 @@ export function createApiRouter() {
   });
 
   router.post('/admin/hd-chains/scan', requireAdmin, async (_req: AuthedRequest, res: Response) => {
-    const result = await runChainsScan();
-    res.json({ ok: true, result, status: getChainsStatus() });
+    const chainsResult = await runChainsScan({ all: true });
+    const bnbResult = await runBnbScan({ all: true });
+    const result = { checked: chainsResult.checked + bnbResult.checked, credited: chainsResult.credited + bnbResult.credited };
+    res.json({ ok: true, result, status: getChainsStatus(), bnb: getHdStatus().bnb });
   });
 
   router.post('/admin/hd-chains/sweep', requireAdmin, async (_req: AuthedRequest, res: Response) => {
@@ -6109,7 +6117,7 @@ export function createApiRouter() {
         res.status(400).json({ error: `That is not a valid ${CHAIN_LABELS[chain]} address.` });
         return;
       }
-      if (chain && !coinAllowedOnChain(cleanSymbol, chain) && ['USDT', 'USDC', 'SOL', 'TRX'].includes(cleanSymbol)) {
+      if (chain && !coinAllowedOnChain(cleanSymbol, chain) && ['USDT', 'USDC', 'BNB', 'SOL', 'TRX'].includes(cleanSymbol)) {
         res.status(400).json({ error: `${cleanSymbol} is not a coin on ${CHAIN_LABELS[chain]}.` });
         return;
       }

@@ -7,9 +7,12 @@ import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './index.css';
 import './styles/nightfall.css';
 import './styles/cashier.css';
+import './styles/motion.css';
+import {installMotionExit} from './lib/motionExit';
 import {applyTheme, getStoredTheme} from './lib/theme';
 
 applyTheme(getStoredTheme());
+installMotionExit();
 
 // Affiliate link: remember ?ref=CODE until the visitor signs up.
 try {
