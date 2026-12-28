@@ -48,7 +48,7 @@ import type {
 import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
 import { CashierSheet } from './components/CashierSheet';
-import { ProfileMenu, VipStrip } from './components/ProfileMenu';
+import { ProfileMenu } from './components/ProfileMenu';
 import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
 import { MovableButton } from './components/MovableButton';
@@ -1568,17 +1568,6 @@ export default function App() {
           </div>
         </div>
 
-        {user && (
-          <div className="xl:hidden flex items-center gap-2 px-3 sm:px-5 pb-2.5 pt-0.5">
-            <VipStrip
-              user={user}
-              onOpen={() => {
-                requestProfileTab('vip');
-                setSection('profile');
-              }}
-            />
-          </div>
-        )}
         {!studioOpen && <BigWinTicker bets={recentBets} />}
       </header>
 
