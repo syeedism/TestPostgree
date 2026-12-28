@@ -2065,3 +2065,29 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .tab-pane-in-r, .tab-pane-in-l { animation: none; }
 }
+
+/* Chat rain panel: minimizing and opening slide the two views into each other. */
+.hd-rain-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hd-rain-fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: none;
+}
+.hd-rain-fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-rain-fold {
+    transition: none;
+  }
+}

@@ -26,14 +26,32 @@ export interface HostState {
   game: string;
   viewers: number;
   cropped: boolean;
+  /** What viewers see: the open game, the whole tab, or an area the streamer drew. */
+  area: StreamArea;
+  /** This browser can change the streamed area while live (Chrome and Edge, sharing this tab). */
+  canCrop: boolean;
   preview: MediaStream;
 }
+
+export type StreamArea = 'game' | 'tab' | 'custom';
 
 export interface WatchState {
   streamId: string;
   status: 'connecting' | 'playing' | 'ended' | 'failed';
   message?: string;
   media: MediaStream | null;
+}
+
+export interface StreamChatMessage {
+  id: string;
+  streamId: string;
+  userId: string;
+  username: string;
+  avatarUrl?: string;
+  isAdmin: boolean;
+  isHost: boolean;
+  text: string;
+  createdAt: number;
 }
 
 export interface LiveStreamState {
@@ -43,9 +61,30 @@ export interface LiveStreamState {
   host: HostState | null;
   watch: WatchState | null;
   notice: string;
+  /** Chat of the stream you are watching or hosting. Lives only as long as the stream. */
+  chat: StreamChatMessage[];
+  chatError: string;
+  /** New chat lines from others since a chat view was last on screen. */
+  chatUnread: number;
+  /** The stream (or, for the streamer, its chat) shows in a window that floats over the site. */
+  floating: boolean;
+  /** The streamer is moving or resizing their own stream area on screen. */
+  areaEditing: boolean;
 }
 
-let state: LiveStreamState = { streams: [], canStream: false, userId: null, host: null, watch: null, notice: '' };
+let state: LiveStreamState = {
+  streams: [],
+  canStream: false,
+  userId: null,
+  host: null,
+  watch: null,
+  notice: '',
+  chat: [],
+  chatError: '',
+  chatUnread: 0,
+  floating: false,
+  areaEditing: false,
+};
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<LiveStreamState>) {
@@ -118,6 +157,7 @@ export function clearStreamNotice() {
 // ---------- host ----------
 
 let hostMedia: MediaStream | null = null;
+let hostTrack: MediaStreamTrack | null = null;
 let hostIce: RTCIceServer[] = [];
 const hostPeers = new Map<string, RTCPeerConnection>();
 
@@ -172,7 +212,13 @@ export async function goLive(opts: { title?: string; game?: string } = {}) {
   }
   hostMedia = media;
   const title = (opts.title || '').trim() || `${game} live`;
-  set({ host: { streamId: null, status: 'starting', title, game, viewers: 0, cropped, preview: media }, notice: '' });
+  hostTrack = track || null;
+  const canCrop = Boolean(cropTo && CropTargetCtor) && (cropped || !target);
+  set({
+    host: { streamId: null, status: 'starting', title, game, viewers: 0, cropped, area: cropped ? 'game' : 'tab', canCrop, preview: media },
+    notice: '',
+    ...emptyChat(),
+  });
   if (!send({ type: 'stream:start', title, game })) {
     stopHosting('Live connection is not ready. Try again in a moment.');
   }
@@ -185,7 +231,9 @@ export function stopHosting(notice = '') {
   hostPeers.clear();
   hostMedia?.getTracks().forEach((t) => t.stop());
   hostMedia = null;
-  set({ host: null, notice });
+  hostTrack = null;
+  removeAreaTarget();
+  set({ host: null, notice, areaEditing: false, ...(state.watch ? {} : { ...emptyChat(), floating: false }) });
 }
 
 async function offerTo(viewerId: string) {
@@ -216,6 +264,161 @@ async function offerTo(viewerId: string) {
   }
 }
 
+// ---------- changing what the stream shows, while live ----------
+
+export interface AreaRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const AREA_KEY = 'hd.stream.area';
+const AREA_ID = 'hd-stream-area-target';
+
+/** The streamer's own area, as shares of the window so it survives resizing. */
+export function readStreamArea(): AreaRect {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(AREA_KEY) || 'null') as AreaRect | null;
+    if (v && [v.x, v.y, v.w, v.h].every((n) => typeof n === 'number' && n >= 0 && n <= 1) && v.w > 0.05 && v.h > 0.05) return v;
+  } catch {
+    // fall through to the default
+  }
+  return { x: 0.2, y: 0.15, w: 0.6, h: 0.6 };
+}
+
+function areaTarget(): HTMLDivElement {
+  let el = document.getElementById(AREA_ID) as HTMLDivElement | null;
+  if (!el) {
+    el = document.createElement('div');
+    el.id = AREA_ID;
+    el.setAttribute('aria-hidden', 'true');
+    // Invisible and never in the way: it only marks the part of the tab that is streamed.
+    Object.assign(el.style, { position: 'fixed', pointerEvents: 'none', zIndex: '-1', background: 'transparent' });
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+function removeAreaTarget() {
+  document.getElementById(AREA_ID)?.remove();
+}
+
+/** Moves the invisible streamed area (and saves it), while the streamer drags or resizes its frame. */
+export function placeStreamArea(r: AreaRect, saveIt = false) {
+  const el = areaTarget();
+  Object.assign(el.style, {
+    left: `${r.x * 100}vw`,
+    top: `${r.y * 100}vh`,
+    width: `${r.w * 100}vw`,
+    height: `${r.h * 100}vh`,
+  });
+  if (saveIt) {
+    try {
+      window.localStorage.setItem(AREA_KEY, JSON.stringify(r));
+    } catch {
+      // Private mode: lasts for this visit only
+    }
+  }
+}
+
+/** Switches what viewers see without ending the stream. */
+export async function setStreamArea(area: StreamArea): Promise<void> {
+  const host = state.host;
+  const track = hostTrack as (MediaStreamTrack & { cropTo?: (t: unknown) => Promise<void> }) | null;
+  const CropTargetCtor = (window as unknown as { CropTarget?: { fromElement: (el: Element) => Promise<unknown> } }).CropTarget;
+  if (!host || !track || typeof track.cropTo !== 'function' || !CropTargetCtor) {
+    throw new Error('Changing the streamed area works in Chrome or Edge when you share this tab.');
+  }
+  if (area === 'tab') {
+    await track.cropTo(null);
+    if (document.getElementById(AREA_ID)) removeAreaTarget();
+    set({ host: { ...host, area, cropped: false }, areaEditing: false });
+    return;
+  }
+  let el: Element | null;
+  if (area === 'game') {
+    el = findStreamTarget();
+    if (!el) throw new Error('Open a game first, then pick Game.');
+  } else {
+    placeStreamArea(readStreamArea());
+    el = areaTarget();
+  }
+  await track.cropTo(await CropTargetCtor.fromElement(el));
+  if (area === 'game') removeAreaTarget();
+  set({ host: { ...host, area, cropped: true }, areaEditing: area === 'custom' });
+}
+
+export function setStreamAreaEditing(on: boolean) {
+  if (!state.host || state.host.area !== 'custom') on = false;
+  if (state.areaEditing !== on) set({ areaEditing: on });
+}
+
+// ---------- stream chat and floating window ----------
+
+function emptyChat() {
+  return { chat: [] as StreamChatMessage[], chatError: '', chatUnread: 0 };
+}
+
+/** The stream whose chat you are in: the one you watch, else the one you host. */
+export function chatStreamId(): string | null {
+  return state.watch?.streamId || state.host?.streamId || null;
+}
+
+export function sendStreamChat(text: string): boolean {
+  const streamId = chatStreamId();
+  const clean = text.trim();
+  if (!streamId || !clean) return false;
+  if (state.watch && state.watch.status === 'ended') {
+    set({ chatError: 'This stream has ended.' });
+    return false;
+  }
+  if (!send({ type: 'stream:chat', streamId, text: clean })) {
+    set({ chatError: 'Live connection is not ready. Try again in a moment.' });
+    return false;
+  }
+  if (state.chatError) set({ chatError: '' });
+  return true;
+}
+
+export function deleteStreamChat(messageId: string) {
+  const streamId = chatStreamId();
+  if (streamId) send({ type: 'stream:chat-delete', streamId, messageId });
+}
+
+export function markStreamChatSeen() {
+  if (state.chatUnread) set({ chatUnread: 0 });
+}
+
+export function clearStreamChatError() {
+  if (state.chatError) set({ chatError: '' });
+}
+
+export function setStreamFloating(floating: boolean) {
+  if (floating && !state.watch && !state.host) return;
+  if (state.floating !== floating) set({ floating });
+}
+
+// The live streams panel can be on screen in more than one place (chat room, Live tab). When the
+// last one closes while a stream is playing, the stream moves to the floating window and keeps going.
+let panelsOpen = 0;
+export function streamPanelMounted(): () => void {
+  panelsOpen += 1;
+  return () => {
+    panelsOpen -= 1;
+    window.setTimeout(() => {
+      if (panelsOpen === 0 && state.watch && state.watch.status !== 'ended' && !state.floating) set({ floating: true });
+    }, 0);
+  };
+}
+
+function onChatLine(line: StreamChatMessage) {
+  if (!line || line.streamId !== chatStreamId()) return;
+  if (state.chat.some((m) => m.id === line.id)) return;
+  const chat = [...state.chat, line].slice(-80);
+  set({ chat, chatUnread: line.userId === state.userId ? state.chatUnread : state.chatUnread + 1 });
+}
+
 // ---------- viewer ----------
 
 let viewerPc: RTCPeerConnection | null = null;
@@ -225,7 +428,7 @@ let viewerChain: Promise<unknown> = Promise.resolve();
 export function watchStream(streamId: string) {
   if (state.host?.streamId === streamId) return;
   closeViewer();
-  set({ watch: { streamId, status: 'connecting', media: null } });
+  set({ watch: { streamId, status: 'connecting', media: null }, ...emptyChat() });
   if (!send({ type: 'stream:join', streamId })) closeViewer('Live connection is not ready. Try again in a moment.', streamId);
 }
 
@@ -233,7 +436,7 @@ export function leaveStream() {
   const id = state.watch?.streamId;
   if (id) send({ type: 'stream:leave', streamId: id });
   closeViewer();
-  set({ watch: null });
+  set({ watch: null, ...(state.host ? {} : { ...emptyChat(), floating: false }) });
 }
 
 function closeViewer(message?: string, streamId?: string) {
@@ -315,7 +518,19 @@ export function handleStreamEvent(event: string, data: any): boolean {
       }
       return true;
     case 'stream:joined':
-      if (data?.streamId === state.watch?.streamId) viewerIce = Array.isArray(data?.iceServers) ? data.iceServers : [];
+      if (data?.streamId === state.watch?.streamId) {
+        viewerIce = Array.isArray(data?.iceServers) ? data.iceServers : [];
+        if (Array.isArray(data?.chat)) set({ chat: data.chat.slice(-80), chatUnread: 0 });
+      }
+      return true;
+    case 'stream:chat':
+      onChatLine(data as StreamChatMessage);
+      return true;
+    case 'stream:chat-deleted':
+      if (data?.streamId === chatStreamId()) set({ chat: state.chat.filter((m) => m.id !== data.messageId) });
+      return true;
+    case 'stream:chat-error':
+      if (!data?.streamId || data.streamId === chatStreamId()) set({ chatError: String(data?.error || 'Message not sent.') });
       return true;
     case 'stream:signal': {
       if (!data?.streamId || !data?.data) return true;
@@ -335,7 +550,14 @@ export function handleStreamEvent(event: string, data: any): boolean {
         for (const pc of hostPeers.values()) pc.close();
         hostPeers.clear();
         hostMedia = null;
-        set({ host: null, notice: data.reason && data.reason !== 'The streamer ended the stream.' ? String(data.reason) : '' });
+        hostTrack = null;
+        removeAreaTarget();
+        set({
+          areaEditing: false,
+          host: null,
+          notice: data.reason && data.reason !== 'The streamer ended the stream.' ? String(data.reason) : '',
+          ...(state.watch ? {} : { ...emptyChat(), floating: false }),
+        });
       } else if (data?.streamId === state.watch?.streamId) {
         closeViewer(String(data.reason || 'The stream ended.'));
       }

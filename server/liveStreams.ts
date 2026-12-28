@@ -7,7 +7,8 @@
 import crypto from 'node:crypto';
 import type { Request, Response, Router } from 'express';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
-import { ADMIN_EMAIL, store } from './store.ts';
+import { ADMIN_EMAIL, DEFAULT_SITE_SETTINGS, getUsdValue, store } from './store.ts';
+import { chatTimeoutMessage, isChatModerator } from './moderator.ts';
 import { broadcastEvent } from './rainEngine.ts';
 import { StreamHub, iceServersFromEnv, type StreamPeer } from './liveStreamsCore.ts';
 import type { UserRecord } from './types.ts';
@@ -104,6 +105,19 @@ export const streamHub = new StreamHub({
   iceServers: () => iceServersFromEnv(process.env),
   newId: () => crypto.randomBytes(6).toString('hex'),
   now: () => Date.now(),
+  // Stream chat follows the same rules as public chat: timeouts, chat switched off, funded wallet.
+  chatBlock: (id) => {
+    const u = store.users[id];
+    if (!u) return 'Sign in to chat.';
+    const timedOut = chatTimeoutMessage(id);
+    if (timedOut) return timedOut;
+    if (!(store.rainConfig.siteSettings || DEFAULT_SITE_SETTINGS).chatEnabled) return 'Chat is temporarily muted by Admin.';
+    const funded =
+      u.hasDeposited || getUsdValue(u.balances) > 0 || (u.rainBalanceUsdt || 0) > 0 || (u.bonusBalanceUsdt || 0) > 0;
+    if (!funded) return 'Deposit or hold a funded Main, Rain, or Bonus wallet balance to chat.';
+    return null;
+  },
+  isModerator: (id) => isChatModerator(id),
 });
 
 /** Called once per new /ws socket. Returns the helpers server.ts needs for that socket. */

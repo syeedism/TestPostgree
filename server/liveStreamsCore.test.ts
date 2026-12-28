@@ -120,3 +120,73 @@ test('TURN servers come from env when set', () => {
   const s = iceServersFromEnv({ STREAM_TURN_URL: 'turn:a:3478, turns:a:5349', STREAM_TURN_USERNAME: 'u', STREAM_TURN_CREDENTIAL: 'p' });
   assert.deepEqual(s[1], { urls: ['turn:a:3478', 'turns:a:5349'], username: 'u', credential: 'p' });
 });
+
+test('stream chat reaches the streamer and its viewers only, keeps history, and follows chat rules', () => {
+  const sent: Array<{ to: string; event: string; data: any }> = [];
+  let n = 0;
+  let clock = 10_000;
+  const users: Record<string, { id: string; username: string; suspended?: boolean }> = {
+    admin: { id: 'admin', username: 'Admin' },
+    ann: { id: 'ann', username: 'Ann' },
+    bob: { id: 'bob', username: 'Bob' },
+    cat: { id: 'cat', username: 'Cat' },
+    mo: { id: 'mo', username: 'Mo' },
+    poor: { id: 'poor', username: 'Poor' },
+  };
+  const hub = new StreamHub({
+    maxViewers: 5,
+    canStream: (id) => id === 'ann',
+    findUser: (id) => users[id],
+    isAdmin: (id) => id === 'admin',
+    broadcast: () => null,
+    iceServers: () => [],
+    newId: () => `id${++n}`,
+    now: () => clock,
+    chatBlock: (id) => (id === 'poor' ? 'Deposit first.' : null),
+    isModerator: (id) => id === 'mo',
+  });
+  const peer = (peerId: string, userId?: string) =>
+    hub.addPeer({ peerId, userId, send: (event, data) => sent.push({ to: peerId, event, data }) });
+  const got = (to: string, event: string) => sent.filter((m) => m.to === to && m.event === event);
+  peer('h', 'ann');
+  hub.handle('h', { type: 'stream:start' });
+  const id = hub.list()[0].id;
+  for (const [p, u] of [['v1', 'bob'], ['mod', 'mo'], ['ad', 'admin'], ['pp', 'poor']] as const) {
+    peer(p, u);
+    hub.handle(p, { type: 'stream:join', streamId: id });
+  }
+  peer('out', 'cat');
+
+  hub.handle('out', { type: 'stream:chat', streamId: id, text: 'hi' });
+  assert.match(sent.at(-1)!.data.error, /Watch the stream/);
+
+  hub.handle('v1', { type: 'stream:chat', streamId: id, text: '  nice   spin ' });
+  for (const p of ['h', 'v1', 'mod', 'ad', 'pp']) assert.equal(got(p, 'stream:chat').length, 1);
+  assert.equal(got('out', 'stream:chat').length, 0);
+  assert.equal(got('h', 'stream:chat')[0].data.text, 'nice spin');
+
+  hub.handle('v1', { type: 'stream:chat', streamId: id, text: 'again' });
+  assert.match(got('v1', 'stream:chat-error').at(-1)!.data.error, /Slow down/);
+  clock += 2000;
+
+  hub.handle('pp', { type: 'stream:chat', streamId: id, text: 'yo' });
+  assert.equal(got('pp', 'stream:chat-error').at(-1)!.data.error, 'Deposit first.');
+
+  hub.handle('h', { type: 'stream:chat', streamId: id, text: 'thanks' });
+  assert.equal(got('v1', 'stream:chat').at(-1)!.data.isHost, true);
+  hub.handle('ad', { type: 'stream:chat', streamId: id, text: 'welcome' });
+  assert.equal(got('v1', 'stream:chat').at(-1)!.data.username, 'ADMIN');
+
+  peer('late', 'cat');
+  hub.handle('late', { type: 'stream:join', streamId: id });
+  assert.deepEqual(got('late', 'stream:joined')[0].data.chat.map((m: any) => m.text), ['nice spin', 'thanks', 'welcome']);
+
+  const firstId = got('h', 'stream:chat')[0].data.id;
+  hub.handle('v1', { type: 'stream:chat-delete', streamId: id, messageId: firstId });
+  assert.match(got('v1', 'stream:chat-error').at(-1)!.data.error, /Only the streamer/);
+  hub.handle('mod', { type: 'stream:chat-delete', streamId: id, messageId: firstId });
+  assert.equal(got('late', 'stream:chat-deleted')[0].data.messageId, firstId);
+
+  hub.handle('v1', { type: 'stream:chat', streamId: id, text: 'x'.repeat(201) });
+  assert.match(got('v1', 'stream:chat-error').at(-1)!.data.error, /under 200/);
+});
