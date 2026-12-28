@@ -1,4 +1,5 @@
 import { accrueAffiliateWager } from './affiliate.ts';
+import { noteGamePlayer } from './gamePlayers.ts';
 import { maybePayVipUpgrade } from './vipUpgrade.ts';
 import { accrueRakeback } from './rakeback.ts';
 import crypto from 'node:crypto';
@@ -266,6 +267,7 @@ function finalizeBetRecord(params: {
     createdAt: now,
   };
 
+  noteGamePlayer(String(params.game), params.user.id, now);
   if (!params.silent) {
     store.bets.unshift(record);
     if (store.bets.length > 200) {
@@ -699,6 +701,7 @@ export async function playOriginalsBatch(
     gameData: { batch: true, count: played, wins, losses, pushes, perBet: betAmount, firstNonce, lastNonce, params, houseEdge, biggestMultiplier: biggest },
     createdAt: now,
   };
+  noteGamePlayer(String(record.game), user.id, now);
   store.bets.unshift(record);
   if (store.bets.length > 200) store.bets.length = 200;
   await saveAndSyncPlayer(user, record);

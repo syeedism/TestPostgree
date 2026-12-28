@@ -207,3 +207,35 @@
   background: linear-gradient(135deg, #e879f9, #38bdf8 55%, #f4c364);
   box-shadow: 0 0 14px -3px rgba(232, 121, 249, 0.8);
 }
+
+/* HOURGINALS tiles: the game's poster art sits behind the icon and label at medium opacity. */
+.hd-nav-tile-art { isolation: isolate; background: linear-gradient(160deg, color-mix(in srgb, var(--tile-c) 55%, #120a1e), color-mix(in srgb, var(--tile-c) 22%, #0b0712)); }
+.hd-nav-tile > .hd-tile-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hd-nav-tile-art > svg:not(.hd-tile-art) { color: #fff; background: color-mix(in srgb, #000 28%, transparent); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.hd-nav-tile-art > span:not(.hd-tile-badge) { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 8px rgba(0, 0, 0, 0.45); }
+/* Desktop list rows: a faded strip of the same art on the right. */
+.hd-row-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
+  width: 58%;
+  height: 100%;
+  opacity: 0.32;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to left, #000 35%, transparent);
+  mask-image: linear-gradient(to left, #000 35%, transparent);
+}

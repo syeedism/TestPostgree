@@ -6,7 +6,9 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, Heart, Hour
 import { useMyGames } from '../lib/useMyGames';
 import { LoanPanel } from './LoanPanel';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
-import { HOURGINALS_GAMES, type HourginalsCategory } from '../data/hourginals';
+import { HOURGINALS_GAMES } from '../data/hourginals';
+import { OriginalThumb } from './OriginalThumb';
+import { useGamePlayers } from '../lib/useGamePlayers';
 import type { ClientUser, GameType, SiteSettings } from '../types';
 
 export type CategoryId = 'original' | 'pvp' | 'studio' | 'loan';
@@ -22,13 +24,6 @@ interface Props {
   onCategoryChange: (c: CategoryId | null) => void;
 }
 
-const CATEGORY_HUE: Record<HourginalsCategory, [string, string]> = {
-  originals: ['#E5A93C', '#7a3f12'],
-  arcade: ['#E55B4D', '#4a1511'],
-  instant: ['#2EC486', '#0d3a2a'],
-  cards: ['#8A7CFF', '#1f1a4d'],
-  table: ['#D98BE0', '#40163f'],
-};
 
 /** One shared observer: tiles scrolled out of view get data-inview="false" and their animations pause. */
 const inViewObserver =
@@ -116,6 +111,7 @@ function GameTile({
   disabled,
   onClick,
   fav,
+  poster,
 }: {
   name: string;
   meta: string;
@@ -123,6 +119,8 @@ function GameTile({
   art: ReactNode;
   disabled?: boolean;
   onClick?: () => void;
+  /** The art already carries the name and any badge, so the text bar under it is left out. */
+  poster?: boolean;
   /** Shown for signed-in players: a heart in the tile's top-left corner. */
   fav?: { on: boolean; onToggle: () => void };
 }) {
@@ -131,17 +129,18 @@ function GameTile({
       type="button"
       disabled={disabled}
       onClick={onClick}
+      aria-label={poster ? `${name}, ${meta}` : undefined}
       className={`hg-card group relative block w-full overflow-hidden rounded-xl border border-stone-200 bg-white text-left sm:rounded-2xl dark:border-[var(--hd-line)] dark:bg-night-900 ${
         disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:border-amber-500/55'
       }`}
     >
       {art}
-      {badge ? (
+      {poster ? null : badge ? (
         <span className="absolute right-1.5 top-1.5 rounded-full bg-black/70 px-1.5 py-0.5 font-mono text-[8px] font-bold text-amber-300 sm:right-2 sm:top-2 sm:px-2 sm:text-[10px]">
           {badge}
         </span>
       ) : null}
-      <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
+      {poster ? null : <div className="flex items-center justify-between gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
         <div className="min-w-0">
           <div className="truncate font-display text-[11px] font-bold leading-tight text-stone-950 sm:text-sm dark:text-white">{name}</div>
           <div className="truncate text-[9px] text-stone-500 sm:text-[11px] dark:text-stone-400">{meta}</div>
@@ -151,7 +150,7 @@ function GameTile({
         ) : (
           <ArrowRight className="hidden h-3.5 w-3.5 shrink-0 text-stone-400 transition-all sm:block group-hover:translate-x-0.5 group-hover:text-amber-500" />
         )}
-      </div>
+      </div>}
     </button>
   );
   if (!fav) return tile;
@@ -203,30 +202,6 @@ function LudoArt() {
         ))}
       </div>
       <Sparks n={3} />
-    </ArtFrame>
-  );
-}
-
-function IconArt({
-  Icon,
-  hue,
-  delay,
-  image,
-  soon,
-}: {
-  Icon: LucideIcon;
-  hue: [string, string];
-  delay: number;
-  image?: string;
-  soon?: boolean;
-}) {
-  return (
-    <ArtFrame a={hue[0]} b={hue[1]} delay={delay} soon={soon}>
-      {image ? <img src={image} alt="" loading="lazy" /> : null}
-      <div className="hg-icon">
-        <Icon strokeWidth={1.6} />
-      </div>
-      <Sparks />
     </ArtFrame>
   );
 }
@@ -582,10 +557,10 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   // Favorites and recently played, for signed-in players only.
   const { favorites, recent, toggleFavorite } = useMyGames(user?.id, user?.balances?.USDT);
   const favFor = (g: GameType) => (user ? { on: favorites.includes(g), onToggle: () => void toggleFavorite(g) } : undefined);
-  const catalog = new Map<string, { name: string; meta: string; art: ReactNode; badge?: string }>();
-  HOURGINALS_GAMES.forEach((g, i) => {
-    if (g.appGame && !catalog.has(g.appGame))
-      catalog.set(g.appGame, { name: g.name, meta: g.tagline, art: <IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} /> });
+  const players = useGamePlayers();
+  const catalog = new Map<string, { name: string; meta: string; art: ReactNode; badge?: string; origId?: string }>();
+  HOURGINALS_GAMES.forEach((g) => {
+    if (g.appGame && !catalog.has(g.appGame)) catalog.set(g.appGame, { name: g.name, meta: g.tagline, art: null, origId: g.id });
   });
   for (const e of studioEntries()) if (!catalog.has(e.game)) catalog.set(e.game, { name: e.name, meta: e.meta, art: e.art, badge: e.badge });
   if (!catalog.has('poker')) catalog.set('poker', { name: 'PvP Poker', meta: "Hold'em · Tourneys", art: <PokerArt />, badge: 'PvP' });
@@ -603,7 +578,8 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
               meta={paused ? 'Paused' : c.meta}
               badge={paused ? 'PAUSED' : c.badge}
               disabled={paused && !user?.isAdmin}
-              art={c.art}
+              art={c.origId ? <OriginalThumb id={c.origId} name={c.name} players={players[id]} badge={paused ? 'PAUSED' : undefined} /> : c.art}
+              poster={Boolean(c.origId)}
               fav={favFor(g)}
               onClick={() => launch(g)}
             />
@@ -616,16 +592,20 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   const liveOriginals = HOURGINALS_GAMES.filter((g) => g.appGame).length;
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
-  const results: Array<{ key: string; name: string; meta: string; game: GameType; art: ReactNode; blocked: boolean }> = q
+  const results: Array<{ key: string; name: string; meta: string; game: GameType; art: ReactNode; blocked: boolean; poster?: boolean }> = q
     ? [
-        ...HOURGINALS_GAMES.filter((g) => g.appGame && `${g.name} ${g.category}`.toLowerCase().includes(q)).map((g, i) => ({
-          key: g.id,
-          name: g.name,
-          meta: g.tagline,
-          game: g.appGame as GameType,
-          blocked: isPaused(g.appGame as GameType),
-          art: <IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} />,
-        })),
+        ...HOURGINALS_GAMES.filter((g) => g.appGame && `${g.name} ${g.category}`.toLowerCase().includes(q)).map((g) => {
+          const blocked = isPaused(g.appGame as GameType);
+          return {
+            key: g.id,
+            name: g.name,
+            meta: g.tagline,
+            game: g.appGame as GameType,
+            blocked,
+            poster: true,
+            art: <OriginalThumb id={g.id} name={g.name} players={players[g.appGame as string]} badge={blocked ? 'PAUSED' : undefined} />,
+          };
+        }),
         ...studioEntries()
           .filter((e) => `${e.name} ${e.meta} studio slot`.toLowerCase().includes(q))
           .map((e) => ({ key: e.game, name: e.name, meta: e.meta, game: e.game, blocked: isPaused(e.game), art: e.art })),
@@ -682,6 +662,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                   meta={r.blocked && !user?.isAdmin ? 'Paused' : r.meta}
                   disabled={r.blocked && !user?.isAdmin}
                   art={r.art}
+                  poster={r.poster}
                   fav={favFor(r.game)}
                   onClick={() => launch(r.game)}
                 />
@@ -706,7 +687,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
             </GameRow>
           ) : null}
           <GameRow title="HOURGINALS" hint={`${liveOriginals} provably fair originals`} onViewAll={() => openCategory('original')}>
-            {HOURGINALS_GAMES.filter((g) => g.appGame).map((g, i) => {
+            {HOURGINALS_GAMES.filter((g) => g.appGame).map((g) => {
               const paused = isPaused(g.appGame as GameType);
               return (
                 <RowItem key={g.id}>
@@ -716,7 +697,8 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                     disabled={paused && !user?.isAdmin}
                     fav={favFor(g.appGame as GameType)}
                     onClick={() => launch(g.appGame as GameType)}
-                    art={<IconArt Icon={g.icon} hue={CATEGORY_HUE[g.category]} delay={(i % 7) * 0.35} image={g.image} />}
+                    poster
+                    art={<OriginalThumb id={g.id} name={g.name} players={players[g.appGame as string]} badge={paused ? 'PAUSED' : undefined} />}
                   />
                 </RowItem>
               );
@@ -756,7 +738,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
       {!query.trim() && open === 'original' && (
         <CategoryPage title="HOURGINALS" hint="Provably fair originals made for HourDrop" onBack={closeCategory}>
           <div className={grid}>
-            {HOURGINALS_GAMES.map((g, i) => {
+            {HOURGINALS_GAMES.map((g) => {
               const live = g.appGame !== null;
               const paused = live && isPaused(g.appGame as GameType);
               const blocked = !live || (paused && !user?.isAdmin);
@@ -769,12 +751,13 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
                   disabled={blocked}
                   fav={live ? favFor(g.appGame as GameType) : undefined}
                   onClick={live ? () => launch(g.appGame as GameType) : undefined}
+                  poster
                   art={
-                    <IconArt
-                      Icon={g.icon}
-                      hue={CATEGORY_HUE[g.category]}
-                      delay={(i % 7) * 0.35}
-                      image={g.image}
+                    <OriginalThumb
+                      id={g.id}
+                      name={g.name}
+                      players={live ? players[g.appGame as string] : undefined}
+                      badge={!live ? 'SOON' : paused ? 'PAUSED' : undefined}
                       soon={!live}
                     />
                   }

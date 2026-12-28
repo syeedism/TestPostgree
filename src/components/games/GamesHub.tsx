@@ -17,6 +17,8 @@ import {
 import { soundFX } from '../../lib/sound';
 import aurumHeroImg from '../../assets/images/aurum_hero_banner_1797763246171.jpg';
 import { HOURGINALS_CATEGORIES, HOURGINALS_GAMES, type HourginalsCategory } from '../../data/hourginals';
+import { OriginalThumb } from '../OriginalThumb';
+import { useGamePlayers } from '../../lib/useGamePlayers';
 import type {
   BetRecord,
   ClientUser,
@@ -68,6 +70,7 @@ export function GamesHub({
   const [muted, setMuted] = useState(soundFX.muted);
   const [category, setCategory] = useState<'all' | HourginalsCategory>('all');
   const [query, setQuery] = useState('');
+  const players = useGamePlayers();
   const visibleGames = HOURGINALS_GAMES.filter(
     (g) =>
       (category === 'all' || g.category === category) &&
@@ -211,7 +214,6 @@ export function GamesHub({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {visibleGames.map((game, index) => {
-            const Icon = game.icon;
             const appGame = game.appGame;
             const isPaused = appGame ? Boolean(siteSettings?.disabledGames?.includes(appGame)) : false;
             const locked = !appGame || (isPaused && !user?.isAdmin);
@@ -221,37 +223,19 @@ export function GamesHub({
                 type="button"
                 disabled={locked}
                 onClick={() => appGame && openGame(appGame)}
+                aria-label={`${game.name}, max ${game.maxMultiplier}${!appGame ? ', coming soon' : isPaused ? ', paused' : ''}`}
                 style={{ animationDelay: `${index * 25}ms` }}
-                className={`group relative overflow-hidden text-left rounded-xl border border-night-750 bg-night-900 animate-card-enter transition-colors ${
+                className={`hg-card group relative overflow-hidden text-left rounded-xl border border-night-750 bg-night-900 animate-card-enter transition-colors ${
                   locked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-amber-500/50'
                 }`}
               >
-                <div className="relative h-28 sm:h-32 bg-[radial-gradient(circle_at_50%_40%,#1E284A_0%,#121A33_70%)] flex items-center justify-center overflow-hidden">
-                  {game.image ? (
-                    <img src={game.image} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                  ) : (
-                    <Icon className="w-10 h-10 text-amber-500/80 transition-transform duration-200 group-hover:scale-110" />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-night-900 via-transparent to-transparent" />
-                  {!appGame && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-night-950/85 border border-night-750 text-[10px] font-mono text-mist-400">
-                      Coming soon
-                    </span>
-                  )}
-                  {isPaused && (
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-night-950/85 border border-[#E55B4D]/40 text-[10px] font-mono text-[#E55B4D]">
-                      Paused
-                    </span>
-                  )}
-                </div>
-                <div className="p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-semibold text-white truncate">{game.name}</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-mist-400 mt-0.5 truncate">
-                    Max {game.maxMultiplier}
-                  </div>
-                </div>
+                <OriginalThumb
+                  id={game.id}
+                  name={game.name}
+                  players={appGame ? players[appGame] : undefined}
+                  badge={!appGame ? 'SOON' : isPaused ? 'PAUSED' : undefined}
+                  soon={!appGame}
+                />
               </button>
             );
           })}

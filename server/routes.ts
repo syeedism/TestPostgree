@@ -133,6 +133,7 @@ import { registerAppReleaseRoutes } from './appRelease.ts';
 import { registerUserNotificationRoutes } from './userNotifications.ts';
 import { registerPlayerTimerRoutes } from './playerTimers.ts';
 import { registerMaintenanceGameRoutes } from './maintenanceGames.ts';
+import { registerGamePlayerRoutes } from './gamePlayers.ts';
 import { addressStatus, decideAddress, registerKycAddressRoutes, saveAegtAddress } from './kycAddress.ts';
 import { imageWarnings } from './imageCheck.ts';
 import { aegtEnabled, aegtNote, aegtReasons, createAegtSession, recordAegt, startAegt } from './aegt.ts';
@@ -943,6 +944,7 @@ export function createApiRouter() {
     appendAdminLog({ adminEmail, action, targetUserId: user.id, targetUsername: user.username, reason })
   );
   registerMaintenanceGameRoutes(router, requireAuth);
+  registerGamePlayerRoutes(router);
   const supportDeskView = (u: UserRecord) => {
     const txs = store.transactions.filter((t) => t.userId === u.id);
     return {
