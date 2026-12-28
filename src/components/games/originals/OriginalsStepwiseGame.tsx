@@ -77,7 +77,7 @@ function OriginalsStepwiseInner({
   const [settleLock, setSettleLock] = useState(false);
   const setWalletType = onWalletTypeChange ?? setInternalWalletType;
 
-  const [betAmount, setBetAmount] = useState('10.0000');
+  const [betAmount, setBetAmount] = useState('0.1000');
   const [mines, setMines] = useState(3);
   const [difficulty, setDifficulty] = useState(kitId === 'chicken' ? 'medium' : kitId === 'snakes' ? 'medium' : 'medium');
   const [session, setSession] = useState<Session | null>(null);
