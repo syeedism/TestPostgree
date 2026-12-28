@@ -420,6 +420,17 @@ export function ChatSidebar({
     window.setTimeout(go, 400);
   }, []);
 
+  // The feeds mount again each time chat opens (phone drawer, side panel, chat room), while the tab stays the
+  // same, so also jump whenever a feed element appears.
+  const setPublicFeed = useCallback((el: HTMLDivElement | null) => {
+    publicFeedRef.current = el;
+    if (el) jumpToBottom(el);
+  }, [jumpToBottom]);
+  const setSupportFeed = useCallback((el: HTMLDivElement | null) => {
+    supportFeedRef.current = el;
+    if (el) jumpToBottom(el);
+  }, [jumpToBottom]);
+
   useEffect(() => {
     if (activeTab === 'public') jumpToBottom(publicFeedRef.current);
   }, [activeTab, jumpToBottom]);
@@ -1557,7 +1568,7 @@ export function ChatSidebar({
 
           {/* Live Public Messages Feed */}
           <div
-            ref={publicFeedRef}
+            ref={setPublicFeed}
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2.5"
           >
             {safeMessages.map((m) => {
@@ -2572,7 +2583,7 @@ export function ChatSidebar({
               )}
 
               <div
-                ref={supportFeedRef}
+                ref={setSupportFeed}
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2.5"
               >
                 {activeSupportFeed.length === 0 ? (
