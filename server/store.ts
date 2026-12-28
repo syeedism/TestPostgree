@@ -138,6 +138,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceUpdates: [],
   maintenanceJobs: [],
   maintenanceShowBadge: true,
+  maintenanceTheme: 'ember',
   maintenanceMessage:
     'Platform maintenance is currently in progress. Gaming and cashier actions are temporarily paused.',
   registrationsOpen: true,
@@ -479,6 +480,10 @@ export function sanitizeSiteSettings(
       : Array.isArray(prev.maintenanceJobs)
         ? prev.maintenanceJobs
         : [],
+    maintenanceTheme:
+      r.maintenanceTheme === 'midnight' || r.maintenanceTheme === 'ember' || r.maintenanceTheme === 'emerald' || r.maintenanceTheme === 'violet'
+        ? r.maintenanceTheme
+        : prev.maintenanceTheme ?? 'ember',
     maintenanceShowBadge:
       typeof r.maintenanceShowBadge === 'boolean' ? r.maintenanceShowBadge : prev.maintenanceShowBadge ?? true,
     registrationsOpen:

@@ -343,6 +343,8 @@ export interface SiteSettings {
   maintenanceJobs?: MaintenanceJob[];
   /** Show the AEGT Verified badge on the maintenance poster. */
   maintenanceShowBadge?: boolean;
+  /** Colour theme of the maintenance poster. */
+  maintenanceTheme?: 'midnight' | 'ember' | 'emerald' | 'violet';
   registrationsOpen: boolean;
   chatEnabled: boolean;
   botsEnabled: boolean;

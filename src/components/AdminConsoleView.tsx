@@ -5383,6 +5383,7 @@ export function AdminConsoleView({
                           maintenanceHeadline: 'FINAL UPGRADE',
                           maintenanceComebackAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
                           maintenanceShowBadge: true,
+                          maintenanceTheme: 'midnight',
                           maintenanceJobs: FINAL_UPGRADE_JOBS.map((text, i) => ({ id: `final-${i + 1}`, text, done: false })),
                         }))
                       }
@@ -5454,6 +5455,21 @@ export function AdminConsoleView({
                         onChange={(e) => setSiteDraft((p) => ({ ...p, maintenanceShowBadge: e.target.checked }))}
                       />
                       Show the AEGT Verified badge on the poster
+                    </label>
+                    <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                      Poster colours
+                      <select
+                        value={siteDraft.maintenanceTheme ?? 'ember'}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({ ...p, maintenanceTheme: e.target.value as NonNullable<typeof p.maintenanceTheme> }))
+                        }
+                        className="bg-slate-50 dark:bg-night-950 border border-slate-200 dark:border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-900 dark:text-white"
+                      >
+                        <option value="midnight">Midnight gold</option>
+                        <option value="ember">Ember</option>
+                        <option value="emerald">Emerald</option>
+                        <option value="violet">Neon violet</option>
+                      </select>
                     </label>
                   </div>
                 </div>
