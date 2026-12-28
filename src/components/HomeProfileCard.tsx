@@ -1,5 +1,4 @@
-import { Crown, Wallet } from 'lucide-react';
-import { requestProfileTab } from './ProfileView';
+import { Crown } from 'lucide-react';
 import { resolveVipStatus } from '../lib/vip';
 import type { ClientUser } from '../types';
 import type { AppSectionId } from './AppSidebar';
@@ -17,7 +16,7 @@ const money = (n: number) =>
   `$${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
 /** Home page hero for signed-in players: who they are, their VIP climb, and the sand running to the next rain. */
-export function HomeProfileCard({ user, onNavigateSection, onOpenTournament }: HomeProfileCardProps) {
+export function HomeProfileCard({ user, onOpenTournament }: HomeProfileCardProps) {
   const vip = resolveVipStatus(user.wagerCompletedUsd, user.vipBadgeOverride);
   const nextStyle = vip.nextTier ? VIP_TIER_STYLES[vip.nextTier.id] : null;
   const barColor = (nextStyle ?? (vip.tier ? VIP_TIER_STYLES[vip.tier.id] : null))?.solid ?? 'bg-amber-500';
@@ -76,21 +75,6 @@ export function HomeProfileCard({ user, onNavigateSection, onOpenTournament }: H
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => onNavigateSection?.('wallet')} className="hd-cta h-10 px-4 text-[13px]">
-              <Wallet className="h-4 w-4" /> Wallet
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                requestProfileTab('vip');
-                onNavigateSection?.('profile');
-              }}
-              className="inline-flex h-10 items-center gap-2 rounded-[0.8rem] border border-white/15 bg-white/[0.04] px-4 text-[13px] font-semibold text-white hover:border-violet-300/60"
-            >
-              <Crown className="h-4 w-4 text-violet-300" /> VIP Club
-            </button>
-          </div>
         </div>
 
         {onOpenTournament && (

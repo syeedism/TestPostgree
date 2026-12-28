@@ -220,7 +220,7 @@ export function NotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl shadow-2xl z-50 overflow-hidden">
+        <div data-motion="drop" className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-night-900 border border-stone-200 dark:border-[var(--hd-line)] rounded-xl shadow-2xl z-50 overflow-hidden">
           <div className="px-4 py-3 border-b border-stone-200 dark:border-[var(--hd-line)] flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-900 dark:text-white">Notifications Center</span>
             <button

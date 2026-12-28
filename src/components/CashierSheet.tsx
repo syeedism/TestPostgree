@@ -121,7 +121,7 @@ function Dropdown<T extends string>({
         )}
       </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-2xl dark:border-white/[0.1] dark:bg-night-850">
+        <div data-motion="drop" className="absolute left-0 right-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-2xl dark:border-white/[0.1] dark:bg-night-850">
           {options.map((o) => (
             <button
               key={o}
@@ -265,7 +265,7 @@ export function CashierSheet({
       closeTimer.current = null;
       setClosing(false);
       onClose();
-    }, 200);
+    }, 240);
   }, [closing, onClose]);
 
   useEffect(() => () => {
@@ -852,7 +852,7 @@ export function CashierSheet({
         aria-modal="true"
         aria-labelledby="cashier-sheet-title"
         data-testid="cashier-sheet"
-        className={`hd-cashier flex max-h-[92dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[1.6rem] border border-stone-200 bg-white shadow-2xl dark:border-white/[0.08] dark:bg-[#15161c] sm:rounded-[1.6rem] ${closing ? 'animate-wallet-detail-out' : 'animate-wallet-detail-in'}`}
+        className={`hd-cashier flex max-h-[92dvh] w-full max-w-[440px] flex-col overflow-hidden rounded-t-[1.6rem] border border-stone-200 bg-white shadow-2xl dark:border-white/[0.08] dark:bg-[#15161c] sm:rounded-[1.6rem] ${closing ? 'hd-cashier-out' : 'hd-cashier-in'}`}
       >
         <div className="shrink-0 px-4 pb-3 pt-4">
           <div className="flex items-center gap-2">
