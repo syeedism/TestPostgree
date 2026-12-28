@@ -1,8 +1,21 @@
 import type { ChainCode } from '../lib/chains';
 
-/** Round coin marks drawn in-house (simple shapes, no third-party artwork). */
+/** Official coin and network logos, bundled locally (see public/assets/crypto/README.md). */
+const LOGO: Record<string, string> = {
+  BNB: '/assets/crypto/bnb.svg',
+  SOL: '/assets/crypto/sol.svg',
+  TRX: '/assets/crypto/trx.svg',
+  ETH: '/assets/crypto/eth.svg',
+};
+
+function LogoImg({ src, size }: { src: string; size: number }) {
+  return <img src={src} width={size} height={size} alt="" aria-hidden="true" draggable={false} className="shrink-0 rounded-full" style={{ width: size, height: size }} />;
+}
+
+/** Round coin marks: BNB, SOL, TRX and ETH use their official logos; USDT and USDC are drawn here. */
 export function CoinIcon({ coin, size = 36 }: { coin: string; size?: number }) {
   const c = coin.toUpperCase();
+  if (LOGO[c]) return <LogoImg src={LOGO[c]} size={size} />;
   const common = { width: size, height: size, viewBox: '0 0 40 40', 'aria-hidden': true as const };
   if (c === 'USDT') {
     return (
@@ -22,40 +35,6 @@ export function CoinIcon({ coin, size = 36 }: { coin: string; size?: number }) {
       </svg>
     );
   }
-  if (c === 'SOL') {
-    return (
-      <svg {...common}>
-        <defs>
-          <linearGradient id="hd-sol-g" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stopColor="#9945FF" />
-            <stop offset="1" stopColor="#19FB9B" />
-          </linearGradient>
-        </defs>
-        <circle cx="20" cy="20" r="20" fill="#14121c" />
-        <g fill="url(#hd-sol-g)">
-          <path d="M13.4 25.2h14.9l-2.6 2.7H10.8z" />
-          <path d="M13.4 12.1h14.9l-2.6 2.7H10.8z" />
-          <path d="M25.7 18.6H10.8l2.6 2.7h14.9z" />
-        </g>
-      </svg>
-    );
-  }
-  if (c === 'BNB') {
-    return (
-      <svg {...common}>
-        <circle cx="20" cy="20" r="20" fill="#F3BA2F" />
-        <text x="20" y="24.6" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1E2026" fontFamily="sans-serif">BNB</text>
-      </svg>
-    );
-  }
-  if (c === 'TRX') {
-    return (
-      <svg {...common}>
-        <circle cx="20" cy="20" r="20" fill="#E5262C" />
-        <path d="M10.5 11.5l19 4.4-11 14.6zm3.2 2.4l4.9 12.4.7-8.6zm6.9 3.9l-.7 8.4 6.5-8.7zm-.2-1.3l5.5 1.1-8.6-3.3z" fill="#fff" />
-      </svg>
-    );
-  }
   return (
     <svg {...common}>
       <circle cx="20" cy="20" r="20" fill="#475569" />
@@ -66,23 +45,14 @@ export function CoinIcon({ coin, size = 36 }: { coin: string; size?: number }) {
   );
 }
 
-const CHAIN_COLORS: Record<ChainCode, string> = {
-  ERC20: '#627EEA',
-  BEP20: '#F3BA2F',
-  TRC20: '#E5262C',
-  SOL: '#9945FF',
+const CHAIN_LOGO: Record<ChainCode, string> = {
+  ERC20: LOGO.ETH,
+  BEP20: LOGO.BNB,
+  TRC20: LOGO.TRX,
+  SOL: LOGO.SOL,
 };
 
-/** Small round network mark used in the network picker. */
+/** Small round network logo used in the network picker. */
 export function ChainIcon({ chain, size = 20 }: { chain: ChainCode; size?: number }) {
-  const label = chain === 'ERC20' ? 'E' : chain === 'BEP20' ? 'B' : chain === 'TRC20' ? 'T' : 'S';
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white"
-      style={{ width: size, height: size, background: CHAIN_COLORS[chain], fontSize: Math.round(size * 0.5) }}
-    >
-      {label}
-    </span>
-  );
+  return <LogoImg src={CHAIN_LOGO[chain]} size={size} />;
 }
