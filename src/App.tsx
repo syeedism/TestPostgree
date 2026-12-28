@@ -68,6 +68,7 @@ import { HomeView } from './components/HomeView';
 import { GamesHub } from './components/games/GamesHub';
 import MaintenancePage from './components/MaintenancePage';
 import { FooterInfoModal, type FooterPageKey } from './components/FooterInfoModal';
+import { AegtVerifiedBadge } from './components/AegtVerifiedBadge';
 import { GameWindow } from './components/games/GameWindow';
 import { FloatingGameWindows, MAX_FLOATING_GAMES } from './components/games/FloatingGameWindows';
 import { RainView } from './components/RainView';
@@ -1412,9 +1413,11 @@ export default function App() {
                   className="w-full h-full object-cover"
                 />
               </span>
-              <span className="hd-wordmark text-lg hidden min-[380px]:inline">{siteSettings.siteName || 'HourDrop'}</span>
+              {/* Signed-in phones also show the bell and profile, so the wordmark gives way to the AEGT badge there. */}
+              <span className={`hd-wordmark text-lg hidden ${user ? 'sm:inline' : 'min-[380px]:inline'}`}>{siteSettings.siteName || 'HourDrop'}</span>
             </button>
             <div className="hidden md:block hd-wordmark text-xl truncate">{SECTION_TITLES[section] ?? 'HourDrop'}</div>
+            <AegtVerifiedBadge size="compact" />
           </div>
 
           {user && (
@@ -1926,6 +1929,7 @@ export default function App() {
                   </span>
                 ))}
               </div>
+              <AegtVerifiedBadge className="self-start lg:self-auto" />
             </div>
             <p className="mt-6 text-[11px]">© {new Date().getFullYear()} {siteSettings.siteName || 'HourDrop'}. Play responsibly.</p>
           </footer>
