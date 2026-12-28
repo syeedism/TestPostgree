@@ -260,11 +260,136 @@ export function AppSidebar({
         </button>
       );
     };
+    /** One square tile: icon over a short label, used by the grid layout. */
+    const tile = (
+      key: string,
+      label: string,
+      Icon: typeof Home,
+      onClick: () => void,
+      opts: { current?: boolean; badge?: string; color?: string; disabled?: boolean; dim?: boolean } = {}
+    ) => (
+      <button
+        key={key}
+        type="button"
+        onClick={() => {
+          onClick();
+          close();
+        }}
+        disabled={opts.disabled}
+        aria-current={opts.current ? 'page' : undefined}
+        className={`hd-nav-tile ${opts.dim ? 'opacity-55' : ''}`}
+      >
+        <Icon aria-hidden="true" style={opts.color ? { color: opts.color } : undefined} />
+        <span className="line-clamp-2">{label}</span>
+        {opts.badge && <span className="hd-tile-badge">{opts.badge}</span>}
+      </button>
+    );
+    const sectionTile = (id: AppSectionId, label: string) => {
+      const item = mainNav.find((n) => n.id === id);
+      if (!item) return null;
+      const color = item.iconColor.includes('amber') ? '#F4C364' : item.iconColor.includes('cyan') ? '#5EE0E0' : item.iconColor.includes('sky') ? '#7CC4FF' : item.iconColor.includes('orange') ? '#FFB454' : item.iconColor.includes('emerald') ? '#4FD6A0' : item.iconColor.includes('violet') ? '#B7A3FF' : item.iconColor.includes('rose') ? '#FF7A66' : '#FF8FD0';
+      return tile(id, label, item.icon, () => onSelectSection(id), { current: section === id, badge: item.badge, color });
+    };
+    const openCategory = (detail: string) => {
+      onSelectSection('home');
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail })), 60);
+    };
+    const supportHref = siteSettings?.telegramUrl?.startsWith('https://') ? siteSettings.telegramUrl : 'https://t.me/Hourdrop';
+    const tileGrid = (
+      <div className="space-y-4" data-testid="sidebar-tile-grid">
+        <nav aria-label="Casino">
+          <div className="hd-tile-head">Casino</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {tile('lobby', 'Lobby', Home, () => openCategory('lobby'), { current: section === 'home', color: '#F4C364' })}
+            {sectionTile('games', 'Originals')}
+            {tile('studio', 'Studio slots', Hourglass, () => openCategory('studio'), { color: '#FFB454' })}
+            {tile('ludo', ludoPaused ? 'PvP Ludo (paused)' : 'PvP Ludo', Swords, () => onSelectGame('ludo'), { current: activeGame === 'ludo' && section === 'games', color: '#5EE0E0', dim: ludoPaused })}
+            {tile('pvp-poker', pokerPaused ? 'Poker (paused)' : 'PvP Poker', Spade, () => onSelectGame('poker'), { current: activeGame === 'poker' && section === 'games', color: '#4FD6A0', dim: pokerPaused })}
+            {sectionTile('futures', 'Futures')}
+          </div>
+        </nav>
+        <nav aria-label="Bonus hub">
+          <div className="hd-tile-head">Bonus hub</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {sectionTile('rain', 'Rain & Race')}
+            {tile('vip', 'VIP Club', Crown, () => {
+              requestProfileTab('vip');
+              onSelectSection('profile');
+            }, { color: '#B7A3FF' })}
+            {siteSettings?.affiliateEnabled &&
+              tile('refer', 'Refer & Earn', Gift, () => {
+                onSelectSection('wallet');
+                window.setTimeout(() => document.getElementById('affiliate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+              }, { color: '#FF8FD0' })}
+          </div>
+        </nav>
+        <nav aria-label="HOURGINALS">
+          <div className="hd-tile-head flex items-center justify-between">
+            <span>Hourginals</span>
+            <span className="text-[var(--wallet-accent)]">{GAME_SHORTCUTS.length}</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {(showAllGames ? GAME_SHORTCUTS : GAME_SHORTCUTS.slice(0, 9)).map((game, gameIdx) => {
+              const target = game.appGame;
+              const isPaused = Boolean(target && siteSettings?.disabledGames?.includes(target));
+              return tile(`g-${game.id}`, game.name, game.icon, () => {
+                if (target) onSelectGame(target);
+              }, {
+                current: Boolean(target) && section === 'games' && activeGame === target,
+                color: gameIconColor(gameIdx),
+                disabled: !target,
+                badge: !target ? 'SOON' : isPaused ? 'OFF' : undefined,
+                dim: isPaused,
+              });
+            })}
+          </div>
+          {GAME_SHORTCUTS.length > 9 && (
+            <button
+              type="button"
+              onClick={() => setShowAllGames((v) => !v)}
+              aria-expanded={showAllGames}
+              className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[11.5px] font-semibold text-[var(--wallet-accent)]"
+            >
+              <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${showAllGames ? 'rotate-180' : ''}`} aria-hidden="true" />
+              {showAllGames ? 'Show less' : `View all ${GAME_SHORTCUTS.length}`}
+            </button>
+          )}
+        </nav>
+        <nav aria-label="Account">
+          <div className="hd-tile-head">Account</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {sectionTile('wallet', 'Wallet')}
+            {sectionTile('profile', 'Profile & VIP')}
+            {sectionTile('security', 'Security')}
+            {sectionTile('admin', 'Admin')}
+          </div>
+        </nav>
+        <nav aria-label="Help">
+          <div className="hd-tile-head">Help</div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {tile('fair', 'Provably Fair', Scale, onOpenFairness, { color: '#C9E265' })}
+            {user && !user.isAdmin && tile('support', 'Personal support', MessageSquare, onOpenSupport, { color: '#7CC4FF' })}
+            <a href={supportHref} target="_blank" rel="noopener noreferrer" onClick={close} className="hd-nav-tile">
+              <Headphones aria-hidden="true" style={{ color: '#4FD6A0' }} />
+              <span>Live support</span>
+            </a>
+            {onToggleTheme && tile('theme', theme === 'dark' ? 'Light theme' : 'Dark theme', theme === 'dark' ? Sun : Moon, onToggleTheme, { color: '#F4C364' })}
+          </div>
+          {apkAvailable && (
+            <a href="/api/app/download/player" title="Download Android app" className="hd-cta mt-2.5 h-11 w-full text-sm">
+              <Download className="h-4 w-4 shrink-0" />
+              <span>Download Android app</span>
+            </a>
+          )}
+        </nav>
+      </div>
+    );
     return (
       <div className="relative flex flex-col h-full">
         {/* Brand row */}
         <div className={`flex items-center ${isMini ? 'justify-center px-2' : 'justify-between pl-4 pr-3'} h-16 shrink-0`}>
-          {!isMini && (
+          {isMobileDrawer && <h2 className="font-display text-xl font-extrabold text-[var(--valence-text)]">Navigation</h2>}
+          {!isMini && !isMobileDrawer && (
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="hd-logo-mark !h-9 !w-9">
                 <video
@@ -379,6 +504,8 @@ export function AppSidebar({
             </div>
           </nav>
 
+          {isMini ? (
+            <>
           {/* Bonus hub */}
           <nav aria-label="Bonus hub" className="space-y-0.5">
             {!isMini && <div className="hd-side-label">Bonus hub</div>}
@@ -569,11 +696,15 @@ export function AppSidebar({
               </a>
             )}
           </div>
+            </>
+          ) : (
+            tileGrid
+          )}
         </div>
 
         {/* Theme and account summary */}
         <div className={`shrink-0 border-t border-[var(--hd-line)] ${isMini ? 'p-2' : 'p-3'} space-y-3`}>
-          {onToggleTheme && (
+          {onToggleTheme && isMini && (
             <button
               type="button"
               onClick={onToggleTheme}
@@ -629,11 +760,11 @@ export function AppSidebar({
       {mobileMounted && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div
-            className={`fixed inset-0 bg-night-925/70 ${mobileClosing ? 'animate-backdrop-fade-out' : 'animate-backdrop-fade'}`}
+            className={`fixed inset-0 bg-night-925/70 backdrop-blur-md ${mobileClosing ? 'animate-backdrop-fade-out' : 'animate-backdrop-fade'}`}
             onClick={onCloseMobile}
           />
           <aside
-            className={`relative w-[280px] max-w-[86vw] h-full bg-[var(--valence-bg)] border-r border-[var(--hd-line)] shadow-2xl z-10 ${
+            className={`relative w-[min(26rem,100vw)] h-full bg-[color-mix(in_srgb,var(--valence-bg)_92%,transparent)] border-r border-[var(--hd-line)] shadow-2xl z-10 ${
               mobileClosing ? 'animate-drawer-out-left' : 'animate-drawer-in-left'
             }`}
           >

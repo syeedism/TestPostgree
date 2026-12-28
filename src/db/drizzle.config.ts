@@ -60,6 +60,7 @@ export default defineConfig({
     '!chat_duels',
     '!challenges',
     '!player_favorites',
+    '!hd_chain_watch',
   ],
   dbCredentials: connectionUrl
     ? {

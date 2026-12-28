@@ -47,7 +47,8 @@ import type {
 } from './types';
 import { formatUsd } from './components/CryptoIcon';
 import { TopWalletBar } from './components/TopWalletBar';
-import { CashierModal } from './components/CashierModal';
+import { CashierSheet } from './components/CashierSheet';
+import { ProfileMenu, VipStrip } from './components/ProfileMenu';
 import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
 import { TxPopup } from './components/TxPopup';
@@ -190,6 +191,8 @@ export default function App() {
     open: boolean;
     tab: 'deposit' | 'withdraw';
     currencyId?: string;
+    /** Rain and Bonus open their wager progress; everything else opens Main deposit/withdraw. */
+    wallet?: WalletType;
   }>({ open: false, tab: 'deposit' });
   const [activeGame, setActiveGame] = useState<GameType>('originals_crash');
   // Open floating game windows, oldest first (last = focused / on top). Max 2.
@@ -1234,8 +1237,8 @@ export default function App() {
   }, []);
 
   const openCashierModal = useCallback(
-    (tab: 'deposit' | 'withdraw' = 'deposit', currencyId?: string) => {
-      setCashierModal({ open: true, tab, currencyId });
+    (tab: 'deposit' | 'withdraw' = 'deposit', currencyId?: string, wallet: WalletType = 'main') => {
+      setCashierModal({ open: true, tab, currencyId, wallet });
     },
     []
   );
@@ -1244,8 +1247,9 @@ export default function App() {
     setCashierModal((prev) => ({ ...prev, open: false }));
   }, []);
 
+  // The header wallet button opens the cashier for whichever wallet is picked.
   const handleOpenWalletCashier = (tab?: 'deposit' | 'withdraw') => {
-    openCashierModal(tab ?? 'deposit');
+    openCashierModal(tab ?? 'deposit', undefined, selectedWallet);
   };
 
   const selectMobileQuickMenuItem = (
@@ -1303,7 +1307,7 @@ export default function App() {
         modals={
           <>
             {user && (
-              <CashierModal
+              <CashierSheet
                 mainOnly
                 open={cashierModal.open}
                 onClose={closeCashierModal}
@@ -1392,7 +1396,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden hd-icon-btn !px-0"
+              className={`${user ? 'hidden' : 'md:hidden'} hd-icon-btn !px-0`}
               aria-label="Open navigation sidebar"
             >
               <Menu className="w-[1.1rem] h-[1.1rem]" />
@@ -1414,11 +1418,29 @@ export default function App() {
                 />
               </span>
               {/* Signed-in phones also show the bell and profile, so the wordmark gives way to the AEGT badge there. */}
-              <span className={`hd-wordmark text-lg hidden ${user ? 'sm:inline' : 'min-[380px]:inline'}`}>{siteSettings.siteName || 'HourDrop'}</span>
+              <span className={`hd-wordmark text-lg hidden ${user ? 'md:inline' : 'min-[380px]:inline'}`}>{siteSettings.siteName || 'HourDrop'}</span>
             </button>
             <div className="hidden md:block hd-wordmark text-xl truncate">{SECTION_TITLES[section] ?? 'HourDrop'}</div>
-            <AegtVerifiedBadge size="compact" />
+            {/* Signed-in phones show the badge in the VIP row under the header instead. */}
+            <span className={user ? 'hidden md:contents' : 'contents'}>
+              <AegtVerifiedBadge size="compact" />
+            </span>
           </div>
+
+          {user && (
+            <div className="xl:hidden flex min-w-0 flex-1 justify-end md:flex-none">
+              <div className="min-w-0 w-full max-w-[15.5rem]">
+                <TopWalletBar
+                  user={user}
+                  selectedWallet={selectedWallet}
+                  onSelectWallet={setSelectedWallet}
+                  onOpenWallet={handleOpenWalletCashier}
+                  onGoToWallet={() => setSection('wallet')}
+                  compact
+                />
+              </div>
+            </div>
+          )}
 
           {user && (
             <div className="hidden xl:flex items-center justify-center min-w-0">
@@ -1460,6 +1482,16 @@ export default function App() {
 
             {user ? (
               <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={openVipReloads}
+                  className="hd-square-btn hidden min-[400px]:inline-flex"
+                  title="Rewards"
+                  aria-label="Rewards"
+                  data-testid="header-rewards"
+                >
+                  <Gift className="h-[1.15rem] w-[1.15rem] text-fuchsia-300" />
+                </button>
                 <NotificationBell
                   isAdmin={user.isAdmin}
                   userNotifications={userNotifications}
@@ -1477,7 +1509,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setProfileMenuOpen((open) => !open)}
-                    className="hd-icon-btn !h-11 !pl-1 !pr-2 sm:!pr-2.5 whitespace-nowrap shrink-0"
+                    className="hd-icon-btn !h-11 !pl-1 !pr-1 sm:!pr-2.5 whitespace-nowrap shrink-0"
                     title="Open profile menu"
                     aria-label="Open profile menu"
                     aria-expanded={profileMenuOpen}
@@ -1490,87 +1522,48 @@ export default function App() {
                       isAdmin={user.isAdmin}
                     />
                     <span className="hidden sm:inline max-w-[96px] truncate">{user.username}</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
+                    <ChevronDown className="hidden sm:block w-3.5 h-3.5" />
                   </button>
                   {profileMenuOpen && (
-                    <div
-                      role="menu"
-                      aria-label="Profile shortcuts"
-                      className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[var(--hd-line)] bg-[var(--valence-surface)] p-1.5 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.6)] z-50 animate-fade-up"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => { setSection('wallet'); setProfileMenuOpen(false); }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
-                      >
-                        <Wallet className="w-4 h-4 text-amber-500" /> Wallet
-                      </button>
-                      {siteSettings.affiliateEnabled && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setSection('wallet');
-                            setProfileMenuOpen(false);
-                            window.setTimeout(() => document.getElementById('affiliate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
-                          }}
-                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
-                        >
-                          <Gift className="w-4 h-4 text-fuchsia-500" /> Refer &amp; Earn
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => { setSection('profile'); setProfileMenuOpen(false); }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
-                      >
-                        <Settings className="w-4 h-4 text-sky-500" /> Settings
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={handleToggleTheme}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
-                      >
-                        {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-indigo-500" />}
-                        {theme === 'dark' ? 'Light theme' : 'Dark theme'}
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          openKyc();
-                        }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-emerald-500" /> Verification
-                      </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setSection('profile');
-                          setProfileMenuOpen(false);
-                          requestProfileTab('profile');
-                          window.setTimeout(() => document.getElementById('account-statistics')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-                        }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-stone-800 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-night-850"
-                      >
-                        <BarChart3 className="w-4 h-4 text-cyan-500" /> Statistics
-                      </button>
-                      <div className="my-1 h-px bg-[var(--hd-line)]" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => { setProfileMenuOpen(false); void handleLogout(); }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/15"
-                      >
-                        <LogOut className="w-4 h-4" /> Sign out
-                      </button>
-                    </div>
+                    <ProfileMenu
+                      user={user}
+                      theme={theme}
+                      affiliateEnabled={siteSettings.affiliateEnabled}
+                      onClose={() => setProfileMenuOpen(false)}
+                      onProfile={() => {
+                        requestProfileTab('profile');
+                        setSection('profile');
+                      }}
+                      onCashier={() => openCashierModal('deposit')}
+                      onWallet={() => setSection('wallet')}
+                      onRewards={openVipReloads}
+                      onVip={() => {
+                        requestProfileTab('vip');
+                        setSection('profile');
+                      }}
+                      onVerification={openKyc}
+                      onSettings={() => {
+                        requestProfileTab('more');
+                        setSection('profile');
+                      }}
+                      onStatistics={() => {
+                        setSection('profile');
+                        requestProfileTab('profile');
+                        window.setTimeout(() => document.getElementById('account-statistics')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+                      }}
+                      onReferEarn={() => {
+                        setSection('wallet');
+                        window.setTimeout(() => document.getElementById('affiliate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+                      }}
+                      onFairness={() => {
+                        setInspectBet(null);
+                        setFairnessModalOpen(true);
+                      }}
+                      onResponsibleGaming={() => setSection('security')}
+                      onLiveSupport={() => setPersonalChatOpen(true)}
+                      onToggleTheme={handleToggleTheme}
+                      onSignOut={() => void handleLogout()}
+                    />
                   )}
                 </div>
               </div>
@@ -1588,15 +1581,17 @@ export default function App() {
         </div>
 
         {user && (
-          <div className="xl:hidden px-3 sm:px-5 pb-2.5 pt-0.5">
-            <TopWalletBar
+          <div className="xl:hidden flex items-center gap-2 px-3 sm:px-5 pb-2.5 pt-0.5">
+            <VipStrip
               user={user}
-              selectedWallet={selectedWallet}
-              onSelectWallet={setSelectedWallet}
-              onOpenWallet={handleOpenWalletCashier}
-                onGoToWallet={() => setSection('wallet')}
-              compact
+              onOpen={() => {
+                requestProfileTab('vip');
+                setSection('profile');
+              }}
             />
+            <span className="md:hidden shrink-0">
+              <AegtVerifiedBadge size="compact" />
+            </span>
           </div>
         )}
         {!studioOpen && <BigWinTicker bets={recentBets} />}
@@ -2173,7 +2168,7 @@ export default function App() {
       />
 
       {user && (
-        <CashierModal
+        <CashierSheet
           open={cashierModal.open}
           onClose={closeCashierModal}
           user={user}
@@ -2181,6 +2176,12 @@ export default function App() {
           depositCurrencies={depositCurrencies}
           initialTab={cashierModal.tab}
           initialCurrencyId={cashierModal.currencyId}
+          walletType={cashierModal.wallet ?? 'main'}
+          onSelectWallet={(w) => {
+            setSelectedWallet(w);
+            setCashierModal((prev) => ({ ...prev, wallet: w }));
+          }}
+          onOpenWalletPage={() => setSection('wallet')}
           onUserUpdate={handleUserUpdate}
           onWalletUpdated={() => setWalletRefreshTick((tick) => tick + 1)}
         />

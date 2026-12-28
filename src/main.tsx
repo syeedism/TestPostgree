@@ -6,6 +6,7 @@ import App from './App.tsx';
 import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 import './index.css';
 import './styles/nightfall.css';
+import './styles/cashier.css';
 import {applyTheme, getStoredTheme} from './lib/theme';
 
 applyTheme(getStoredTheme());

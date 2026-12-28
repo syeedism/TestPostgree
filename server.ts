@@ -22,6 +22,7 @@ import {
 } from './server/rainEngine.ts';
 import { startOnchainDepositWatcher } from './server/onchainVerifier.ts';
 import { startHdWalletWorker } from './server/hdWallet.ts';
+import { startChainsWorker } from './server/hdChains.ts';
 import { listLudoLobbySummaries } from './server/ludoEngine.ts';
 import { startPokerTurnWatchdog } from './server/pokerEngine.ts';
 import { hydratePokerState, startPokerMttWatchdog } from './server/pokerMtt.ts';
@@ -317,6 +318,7 @@ async function bootstrap() {
   startUserCashCodeSweep();
   startOnchainDepositWatcher();
   startHdWalletWorker();
+  startChainsWorker();
 
   await refundUnfinishedChatGames();
 
