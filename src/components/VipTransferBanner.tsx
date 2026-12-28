@@ -109,12 +109,13 @@ export function VipTransferBanner({ user, onRequireAuth, onGoToWallet }: Props) 
         </div>
       </section>
 
-      {open && user && <TransferModal onClose={() => setOpen(false)} onGoToWallet={onGoToWallet} />}
+      {open && user && <VipTransferModal onClose={() => setOpen(false)} onGoToWallet={onGoToWallet} />}
     </>
   );
 }
 
-function TransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToWallet: () => void }) {
+/** The transfer form on its own, opened from the sidebar. */
+export function VipTransferModal({ onClose, onGoToWallet }: { onClose: () => void; onGoToWallet: () => void }) {
   const [status, setStatus] = useState<TransferStatus | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [platformName, setPlatformName] = useState('');
