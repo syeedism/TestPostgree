@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type React from "react";
 import type { ClientUser, MaintenanceJob, SiteSettings } from "../types";
 import MaintenanceGames from "./MaintenanceGames";
+import { apiRequest } from "../lib/api";
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -154,6 +155,28 @@ export default function MaintenancePage({
     [left === null ? "--" : pad(left % 60), "Seconds"],
   ];
 
+  // The player's own deposit and withdrawal totals, refreshed every minute while signed in.
+  const [money, setMoney] = useState<{ depositedUsd: number; pendingWithdrawUsd: number; withdrawnUsd: number } | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) {
+      setMoney(null);
+      return;
+    }
+    let alive = true;
+    const load = () =>
+      apiRequest<{ depositedUsd: number; pendingWithdrawUsd: number; withdrawnUsd: number }>("/api/maintenance/my-totals")
+        .then((m) => alive && setMoney(m))
+        .catch(() => undefined);
+    void load();
+    const t = setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [userId]);
+  const usd = (n: number | undefined) => (typeof n === "number" ? `$${n.toFixed(2)}` : "…");
+
   const total = user ? (user.balances.USDT || 0) + (user.rainBalanceUsdt || 0) + (user.bonusBalanceUsdt || 0) : null;
 
   return (
@@ -250,6 +273,20 @@ export default function MaintenancePage({
                     Main ${(user!.balances.USDT || 0).toFixed(2)} · Rain ${(user!.rainBalanceUsdt || 0).toFixed(2)} · Bonus $
                     {(user!.bonusBalanceUsdt || 0).toFixed(2)}
                   </small>
+                  <dl className="hdm-money">
+                    <div>
+                      <dt>Total deposited</dt>
+                      <dd>{usd(money?.depositedUsd)}</dd>
+                    </div>
+                    <div>
+                      <dt>Pending withdrawals</dt>
+                      <dd className={money && money.pendingWithdrawUsd > 0 ? "is-pending" : undefined}>{usd(money?.pendingWithdrawUsd)}</dd>
+                    </div>
+                    <div>
+                      <dt>Total withdrawn</dt>
+                      <dd>{usd(money?.withdrawnUsd)}</dd>
+                    </div>
+                  </dl>
                 </>
               )}
             </div>
@@ -377,6 +414,11 @@ const CSS = `
 .hdm-safe-head p{font-size:15px;font-weight:800}
 .hdm-amt{display:block;margin-top:6px;font-family:"Bricolage Grotesque","Figtree",sans-serif;font-weight:800;font-size:clamp(34px,10vw,48px);line-height:1.05;font-variant-numeric:tabular-nums;color:#fff}
 .hdm-safe small{display:block;margin-top:6px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hdm-money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.hdm-money div{padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.hdm-money dt{font-size:11px;font-weight:700;color:var(--mute);line-height:1.2}
+.hdm-money dd{margin:4px 0 0;font-family:"Bricolage Grotesque","Figtree",sans-serif;font-weight:800;font-size:clamp(15px,4.4vw,18px);color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hdm-money dd.is-pending{color:var(--acc)}
 .hdm-signin{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:8px;font-size:15px;color:var(--mute)}
 .hdm-signin button{min-height:44px;background:linear-gradient(90deg,var(--h2),var(--h3));color:var(--on);border:0;border-radius:999px;padding:0 30px;font:800 15px "Figtree",sans-serif;cursor:pointer;box-shadow:0 8px 20px var(--g1)}
 
