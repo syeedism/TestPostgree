@@ -6055,6 +6055,20 @@ export function AdminConsoleView({
                   />
                 </div>
 
+                <label className="flex items-start gap-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer max-w-xl">
+                  <input
+                    type="checkbox"
+                    checked={siteDraft.zypPublicEnabled !== false}
+                    onChange={(e) => setSiteDraft((p) => ({ ...p, zypPublicEnabled: e.target.checked }))}
+                    className="accent-emerald-500 mt-0.5"
+                  />
+                  <span>
+                    <span className="font-semibold">Public zyp</span>: every player can ask "zyp ..." in live chat. It has no tools and
+                    sees no player data, jokes its way out of personal, secret and bonus questions, and is rate limited
+                    (1 question per 45 s per player, 30 a day).
+                  </span>
+                </label>
+
                 <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.05] p-3 space-y-3">
                   <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
                     <input

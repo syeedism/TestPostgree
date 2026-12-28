@@ -172,6 +172,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   depositMatchMaxBonusUsd: 100,
   depositMatchWagerMult: 20,
   aiBotName: 'zyp',
+  zypPublicEnabled: true,
   supportEmail: 'support@hourdrop.casino',
   telegramUrl: 'https://t.me/Hourdrop',
   discordUrl: '',
@@ -541,6 +542,8 @@ export function sanitizeSiteSettings(
       typeof r.aiBotName === 'string'
         ? r.aiBotName.trim().replace(/[<>]/g, '').slice(0, 24) || 'zyp'
         : prev.aiBotName ?? 'zyp',
+    zypPublicEnabled:
+      typeof r.zypPublicEnabled === 'boolean' ? r.zypPublicEnabled : prev.zypPublicEnabled ?? true,
     supportEmail:
       typeof r.supportEmail === 'string'
         ? r.supportEmail.trim().slice(0, 120)

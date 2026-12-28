@@ -380,6 +380,8 @@ export interface SiteSettings {
   adminAiMaxBonusUsd: number;
   bonusMaxTransferUsd?: number;
   aiBotName?: string;
+  /** Any player can ask zyp questions in live chat (no tools, no player data). */
+  zypPublicEnabled?: boolean;
   supportEmail: string;
   telegramUrl: string;
   discordUrl: string;
