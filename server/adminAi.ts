@@ -1401,11 +1401,13 @@ async function callPublicModel(system: string, userText: string): Promise<string
     const out = await callClaude([{ role: 'user', content: userText }], system, undefined);
     return out.content.map((b) => (b.type === 'text' ? b.text : '')).join(' ').trim();
   }
-  const payload = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: 'user', parts: [{ text: userText }] }],
-    generationConfig: { maxOutputTokens: 1024, temperature: 1 },
-  });
+  // Short jokes need little thinking, and thinking is billed as output, so keep it low (cheaper and faster).
+  const body = (thinking: boolean) =>
+    JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      generationConfig: { maxOutputTokens: 1024, temperature: 1, ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) },
+    });
   const backups = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.1-flash-lite,gemini-3.5-flash-lite')
     .split(',')
     .map((m) => m.trim())
@@ -1414,12 +1416,15 @@ async function callPublicModel(system: string, userText: string): Promise<string
   const models = [...new Set([model || GEMINI_MODEL(), ...backups])].filter(Boolean);
   for (const m of models) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY() },
-        body: payload,
-        signal: AbortSignal.timeout(30_000),
-      });
+      const send = (thinking: boolean) =>
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': GEMINI_KEY() },
+          body: body(thinking),
+          signal: AbortSignal.timeout(30_000),
+        });
+      let r = await send(true);
+      if (r.status === 400) r = await send(false); // a model without the thinking setting
       if (!r.ok) continue;
       const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
       const text = (j.candidates?.[0]?.content?.parts ?? [])
