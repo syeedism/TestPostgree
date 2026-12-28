@@ -23,7 +23,7 @@ export type { ChainCode, PayoutCoin, WithdrawOption };
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 
 export function base58Decode(input: string): Uint8Array | null {
-  if (!input || input.length > 64) return null;
+  if (!input || input.length > 100) return null;
   let n = 0n;
   for (const ch of input) {
     const v = B58.indexOf(ch);

@@ -13,6 +13,15 @@ export function CoinIcon({ coin, size = 36 }: { coin: string; size?: number }) {
       </svg>
     );
   }
+  if (c === 'USDC') {
+    return (
+      <svg {...common}>
+        <circle cx="20" cy="20" r="20" fill="#2775CA" />
+        <circle cx="20" cy="20" r="12.5" fill="none" stroke="#fff" strokeWidth="2" strokeDasharray="15 4.6" />
+        <text x="20" y="25.2" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="sans-serif">$</text>
+      </svg>
+    );
+  }
   if (c === 'SOL') {
     return (
       <svg {...common}>

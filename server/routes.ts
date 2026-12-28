@@ -1,4 +1,5 @@
 import { CHAIN_LABELS, coinAllowedOnChain, isAddressForChain, normalizeChain, txNetworkTagFor, withdrawOptionsFrom, type ChainCode } from './chainAddress.ts';
+import { isStablecoin } from '../src/lib/chains.ts';
 import { getCoinPrices, getCoinUsdPrice } from './coinPrices.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
@@ -164,6 +165,7 @@ import {
   isAssistantHandle,
 } from './adminAi.ts';
 import { ensureUserHdAddress, getHdStatus, isHdWalletActive, runHdScan, runHdSweep } from './hdWallet.ts';
+import { activeAutoCoins, ensureChainAddress, getChainsStatus, runChainsScan, runChainsSweep } from './hdChains.ts';
 import {
   normalizeWalletType,
   playOriginalsDice,
@@ -2357,7 +2359,10 @@ export function createApiRouter() {
     };
     const cleanCoin = String(coin || 'USDT').trim().toUpperCase();
     const chain: ChainCode = normalizeChain(network) ?? 'ERC20';
-    const allowed = withdrawOptionsFrom(ensureDefaultDepositCurrencies(store.depositCurrencies));
+    const allowed = withdrawOptionsFrom([
+      ...ensureDefaultDepositCurrencies(store.depositCurrencies),
+      ...activeAutoCoins().map((a) => ({ symbol: a.coin, network: a.chain, enabled: true })),
+    ]);
     if (!coinAllowedOnChain(cleanCoin, chain) || !allowed.some((o) => o.coin === cleanCoin && o.chain === chain)) {
       res.status(400).json({ error: `${cleanCoin} withdrawals on ${CHAIN_LABELS[chain]} are not available.` });
       return;
@@ -2382,9 +2387,9 @@ export function createApiRouter() {
       res.status(400).json({ error: `Enter a valid ${CHAIN_LABELS[chain]} address for ${cleanCoin}.` });
       return;
     }
-    // SOL and TRX are paid at the market rate when the request is made.
-    let payoutNote = `${roundCrypto(currency, amount)} USDT`;
-    if (cleanCoin !== 'USDT') {
+    // Stablecoins pay 1:1; SOL and TRX are paid at the market rate when the request is made.
+    let payoutNote = `${roundCrypto(currency, amount)} ${cleanCoin}`;
+    if (!isStablecoin(cleanCoin)) {
       const price = await getCoinUsdPrice(cleanCoin);
       if (!price) {
         res.status(503).json({ error: `The ${cleanCoin} price is not available right now. Please try again in a minute.` });
@@ -5280,12 +5285,23 @@ export function createApiRouter() {
       res.status(403).json({ error: limitBlock });
       return;
     }
+    const wanted = String((req.query as { chain?: string }).chain || '').toUpperCase();
+    if (wanted === 'SOL' || wanted === 'TRC20') {
+      const addr = await ensureChainAddress(user.id, wanted).catch((err) => {
+        console.error('[HD chains] address failed:', err instanceof Error ? err.message : err);
+        return null;
+      });
+      res.json({ network: wanted, address: addr || '', autoCredit: Boolean(addr), autoCoins: activeAutoCoins() });
+      return;
+    }
     const hd = isHdWalletActive() ? await ensureUserHdAddress(user).catch(() => null) : null;
     res.json({
       network: 'BEP20',
       symbol: 'USDT',
       address: hd || user.depositAddresses.BEP20,
       autoCredit: Boolean(hd),
+      // Coins on Solana and Tron that have personal addresses right now.
+      autoCoins: activeAutoCoins(),
     });
   });
 
@@ -5329,7 +5345,17 @@ export function createApiRouter() {
   });
 
   router.get('/admin/hd-wallet/status', requireAdmin, (_req: AuthedRequest, res: Response) => {
-    res.json(getHdStatus());
+    res.json({ ...getHdStatus(), chains: getChainsStatus() });
+  });
+
+  router.post('/admin/hd-chains/scan', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    const result = await runChainsScan();
+    res.json({ ok: true, result, status: getChainsStatus() });
+  });
+
+  router.post('/admin/hd-chains/sweep', requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    const moved = await runChainsSweep();
+    res.json({ ok: true, moved, status: getChainsStatus() });
   });
 
   router.post('/admin/hd-wallet/scan', requireAdmin, async (req: AuthedRequest, res: Response) => {
@@ -6069,7 +6095,7 @@ export function createApiRouter() {
         res.status(400).json({ error: `That is not a valid ${CHAIN_LABELS[chain]} address.` });
         return;
       }
-      if (chain && !coinAllowedOnChain(cleanSymbol, chain) && ['SOL', 'TRX'].includes(cleanSymbol)) {
+      if (chain && !coinAllowedOnChain(cleanSymbol, chain) && ['USDT', 'USDC', 'SOL', 'TRX'].includes(cleanSymbol)) {
         res.status(400).json({ error: `${cleanSymbol} is not a coin on ${CHAIN_LABELS[chain]}.` });
         return;
       }

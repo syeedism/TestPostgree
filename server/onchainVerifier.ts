@@ -602,7 +602,11 @@ function tronHeaders(): RequestInit {
   return key ? { headers: { 'TRON-PRO-API-KEY': key } } : {};
 }
 
-const SOLANA_USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB';
+/** SPL stablecoin mints on Solana (both 6 decimals). */
+const SOLANA_MINTS: Record<string, string> = {
+  USDT: 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB',
+  USDC: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+};
 
 function solanaRpcUrls(): string[] {
   const list = (process.env.SOLANA_RPC_URL || '')
@@ -647,7 +651,7 @@ interface SolParsedTx {
   transaction?: { message?: { accountKeys?: Array<{ pubkey?: string } | string> } };
 }
 
-/** Recent incoming SOL (native) or USDT (SPL) to a Solana owner address, read from the public RPC. */
+/** Recent incoming SOL (native) or USDT / USDC (SPL) to a Solana owner address, read from the public RPC. */
 async function fetchRecentSolanaTransfers(
   ownerAddress: string,
   symbol: string,
@@ -655,15 +659,16 @@ async function fetchRecentSolanaTransfers(
 ): Promise<OnchainTransferMatch[]> {
   if (!isSolanaAddress(ownerAddress)) return [];
   const sym = symbol.toUpperCase();
-  if (sym !== 'SOL' && sym !== 'USDT') return [];
+  const mint = SOLANA_MINTS[sym];
+  if (sym !== 'SOL' && !mint) return [];
   const results: OnchainTransferMatch[] = [];
   try {
-    // USDT lands on the owner's token account(s), so read those accounts' history.
+    // Stablecoins land on the owner's token account(s), so read those accounts' history.
     let watchAccounts: string[] = [ownerAddress];
-    if (sym === 'USDT') {
+    if (mint) {
       const tokenAccounts = await solanaRpc<{ value?: Array<{ pubkey: string }> }>('getTokenAccountsByOwner', [
         ownerAddress,
-        { mint: SOLANA_USDT_MINT },
+        { mint },
         { encoding: 'jsonParsed', commitment: 'confirmed' },
       ]);
       watchAccounts = (tokenAccounts.value || []).map((a) => a.pubkey).slice(0, 3);
@@ -694,7 +699,7 @@ async function fetchRecentSolanaTransfers(
         } else {
           const sum = (rows?: NonNullable<SolParsedTx['meta']>['postTokenBalances']) =>
             (rows || [])
-              .filter((r) => r.owner === ownerAddress && r.mint === SOLANA_USDT_MINT)
+              .filter((r) => r.owner === ownerAddress && r.mint === mint)
               .reduce((acc, r) => acc + BigInt(r.uiTokenAmount?.amount || '0'), 0n);
           const delta = sum(tx.meta.postTokenBalances) - sum(tx.meta.preTokenBalances);
           amount = Number(delta) / 1e6;

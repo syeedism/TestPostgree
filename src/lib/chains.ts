@@ -3,7 +3,7 @@
  *   ERC20 = Ethereum, BEP20 = BNB Smart Chain, TRC20 = Tron, SOL = Solana.
  */
 export type ChainCode = 'ERC20' | 'BEP20' | 'TRC20' | 'SOL';
-export type PayoutCoin = 'USDT' | 'SOL' | 'TRX';
+export type PayoutCoin = 'USDT' | 'USDC' | 'SOL' | 'TRX';
 
 export const CHAIN_LABELS: Record<ChainCode, string> = {
   ERC20: 'Ethereum (ERC20)',
@@ -20,10 +20,14 @@ export const CHAIN_SHORT: Record<ChainCode, string> = {
 };
 
 /** Order the network list shows. */
-export const CHAIN_ORDER: ChainCode[] = ['BEP20', 'TRC20', 'SOL', 'ERC20'];
+export const CHAIN_ORDER: ChainCode[] = ['BEP20', 'SOL', 'ERC20', 'TRC20'];
+
+/** Order the coin grid shows. */
+export const COIN_ORDER: PayoutCoin[] = ['USDT', 'USDC', 'SOL', 'TRX'];
 
 export const COIN_NAMES: Record<string, string> = {
   USDT: 'Tether',
+  USDC: 'USD Coin',
   SOL: 'Solana',
   TRX: 'Tron',
 };
@@ -38,10 +42,10 @@ export function normalizeChain(network: string | undefined | null): ChainCode | 
   return null;
 }
 
-/** SOL lives only on Solana and TRX only on Tron; USDT is on all four. */
+/** Stablecoins (USDT, USDC) on BNB Chain, Solana and Ethereum; SOL only on Solana; TRX only on Tron. */
 export function coinAllowedOnChain(coin: string, chain: ChainCode): boolean {
   const c = coin.toUpperCase();
-  if (c === 'USDT') return true;
+  if (c === 'USDT' || c === 'USDC') return chain === 'BEP20' || chain === 'SOL' || chain === 'ERC20';
   if (c === 'SOL') return chain === 'SOL';
   if (c === 'TRX') return chain === 'TRC20';
   return false;
@@ -60,9 +64,15 @@ export interface WithdrawOption {
   chain: ChainCode;
 }
 
+/** A stablecoin pays out 1 USD = 1 coin; SOL and TRX use the market price. */
+export function isStablecoin(coin: string): boolean {
+  const c = coin.toUpperCase();
+  return c === 'USDT' || c === 'USDC';
+}
+
 /**
- * What players may withdraw: USDT on BEP20 and ERC20 always (as before), and USDT, SOL or TRX on
- * Tron and Solana only once the admin has an enabled deposit currency for that coin and chain.
+ * What players may withdraw: USDT on BEP20 and ERC20 always (as before), and any other coin and
+ * chain the cashier supports once the admin has an enabled deposit currency for it.
  */
 export function withdrawOptionsFrom(
   currencies: Array<{ symbol: string; network: string; enabled: boolean }>
@@ -75,8 +85,7 @@ export function withdrawOptionsFrom(
     if (!c.enabled) continue;
     const chain = normalizeChain(c.network);
     const coin = c.symbol.toUpperCase();
-    if (chain !== 'TRC20' && chain !== 'SOL') continue;
-    if (!['USDT', 'SOL', 'TRX'].includes(coin) || !coinAllowedOnChain(coin, chain)) continue;
+    if (!chain || !(COIN_ORDER as string[]).includes(coin) || !coinAllowedOnChain(coin, chain)) continue;
     if (!out.some((o) => o.coin === coin && o.chain === chain)) out.push({ coin: coin as PayoutCoin, chain });
   }
   return out;

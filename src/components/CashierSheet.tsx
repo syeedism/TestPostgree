@@ -20,6 +20,9 @@ import {
   CHAIN_ORDER,
   CHAIN_SHORT,
   COIN_NAMES,
+  COIN_ORDER,
+  coinAllowedOnChain,
+  isStablecoin,
   looksLikeAddress,
   normalizeChain,
   withdrawOptionsFrom,
@@ -168,6 +171,9 @@ export function CashierSheet({
   const prices = useCoinPrices(open);
 
   const [hdInfo, setHdInfo] = useState<{ address: string; autoCredit: boolean } | null>(null);
+  // Coins on Solana and Tron that have personal auto-credit addresses, and those addresses once fetched.
+  const [autoCoins, setAutoCoins] = useState<Array<{ coin: string; chain: ChainCode }>>([]);
+  const [chainAddr, setChainAddr] = useState<Partial<Record<ChainCode, string>>>({});
   const [depositLimitNote, setDepositLimitNote] = useState<string | null>(null);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -194,7 +200,26 @@ export function CashierSheet({
     ],
     [user?.depositAddresses?.ERC20, user?.depositAddresses?.BEP20]
   );
-  const allCurrencies = depositCurrencies.length > 0 ? depositCurrencies : fallbackCurrencies;
+  const baseCurrencies = depositCurrencies.length > 0 ? depositCurrencies : fallbackCurrencies;
+  // A coin with a personal address shows even when the admin has not added it as a deposit currency.
+  const allCurrencies = useMemo<DepositCurrencyConfig[]>(() => {
+    const extra = autoCoins
+      .filter((a) => !baseCurrencies.some((c) => c.enabled && c.symbol.toUpperCase() === a.coin && normalizeChain(c.network) === a.chain))
+      .map((a) => ({
+        id: `hd_${a.coin.toLowerCase()}_${a.chain.toLowerCase()}`,
+        symbol: a.coin,
+        name: COIN_NAMES[a.coin] || a.coin,
+        network: a.chain,
+        address: '',
+        // No fixed rate: the cashier shows the market price only when it has one.
+        usdRate: a.coin === 'USDT' || a.coin === 'USDC' ? 1 : 0,
+        minDepositUsd: 1,
+        enabled: true,
+        createdAt: 0,
+        updatedAt: 0,
+      }));
+    return extra.length ? [...baseCurrencies, ...extra] : baseCurrencies;
+  }, [baseCurrencies, autoCoins]);
   const depositChoices = useMemo<DepositChoice[]>(
     () =>
       allCurrencies
@@ -204,7 +229,9 @@ export function CashierSheet({
             // With personal auto-credit addresses only BEP20 USDT goes to the personal address; hide ERC20 USDT so nobody sends on the wrong network.
             !(hdInfo?.autoCredit && c.symbol.toUpperCase() === 'USDT' && normalizeChain(c.network) === 'ERC20')
         )
-        .map((cfg) => ({ cfg, coin: cfg.symbol.toUpperCase(), chain: normalizeChain(cfg.network) })),
+        .map((cfg) => ({ cfg, coin: cfg.symbol.toUpperCase(), chain: normalizeChain(cfg.network) }))
+        // Known chains only carry the coins the cashier supports there (no USDT on Tron, for example).
+        .filter((d) => !d.chain || coinAllowedOnChain(d.coin, d.chain)),
     [allCurrencies, hdInfo?.autoCredit]
   );
   const withdrawOptions = useMemo(() => withdrawOptionsFrom(allCurrencies), [allCurrencies]);
@@ -212,7 +239,7 @@ export function CashierSheet({
   const coinsForTab = useMemo(() => {
     const list = tab === 'deposit' ? depositChoices.map((d) => d.coin) : withdrawOptions.map((o) => o.coin);
     const uniq = Array.from(new Set(list));
-    const order = ['USDT', 'SOL', 'TRX'];
+    const order: string[] = COIN_ORDER;
     const rank = (c: string) => (order.includes(c) ? order.indexOf(c) : order.length);
     uniq.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const q = search.trim().toUpperCase();
@@ -285,8 +312,12 @@ export function CashierSheet({
     apiRequest<{ blocked: string | null }>('/api/limits/deposit-status')
       .then((r) => !cancelled && setDepositLimitNote(r.blocked))
       .catch(() => !cancelled && setDepositLimitNote(null));
-    apiRequest<{ address: string; autoCredit: boolean }>('/api/wallet/deposit-address')
-      .then((r) => !cancelled && setHdInfo({ address: r.address, autoCredit: Boolean(r.autoCredit) }))
+    apiRequest<{ address: string; autoCredit: boolean; autoCoins?: Array<{ coin: string; chain: ChainCode }> }>('/api/wallet/deposit-address')
+      .then((r) => {
+        if (cancelled) return;
+        setHdInfo({ address: r.address, autoCredit: Boolean(r.autoCredit) });
+        setAutoCoins(Array.isArray(r.autoCoins) ? r.autoCoins : []);
+      })
       .catch(() => undefined);
     return () => {
       cancelled = true;
@@ -296,11 +327,16 @@ export function CashierSheet({
   // ---- active deposit choice ----
   const activeChoice =
     depositChoices.find((d) => d.coin === coin && d.chain === chain) || depositChoices.find((d) => d.coin === coin) || null;
+  const isChainAuto = Boolean(
+    activeChoice?.chain && autoCoins.some((a) => a.coin === activeChoice.coin && a.chain === activeChoice.chain)
+  );
   const isAutoDeposit = Boolean(
-    hdInfo?.autoCredit && hdInfo.address && activeChoice && activeChoice.coin === 'USDT' && activeChoice.chain === 'BEP20'
+    (hdInfo?.autoCredit && hdInfo.address && activeChoice && activeChoice.coin === 'USDT' && activeChoice.chain === 'BEP20') ||
+      (isChainAuto && activeChoice?.chain && chainAddr[activeChoice.chain])
   );
   const depositAddress = useMemo(() => {
     if (!activeChoice) return '';
+    if (isChainAuto && activeChoice.chain) return chainAddr[activeChoice.chain] || '';
     if (isAutoDeposit && hdInfo) return hdInfo.address;
     if (activeChoice.coin === 'USDT' && (activeChoice.chain === 'ERC20' || activeChoice.chain === 'BEP20')) {
       const own = user?.depositAddresses?.[activeChoice.chain];
@@ -314,7 +350,22 @@ export function CashierSheet({
       }
     }
     return activeChoice.cfg.address || '';
-  }, [activeChoice, isAutoDeposit, hdInfo, user?.depositAddresses]);
+  }, [activeChoice, isAutoDeposit, isChainAuto, chainAddr, hdInfo, user?.depositAddresses]);
+
+  // Fetch the player's personal Solana or Tron address when that network is picked.
+  const needChain = isChainAuto && activeChoice?.chain && !chainAddr[activeChoice.chain] ? activeChoice.chain : null;
+  useEffect(() => {
+    if (!open || !needChain) return;
+    let live = true;
+    apiRequest<{ address: string; autoCredit: boolean }>(`/api/wallet/deposit-address?chain=${needChain}`)
+      .then((r) => {
+        if (live && r.autoCredit && r.address) setChainAddr((m) => ({ ...m, [needChain]: r.address }));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [open, needChain]);
 
   useEffect(() => {
     if (!open || tab !== 'deposit' || step !== 'detail' || !depositAddress) {
@@ -332,12 +383,12 @@ export function CashierSheet({
 
   if (!open) return null;
 
-  const coinPrice = coin === 'USDT' ? 1 : prices[coin] || (activeChoice?.cfg.usdRate ?? 0);
+  const coinPrice = isStablecoin(coin) ? 1 : prices[coin] || (activeChoice?.cfg.usdRate ?? 0);
   const mainUsd = user.balances.USDT || 0;
   const withdrawable = Math.max(0, Math.floor((mainUsd - (user.loanOwedUsd || 0)) * 100) / 100);
   const minWd = siteSettings?.minWithdrawalUsd ?? 0;
   const wdAmountNum = Number(wdAmount);
-  const wdNative = coin !== 'USDT' && coinPrice > 0 && wdAmountNum > 0 ? wdAmountNum / coinPrice : 0;
+  const wdNative = !isStablecoin(coin) && coinPrice > 0 && wdAmountNum > 0 ? wdAmountNum / coinPrice : 0;
   const withdrawalsPaused = siteSettings?.withdrawalsEnabled === false;
 
   const pickCoin = (c: string) => {
@@ -638,7 +689,7 @@ export function CashierSheet({
         <div className="rounded-xl bg-amber-500/10 px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-900 dark:text-amber-100">
           Send only <strong>{coin}</strong> on <strong>{CHAIN_LABELS[chain]}</strong>. Anything else sent here is lost. Minimum deposit {formatUsd(min)}.
           {isAutoDeposit ? ' Deposits to this address are credited automatically.' : ''}
-          {coin !== 'USDT' ? ` ${coin} is converted to USD at the market rate${coinPrice > 0 ? ` (1 ${coin} ≈ ${formatUsd(coinPrice)})` : ''}.` : ''}
+          {!isStablecoin(coin) ? ` ${coin} is converted to USD at the market rate${coinPrice > 0 ? ` (1 ${coin} ≈ ${formatUsd(coinPrice)})` : ''}.` : ''}
         </div>
         {!isAutoDeposit && (
           <form onSubmit={submitDeposit} className="space-y-2.5 rounded-2xl border border-stone-200 p-3 dark:border-white/[0.07]">
@@ -653,7 +704,7 @@ export function CashierSheet({
               />
               <span className="text-[12px] font-bold text-stone-500">{coin}</span>
             </div>
-            {coin !== 'USDT' && depNum > 0 && coinPrice > 0 && (
+            {!isStablecoin(coin) && depNum > 0 && coinPrice > 0 && (
               <div className="text-[11px] text-stone-500 dark:text-stone-400">≈ {formatUsd(depNum * coinPrice)} credited</div>
             )}
             <input
@@ -691,7 +742,7 @@ export function CashierSheet({
         ['Network', chainLabel(chain)],
         ['To address', <span className="break-all font-mono text-[11.5px]">{wdAddress.trim()}</span>],
         ['Amount', <span className="font-mono">{formatUsd(wdAmountNum)}</span>],
-        ['You receive', <span className="font-mono">{coin === 'USDT' ? `${wdAmountNum.toFixed(2)} USDT` : `≈ ${wdNative.toFixed(6)} ${coin}`}</span>],
+        ['You receive', <span className="font-mono">{isStablecoin(coin) ? `${wdAmountNum.toFixed(2)} ${coin}` : `≈ ${wdNative.toFixed(6)} ${coin}`}</span>],
       ];
       return (
         <div className="space-y-3" data-testid="cashier-withdraw-review">
@@ -705,7 +756,7 @@ export function CashierSheet({
           </div>
           <p className="text-[11.5px] text-stone-500 dark:text-stone-400">
             Check the address and network. Funds sent to a wrong address cannot be returned.
-            {coin !== 'USDT' ? ' The final amount uses the market rate when you confirm.' : ''}
+            {!isStablecoin(coin) ? ' The final amount uses the market rate when you confirm.' : ''}
           </p>
           <button type="button" disabled={wdLoading} onClick={() => void confirmWithdrawal()} className="hd-cashier-cta h-11 w-full disabled:opacity-50">
             <ArrowUpFromLine className="h-4 w-4" />
@@ -764,7 +815,7 @@ export function CashierSheet({
           </div>
           <div className="mt-1.5 flex justify-between text-[11px] text-stone-500 dark:text-stone-400">
             <span>Minimum withdrawal {formatUsd(minWd)}</span>
-            {coin !== 'USDT' && wdNative > 0 && <span className="font-mono">≈ {wdNative.toFixed(6)} {coin}</span>}
+            {!isStablecoin(coin) && wdNative > 0 && <span className="font-mono">≈ {wdNative.toFixed(6)} {coin}</span>}
           </div>
         </div>
         {(user.loanOwedUsd || 0) > 0 && (
@@ -776,7 +827,7 @@ export function CashierSheet({
           </div>
         )}
         <p className="text-center text-[11px] text-stone-500 dark:text-stone-400">
-          {coin === 'USDT' ? 'Paid in USDT, 1 USD = 1 USDT' : 'Converted at the market rate'}
+          {isStablecoin(coin) ? `Paid in ${coin}, 1 USD = 1 ${coin}` : 'Converted at the market rate'}
         </p>
         <button type="submit" className="hd-cashier-cta h-11 w-full">
           <ArrowUpFromLine className="h-4 w-4" />

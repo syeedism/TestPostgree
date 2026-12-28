@@ -39,15 +39,21 @@ test('chain names and per-chain address check', () => {
 test('coins, tags and withdraw options', () => {
   assert.equal(coinAllowedOnChain('SOL', 'TRC20'), false);
   assert.equal(coinAllowedOnChain('TRX', 'TRC20'), true);
+  assert.equal(coinAllowedOnChain('USDT', 'TRC20'), false);
+  assert.equal(coinAllowedOnChain('USDC', 'SOL'), true);
+  assert.equal(coinAllowedOnChain('USDC', 'BEP20'), true);
   assert.equal(txNetworkTagFor('USDT', 'BEP20'), 'BEP20');
-  assert.equal(txNetworkTagFor('USDT', 'TRC20'), 'USDT·TRC20');
+  assert.equal(txNetworkTagFor('USDT', 'SOL'), 'USDT·SOL');
+  assert.equal(txNetworkTagFor('USDC', 'BEP20'), 'USDC·BEP20');
   assert.equal(txNetworkTagFor('SOL', 'SOL'), 'SOL');
   assert.equal(txNetworkTagFor('TRX', 'TRC20'), 'TRX·TRC20');
   const opts = withdrawOptionsFrom([
     { symbol: 'USDT', network: 'TRC20', enabled: true },
+    { symbol: 'USDC', network: 'BEP20', enabled: true },
+    { symbol: 'USDT', network: 'Solana', enabled: true },
     { symbol: 'SOL', network: 'Solana', enabled: true },
     { symbol: 'TRX', network: 'TRC20', enabled: false },
     { symbol: 'BTC', network: 'Bitcoin', enabled: true },
   ]);
-  assert.deepEqual(opts.map((o) => `${o.coin}/${o.chain}`), ['USDT/BEP20', 'USDT/ERC20', 'USDT/TRC20', 'SOL/SOL']);
+  assert.deepEqual(opts.map((o) => `${o.coin}/${o.chain}`), ['USDT/BEP20', 'USDT/ERC20', 'USDC/BEP20', 'USDT/SOL', 'SOL/SOL']);
 });
