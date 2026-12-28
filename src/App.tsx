@@ -1,7 +1,7 @@
 import { isAdminApp, wantsLoginOnLoad } from './lib/appMode';
 import { useStudioOpen } from './lib/studioOpen';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, Gift, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { footerCurrencies } from './lib/footerCurrencies';
 import { applyWalletTheme } from './lib/walletTheme';
@@ -1407,21 +1407,18 @@ export default function App() {
               className="md:hidden flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="hd-logo-mark !h-9 !w-9">
-                <video
-                  src="/assets/startup-animation.mp4?v=2"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  aria-label={`${siteSettings.siteName || 'HourDrop'} animated logo`}
-                  className="w-full h-full object-cover"
+                <img
+                  src="/assets/aistudio/1797083378671_bf045f2e.jpg"
+                  alt={`${siteSettings.siteName || 'HourDrop'} logo`}
+                  decoding="async"
+                  className="w-full h-full object-cover scale-[1.12]"
                 />
               </span>
-              {/* Signed-in phones also show the bell and profile, so the wordmark gives way to the AEGT badge there. */}
+              {/* Signed-in phones also show the bell and profile, so the wordmark stays hidden there. */}
               <span className={`hd-wordmark text-lg hidden ${user ? 'md:inline' : 'min-[380px]:inline'}`}>{siteSettings.siteName || 'HourDrop'}</span>
             </button>
             <div className="hidden md:block hd-wordmark text-xl truncate">{SECTION_TITLES[section] ?? 'HourDrop'}</div>
-            {/* Signed-in phones show the badge in the VIP row under the header instead. */}
+            {/* Signed-in phones keep the header clear; the AEGT badge stays in the footer. */}
             <span className={user ? 'hidden md:contents' : 'contents'}>
               <AegtVerifiedBadge size="compact" />
             </span>
@@ -1482,16 +1479,6 @@ export default function App() {
 
             {user ? (
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={openVipReloads}
-                  className="hd-square-btn hidden min-[400px]:inline-flex"
-                  title="Rewards"
-                  aria-label="Rewards"
-                  data-testid="header-rewards"
-                >
-                  <Gift className="h-[1.15rem] w-[1.15rem] text-fuchsia-300" />
-                </button>
                 <NotificationBell
                   isAdmin={user.isAdmin}
                   userNotifications={userNotifications}
@@ -1589,9 +1576,6 @@ export default function App() {
                 setSection('profile');
               }}
             />
-            <span className="md:hidden shrink-0">
-              <AegtVerifiedBadge size="compact" />
-            </span>
           </div>
         )}
         {!studioOpen && <BigWinTicker bets={recentBets} />}
