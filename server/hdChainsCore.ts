@@ -15,7 +15,7 @@
  *   HD_TRON_SWEEP_ENABLED=1     move TRX deposits to HD_TRON_MOTHER_ADDRESS (off by default)
  *   HD_SOL_GAS_PRIVATE_KEY      Solana wallet that pays the fee for USDT/USDC sweeps (base58 or JSON array)
  *   SOLANA_RPC_URL, TRONGRID_API_KEY, HD_CHAINS_WATCH_HOURS (48), HD_CHAINS_POLL_SECONDS (30),
- *   HD_CHAINS_MIN_DEPOSIT_USD (1), HD_CHAINS_MIN_SWEEP_USD (5)
+ *   HD_CHAINS_MIN_DEPOSIT_USD (1), HD_CHAINS_MIN_SWEEP_USD (5), HD_CHAINS_IDLE_SCAN_MINUTES (30)
  *
  * SECRETS: the seed phrase and the gas key are read from the environment only, never stored or logged.
  */

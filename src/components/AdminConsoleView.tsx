@@ -121,6 +121,7 @@ import type { VipTierId } from '../lib/vip';
 import { AdminUserFinder } from './AdminUserFinder';
 import { AdminPlayerTimer } from './AdminPlayerTimer';
 import { AdminAutoWithdraw } from './AdminAutoWithdraw';
+import { AdminChainDeposits } from './AdminChainDeposits';
 import AdminMultiFinder from './AdminMultiFinder';
 import { AdminVipPanel } from './AdminVipPanel';
 import { AdminLoansPanel } from './AdminLoansPanel';
@@ -3096,6 +3097,7 @@ export function AdminConsoleView({
       {activeTab === 'requests' && (
         <div id="admin-requests-queue" className="scroll-mt-24 space-y-6">
           <AdminAutoWithdraw />
+          <AdminChainDeposits />
           <AdminMultiFinder />
           <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">

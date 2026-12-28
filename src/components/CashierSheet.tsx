@@ -174,6 +174,8 @@ export function CashierSheet({
   // Coins on Solana and Tron that have personal auto-credit addresses, and those addresses once fetched.
   const [autoCoins, setAutoCoins] = useState<Array<{ coin: string; chain: ChainCode }>>([]);
   const [chainAddr, setChainAddr] = useState<Partial<Record<ChainCode, string>>>({});
+  // Networks whose personal address could not be fetched this time the cashier was opened.
+  const [chainAddrFailed, setChainAddrFailed] = useState<Partial<Record<ChainCode, boolean>>>({});
   const [depositLimitNote, setDepositLimitNote] = useState<string | null>(null);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -353,15 +355,21 @@ export function CashierSheet({
   }, [activeChoice, isAutoDeposit, isChainAuto, chainAddr, hdInfo, user?.depositAddresses]);
 
   // Fetch the player's personal Solana or Tron address when that network is picked.
-  const needChain = isChainAuto && activeChoice?.chain && !chainAddr[activeChoice.chain] ? activeChoice.chain : null;
+  const needChain =
+    isChainAuto && activeChoice?.chain && !chainAddr[activeChoice.chain] && !chainAddrFailed[activeChoice.chain] ? activeChoice.chain : null;
+  useEffect(() => {
+    if (!open) setChainAddrFailed({});
+  }, [open]);
   useEffect(() => {
     if (!open || !needChain) return;
     let live = true;
     apiRequest<{ address: string; autoCredit: boolean }>(`/api/wallet/deposit-address?chain=${needChain}`)
       .then((r) => {
-        if (live && r.autoCredit && r.address) setChainAddr((m) => ({ ...m, [needChain]: r.address }));
+        if (!live) return;
+        if (r.autoCredit && r.address) setChainAddr((m) => ({ ...m, [needChain]: r.address }));
+        else setChainAddrFailed((m) => ({ ...m, [needChain]: true }));
       })
-      .catch(() => undefined);
+      .catch(() => live && setChainAddrFailed((m) => ({ ...m, [needChain]: true })));
     return () => {
       live = false;
     };
@@ -679,8 +687,16 @@ export function CashierSheet({
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">Your address</div>
-            <p className="mt-1 break-all font-mono text-[11.5px] leading-snug text-stone-800 dark:text-stone-100" data-testid="cashier-deposit-address">{depositAddress}</p>
-            <button type="button" onClick={() => copy(depositAddress)} className="hd-cashier-cta mt-2 h-8 px-3 text-[12px]">
+            {depositAddress ? (
+              <p className="mt-1 break-all font-mono text-[11.5px] leading-snug text-stone-800 dark:text-stone-100" data-testid="cashier-deposit-address">{depositAddress}</p>
+            ) : (
+              <p className="mt-1 text-[12px] leading-snug text-stone-600 dark:text-stone-300" data-testid="cashier-deposit-address-wait">
+                {isChainAuto && activeChoice?.chain && chainAddrFailed[activeChoice.chain]
+                  ? 'Your personal address is not available right now. Close the cashier and open it again in a minute.'
+                  : 'Getting your personal address…'}
+              </p>
+            )}
+            <button type="button" disabled={!depositAddress} onClick={() => copy(depositAddress)} className="hd-cashier-cta mt-2 h-8 px-3 text-[12px] disabled:opacity-50">
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied' : 'Copy address'}
             </button>
@@ -691,7 +707,7 @@ export function CashierSheet({
           {isAutoDeposit ? ' Deposits to this address are credited automatically.' : ''}
           {!isStablecoin(coin) ? ` ${coin} is converted to USD at the market rate${coinPrice > 0 ? ` (1 ${coin} ≈ ${formatUsd(coinPrice)})` : ''}.` : ''}
         </div>
-        {!isAutoDeposit && (
+        {!isAutoDeposit && !isChainAuto && (
           <form onSubmit={submitDeposit} className="space-y-2.5 rounded-2xl border border-stone-200 p-3 dark:border-white/[0.07]">
             <div className="text-[12px] font-semibold text-stone-700 dark:text-stone-200">After you send it, tell us the amount so we can match it</div>
             <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 dark:border-white/[0.08] dark:bg-white/[0.05]">

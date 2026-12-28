@@ -143,6 +143,7 @@ function usedInMemory(key: string): boolean {
 const status = {
   lastRunAt: 0 as number,
   lastError: null as string | null,
+  lastErrorAt: 0 as number,
   credited: 0,
   recentSweeps: [] as Array<{ at: number; chain: AutoChain; coin: AutoCoin; address: string; amount: number; txHash?: string; error?: string }>,
 };
@@ -161,23 +162,37 @@ function creditOne(plan: ReturnType<typeof planCredits>[number]): boolean {
   const ok = approveDepositTransaction(tx, {
     reviewedBy: HD_CHAINS_REVIEWER,
     txHash: inc.key,
-    adminNote: `Personal ${inc.chain === 'SOL' ? 'Solana' : 'Tron'} address auto-credit`,
+    // Keep what actually arrived on the record; the credited amount is always in USDT.
+    adminNote: `${native} · personal ${inc.chain === 'SOL' ? 'Solana' : 'Tron'} address`,
     isAutoOnchain: true,
   });
   if (!ok) tx.status = 'rejected';
   return ok;
 }
 
+/** Error text for the admin panel: web addresses shortened to their host, so an RPC key in a URL never shows. */
+function cleanError(err: unknown, fallback: string): string {
+  const raw = err instanceof Error ? err.message : fallback;
+  return raw.replace(/https?:\/\/([^/\s?#]+)[^\s]*/gi, '$1').slice(0, 300);
+}
+
 let busy = false;
-export async function runChainsScan(): Promise<{ checked: number; credited: number }> {
+/**
+ * Look for new deposits. Normally only addresses opened in the cashier in the last
+ * HD_CHAINS_WATCH_HOURS are checked; `all` also checks every older address, so a player who saved
+ * their address and sends days later is still credited (the worker does this every
+ * HD_CHAINS_IDLE_SCAN_MINUTES, 30 by default).
+ */
+export async function runChainsScan(opts: { all?: boolean } = {}): Promise<{ checked: number; credited: number }> {
   if (!isChainsActive() || busy) return { checked: 0, credited: 0 };
   busy = true;
   let checked = 0;
   let credited = 0;
+  let scanError: string | null = null;
   try {
     await ensureLoaded();
     const now = Date.now();
-    const active = [...rows.values()].filter((r) => r.watchUntil > now);
+    const active = [...rows.values()].filter((r) => opts.all || r.watchUntil > now);
     if (!active.length) return { checked: 0, credited: 0 };
     const prices = await getCoinPrices().catch(() => ({}));
     for (const row of active) {
@@ -185,8 +200,11 @@ export async function runChainsScan(): Promise<{ checked: number; credited: numb
       try {
         seen = row.chain === 'SOL' ? await solanaIncoming(row.address) : await tronIncoming(row.address);
       } catch (err) {
-        status.lastError = err instanceof Error ? err.message.slice(0, 300) : 'scan failed';
+        scanError = `${row.chain === 'SOL' ? 'Solana' : 'Tron'}: ${cleanError(err, 'scan failed')}`;
         continue;
+      } finally {
+        // A short pause between addresses keeps the free public RPCs from rate-limiting the scan.
+        if (active.length > 1) await new Promise((r) => setTimeout(r, 200));
       }
       checked += 1;
       const dbUsed = new Set<string>();
@@ -208,7 +226,13 @@ export async function runChainsScan(): Promise<{ checked: number; credited: numb
       }
     }
     status.credited += credited;
-    if (credited === 0) status.lastError = status.lastError && checked ? status.lastError : null;
+    // The last error stays visible only while it keeps happening.
+    if (scanError) {
+      status.lastError = scanError;
+      status.lastErrorAt = Date.now();
+    } else if (checked > 0) {
+      status.lastError = null;
+    }
     return { checked, credited };
   } finally {
     status.lastRunAt = Date.now();
@@ -259,7 +283,7 @@ export async function runChainsSweep(): Promise<number> {
               rec.txHash = await solanaSweepToken(row.userId, coin, c.solMother, raw, gas);
               moved += 1;
             } catch (err) {
-              rec.error = err instanceof Error ? err.message.slice(0, 200) : 'sweep failed';
+              rec.error = cleanError(err, 'sweep failed').slice(0, 200);
               leftover = true;
             }
             logSweep(rec, row.userId);
@@ -275,7 +299,7 @@ export async function runChainsSweep(): Promise<number> {
               rec.txHash = await solanaSweepSol(row.userId, c.solMother, send);
               moved += 1;
             } catch (err) {
-              rec.error = err instanceof Error ? err.message.slice(0, 200) : 'sweep failed';
+              rec.error = cleanError(err, 'sweep failed').slice(0, 200);
               leftover = true;
             }
             logSweep(rec, row.userId);
@@ -293,7 +317,7 @@ export async function runChainsSweep(): Promise<number> {
               rec.txHash = await tronSweepTrx(row.userId, c.tronMother, send);
               moved += 1;
             } catch (err) {
-              rec.error = err instanceof Error ? err.message.slice(0, 200) : 'sweep failed';
+              rec.error = cleanError(err, 'sweep failed').slice(0, 200);
               leftover = true;
             }
             logSweep(rec, row.userId);
@@ -304,7 +328,8 @@ export async function runChainsSweep(): Promise<number> {
           leftover = true; // this chain's sweeping is off
         }
       } catch (err) {
-        status.lastError = err instanceof Error ? err.message.slice(0, 300) : 'sweep failed';
+        status.lastError = cleanError(err, 'sweep failed');
+        status.lastErrorAt = Date.now();
         leftover = true;
       }
       if (!leftover) await saveRow({ ...row, needsSweep: false });
@@ -332,6 +357,10 @@ export function getChainsStatus() {
     awaitingSweep: all.filter((r) => r.needsSweep).length,
     lastRunAt: status.lastRunAt,
     lastError: status.lastError,
+    lastErrorAt: status.lastErrorAt,
+    hasSolRpc: Boolean((process.env.SOLANA_RPC_URL || '').trim()),
+    hasTronKey: Boolean((process.env.TRONGRID_API_KEY || '').trim()),
+    hasSolGasKey: Boolean((process.env.HD_SOL_GAS_PRIVATE_KEY || '').trim()),
     credited: status.credited,
     recentSweeps: status.recentSweeps.slice(0, 20),
   };
@@ -346,13 +375,17 @@ export function startChainsWorker(): void {
     return;
   }
   if (timer) return;
+  const idleMs = Math.min(24 * 60, Math.max(5, Number(process.env.HD_CHAINS_IDLE_SCAN_MINUTES) || 30)) * 60_000;
+  let lastAllAt = 0;
   timer = setInterval(() => {
     if (!isDbLoaded()) return;
     void (async () => {
-      const r = await runChainsScan();
+      const all = Date.now() - lastAllAt >= idleMs;
+      const r = await runChainsScan({ all });
+      if (all) lastAllAt = Date.now();
       if (r.credited) console.log(`[HD chains] credited ${r.credited} deposit(s) on ${r.checked} address(es).`);
       await runChainsSweep();
-    })().catch((err) => console.warn('[HD chains] worker error:', err instanceof Error ? err.message : err));
+    })().catch((err) => console.warn('[HD chains] worker error:', cleanError(err, 'worker error')));
   }, c.pollMs);
   console.log(`[HD chains] Solana/Tron personal addresses on (sweeping: Solana ${c.solSweep ? 'ON' : 'OFF'}, Tron ${c.tronSweep ? 'ON' : 'OFF'}).`);
 }

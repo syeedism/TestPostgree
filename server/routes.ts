@@ -5349,7 +5349,7 @@ export function createApiRouter() {
   });
 
   router.post('/admin/hd-chains/scan', requireAdmin, async (_req: AuthedRequest, res: Response) => {
-    const result = await runChainsScan();
+    const result = await runChainsScan({ all: true });
     res.json({ ok: true, result, status: getChainsStatus() });
   });
 
