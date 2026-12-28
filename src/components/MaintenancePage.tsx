@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { ClientUser, SiteSettings } from "../types";
+import type { ClientUser, MaintenanceJob, SiteSettings } from "../types";
 import MaintenanceGames from "./MaintenanceGames";
 
 const fmt = (iso: string) =>
@@ -62,6 +62,54 @@ function Logo() {
   );
 }
 
+// AEGT Verified badge (same certificate as the site footer). Image and link are served by aegtcheck.site.
+const AEGT_CERTIFICATE_ID = "AEGT-2026-B574-E605";
+
+function AegtBadge() {
+  return (
+    <a
+      className="hdm-badge"
+      href={`https://aegtcheck.site/verify?id=${AEGT_CERTIFICATE_ID}`}
+      target="_blank"
+      rel="noopener"
+      title={`AEGT Verified: check certificate ${AEGT_CERTIFICATE_ID}`}
+    >
+      <img
+        src={`https://aegtcheck.site/badge/${AEGT_CERTIFICATE_ID}`}
+        alt={`AEGT Verified ${AEGT_CERTIFICATE_ID}`}
+        width={260}
+        height={84}
+        decoding="async"
+      />
+    </a>
+  );
+}
+
+function JobList({ jobs }: { jobs: MaintenanceJob[] }) {
+  const current = jobs.findIndex((j) => !j.done);
+  const doneCount = jobs.filter((j) => j.done).length;
+  return (
+    <section className="hdm-jobs" aria-label="Upgrade job list">
+      <header>
+        <span>JOB LIST</span>
+        <span>{doneCount}/{jobs.length} DONE</span>
+      </header>
+      <ol>
+        {jobs.map((j, i) => {
+          const state = j.done ? "done" : i === current ? "live" : "todo";
+          return (
+            <li key={j.id} className={`hdm-job is-${state}`}>
+              <span className="hdm-job-n">{j.done ? "✓" : i + 1}</span>
+              <span className="hdm-job-t">{j.text}</span>
+              <span className="hdm-job-s">{state === "done" ? "DONE" : state === "live" ? "IN PROGRESS" : "QUEUED"}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 function Corner({ className }: { className: string }) {
   return (
     <svg className={`hdm-corner ${className}`} viewBox="0 0 120 120" aria-hidden="true">
@@ -103,6 +151,8 @@ export default function MaintenancePage({
   const headline = rawHeadline.toUpperCase() === "UNDER MAINTENANCE" ? "MAINTENANCE MODE" : rawHeadline;
   const comebackAt = siteSettings.maintenanceComebackAt || null;
   const updates = siteSettings.maintenanceUpdates || [];
+  const jobs = siteSettings.maintenanceJobs || [];
+  const showBadge = siteSettings.maintenanceShowBadge !== false;
   const statusText = siteSettings.maintenanceStatusText ?? "SYSTEM UPGRADE IN PROGRESS";
   const progress = typeof siteSettings.maintenanceProgressPct === "number" ? siteSettings.maintenanceProgressPct : null;
 
@@ -133,6 +183,7 @@ export default function MaintenancePage({
           <div className="hdm-inner">
             <Logo />
             <h1 className="hdm-title">{headline}</h1>
+            {showBadge && <AegtBadge />}
 
             <div className="hdm-clock" role="timer" aria-label="Time until maintenance ends">
               {groups.map(([val, color], gi) => (
@@ -149,6 +200,8 @@ export default function MaintenancePage({
                   : <>Expected back <strong>{fmt(comebackAt)}</strong></>
                 : "The team hasn’t set a return time yet"}
             </p>
+
+            {jobs.length > 0 && <JobList jobs={jobs} />}
 
             {progress !== null && (
               <div className="hdm-progress">
@@ -261,5 +314,25 @@ const CSS = `
 .hdm-board li{border-left:2px solid var(--ora);padding-left:12px}
 .hdm-board time{font-size:11px;color:var(--mute)}
 .hdm-board p{font-size:14px;margin-top:2px;line-height:1.4}
-@media (prefers-reduced-motion:reduce){.hdm-logo,.hdm-card::before{animation:none}}
+.hdm-badge{display:inline-flex;margin-top:-4px;border-radius:12px;transition:opacity .2s}
+.hdm-badge:hover{opacity:.9}
+.hdm-badge img{display:block;width:clamp(180px,56vw,230px);height:auto}
+.hdm-jobs{width:100%;text-align:left;border-radius:14px;border:2px solid rgba(255,160,40,.55);background:linear-gradient(180deg,#1a1918,#101010);
+  box-shadow:0 0 0 3px rgba(224,64,42,.22),0 0 20px rgba(255,120,20,.22),inset 0 0 16px rgba(0,0,0,.7);padding:12px clamp(10px,3vw,14px) 10px}
+.hdm-jobs header{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--gold);margin-bottom:8px}
+.hdm-jobs header span:last-child{color:var(--mute);letter-spacing:.08em}
+.hdm-jobs ol{list-style:none;padding:0;display:grid;gap:6px}
+.hdm-job{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05)}
+.hdm-job-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;
+  background:#3a332a;color:var(--mute)}
+.hdm-job-t{flex:1;min-width:0;font-weight:700;font-size:clamp(13px,3.7vw,15px);text-transform:uppercase;letter-spacing:.02em}
+.hdm-job-s{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.12em;padding:3px 7px;border-radius:4px;color:var(--mute);border:1px solid rgba(255,255,255,.12)}
+.hdm-job.is-done .hdm-job-n{background:linear-gradient(135deg,#ffd23c,#ff8a1f);color:#1b1208}
+.hdm-job.is-done .hdm-job-t{color:var(--mute);text-decoration:line-through;text-decoration-color:rgba(255,160,40,.6)}
+.hdm-job.is-done .hdm-job-s{color:#ffc83a;border-color:rgba(255,200,58,.45)}
+.hdm-job.is-live{border-color:rgba(255,140,40,.55);background:linear-gradient(90deg,rgba(255,120,30,.14),rgba(255,120,30,.03))}
+.hdm-job.is-live .hdm-job-n{background:transparent;color:#ffc83a;box-shadow:inset 0 0 0 2px #ff8a1f;animation:hdmPulse 1.6s ease-in-out infinite}
+.hdm-job.is-live .hdm-job-s{color:#1b1208;background:linear-gradient(90deg,#ffd23c,#ff8a1f);border-color:transparent}
+@keyframes hdmPulse{50%{box-shadow:inset 0 0 0 2px #ff8a1f,0 0 10px rgba(255,140,40,.8)}}
+@media (prefers-reduced-motion:reduce){.hdm-logo,.hdm-card::before,.hdm-job.is-live .hdm-job-n{animation:none}}
 `;

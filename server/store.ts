@@ -136,6 +136,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   maintenanceProgressPct: null,
   maintenanceComebackAt: '',
   maintenanceUpdates: [],
+  maintenanceJobs: [],
+  maintenanceShowBadge: true,
   maintenanceMessage:
     'Platform maintenance is currently in progress. Gaming and cashier actions are temporarily paused.',
   registrationsOpen: true,
@@ -461,6 +463,24 @@ export function sanitizeSiteSettings(
           : prev.maintenanceComebackAt || '',
     // Status board posts only change through the dedicated endpoints.
     maintenanceUpdates: Array.isArray(prev.maintenanceUpdates) ? prev.maintenanceUpdates : [],
+    maintenanceJobs: Array.isArray(r.maintenanceJobs)
+      ? (r.maintenanceJobs as unknown[])
+          .filter((j): j is Record<string, unknown> => !!j && typeof j === 'object')
+          .map((j, i) => ({
+            id:
+              typeof j.id === 'string' && /^[\w-]{1,40}$/.test(j.id)
+                ? j.id
+                : `job-${Date.now().toString(36)}-${i}`,
+            text: typeof j.text === 'string' ? j.text.replace(/[<>]/g, '').trim().slice(0, 80) : '',
+            done: j.done === true,
+          }))
+          .filter((j) => j.text)
+          .slice(0, 12)
+      : Array.isArray(prev.maintenanceJobs)
+        ? prev.maintenanceJobs
+        : [],
+    maintenanceShowBadge:
+      typeof r.maintenanceShowBadge === 'boolean' ? r.maintenanceShowBadge : prev.maintenanceShowBadge ?? true,
     registrationsOpen:
       typeof r.registrationsOpen === 'boolean' ? r.registrationsOpen : prev.registrationsOpen,
     chatEnabled: typeof r.chatEnabled === 'boolean' ? r.chatEnabled : prev.chatEnabled,
