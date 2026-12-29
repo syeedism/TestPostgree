@@ -405,6 +405,29 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
       .catch((e) => setMsg(e instanceof Error ? e.message : 'The sportsbook could not be opened.'));
   }, [live, user]);
 
+  // Once the book is open it shows on its own, in HourDrop's dark colours: no title, chips or featured match above it
+  if (status && live && user && !msg && url) {
+    return (
+      <div className="animate-fade-up -mx-3 flex flex-col overflow-hidden bg-night-950 sm:-mx-5 sm:rounded-2xl lg:-mx-0 lg:border lg:border-white/10" data-testid="pc-sportsbook">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-night-925 px-3 py-1.5">
+          <UsdStrip follow={follow} dark />
+          <button type="button" onClick={() => setFull(true)} className="hd-ghost h-7 shrink-0 px-3 text-[11px]">
+            Full screen
+          </button>
+        </div>
+        <iframe
+          title="Sportsbook"
+          src={url}
+          className="block h-[calc(100dvh-12.5rem)] min-h-[520px] w-full border-0 bg-night-950 lg:h-[calc(100dvh-7.5rem)]"
+          allow="fullscreen; clipboard-write"
+          allowFullScreen
+          referrerPolicy="no-referrer"
+        />
+        {full ? <GameOverlay title="Sportsbook" url={url} onClose={() => setFull(false)} /> : null}
+      </div>
+    );
+  }
+
   return (
     <div className="animate-fade-up space-y-3 pt-1">
       <PageHead title="Sportsbook" hint="Football, basketball and tennis, pre-match and live" onBack={onBack} />
@@ -426,31 +449,10 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
         </div>
       ) : msg ? (
         <Notice>{msg}</Notice>
-      ) : !url ? (
+      ) : (
         <div className="flex justify-center py-10">
           <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
         </div>
-      ) : (
-        <>
-          <SportsPicker user={user} />
-          <div className="flex items-center justify-between gap-2 px-1">
-            <UsdStrip follow={follow} dark={false} />
-            <button type="button" onClick={() => setFull(true)} className="hd-ghost h-8 px-3 text-xs">
-              Full screen
-            </button>
-          </div>
-          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-night-950 dark:border-[var(--hd-line)]">
-            <iframe
-              title="Sportsbook"
-              src={url}
-              className="block h-[calc(100vh-11rem)] min-h-[560px] w-full border-0 lg:h-[900px]"
-              allow="fullscreen; clipboard-write"
-              allowFullScreen
-              referrerPolicy="no-referrer"
-            />
-          </div>
-          {full ? <GameOverlay title="Sportsbook" url={url} onClose={() => setFull(false)} /> : null}
-        </>
       )}
     </div>
   );
@@ -545,14 +547,6 @@ export function openSportsbook(sport: SportKey = '') {
   window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'sports' }));
   window.dispatchEvent(new CustomEvent('hourdrop:sports-filter', { detail: sport }));
 }
-
-const SPORT_TABS: Array<{ key: SportKey; label: string }> = [
-  { key: '', label: 'All' },
-  { key: 'live', label: 'Live' },
-  { key: 'soccer', label: 'Football' },
-  { key: 'basketball', label: 'Basketball' },
-  { key: 'tennis', label: 'Tennis' },
-];
 
 const SPORT_EMOJI: Record<string, string> = { soccer: '⚽', basketball: '🏀', tennis: '🎾' };
 
@@ -716,37 +710,5 @@ export function FeaturedMatches({ user, sport = '', title = 'Featured matches', 
         </div>
       ) : null}
     </section>
-  );
-}
-
-/** Sport chips on the Sportsbook page, with that sport's featured matches above the book. */
-function SportsPicker({ user }: { user: ClientUser | null }) {
-  const [sport, setSport] = useState<SportKey>(sportsFilter);
-  useEffect(() => {
-    const on = (e: Event) => setSport(((e as CustomEvent<SportKey>).detail ?? '') as SportKey);
-    window.addEventListener('hourdrop:sports-filter', on);
-    return () => window.removeEventListener('hourdrop:sports-filter', on);
-  }, []);
-  return (
-    <div className="space-y-3">
-      <div className="flex gap-1.5 overflow-x-auto">
-        {SPORT_TABS.map((t) => (
-          <button
-            key={t.key || 'all'}
-            type="button"
-            onClick={() => {
-              setSport(t.key);
-              setSportsFilter(t.key);
-            }}
-            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition ${
-              sport === t.key ? 'border-emerald-400 bg-emerald-400 text-night-950' : 'border-stone-300 text-stone-600 dark:border-[var(--hd-line)] dark:text-mist-300'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      <FeaturedMatches user={user} sport={sport} inBook title={sport === 'live' ? 'Live now' : 'Featured matches'} />
-    </div>
   );
 }

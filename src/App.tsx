@@ -1,5 +1,5 @@
 import { isAdminApp, wantsLoginOnLoad } from './lib/appMode';
-import { useStudioOpen } from './lib/studioOpen';
+import { useSportsbookOpen, useStudioOpen } from './lib/studioOpen';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, Trophy, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
@@ -264,6 +264,7 @@ export default function App() {
   const [footerPage, setFooterPage] = useState<FooterPageKey | null>(null);
   const [appDownloadable, setAppDownloadable] = useState(false);
   const studioOpen = useStudioOpen();
+  const sportsbookOpen = useSportsbookOpen();
   // The side panels stick under the header, so they must use the header's real height (it changes with the
   // ticker, the wallet row and window size). A fixed number left a gap, or hid the top of the panel.
   useEffect(() => {
@@ -1606,7 +1607,7 @@ export default function App() {
           </div>
         </div>
 
-        {!studioOpen && <BigWinTicker bets={recentBets} />}
+        {!studioOpen && !sportsbookOpen && <BigWinTicker bets={recentBets} />}
       </header>
 
       {user && (
@@ -1633,7 +1634,7 @@ export default function App() {
         />
       )}
 
-      {!studioOpen && section === 'home' && siteSettings.announcementEnabled && siteSettings.announcementText.trim() && (
+      {!studioOpen && !sportsbookOpen && section === 'home' && siteSettings.announcementEnabled && siteSettings.announcementText.trim() && (
         <div className="px-3 py-2 sm:px-5">
           <div
             className={`mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3 rounded-xl border px-3.5 py-2.5 text-xs shadow-sm ${
@@ -1672,7 +1673,7 @@ export default function App() {
 
         <main data-hd="main" className="flex-1 min-w-0 px-3 pt-4 sm:px-5 lg:px-7 lg:pt-6 pb-28 lg:pb-10 max-w-[1440px] mx-auto w-full flex flex-col justify-between">
           <div>
-            {siteSettings.maintenanceMode && (
+            {siteSettings.maintenanceMode && !sportsbookOpen && (
               <div className="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex items-start gap-3">
                 <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <div className="text-xs space-y-0.5">

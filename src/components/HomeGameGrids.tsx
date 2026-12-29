@@ -636,7 +636,8 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
 
   return (
     <>
-      <LobbyBar
+      {/* The Sportsbook opens on its own, with no game tabs or search above it */}
+      {open !== 'sports' && <LobbyBar
         open={open}
         query={query}
         onQuery={setQuery}
@@ -657,7 +658,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
             onCategoryChange(c);
           }
         }}
-      />
+      />}
 
       {query.trim() ? (
         <section aria-label="Search results" className="animate-fade-up space-y-3">
