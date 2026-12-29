@@ -92,7 +92,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // /download must reach the server (it streams the APK); otherwise the offline cache answers with the home page.
-          navigateFallbackDenylist: [/^\/api/, /^\/ws/, /^\/download/, /^\/ox\.html/],
+          navigateFallbackDenylist: [/^\/api/, /^\/ws/, /^\/download/, /^\/ox\.html/, /^\/pc-return\.html/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

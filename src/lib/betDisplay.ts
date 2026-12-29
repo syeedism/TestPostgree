@@ -55,6 +55,8 @@ const GAME_NAMES: Record<GameType | LegacyGameType, string> = {
   target_drop: 'Target Drop',
   originals_dice: 'Dice',
   originals_ox: 'Ox Originals',
+  pc_casino: 'Polygon Casino',
+  pc_sports: 'Polygon Sportsbook',
   ...ALL_KIT_LABELS,
 };
 

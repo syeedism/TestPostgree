@@ -102,7 +102,13 @@ async function bootstrap() {
       );
   });
 
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({
+      limit: '10mb',
+      // The Polygon Casinos wallet callback is signed over its exact bytes, so keep them for that one path.
+      verify: (req, _res, buf) => {
+        if ((req as { url?: string }).url?.includes('/polygon/wallet')) (req as { rawBody?: string }).rawBody = buf.toString('utf8');
+      },
+    }));
 
   // Short, clean download addresses for the Android apps (served by the same handler as /api/app/download/*).
   app.get(['/download/hourdrop.apk', '/download'], (req, _res, next) => { req.url = '/api/app/download/player'; next(); });

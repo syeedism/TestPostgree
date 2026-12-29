@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>HourDrop</title>
+</head>
+<body style="margin:0;background:#0b0a09">
+<script>
+  // The Polygon Casinos "Lobby" button lands here. Inside HourDrop's game window: ask HourDrop to close it.
+  // Opened on its own: go to the matching HourDrop page.
+  (function () {
+    var zone = new URLSearchParams(location.search).get('open') === 'sports' ? 'sports' : 'casino';
+    if (window.top !== window.self) {
+      try { window.parent.postMessage({ type: 'hourdrop:pc-close', zone: zone }, location.origin); } catch (e) {}
+    } else {
+      location.replace('/?open=' + zone);
+    }
+  })();
+</script>
+</body>
+</html>

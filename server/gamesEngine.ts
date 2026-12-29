@@ -533,6 +533,8 @@ export interface ExternalRoundMoves {
   stakes: number[];
   /** Money paid back in this step (a win, a push, a partial refund) */
   payouts: number[];
+  /** Stakes given back whole because the provider cancelled them (no payout cap, no bet) */
+  refunds?: number[];
   /** The finished round, when this step ends it */
   bet?: {
     betAmount: number;
@@ -571,6 +573,12 @@ export async function commitExternalRound(user: UserRecord, moves: ExternalRound
     txs.push([user, 'payout', currency, payout, `${moves.label} payout`, walletType]);
   }
   paid = roundCrypto(currency, paid);
+  for (const raw of moves.refunds ?? []) {
+    const amount = roundCrypto(currency, raw);
+    if (!(amount > 0)) continue;
+    addWalletBalance(user, walletType, amount);
+    txs.push([user, 'payout', currency, amount, `${moves.label} refund`, walletType]);
+  }
 
   let bet: BetRecord | undefined;
   if (moves.bet) {

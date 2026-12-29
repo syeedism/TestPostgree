@@ -36,6 +36,7 @@ import {
   Sun,
   Swords,
   TrendingUp,
+  Trophy,
   Wallet,
   X,
 } from 'lucide-react';
@@ -51,6 +52,7 @@ import { VIP_TIER_STYLES } from './VipBadge';
 import { PlayerAvatar } from './PlayerAvatar';
 import { requestProfileTab } from './ProfileView';
 import { requestPairTarget } from './AppPairCard';
+import { usePcStatus } from './PolygonCasino';
 
 const CONNECT_ITEMS = [
   { id: 'app' as const, label: 'Connect App', short: 'App', Icon: Smartphone, tone: 'app' },
@@ -116,6 +118,7 @@ export function AppSidebar({
   onOpenVipTransfer,
   onRequireAuth,
 }: AppSidebarProps) {
+  const pcStatus = usePcStatus();
   const [showAllGames, setShowAllGames] = useState(false);
   const oxWindowOn = useOxWindowEnabled();
   // Show the Download button only when an APK is published.
@@ -240,6 +243,8 @@ export function AppSidebar({
     };
     const pokerPaused = Boolean(siteSettings?.disabledGames?.includes('poker'));
     const ludoPaused = Boolean(siteSettings?.disabledGames?.includes('ludo'));
+    const pcCasinoOn = Boolean(pcStatus?.configured && (pcStatus.casino || user?.isAdmin));
+    const pcSportsOn = Boolean(pcStatus?.configured && (pcStatus.sports || user?.isAdmin));
     const openConnect = (target: 'app' | 'poker' | 'studio') => {
       if (!user) {
         onRequireAuth();
@@ -320,6 +325,8 @@ export function AppSidebar({
             {tile('lobby', 'Lobby', Home, () => openCategory('lobby'), { current: section === 'home', color: '#F4C364' })}
             {sectionTile('games', 'Originals')}
             {tile('studio', 'Studio slots', Hourglass, () => openCategory('studio'), { color: '#FFB454' })}
+            {pcCasinoOn && tile('pc-casino', 'Casino', Dices, () => openCategory('casino'), { color: '#FF8FD0' })}
+            {pcSportsOn && tile('pc-sports', 'Sportsbook', Trophy, () => openCategory('sports'), { color: '#4FD6A0' })}
             {tile('ludo', ludoPaused ? 'PvP Ludo (paused)' : 'PvP Ludo', Swords, () => onSelectGame('ludo'), { current: activeGame === 'ludo' && section === 'games', color: '#5EE0E0', dim: ludoPaused })}
             {tile('pvp-poker', pokerPaused ? 'Poker (paused)' : 'PvP Poker', Spade, () => onSelectGame('poker'), { current: activeGame === 'poker' && section === 'games', color: '#4FD6A0', dim: pokerPaused })}
             {sectionTile('futures', 'Futures')}
@@ -656,6 +663,38 @@ export function AppSidebar({
               {!isMini && <span className="truncate">HourDrop Studio</span>}
               {!isMini && <span className="hd-nav-meta">Slots</span>}
             </button>
+            {pcCasinoOn && (
+              <button
+                type="button"
+                title={isMini ? 'Casino' : undefined}
+                onClick={() => {
+                  onSelectSection('home');
+                  close();
+                  window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'casino' })), 60);
+                }}
+                className={navCls}
+              >
+                <Dices className="hd-nav-icon !text-pink-300" aria-hidden="true" />
+                {!isMini && <span className="truncate">Casino</span>}
+                {!isMini && <span className="hd-nav-meta">Polygon</span>}
+              </button>
+            )}
+            {pcSportsOn && (
+              <button
+                type="button"
+                title={isMini ? 'Sportsbook' : undefined}
+                onClick={() => {
+                  onSelectSection('home');
+                  close();
+                  window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'sports' })), 60);
+                }}
+                className={navCls}
+              >
+                <Trophy className="hd-nav-icon !text-emerald-300" aria-hidden="true" />
+                {!isMini && <span className="truncate">Sportsbook</span>}
+                {!isMini && <span className="hd-nav-meta">Live</span>}
+              </button>
+            )}
             <button
               type="button"
               title={isMini ? `PvP Ludo (${ludoPaused ? 'Paused' : '2P–4P'})` : undefined}

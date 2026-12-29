@@ -69,6 +69,8 @@ export default defineConfig({
     '!slot_catalog',
     '!slot_catalog_effective',
     '!ox_game_sessions',
+    '!polygon_wallet_tx',
+    '!polygon_rounds',
   ],
   dbCredentials: connectionUrl
     ? {

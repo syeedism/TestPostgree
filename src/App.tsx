@@ -299,6 +299,22 @@ export default function App() {
     window.addEventListener('hourdrop:lookup-bet', onLookup);
     return () => window.removeEventListener('hourdrop:lookup-bet', onLookup);
   }, []);
+  // Polygon Casinos pages: sign in from inside them, and keep the header balance in step with bets made there.
+  useEffect(() => {
+    const signIn = () => {
+      if (!userRef.current) setAuthModalOpen(true);
+    };
+    const updated = (e: Event) => {
+      const next = (e as CustomEvent<ClientUser>).detail;
+      if (next && typeof next === 'object' && next.id) setUser((prev) => (prev && prev.id === next.id ? next : prev));
+    };
+    window.addEventListener('hourdrop:require-auth', signIn);
+    window.addEventListener('hourdrop:user-updated', updated);
+    return () => {
+      window.removeEventListener('hourdrop:require-auth', signIn);
+      window.removeEventListener('hourdrop:user-updated', updated);
+    };
+  }, []);
   const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [desktopChatOpen, setDesktopChatOpen] = useState(
     () => typeof window === 'undefined' || window.innerWidth >= 1180
@@ -1233,7 +1249,7 @@ export default function App() {
   useEffect(() => {
     if (!user || deepLinkedZoneRef.current) return;
     const zone = new URLSearchParams(window.location.search).get('open');
-    if (zone !== 'original' && zone !== 'pvp' && zone !== 'studio') return;
+    if (zone !== 'original' && zone !== 'pvp' && zone !== 'studio' && zone !== 'casino' && zone !== 'sports') return;
     deepLinkedZoneRef.current = true;
     setSection('home');
   }, [user]);

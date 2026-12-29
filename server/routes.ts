@@ -123,6 +123,7 @@ import { mountApiPort } from './apiPort.ts';
 import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { STUDIO_GAME_IDS, registerStudioRoutes } from './studioApi.ts';
 import { createOxOriginalsRouter } from './oxOriginals.ts';
+import { createPolygonCasinoRouter } from './polygonCasino.ts';
 import { hasActiveOxSession, loadOxSessions } from './oxSessions.ts';
 import { createStudioLiveClient } from './studioLive.ts';
 import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
@@ -1108,6 +1109,27 @@ export function createApiRouter() {
       requireAuth: requireAuth as unknown as RequestHandler,
       broadcastBet,
       sanitizeUser: sanitizeUserForClient,
+    })
+  );
+
+  // Polygon Casinos: the provider's casino lobby and sportsbook, played from the USDT Main Wallet (off until keys are set)
+  router.use(
+    '/polygon',
+    createPolygonCasinoRouter({
+      requireAuth: requireAuth as unknown as RequestHandler,
+      requireAdmin: requireAdmin as unknown as RequestHandler,
+      broadcastBet,
+      sanitizeUser: sanitizeUserForClient,
+      findUser: async (id) => {
+        const cached = store.users[id];
+        if (cached) return cached;
+        const fromDb = await getUserByIdDb(id);
+        if (!fromDb) return null;
+        store.users[fromDb.id] = fromDb;
+        store.emailIndex[fromDb.email.toLowerCase()] = fromDb.id;
+        store.usernameIndex[fromDb.username.toLowerCase()] = fromDb.id;
+        return fromDb;
+      },
     })
   );
 

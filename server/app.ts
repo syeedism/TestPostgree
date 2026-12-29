@@ -9,7 +9,13 @@ import { ensureDbLoaded, persistPlatformStateNow } from './store.ts';
 export function createApiApp(): Express {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({
+      limit: '10mb',
+      // The Polygon Casinos wallet callback is signed over its exact bytes, so keep them for that one path.
+      verify: (req, _res, buf) => {
+        if ((req as { url?: string }).url?.includes('/polygon/wallet')) (req as { rawBody?: string }).rawBody = buf.toString('utf8');
+      },
+    }));
 
   app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
     const isHealthPath = req.path === '/health';
