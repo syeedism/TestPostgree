@@ -21,6 +21,8 @@ export interface EmailLayoutParams {
   ctaLabel?: string;
   ctaUrl?: string;
   footerNote?: string;
+  /** Promo emails: link that turns promo email off for this player. */
+  unsubscribeUrl?: string;
   /** Big status block under the header (used by deposit / withdrawal emails). */
   status?: EmailStatus;
   heroLabel?: string;
@@ -120,7 +122,11 @@ export function buildEmailLayout(params: EmailLayoutParams, meta: EmailMeta): st
       <div style="border-top:1px solid #3A1722;padding-top:16px;font-size:11px;line-height:1.7;color:#8F7B5A;">
         ${escapeHtml(params.footerNote || `This is an automatic message from ${siteName}.`)}<br />
         Need help? <a href="${escapeHtml(telegramUrl)}" style="color:#F6C445;text-decoration:none;">Live Support on Telegram</a>${supportEmail ? ` &nbsp;·&nbsp; <a href="mailto:${escapeHtml(supportEmail)}" style="color:#F6C445;text-decoration:none;">${escapeHtml(supportEmail)}</a>` : ''}<br />
-        ${site}Never share your password or recovery codes. ${escapeHtml(siteName)} staff will never ask for them.
+        ${site}Never share your password or recovery codes. ${escapeHtml(siteName)} staff will never ask for them.${
+          params.unsubscribeUrl && /^https?:\/\//i.test(params.unsubscribeUrl)
+            ? `<br />Don't want offers like this? <a href="${escapeHtml(params.unsubscribeUrl)}" style="color:#F6C445;text-decoration:underline;">Unsubscribe from promo emails</a>.`
+            : ''
+        }
       </div>
     </td></tr>
   </table>

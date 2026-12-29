@@ -218,11 +218,17 @@ export async function dispatchEmail(params: {
   html: string;
   text: string;
   idempotencyKey?: string;
+  /** Extra mail headers, e.g. List-Unsubscribe on promo emails. */
+  headers?: Record<string, string>;
+  /** Sender for this email (also used as reply-to), e.g. "HourDrop <admin@hourdrop.online>". */
+  from?: string;
 }): Promise<{ status: EmailLogStatus; emailId?: string; error?: string }> {
   const recipient = (params.to || '').trim();
-  const statusInfo = getEmailProviderStatus();
+  const providerStatus = getEmailProviderStatus();
+  const statusInfo = params.from ? { ...providerStatus, fromAddress: params.from } : providerStatus;
   const { supportEmail } = getSiteMeta();
-  const replyToAddress = EMAIL_ADDR_RE.test(supportEmail) ? supportEmail : undefined;
+  const fromBare = params.from ? (params.from.match(/<([^>]+)>/)?.[1] || params.from).trim() : '';
+  const replyToAddress = fromBare && EMAIL_ADDR_RE.test(fromBare) ? fromBare : EMAIL_ADDR_RE.test(supportEmail) ? supportEmail : undefined;
   const baseLog: Omit<EmailLogRecord, 'status' | 'errorMessage'> = {
     id: `eml_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
     userId: params.userId,
@@ -274,6 +280,7 @@ export async function dispatchEmail(params: {
           html: params.html,
           text: params.text,
           ...(replyToAddress ? { replyTo: replyToAddress } : {}),
+          ...(params.headers ? { headers: params.headers } : {}),
           tags: [{ name: 'category', value: params.category }],
         },
         sendOptions
@@ -316,6 +323,7 @@ export async function dispatchEmail(params: {
       from: statusInfo.fromAddress,
       to: recipient,
       ...(replyToAddress ? { replyTo: replyToAddress } : {}),
+      ...(params.headers ? { headers: params.headers } : {}),
       subject: params.subject,
       html: params.html,
       text: params.text,
@@ -913,6 +921,11 @@ export async function sendPasswordResetEmail(
     text,
     idempotencyKey: `password-reset/${user.id}/${Date.now()}`,
   });
+}
+
+/** Site name, support links and APP_URL, for emails built outside this file. */
+export function getEmailSiteMeta() {
+  return getSiteMeta();
 }
 
 export function getPasswordResetAppUrl(): string {

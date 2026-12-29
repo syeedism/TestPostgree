@@ -146,6 +146,7 @@ import { chatModeratorIds, chatTimeoutMessage, isChatModerator, loadModerators, 
 import { sanitizeUiTheme } from '../src/lib/uiTheme.ts';
 import { loadAdminRain, registerAdminRainRoutes } from './adminRain.ts';
 import { loadLoans, loanBlockReason, registerLoanRoutes, repayFromDeposit, setLoanDeps } from './loans.ts';
+import { loadPersonalEmails, registerPersonalEmailRoutes } from './personalEmails.ts';
 import { depositLimitBlock, loadPlayerLimits, playLimitBlock, recordBetForLimits, recordDepositForLimits, registerPlayerLimitRoutes } from './playerLimits.ts';
 import { hasMaintenancePass, letBadgesThroughMaintenance, loadMaintenancePasses, registerMaintenancePassRoutes } from './maintenancePass.ts';
 import { isChatDnd, loadChatDnd, registerChatDndRoutes } from './chatDnd.ts';
@@ -745,6 +746,7 @@ export function createApiRouter() {
       await loadChallenges().catch((err) => console.error('[challenges] load failed:', err));
       await loadLoans();
       await loadPlayerLimits().catch((err) => console.error('[limits] load failed:', err));
+      await loadPersonalEmails().catch((err) => console.error('[personal-emails] load failed:', err));
       await loadStreamGrants().catch((err) => console.error('[streams] permissions load failed:', err));
       await loadChatDuels().catch((err) => console.error('[duels] load failed:', err));
     } catch (err) {
@@ -3359,6 +3361,16 @@ export function createApiRouter() {
     },
   });
   registerPlayerLimitRoutes(router, { requireAuth });
+  registerPersonalEmailRoutes(router, {
+    requireAdmin,
+    log: async (admin, action, reason) => {
+      await appendAdminLog({ adminEmail: admin.email, action, reason });
+    },
+    saveUser: async (user) => {
+      saveNow();
+      await upsertUserDb(user);
+    },
+  });
 
   registerAdminRainRoutes(router, {
     requireAuth,

@@ -67,6 +67,7 @@ export default defineConfig({
     '!hd_chain_watch',
     '!hd_bnb_watch',
     '!slot_catalog',
+    '!email_templates',
     '!slot_catalog_effective',
     '!ox_game_sessions',
     '!polygon_wallet_tx',
