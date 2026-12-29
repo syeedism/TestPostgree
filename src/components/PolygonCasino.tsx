@@ -540,6 +540,9 @@ let sportsFilter: SportKey = '';
 export function setSportsFilter(s: SportKey) {
   sportsFilter = s;
 }
+export function getSportsFilter(): SportKey {
+  return sportsFilter;
+}
 
 /** Opens the Sportsbook page, optionally on one sport. */
 export function openSportsbook(sport: SportKey = '') {

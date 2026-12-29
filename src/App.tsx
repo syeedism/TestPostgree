@@ -55,6 +55,7 @@ import { ModeratorPanel } from './components/ModeratorPanel';
 import { MovableButton } from './components/MovableButton';
 import { OxGameWindow } from './components/OxGameWindow';
 import { openSportsbook, usePcStatus } from './components/PolygonCasino';
+import { useHdSportsStatus } from './lib/hdSportsStatus';
 import { ChatEdgeToggle } from './components/ChatEdgeToggle';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
@@ -1304,7 +1305,9 @@ export default function App() {
   };
 
   const pcStatus = usePcStatus();
-  const sportsTabOn = Boolean(pcStatus?.configured && (pcStatus.sports || user?.isAdmin));
+  const hdSports = useHdSportsStatus();
+  // Sports shows when either sportsbook is on: HourDrop's own, or Polygon Casinos'
+  const sportsTabOn = Boolean(hdSports?.enabled || user?.isAdmin || (pcStatus?.configured && pcStatus.sports));
 
   const openGameSearch = () => {
     setMobileQuickMenuOpen(false);

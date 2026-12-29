@@ -64,6 +64,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   originals_ox: 1,
   pc_casino: 3.5,
   pc_sports: 5,
+  hd_sports: 5,
   ...ALL_KIT_EDGES,
 };
 
@@ -80,6 +81,7 @@ export const GAME_META: Record<GameType, { label: string; icon: LucideIcon; icon
   originals_ox: { label: 'Ox Originals', icon: Dices, iconBg: GOLD_ICON_BG },
   pc_casino: { label: 'SUPERGINALS', icon: Dices, iconBg: GOLD_ICON_BG },
   pc_sports: { label: 'Sportsbook', icon: Trophy, iconBg: GOLD_ICON_BG },
+  hd_sports: { label: 'HourDrop Sportsbook', icon: Trophy, iconBg: GOLD_ICON_BG },
   ...(Object.fromEntries(
     [...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [
       g.appGame,

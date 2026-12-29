@@ -124,6 +124,7 @@ import { registerVipTransferRoutes } from './vipTransfers.ts';
 import { STUDIO_GAME_IDS, registerStudioRoutes } from './studioApi.ts';
 import { createOxOriginalsRouter } from './oxOriginals.ts';
 import { createPolygonCasinoRouter } from './polygonCasino.ts';
+import { createSportsbook, createSportsRouter } from './hdSports.ts';
 import { hasActiveOxSession, loadOxSessions } from './oxSessions.ts';
 import { createStudioLiveClient } from './studioLive.ts';
 import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
@@ -1134,6 +1135,39 @@ export function createApiRouter() {
       },
     })
   );
+
+  // HourDrop Sportsbook: our own simple sportsbook (practice credits until the admin switches real money on)
+  {
+    const findSportsUser = async (id: string) => {
+      const cached = store.users[id];
+      if (cached) return cached;
+      const fromDb = await getUserByIdDb(id);
+      if (!fromDb) return null;
+      store.users[fromDb.id] = fromDb;
+      store.emailIndex[fromDb.email.toLowerCase()] = fromDb.id;
+      store.usernameIndex[fromDb.username.toLowerCase()] = fromDb.id;
+      return fromDb;
+    };
+    const sportsbook = createSportsbook({
+      findUser: findSportsUser,
+      broadcastBet,
+      log: (entry) => void appendAdminLog(entry).catch((err) => console.error('[sports] admin log failed:', err)),
+      notify: (userId, title, message) => {
+        const at = Date.now();
+        const id = `ntf_sports_${at.toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
+        notifyUserTransactionEvent(userId, { id, txId: id, type: 'admin', status: 'approved', amount: 0, title, message, createdAt: at });
+      },
+    });
+    sportsbook.startSettler();
+    router.use(
+      '/sports',
+      createSportsRouter(sportsbook, {
+        requireAuth: requireAuth as unknown as RequestHandler,
+        requireAdmin: requireAdmin as unknown as RequestHandler,
+        sanitizeUser: sanitizeUserForClient,
+      })
+    );
+  }
 
   // Generous for shared mobile networks, but stops one address from flooding the heaviest endpoint.
   const allowBootstrap = createRateLimiter(30, 2);

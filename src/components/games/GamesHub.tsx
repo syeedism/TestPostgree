@@ -39,6 +39,7 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   originals_ox: 1,
   pc_casino: 3.5,
   pc_sports: 5,
+  hd_sports: 5,
   ...ALL_KIT_EDGES,
 };
 
