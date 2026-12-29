@@ -72,6 +72,9 @@ export default defineConfig({
     '!ox_game_sessions',
     '!polygon_wallet_tx',
     '!polygon_rounds',
+    '!sb_bets',
+    '!sb_state',
+    '!sb_practice',
   ],
   dbCredentials: connectionUrl
     ? {

@@ -57,6 +57,7 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { requestProfileTab } from './ProfileView';
 import { requestPairTarget } from './AppPairCard';
 import { openSportsbook, usePcStatus, type SportKey } from './PolygonCasino';
+import { useHdSportsStatus } from '../lib/hdSportsStatus';
 
 const CONNECT_ITEMS = [
   { id: 'app' as const, label: 'Connect App', short: 'App', Icon: Smartphone, tone: 'app' },
@@ -123,6 +124,7 @@ export function AppSidebar({
   onRequireAuth,
 }: AppSidebarProps) {
   const pcStatus = usePcStatus();
+  const hdSports = useHdSportsStatus();
   const [showAllGames, setShowAllGames] = useState(false);
   const oxWindowOn = useOxWindowEnabled();
   // Show the Download button only when an APK is published.
@@ -248,7 +250,8 @@ export function AppSidebar({
     const pokerPaused = Boolean(siteSettings?.disabledGames?.includes('poker'));
     const ludoPaused = Boolean(siteSettings?.disabledGames?.includes('ludo'));
     const pcCasinoOn = Boolean(pcStatus?.configured && (pcStatus.casino || user?.isAdmin));
-    const pcSportsOn = Boolean(pcStatus?.configured && (pcStatus.sports || user?.isAdmin));
+    // Either sportsbook: HourDrop's own, or Polygon Casinos'
+    const pcSportsOn = Boolean(hdSports?.enabled || (pcStatus?.configured && (pcStatus.sports || user?.isAdmin)));
     const openConnect = (target: 'app' | 'poker' | 'studio') => {
       if (!user) {
         onRequireAuth();

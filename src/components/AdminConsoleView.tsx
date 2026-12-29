@@ -4,6 +4,7 @@ import AdminChatGames from './AdminChatGames';
 import { AdminAppRelease } from './AdminAppRelease';
 import { AdminApiPort } from './AdminApiPort';
 import { AdminPolygonCasino } from './AdminPolygonCasino';
+import { AdminSportsbook } from './AdminSportsbook';
 import { AdminAiChat } from './AdminAiChat';
 import { AdminRainBotCard } from './AdminRainBotCard';
 import { AdminPokerBots } from './AdminPokerBots';
@@ -220,6 +221,7 @@ type PlatformSubTab =
   | 'app_release'
   | 'api_port'
   | 'polygon'
+  | 'hd_sports'
   | 'data_recovery'
   | 'balance_rain'
   | 'wager_rain'
@@ -2783,6 +2785,7 @@ export function AdminConsoleView({
     { id: 'app_release', label: 'Android app', icon: Smartphone },
     { id: 'api_port', label: 'API port', icon: Plug },
     { id: 'polygon', label: 'Polygon Casinos', icon: Trophy },
+    { id: 'hd_sports', label: 'HourDrop Sportsbook', icon: Trophy },
     { id: 'data_recovery', label: 'Data recovery', icon: Database },
     { id: 'balance_rain', label: 'Balance rain', icon: CloudRain },
     { id: 'wager_rain', label: 'Wager rain', icon: Trophy },
@@ -6257,6 +6260,7 @@ export function AdminConsoleView({
           {platformSubTab === 'app_release' && <AdminAppRelease />}
           {platformSubTab === 'api_port' && <AdminApiPort />}
           {platformSubTab === 'polygon' && <AdminPolygonCasino />}
+          {platformSubTab === 'hd_sports' && <AdminSportsbook />}
 
           {/* Automated Email Alerts & Promotional Campaigns */}
           {platformSubTab === 'email_alerts' && (

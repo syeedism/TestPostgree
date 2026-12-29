@@ -5,7 +5,9 @@ import type { LucideIcon } from 'lucide-react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Dices, Gamepad2, Heart, Hourglass, LayoutGrid, Lock, Search, Swords, Trophy } from 'lucide-react';
 import { useMyGames } from '../lib/useMyGames';
 import { LoanPanel } from './LoanPanel';
-import { PcCasinoPage, PcHomeShelf, PcSportsPage, usePcStatus } from './PolygonCasino';
+import { PcCasinoPage, PcHomeShelf, usePcStatus } from './PolygonCasino';
+import { SportsPage } from './HdSportsbook';
+import { useHdSportsStatus } from '../lib/hdSportsStatus';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
 import { HOURGINALS_GAMES } from '../data/hourginals';
 import { OriginalThumb } from './OriginalThumb';
@@ -562,7 +564,12 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   }, [onCategoryChange]);
   const launch = (g: GameType) => onLaunchGame(g);
   const pc = usePcStatus();
-  const pcTabs = PC_TABS.filter((t) => pc?.configured && (user?.isAdmin || (t.id === 'casino' ? pc.casino : pc.sports)));
+  const hdSports = useHdSportsStatus();
+  const pcTabs = PC_TABS.filter((t) =>
+    t.id === 'sports'
+      ? Boolean(hdSports?.enabled || (pc?.configured && (user?.isAdmin || pc.sports)))
+      : Boolean(pc?.configured && (user?.isAdmin || pc.casino))
+  );
 
   // Favorites and recently played, for signed-in players only.
   const { favorites, recent, toggleFavorite } = useMyGames(user?.id, user?.balances?.USDT);
@@ -817,7 +824,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
 
       {!query.trim() && open === 'casino' && <PcCasinoPage user={user} onBack={closeCategory} />}
 
-      {!query.trim() && open === 'sports' && <PcSportsPage user={user} onBack={closeCategory} />}
+      {!query.trim() && open === 'sports' && <SportsPage user={user} onBack={closeCategory} />}
 
       {!query.trim() && open === 'studio' && (
         <StudioPage

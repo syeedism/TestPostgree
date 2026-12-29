@@ -57,6 +57,7 @@ const GAME_NAMES: Record<GameType | LegacyGameType, string> = {
   originals_ox: 'Ox Originals',
   pc_casino: 'SUPERGINALS',
   pc_sports: 'Sportsbook',
+  hd_sports: 'HourDrop Sportsbook',
   ...ALL_KIT_LABELS,
 };
 

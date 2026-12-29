@@ -51,6 +51,7 @@ export const ALL_GAME_TYPES: GameType[] = [
   'originals_ox',
   'pc_casino',
   'pc_sports',
+  'hd_sports',
   ...SINGLE_SHOT_APP_GAMES,
   ...STEPWISE_APP_GAMES,
 ];
@@ -64,6 +65,8 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   // Polygon Casinos games keep the provider's own maths; these values only feed the RTP labels.
   pc_casino: 3.5,
   pc_sports: 5,
+  // HourDrop Sportsbook: the margin is set in Admin > Platform > HourDrop Sportsbook; this only feeds the RTP label.
+  hd_sports: 5,
   ...ALL_KIT_EDGES,
 };
 

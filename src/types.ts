@@ -24,7 +24,7 @@ export type LegacyGameType =
   | 'aurelia_keno';
 /** originals_ox: every Ox Originals game in the floating window (the game itself is in gameData.oxGame). */
 /** pc_casino / pc_sports: Polygon Casinos games and sportsbook (the provider's game is in gameData.pcGame). */
-export type GameType = 'ludo' | 'poker' | 'originals_dice' | 'originals_ox' | 'pc_casino' | 'pc_sports' | OriginalsAppGame;
+export type GameType = 'ludo' | 'poker' | 'originals_dice' | 'originals_ox' | 'pc_casino' | 'pc_sports' | 'hd_sports' | OriginalsAppGame;
 export type ColorGameChoice = 'red' | 'green' | 'violet';
 export type GameHouseEdges = Partial<Record<GameType, number>>;
 export type KenoRisk = 'low' | 'medium' | 'high';
