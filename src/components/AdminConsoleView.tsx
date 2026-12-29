@@ -10,6 +10,21 @@ import { AdminPokerBots } from './AdminPokerBots';
 import { AdminLiveStreams } from './AdminLiveStreams';
 import { AdminKycExport } from './AdminKycExport';
 import { AdminKycTab } from './AdminKycTab';
+import { AdminSidebar, AdminTileGrid, type AdminNavItem } from './AdminNav';
+import {
+  Activity,
+  Banknote,
+  Fingerprint,
+  Gauge,
+  Inbox,
+  LayoutDashboard,
+  ListChecks,
+  Link2,
+  Palette,
+  ScrollText,
+  ToggleRight,
+  Wallet,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminRainbotControls } from './AdminRainbotControls';
 import { isPromoExternalTarget, isPromoInternalTarget, normalizePromoUrl, sanitizePromoAnimation } from '../lib/promoLinks';
@@ -193,8 +208,11 @@ function AdminAppPairButton() {
   );
 }
 
-type AdminTab = 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'badges' | 'loans' | 'challenges' | 'futures' | 'chat' | 'ai' | 'platform';
+type AdminTab = 'overview' | 'requests' | 'kyc' | 'history' | 'users' | 'vip' | 'badges' | 'loans' | 'challenges' | 'futures' | 'chat' | 'ai' | 'platform';
 type ChatSubTab = 'studio' | 'inbox';
+type RequestsPart = 'queue' | 'auto_withdraw' | 'chain_deposits' | 'multi_finder' | 'audit_log';
+type CmsPart = 'brand' | 'announcement' | 'switches' | 'limits' | 'bonus';
+type VipPart = 'badges' | 'transfers' | 'reload';
 type PlatformSubTab =
   | 'site_cms'
   | 'email_alerts'
@@ -303,7 +321,10 @@ export function AdminConsoleView({
   onPromosUpdated,
   onDepositCurrenciesUpdated,
 }: AdminConsoleViewProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('requests');
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [requestsPart, setRequestsPart] = useState<RequestsPart>('queue');
+  const [cmsPart, setCmsPart] = useState<CmsPart>('brand');
+  const [vipPart, setVipPart] = useState<VipPart>('badges');
   const [chatSubTab, setChatSubTab] = useState<ChatSubTab>('studio');
   const [platformSubTab, setPlatformSubTab] = useState<PlatformSubTab>('site_cms');
   const [mobileThreadView, setMobileThreadView] = useState(false);
@@ -2721,8 +2742,155 @@ export function AdminConsoleView({
     );
   }
 
+
+  // ---- Navigation: main sections in the sidebar, each section's options as an icon tile grid ----
+  const kycPendingCount = users.filter((u) => u.kycStatus === 'pending').length;
+  const sectionItems: AdminNavItem<AdminTab>[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'requests', label: 'Requests', icon: ArrowDownUp, count: pendingRequests.length, alert: true },
+    { id: 'kyc', label: 'KYC', icon: ShieldCheck, count: kycPendingCount, alert: true },
+    { id: 'history', label: 'History', icon: History },
+    { id: 'users', label: 'Users', icon: Users, count: users.length },
+    { id: 'vip', label: 'VIP', icon: Crown },
+    { id: 'badges', label: 'Badges', icon: Medal },
+    { id: 'loans', label: 'Loans', icon: HandCoins },
+    { id: 'challenges', label: 'Challenges', icon: Trophy },
+    { id: 'futures', label: 'Futures', icon: LineChart },
+    { id: 'chat', label: 'Chat & Drops', short: 'Chat', icon: MessageCircle, count: totalSupportUnread, alert: true },
+    { id: 'ai', label: 'AI Assistant', short: 'AI', icon: Bot },
+    { id: 'platform', label: 'Platform', icon: Sliders },
+  ];
+  const requestTiles: AdminNavItem<RequestsPart>[] = [
+    { id: 'queue', label: 'Approval queue', icon: ListChecks, count: pendingRequests.length, alert: true },
+    { id: 'auto_withdraw', label: 'Auto withdrawal', icon: Wallet },
+    { id: 'chain_deposits', label: 'Deposit addresses', icon: Link2 },
+    { id: 'multi_finder', label: 'Multi-accounts', icon: Fingerprint },
+    { id: 'audit_log', label: 'Audit log', icon: ScrollText, count: logs.length },
+  ];
+  const chatTiles: AdminNavItem<ChatSubTab>[] = [
+    { id: 'studio', label: 'Chat studio', icon: Coins },
+    { id: 'inbox', label: 'Support inbox', icon: Inbox, count: totalSupportUnread || threads.length, alert: totalSupportUnread > 0 },
+  ];
+  const vipTiles: AdminNavItem<VipPart>[] = [
+    { id: 'badges', label: 'VIP badges', icon: Crown },
+    { id: 'transfers', label: 'VIP transfers', icon: FileText },
+    { id: 'reload', label: 'VIP reload', icon: Gift },
+  ];
+  const platformTiles: AdminNavItem<PlatformSubTab>[] = [
+    { id: 'site_cms', label: 'Site & CMS', icon: Globe },
+    { id: 'email_alerts', label: 'Promo email', icon: Mail },
+    { id: 'app_release', label: 'Android app', icon: Smartphone },
+    { id: 'api_port', label: 'API port', icon: Plug },
+    { id: 'polygon', label: 'Polygon Casinos', icon: Trophy },
+    { id: 'data_recovery', label: 'Data recovery', icon: Database },
+    { id: 'balance_rain', label: 'Balance rain', icon: CloudRain },
+    { id: 'wager_rain', label: 'Wager rain', icon: Trophy },
+    { id: 'wager_race', label: 'Wager races', icon: Activity, count: wagerRaces.length },
+    { id: 'house_edge', label: 'House edge & RTP', icon: Percent },
+    { id: 'cash_codes', label: 'Cash codes', icon: Ticket, count: cashCodes.length },
+    { id: 'currencies', label: 'Currencies', icon: Coins, count: depositCurrencies.length },
+    { id: 'banners', label: 'Banners', icon: Sparkles, count: promoBanners.length },
+    { id: 'bots', label: 'Bots', icon: Bot, count: bots.length },
+    { id: 'poker_tables', label: 'Poker tables', icon: Spade, count: pokerTables.length },
+    { id: 'poker_bots', label: 'Poker bots', icon: Spade },
+    { id: 'live_streams', label: 'Live streams', icon: Radio },
+  ];
+  const cmsTiles: AdminNavItem<CmsPart>[] = [
+    { id: 'brand', label: 'Brand & hero', icon: Palette },
+    { id: 'announcement', label: 'Announcement', icon: Megaphone },
+    { id: 'switches', label: 'Maintenance & switches', icon: ToggleRight },
+    { id: 'limits', label: 'Limits & games', icon: Gauge },
+    { id: 'bonus', label: 'Bonus & links', icon: Banknote },
+  ];
+  const activeSection = sectionItems.find((it) => it.id === activeTab) ?? sectionItems[0];
+  const ActiveSectionIcon = activeSection.icon;
+  const sectionNote: Partial<Record<AdminTab, string>> = {
+    requests: `${pendingRequests.length} pending deposits and withdrawals`,
+    kyc: `${kycPendingCount} identity checks waiting`,
+    history: `${allTransactions.length} transactions`,
+    users: `${users.length} registered players`,
+    chat: totalSupportUnread > 0 ? `${totalSupportUnread} unread support messages` : 'Coin drops, trivia, notices and support',
+    platform: 'Site, rains, games, bots and app settings',
+  };
+  /** Pick an option tile; on phones also scroll down to its panel, which sits under the grid. */
+  const pickOption = <T,>(setter: (v: T) => void) => (v: T) => {
+    setter(v);
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      window.setTimeout(
+        () => document.getElementById('admin-option-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        60
+      );
+    }
+  };
+  const selectSection = (id: AdminTab) => {
+    setActiveTab(id);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  /** Every option in one place, for the Overview page. */
+  const allOptionGroups: {
+    id: AdminTab;
+    label: string;
+    tiles: AdminNavItem<string>[];
+    open: (optionId: string) => void;
+  }[] = [
+    {
+      id: 'requests',
+      label: 'Requests',
+      tiles: requestTiles,
+      open: (o) => {
+        setRequestsPart(o as RequestsPart);
+        selectSection('requests');
+      },
+    },
+    {
+      id: 'users',
+      label: 'Players',
+      tiles: [
+        { id: 'users', label: 'Users', icon: Users, count: users.length },
+        { id: 'kyc', label: 'KYC', icon: ShieldCheck, count: kycPendingCount, alert: true },
+        { id: 'history', label: 'History', icon: History },
+        { id: 'badges', label: 'Badges', icon: Medal },
+        { id: 'loans', label: 'Loans', icon: HandCoins },
+        ...vipTiles.map((t) => ({ ...t, id: `vip:${t.id}` })),
+      ],
+      open: (o) => {
+        if (o.startsWith('vip:')) {
+          setVipPart(o.slice(4) as VipPart);
+          selectSection('vip');
+        } else selectSection(o as AdminTab);
+      },
+    },
+    {
+      id: 'chat',
+      label: 'Chat & games',
+      tiles: [
+        ...chatTiles,
+        { id: 'challenges', label: 'Challenges', icon: Trophy },
+        { id: 'futures', label: 'Futures', icon: LineChart },
+        { id: 'ai', label: 'AI Assistant', icon: Bot },
+      ],
+      open: (o) => {
+        if (o === 'studio' || o === 'inbox') {
+          setChatSubTab(o);
+          selectSection('chat');
+        } else selectSection(o as AdminTab);
+      },
+    },
+    {
+      id: 'platform',
+      label: 'Platform',
+      tiles: platformTiles,
+      open: (o) => {
+        setPlatformSubTab(o as PlatformSubTab);
+        selectSection('platform');
+      },
+    },
+  ];
+
   return (
-    <div className="space-y-4 sm:space-y-6 pb-8">
+    <div className="flex items-start gap-2 sm:gap-4 pb-8">
+      <AdminSidebar items={sectionItems} active={activeTab} onSelect={selectSection} />
+      <div className="min-w-0 flex-1 space-y-3 sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Shield className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -2759,6 +2927,11 @@ export function AdminConsoleView({
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <AdminUserFinder users={users} onOpen={(id) => void openUserDetails(id)} />
+        <AdminAppPairButton />
+      </div>
+
       {flushDbMsg && (
         <div
           className={`text-xs rounded-lg px-4 py-2.5 border flex items-center justify-between gap-2 ${
@@ -2778,7 +2951,8 @@ export function AdminConsoleView({
         </div>
       )}
 
-      {/* Phone Notifications Strip for Admin Deposit/Withdrawal Alerts */}
+      {/* Phone Notifications Strip for Admin Deposit/Withdrawal Alerts (Overview page) */}
+      {activeTab === 'overview' && (
       <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
@@ -2883,61 +3057,45 @@ export function AdminConsoleView({
         </div>
       </div>
 
+      )}
+
       {error && (
         <div className="text-xs text-rose-700 dark:text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-4 py-2.5">
           {error}
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => {
-          setActiveTab('requests');
-          window.setTimeout(
-            () => document.getElementById('admin-requests-queue')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-            50
-          );
-        }}
-        className="w-full flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/10 px-4 py-3 text-left hover:border-amber-500/70 transition-colors cursor-pointer"
-      >
-        <span className="min-w-0">
-          <span className="block text-xs font-bold text-amber-800 dark:text-amber-200">Approval Requests</span>
-          <span className="block mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
-            Review pending deposits and withdrawals
-          </span>
-        </span>
-        <span className="shrink-0 rounded-full bg-amber-500 px-2.5 py-1 font-mono text-xs font-bold text-slate-950">
-          {pendingRequests.length} pending
-        </span>
-      </button>
 
-      {/* KPI Metrics (2x2 on phones, 4-col on xl) */}
+      {/* KPI Metrics (2x2 on phones, 4-col on xl) — Overview page, each opens its section */}
+      {activeTab === 'overview' && (
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3">
-        <div className="bg-gradient-to-br from-orange-500/12 via-white to-white dark:from-orange-500/18 dark:via-night-900 dark:to-night-900 border border-orange-500/35 rounded-xl p-3.5 sm:p-4">
+        <div role="button" tabIndex={0} onClick={() => selectSection('users')} className="cursor-pointer hover:brightness-110 transition bg-gradient-to-br from-orange-500/12 via-white to-white dark:from-orange-500/18 dark:via-night-900 dark:to-night-900 border border-orange-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Registered Users</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-slate-900 dark:text-white mt-0.5 sm:mt-1">
             {metrics.totalUsers}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-emerald-500/12 via-white to-white dark:from-emerald-500/18 dark:via-night-900 dark:to-night-900 border border-emerald-500/35 rounded-xl p-3.5 sm:p-4">
+        <div role="button" tabIndex={0} onClick={() => selectSection('history')} className="cursor-pointer hover:brightness-110 transition bg-gradient-to-br from-emerald-500/12 via-white to-white dark:from-emerald-500/18 dark:via-night-900 dark:to-night-900 border border-emerald-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Total USDT Deposits</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1">
             {formatUsd(metrics.totalDepositsUsd)}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-amber-500/12 via-white to-white dark:from-amber-500/18 dark:via-night-900 dark:to-night-900 border border-amber-500/35 rounded-xl p-3.5 sm:p-4">
+        <div role="button" tabIndex={0} onClick={() => { setRequestsPart('queue'); selectSection('requests'); }} className="cursor-pointer hover:brightness-110 transition bg-gradient-to-br from-amber-500/12 via-white to-white dark:from-amber-500/18 dark:via-night-900 dark:to-night-900 border border-amber-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Pending Requests</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-0.5 sm:mt-1">
             {pendingRequests.length}
           </div>
         </div>
-        <div className="bg-gradient-to-br from-cyan-500/12 via-white to-white dark:from-cyan-500/18 dark:via-night-900 dark:to-night-900 border border-cyan-500/35 rounded-xl p-3.5 sm:p-4">
+        <div role="button" tabIndex={0} onClick={() => { setChatSubTab('inbox'); selectSection('chat'); }} className="cursor-pointer hover:brightness-110 transition bg-gradient-to-br from-cyan-500/12 via-white to-white dark:from-cyan-500/18 dark:via-night-900 dark:to-night-900 border border-cyan-500/35 rounded-xl p-3.5 sm:p-4">
           <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400">Unread Chats</div>
           <div className="text-xl sm:text-2xl font-mono tabular-nums font-bold text-cyan-600 dark:text-cyan-400 mt-0.5 sm:mt-1">
             {totalSupportUnread}
           </div>
         </div>
       </div>
+
+      )}
 
       {/* Legacy Firestore Recovery Callout when PostgreSQL starts fresh */}
       {users.length <= 5 && metrics.totalDepositsUsd === 0 && (
@@ -2968,147 +3126,54 @@ export function AdminConsoleView({
         </div>
       )}
 
-      {/* Sticky Horizontally Scrollable Navigation (Mobile-Friendly) */}
-      <div className="sticky top-[56px] sm:top-[64px] z-30 space-y-1.5">
-      <div className="relative z-10 flex flex-wrap items-center gap-2 bg-white/95 dark:bg-night-900/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 shadow-lg shadow-black/20">
-        <AdminUserFinder users={users} onOpen={(id) => void openUserDetails(id)} />
-        <AdminAppPairButton />
-        <button
-          type="button"
-          onClick={() => setActiveTab('requests')}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
-            pendingRequests.length > 0
-              ? 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-              : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <ArrowDownUp className="w-3.5 h-3.5" />
-          Pending {pendingRequests.length}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('users')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400 cursor-pointer"
-        >
-          <Users className="w-3.5 h-3.5" />
-          All players {users.length}
-        </button>
-      </div>
-      <div className="flex items-center gap-1.5 bg-white/95 dark:bg-night-900/95 backdrop-blur-md p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto shadow-lg shadow-black/20">
-        {(
-          [
-            {
-              id: 'requests',
-              label: `Requests (${pendingRequests.length})`,
-              icon: ArrowDownUp,
-            },
-            {
-              id: 'kyc',
-              label: `KYC (${users.filter((u) => u.kycStatus === 'pending').length})`,
-              icon: ShieldCheck,
-            },
-            {
-              id: 'history',
-              label: `History (${allTransactions.length})`,
-              icon: History,
-            },
-            {
-              id: 'users',
-              label: `Users (${users.length})`,
-              icon: Users,
-            },
-            {
-              id: 'vip',
-              label: 'VIP',
-              icon: Crown,
-            },
-            {
-              id: 'badges',
-              label: 'Badges',
-              icon: Medal,
-            },
-            {
-              id: 'loans',
-              label: 'Loans',
-              icon: HandCoins,
-            },
-            {
-              id: 'challenges',
-              label: 'Challenges',
-              icon: Trophy,
-            },
-            {
-              id: 'futures',
-              label: 'Futures',
-              icon: LineChart,
-            },
-            {
-              id: 'chat',
-              label: `Chat & Drops${totalSupportUnread > 0 ? ` (${totalSupportUnread})` : ''}`,
-              icon: MessageCircle,
-            },
-            {
-              id: 'ai',
-              label: 'AI Assistant',
-              icon: Bot,
-            },
-            {
-              id: 'platform',
-              label: 'Platform Controls',
-              icon: Sliders,
-            },
-          ] as const
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                isActive
-                  ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+      {/* Section header + this section's options as a grid of small icon tiles */}
+      {activeTab === 'overview' ? (
+        <div className="space-y-3">
+          {allOptionGroups.map((g) => (
+            <div
+              key={g.id}
+              className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/70 dark:bg-night-925/70 p-2.5 sm:p-3 space-y-2"
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('platform');
-            setPlatformSubTab('email_alerts');
-          }}
-          className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-            activeTab === 'platform' && platformSubTab === 'email_alerts'
-              ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
-              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Mail className="w-3.5 h-3.5 shrink-0" />
-          <span>Promo Email</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('vip')}
-          className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-        >
-          <FileText className="w-3.5 h-3.5 shrink-0" />
-          <span>VIP Transfers</span>
-        </button>
-      </div>
-      </div>
+              <div className="px-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                {g.label}
+              </div>
+              <AdminTileGrid tiles={g.tiles} active={null} onSelect={g.open} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/70 dark:bg-night-925/70 p-2.5 sm:p-3 space-y-2.5">
+          <div className="flex items-center gap-2 px-0.5">
+            <span className="inline-flex w-7 h-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300">
+              <ActiveSectionIcon className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">{activeSection.label}</h2>
+              {sectionNote[activeTab] && (
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">{sectionNote[activeTab]}</p>
+              )}
+            </div>
+          </div>
+          {activeTab === 'requests' && (
+            <AdminTileGrid tiles={requestTiles} active={requestsPart} onSelect={pickOption(setRequestsPart)} />
+          )}
+          {activeTab === 'vip' && <AdminTileGrid tiles={vipTiles} active={vipPart} onSelect={pickOption(setVipPart)} />}
+          {activeTab === 'chat' && <AdminTileGrid tiles={chatTiles} active={chatSubTab} onSelect={pickOption(setChatSubTab)} />}
+          {activeTab === 'platform' && (
+            <AdminTileGrid tiles={platformTiles} active={platformSubTab} onSelect={pickOption(setPlatformSubTab)} />
+          )}
+        </div>
+      )}
+
+      <div id="admin-option-panel" className="scroll-mt-20" />
 
       {/* TAB 1: PENDING DEPOSITS & WITHDRAWALS QUEUE */}
       {activeTab === 'requests' && (
         <div id="admin-requests-queue" className="scroll-mt-24 space-y-6">
-          <AdminAutoWithdraw />
-          <AdminChainDeposits />
-          <AdminMultiFinder />
+          {requestsPart === 'auto_withdraw' && <AdminAutoWithdraw />}
+          {requestsPart === 'chain_deposits' && <AdminChainDeposits />}
+          {requestsPart === 'multi_finder' && <AdminMultiFinder />}
+          {requestsPart === 'queue' && (
           <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -3506,8 +3571,14 @@ export function AdminConsoleView({
               </>
             )}
           </div>
+          )}
 
-          {logs.length > 0 && (
+          {requestsPart === 'audit_log' && logs.length === 0 && (
+            <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl px-5 py-6 text-xs text-slate-500 dark:text-slate-400">
+              No admin actions logged yet.
+            </div>
+          )}
+          {requestsPart === 'audit_log' && logs.length > 0 && (
             <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl overflow-hidden">
               <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800/80">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Recent Admin Audit Log</h2>
@@ -4035,7 +4106,7 @@ export function AdminConsoleView({
 
       {/* TAB 4: PUBLIC CHAT STUDIO & PERSONAL 1-ON-1 INBOX */}
       {activeTab === 'vip' && (
-        <AdminVipPanel users={users} onBadgeChanged={handleVipBadgeChanged} />
+        <AdminVipPanel users={users} onBadgeChanged={handleVipBadgeChanged} part={vipPart} />
       )}
 
       {activeTab === 'badges' && <AdminBadgesPanel />}
@@ -4060,33 +4131,6 @@ export function AdminConsoleView({
 
       {activeTab === 'chat' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-night-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
-            <button
-              type="button"
-              onClick={() => setChatSubTab('studio')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                chatSubTab === 'studio'
-                  ? 'bg-slate-100 dark:bg-night-850 text-amber-700 dark:text-amber-300 border border-slate-300 dark:border-slate-700/80'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Coins className="w-3.5 h-3.5" />
-              Public Chat Studio (Coin Drop · Trivia · Notice)
-            </button>
-            <button
-              type="button"
-              onClick={() => setChatSubTab('inbox')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                chatSubTab === 'inbox'
-                  ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              1-on-1 Support Inbox ({threads.length}
-              {totalSupportUnread > 0 ? ` · ${totalSupportUnread} new` : ''})
-            </button>
-          </div>
 
           {chatSubTab === 'studio' ? (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
@@ -5022,56 +5066,18 @@ export function AdminConsoleView({
 
       {activeTab === 'platform' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-night-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 overflow-x-auto">
-            {(
-              [
-                { id: 'site_cms', label: 'Site & CMS', icon: Globe },
-                { id: 'email_alerts', label: 'Email Alerts', icon: Mail },
-                { id: 'app_release', label: 'Android App', icon: Smartphone },
-                { id: 'api_port', label: 'API Port', icon: Plug },
-                { id: 'polygon', label: 'Polygon Casinos', icon: Trophy },
-                { id: 'data_recovery', label: 'Data Recovery', icon: Database },
-                { id: 'balance_rain', label: 'Balance Rain', icon: CloudRain },
-                { id: 'wager_rain', label: 'Wager Rain', icon: Trophy },
-                { id: 'wager_race', label: `Wager Races (${wagerRaces.length})`, icon: Trophy },
-                { id: 'house_edge', label: 'House Edge & RTP', icon: Percent },
-                { id: 'cash_codes', label: `Cash Codes (${cashCodes.length})`, icon: Ticket },
-                {
-                  id: 'currencies',
-                  label: `Currencies (${depositCurrencies.length})`,
-                  icon: Coins,
-                },
-                { id: 'banners', label: `Banners (${promoBanners.length})`, icon: Sparkles },
-                { id: 'bots', label: `Bots (${bots.length})`, icon: Bot },
-                { id: 'poker_tables', label: `Poker Tables (${pokerTables.length})`, icon: Spade },
-                { id: 'poker_bots', label: 'Poker Bots', icon: Spade },
-                { id: 'live_streams', label: 'Live Streams', icon: Radio },
-              ] as const
-            ).map((sub) => {
-              const Icon = sub.icon;
-              const isAct = platformSubTab === sub.id;
-              return (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setPlatformSubTab(sub.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    isAct
-                      ? 'bg-slate-100 dark:bg-night-850 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/80'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{sub.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {/* Site & CMS Global Controls */}
           {platformSubTab === 'site_cms' && (
             <form
               onSubmit={handleSaveSiteSettings}
+              onInvalidCapture={(e) => {
+                // A field with a bad value may sit in a part that is hidden; open that part so the browser can show the error.
+                const part = (e.target as HTMLElement).closest<HTMLElement>('[data-cms-part]');
+                if (part) {
+                  part.classList.remove('hidden');
+                  setCmsPart(part.dataset.cmsPart as CmsPart);
+                }
+              }}
               className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-6"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -5096,8 +5102,10 @@ export function AdminConsoleView({
                 </button>
               </div>
 
+              <AdminTileGrid tiles={cmsTiles} active={cmsPart} onSelect={setCmsPart} compact />
+
               {/* 1. Brand & Copy */}
-              <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4">
+              <div data-cms-part="brand" className={`space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4 ${cmsPart === 'brand' ? '' : 'hidden'}`}>
                 <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   1. Brand &amp; Homepage Hero Copy
                 </h3>
@@ -5166,7 +5174,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 2. Top Announcement Banner */}
-              <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4">
+              <div data-cms-part="announcement" className={`space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4 ${cmsPart === 'announcement' ? '' : 'hidden'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     2. Global Announcement Strip
@@ -5258,7 +5266,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 3. Feature & Maintenance Switches */}
-              <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4">
+              <div data-cms-part="switches" className={`space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4 ${cmsPart === 'switches' ? '' : 'hidden'}`}>
                 <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   3. Maintenance &amp; Live Platform Toggles
                 </h3>
@@ -5541,7 +5549,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 4. Cashier Limits, Game Bet Limits & Per-Game Kill Switches */}
-              <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4">
+              <div data-cms-part="limits" className={`space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4 ${cmsPart === 'limits' ? '' : 'hidden'}`}>
                 <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                   4. Cashier Limits, Bet Ceilings &amp; Game Availability
                 </h3>
@@ -5919,7 +5927,7 @@ export function AdminConsoleView({
               </div>
 
               {/* 5. Welcome Bonus & Support/Social Links */}
-              <div className="space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4">
+              <div data-cms-part="bonus" className={`space-y-3 border-t border-slate-200 dark:border-slate-800/80 pt-4 ${cmsPart === 'bonus' ? '' : 'hidden'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-mono uppercase tracking-wider text-slate-600 dark:text-slate-400">
                     5. Welcome Bonus &amp; Support Links
@@ -10412,6 +10420,7 @@ export function AdminConsoleView({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
