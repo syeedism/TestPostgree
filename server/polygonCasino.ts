@@ -12,6 +12,7 @@
  * New bets stop when the admin pauses the game, during maintenance, or when the keys are removed. Wins and
  * cancelled stakes for bets already taken always go through, so an open sports coupon can always settle.
  */
+import crypto from 'node:crypto';
 import express, { type Request, type RequestHandler, type Response, type Router } from 'express';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { commitExternalRound, validateBetParams } from './gamesEngine.ts';
@@ -348,6 +349,41 @@ export function createPcApi(config: () => PcConfig, fetchImpl: typeof fetch = fe
   };
 }
 
+/**
+ * When a wallet call fails the signature check, log what differs so the cause can be found from the server logs.
+ * Only lengths, formats and yes/no answers are logged: never the secret, the key or a signature.
+ */
+function logSignatureMiss(c: PcConfig, ts: string, sig: string, raw: string, bodySource: string) {
+  const hmac = (key: string, msg: string, enc: 'hex' | 'base64' = 'hex') => crypto.createHmac('sha256', key).update(msg).digest(enc);
+  const given = sig.trim();
+  const same = (want: string) => want.length === given.length && want.toLowerCase() === given.toLowerCase();
+  const t = Number(ts);
+  const skewS = Number.isFinite(t) && t > 0 ? Math.round(Date.now() / 1000 - (t > 1e12 ? t / 1000 : t)) : null;
+  const checks = c.apiSecret
+    ? {
+        tsDotBody: same(hmac(c.apiSecret, `${ts}.${raw}`)),
+        tsBody: same(hmac(c.apiSecret, `${ts}${raw}`)),
+        bodyOnly: same(hmac(c.apiSecret, raw)),
+        base64: same(hmac(c.apiSecret, `${ts}.${raw}`, 'base64')),
+        keyAsSecret: c.apiKey ? same(hmac(c.apiKey, `${ts}.${raw}`)) : false,
+      }
+    : null;
+  console.warn(
+    '[polygon] wallet signature check failed',
+    JSON.stringify({
+      secretSet: Boolean(c.apiSecret),
+      secretLength: c.apiSecret.length,
+      tsFormat: /^\d+$/.test(ts) ? `digits:${ts.length}` : ts ? 'other' : 'missing',
+      skewS,
+      sigLength: given.length,
+      sigHex: /^[0-9a-f]+$/i.test(given),
+      bodyLength: raw.length,
+      bodySource,
+      checks,
+    })
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Routes (mounted at /api/polygon)
 // ---------------------------------------------------------------------------
@@ -450,6 +486,7 @@ export function createPolygonCasinoRouter(deps: PcRouteDeps): Router {
     const ts = String(req.headers['x-pc-timestamp'] ?? '');
     const sig = String(req.headers['x-pc-signature'] ?? '');
     if (!c.apiSecret || !pcVerify(c.apiSecret, ts, sig, raw)) {
+      logSignatureMiss(c, ts, sig, raw, typeof req.rawBody === 'string' ? 'json' : Buffer.isBuffer(req.body) ? 'raw' : 'none');
       send({ ok: false, error: 'INVALID_SIGNATURE' });
       return;
     }
