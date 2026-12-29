@@ -56,11 +56,10 @@ import type { AppSectionId } from './AppSidebar';
 import { HomeProfileCard } from './HomeProfileCard';
 import { PlayerTimerCard } from './PlayerTimerCard';
 import { UpcomingTournaments, openTournament } from './UpcomingTournaments';
-import { setStudioOpen } from '../lib/studioOpen';
+import { setSportsbookOpen, setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { PartnerGames } from './PartnerGames';
 import { PromoCarousel } from './PromoCarousel';
-import { FeaturedMatches } from './PolygonCasino';
 import { ChallengesRow } from './ChallengesRow';
 
 interface HomeViewProps {
@@ -439,7 +438,11 @@ export function HomeView({
   });
   useEffect(() => {
     setStudioOpen(category === 'studio');
-    return () => setStudioOpen(false);
+    setSportsbookOpen(category === 'sports');
+    return () => {
+      setStudioOpen(false);
+      setSportsbookOpen(false);
+    };
   }, [category]);
   useEffect(() => {
     const open = (e: Event) => {
@@ -529,9 +532,6 @@ export function HomeView({
       {openFolder === null && category === null && enabledPromos.length > 0 && (
         <PromoCarousel promos={enabledPromos} getStyle={getPromoStyle} onCta={handlePromoCta} intervalSec={5} />
       )}
-
-      {/* Featured matches from the Sportsbook, sliding like the promos */}
-      {openFolder === null && category === null && <FeaturedMatches user={user} />}
 
       {openFolder === null ? (
         <>
