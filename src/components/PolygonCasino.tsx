@@ -4,6 +4,7 @@
  * amounts in POL at the live price.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Loader2, Search, Trophy, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
@@ -141,8 +142,9 @@ function GameOverlay({ title, url, onClose }: { title: string; url: string; onCl
       document.body.style.overflow = prev;
     };
   }, []);
-  return (
-    <div className="fixed inset-0 z-[120] flex flex-col bg-night-950" role="dialog" aria-label={title}>
+  // On <body>, so no animated parent, header or bottom bar can sit over the game
+  return createPortal(
+    <div className="fixed inset-0 z-[400] flex flex-col bg-night-950" role="dialog" aria-modal="true" aria-label={title}>
       <div className="flex items-center gap-2 border-b border-white/10 bg-night-925 px-3 py-2 text-white">
         <button type="button" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-white/10" aria-label="Back to the lobby">
           <ArrowLeft className="h-5 w-5" />
@@ -163,7 +165,8 @@ function GameOverlay({ title, url, onClose }: { title: string; url: string; onCl
         allowFullScreen
         referrerPolicy="no-referrer"
       />
-    </div>
+    </div>,
+    document.body
   );
 }
 

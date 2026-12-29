@@ -142,6 +142,7 @@ function pgLedger(): PcLedger {
   const pool = createPool();
   let ready: Promise<void> | null = null;
   const q = async (sql: string, params: unknown[] = []) => {
+    if (!pool) throw new Error('Database is not configured.');
     ready ??= (async () => {
       for (const s of TABLES_SQL) await pool.query(s);
     })().catch((err) => {
@@ -294,7 +295,9 @@ export function createPcApi(config: () => PcConfig, fetchImpl: typeof fetch = fe
     if (gamesCache && Date.now() - gamesCache.at < GAMES_CACHE_MS) return gamesCache;
     const d = await call('GET', '/games');
     const list = (Array.isArray(d.games) ? d.games : []) as Array<Record<string, unknown>>;
-    const safeImg = (u: unknown) => (typeof u === 'string' && /^https:\/\//.test(u) ? u.slice(0, 500) : '');
+    const apiOrigin = new URL(config().apiUrl).origin;
+    const safeImg = (u: unknown) =>
+      typeof u === 'string' && (/^https:\/\//.test(u) || u.startsWith(`${apiOrigin}/`)) ? u.slice(0, 500) : '';
     const num = (v: unknown) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : null);
     const out: PcGame[] = list
       .filter((g) => typeof g.slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(g.slug) && g.slug !== PC_SPORTSBOOK_SLUG)
@@ -331,8 +334,10 @@ export function createPcApi(config: () => PcConfig, fetchImpl: typeof fetch = fe
       let ok = false;
       try {
         const u = new URL(url);
-        const apiHost = new URL(config().apiUrl).hostname;
-        ok = u.protocol === 'https:' && (u.hostname === apiHost || u.hostname.endsWith(`.${apiHost}`));
+        const api = new URL(config().apiUrl);
+        // https in production; a local stand-in provider on plain http may only send http game addresses of its own
+        ok = u.protocol === api.protocol && (u.protocol === 'https:' || ['127.0.0.1', 'localhost'].includes(api.hostname)) &&
+          (u.hostname === api.hostname || u.hostname.endsWith(`.${api.hostname}`));
       } catch {
         ok = false;
       }
