@@ -15,10 +15,18 @@ interface VaultData {
   closed: Position[];
   totalUsd: number;
   minUsd: number;
-  maxLockDays: number;
+  minLockMinutes?: number;
+  maxLockMinutes?: number;
 }
 
-const QUICK_DAYS = [7, 30, 90, 180, 365];
+/** Quick picks in minutes: 10 min to 24 h. */
+const QUICK_MINUTES = [10, 30, 60, 180, 360, 720, 1440];
+const lockLabel = (mins: number) => {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h && m) return `${h} h ${m} min`;
+  return h ? `${h} h` : `${m} min`;
+};
 const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function remaining(ms: number): string {
@@ -33,7 +41,8 @@ export function VaultPanel({ mainBalance, onUserUpdate }: { mainBalance: number;
   const [data, setData] = useState<VaultData | null>(null);
   const [mode, setMode] = useState<'flex' | 'lock'>('flex');
   const [amount, setAmount] = useState('');
-  const [days, setDays] = useState('30');
+  const [hours, setHours] = useState('1');
+  const [minutes, setMinutes] = useState('0');
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [, setTick] = useState(0);
@@ -53,23 +62,25 @@ export function VaultPanel({ mainBalance, onUserUpdate }: { mainBalance: number;
 
   const deposit = async () => {
     const n = Number(amount);
-    const d = Math.floor(Number(days));
+    const lockMins = Math.floor(Number(hours || 0)) * 60 + Math.floor(Number(minutes || 0));
+    const minLock = data?.minLockMinutes ?? 10;
+    const maxLock = data?.maxLockMinutes ?? 1440;
     setMsg(null);
     if (!(n >= (data?.minUsd ?? 1))) return setMsg({ ok: false, text: `Enter at least ${usd(data?.minUsd ?? 1)}.` });
     if (n > mainBalance + 1e-9) return setMsg({ ok: false, text: 'Not enough in your Main wallet.' });
-    if (mode === 'lock' && !(d >= 1 && d <= (data?.maxLockDays ?? 365))) {
-      return setMsg({ ok: false, text: `Choose between 1 and ${data?.maxLockDays ?? 365} days.` });
+    if (mode === 'lock' && !(lockMins >= minLock && lockMins <= maxLock)) {
+      return setMsg({ ok: false, text: `Choose a lock time between ${lockLabel(minLock)} and ${lockLabel(maxLock)}.` });
     }
     const ask =
       mode === 'lock'
-        ? `Lock ${usd(n)} for ${d} day${d === 1 ? '' : 's'}? You cannot take it back before then.`
+        ? `Lock ${usd(n)} for ${lockLabel(lockMins)}? You cannot take it back before then.`
         : `Move ${usd(n)} to the Vault? You can take it back any time.`;
     if (!window.confirm(ask)) return;
     setBusy('dep');
     try {
       const res = await apiRequest<{ user: ClientUser }>('/api/vault/deposit', {
         method: 'POST',
-        body: JSON.stringify({ amount: n, lockDays: mode === 'lock' ? d : null }),
+        body: JSON.stringify({ amount: n, lockMinutes: mode === 'lock' ? lockMins : null }),
       });
       onUserUpdate(res.user);
       setAmount('');
@@ -109,7 +120,7 @@ export function VaultPanel({ mainBalance, onUserUpdate }: { mainBalance: number;
         <span className="ml-auto font-mono text-xs text-slate-600 dark:text-slate-300">In vault {usd(data?.totalUsd ?? 0)}</span>
       </div>
       <p className="text-[11px] text-slate-600 dark:text-slate-400">
-        Store Main Wallet funds. Flexible: take them back any time. Locked: choose how many days; it cannot be taken back until the time is up.
+        Store Main Wallet funds. Flexible: take them back any time. Locked: choose 10 minutes to 24 hours; it cannot be taken back until the time is up.
       </p>
 
       <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.06]">
@@ -129,14 +140,27 @@ export function VaultPanel({ mainBalance, onUserUpdate }: { mainBalance: number;
       </div>
       {mode === 'lock' && (
         <>
-          <input type="number" min={1} max={data?.maxLockDays ?? 365} placeholder="Lock time in days" value={days} onChange={(e) => setDays(e.target.value)} className={field} />
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_DAYS.map((d) => (
-              <button key={d} type="button" onClick={() => setDays(String(d))} className={chip(days === String(d))}>
-                {d === 365 ? '1 year' : `${d} days`}
-              </button>
-            ))}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              Hours
+              <input type="number" inputMode="numeric" min={0} max={24} step={1} value={hours} onChange={(e) => setHours(e.target.value)} className={`${field} mt-1`} />
+            </label>
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              Minutes
+              <input type="number" inputMode="numeric" min={0} max={59} step={1} value={minutes} onChange={(e) => setMinutes(e.target.value)} className={`${field} mt-1`} />
+            </label>
           </div>
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_MINUTES.map((q) => {
+              const on = Math.floor(Number(hours || 0)) * 60 + Math.floor(Number(minutes || 0)) === q;
+              return (
+                <button key={q} type="button" onClick={() => { setHours(String(Math.floor(q / 60))); setMinutes(String(q % 60)); }} className={chip(on)}>
+                  {lockLabel(q)}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-slate-500">Lock time: 10 min to 24 h.</p>
         </>
       )}
       <button
