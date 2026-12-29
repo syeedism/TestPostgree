@@ -1,7 +1,7 @@
 import { isAdminApp, wantsLoginOnLoad } from './lib/appMode';
 import { useStudioOpen } from './lib/studioOpen';
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, User, Wallet, X } from 'lucide-react';
+import { AlertTriangle, BarChart3, Bell, Search, ChevronDown, ExternalLink, Gamepad2, LogOut, Megaphone, Menu, MessageSquare, Moon, Settings, Shield, ShieldCheck, Snowflake, Sun, Swords, Hourglass, Trophy, User, Wallet, X } from 'lucide-react';
 import { applyTheme, getStoredTheme, type ThemeMode } from './lib/theme';
 import { footerCurrencies } from './lib/footerCurrencies';
 import { applyWalletTheme } from './lib/walletTheme';
@@ -54,6 +54,7 @@ import { KycModal, openKyc } from './components/KycModal';
 import { ModeratorPanel } from './components/ModeratorPanel';
 import { MovableButton } from './components/MovableButton';
 import { OxGameWindow } from './components/OxGameWindow';
+import { openSportsbook, usePcStatus } from './components/PolygonCasino';
 import { ChatEdgeToggle } from './components/ChatEdgeToggle';
 import { TxPopup } from './components/TxPopup';
 import { AdminAiHeaderButton } from './components/AdminAiChat';
@@ -1281,9 +1282,13 @@ export default function App() {
   };
 
   const selectMobileQuickMenuItem = (
-    destination: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio'
+    destination: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio' | 'search'
   ) => {
     setMobileQuickMenuOpen(false);
+    if (destination === 'search') {
+      openGameSearch();
+      return;
+    }
     if (destination === 'studio') {
       setSection('home');
       window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'studio' })), 60);
@@ -1297,6 +1302,9 @@ export default function App() {
     setSection(destination === 'originals' ? 'games' : destination);
   };
 
+  const pcStatus = usePcStatus();
+  const sportsTabOn = Boolean(pcStatus?.configured && (pcStatus.sports || user?.isAdmin));
+
   const openGameSearch = () => {
     setMobileQuickMenuOpen(false);
     setSection('home');
@@ -1308,7 +1316,7 @@ export default function App() {
   };
 
   const mobileQuickMenuItems: {
-    id: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio';
+    id: 'wallet' | 'profile' | 'originals' | 'pvp' | 'studio' | 'search';
     label: string;
     Icon: typeof Wallet;
   }[] = [
@@ -1317,6 +1325,8 @@ export default function App() {
     { id: 'originals', label: 'Originals', Icon: Gamepad2 },
     { id: 'pvp', label: 'PvP', Icon: Swords },
     { id: 'studio', label: 'Studio', Icon: Hourglass },
+    // With Sports in the bottom bar, Search moves here
+    ...(sportsTabOn ? [{ id: 'search' as const, label: 'Search', Icon: Search }] : []),
   ];
 
   const liveWagerRacesCount = wagerRaces.filter((r) => r.status === 'LIVE').length;
@@ -2069,14 +2079,30 @@ export default function App() {
             />
             <span className="sr-only">Quick navigation</span>
           </button>
-          <button
-            type="button"
-            onClick={openGameSearch}
-            className="hd-tab"
-          >
-            <Search aria-hidden="true" />
-            <span>Search</span>
-          </button>
+          {sportsTabOn ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileQuickMenuOpen(false);
+                setSection('home');
+                window.setTimeout(() => openSportsbook(''), 60);
+              }}
+              className="hd-tab"
+              data-testid="tab-sports"
+            >
+              <Trophy aria-hidden="true" />
+              <span>Sports</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={openGameSearch}
+              className="hd-tab"
+            >
+              <Search aria-hidden="true" />
+              <span>Search</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMobileChatOpen(true)}

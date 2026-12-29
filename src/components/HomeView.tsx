@@ -60,6 +60,7 @@ import { setStudioOpen } from '../lib/studioOpen';
 import { HomeGameGrids, type CategoryId } from './HomeGameGrids';
 import { PartnerGames } from './PartnerGames';
 import { PromoCarousel } from './PromoCarousel';
+import { FeaturedMatches } from './PolygonCasino';
 import { ChallengesRow } from './ChallengesRow';
 
 interface HomeViewProps {
@@ -528,6 +529,9 @@ export function HomeView({
       {openFolder === null && category === null && enabledPromos.length > 0 && (
         <PromoCarousel promos={enabledPromos} getStyle={getPromoStyle} onCta={handlePromoCta} intervalSec={5} />
       )}
+
+      {/* Featured matches from the Sportsbook, sliding like the promos */}
+      {openFolder === null && category === null && <FeaturedMatches user={user} />}
 
       {openFolder === null ? (
         <>

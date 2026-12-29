@@ -38,6 +38,7 @@ import type { BetRecord, UserRecord } from './types.ts';
 const DEFAULT_API_URL = 'https://polygoncasinos.net/api/v1';
 const API_TIMEOUT_MS = 8000;
 const GAMES_CACHE_MS = 10 * 60_000;
+const EVENTS_CACHE_MS = 60_000;
 const LANGS = new Set('en tr de fr es pt it ru uk pl nl ro el sv az kk ar fa hi id vi th ja ko zh'.split(' '));
 
 export interface PcConfig {
@@ -243,6 +244,22 @@ export interface PcGame {
   featured: boolean;
 }
 
+export interface PcEvent {
+  id: string;
+  sport: string;
+  league: string;
+  home: string;
+  away: string;
+  homeLogo: string;
+  awayLogo: string;
+  startAt: string;
+  live: boolean;
+  minute: string | null;
+  score: { home: number; away: number } | null;
+  market: string;
+  outcomes: Array<{ pick: string; label: string; odds: number }>;
+}
+
 export class PcApiError extends Error {
   constructor(message: string, readonly status: number, readonly code = '') {
     super(message);
@@ -325,9 +342,72 @@ export function createPcApi(config: () => PcConfig, fetchImpl: typeof fetch = fe
     return gamesCache;
   };
 
+  const eventsCache = new Map<string, { at: number; events: PcEvent[] }>();
+  /** Upcoming and live matches for the homepage slider: live first, then the soonest, main market only. */
+  const featuredEvents = async (sport: string) => {
+    const key = sport || 'all';
+    const hit = eventsCache.get(key);
+    if (hit && Date.now() - hit.at < EVENTS_CACHE_MS) return hit.events;
+    const apiOrigin = new URL(config().apiUrl).origin;
+    const safeImg = (u: unknown) =>
+      typeof u === 'string' && (/^https:\/\//.test(u) || u.startsWith(`${apiOrigin}/`)) ? u.slice(0, 500) : '';
+    const pull = async (day: string) => {
+      const q = new URLSearchParams({ day, limit: '20' });
+      if (sport) q.set('sport', sport);
+      const d = await call('GET', `/sports/events?${q.toString()}`);
+      const list = Array.isArray(d.events) ? d.events : Array.isArray(d.data) ? d.data : [];
+      return list as Array<Record<string, unknown>>;
+    };
+    const raw = [...(await pull('live').catch(() => [])), ...(await pull('today').catch(() => [])), ...(await pull('tomorrow').catch(() => []))];
+    const seen = new Set<string>();
+    const events: PcEvent[] = [];
+    for (const e of raw) {
+      const id = String(e.id ?? '');
+      if (!id || seen.has(id) || e.suspended === true) continue;
+      const status = String(e.status ?? '');
+      if (['final', 'canceled', 'cancelled', 'postponed'].includes(status)) continue;
+      seen.add(id);
+      const home = String(e.home ?? '').slice(0, 40);
+      const away = String(e.away ?? '').slice(0, 40);
+      const markets = (Array.isArray(e.markets) ? e.markets : []) as Array<Record<string, unknown>>;
+      const main =
+        markets.find((m) => ['1x2', 'ml', 'winner'].includes(String(m.key)) && m.suspended !== true) ??
+        markets.find((m) => m.main === true && m.suspended !== true);
+      const outcomes = ((main?.outcomes ?? []) as Array<Record<string, unknown>>)
+        .map((o) => ({
+          pick: String(o.pick ?? '').slice(0, 8),
+          label: String(o.label ?? o.pick ?? '').replace('{home}', home).replace('{away}', away).slice(0, 40),
+          odds: Number(o.odds),
+        }))
+        .filter((o) => o.odds > 1 && Number.isFinite(o.odds))
+        .slice(0, 3);
+      const score = e.score && typeof e.score === 'object' ? (e.score as Record<string, unknown>) : null;
+      events.push({
+        id,
+        sport: String(e.sport ?? '').slice(0, 20),
+        league: String(e.league_name ?? e.league ?? '').slice(0, 60),
+        home,
+        away,
+        homeLogo: safeImg(e.home_logo),
+        awayLogo: safeImg(e.away_logo),
+        startAt: String(e.start_at ?? ''),
+        live: Boolean(e.live) || status === 'live',
+        minute: e.minute === null || e.minute === undefined ? null : String(e.minute).slice(0, 8),
+        score: score ? { home: Number(score.home ?? score[0] ?? 0), away: Number(score.away ?? score[1] ?? 0) } : null,
+        market: String(main?.name ?? '').slice(0, 40),
+        outcomes,
+      });
+    }
+    events.sort((a, b) => Number(b.live) - Number(a.live) || Date.parse(a.startAt) - Date.parse(b.startAt));
+    const top = events.slice(0, 10);
+    eventsCache.set(key, { at: Date.now(), events: top });
+    return top;
+  };
+
   return {
     call,
     games,
+    featuredEvents,
     gameName: (slug: string) => gamesCache?.games.find((g) => g.slug === slug)?.name ?? prettySlug(slug),
     session: async (body: { player_id: string; username: string; game: string; return_url: string; lang: string }) => {
       const d = await call('POST', '/sessions', body);
@@ -426,7 +506,7 @@ export function createPolygonCasinoRouter(deps: PcRouteDeps): Router {
     return run;
   };
 
-  const label = (slug: string) => (slug === PC_SPORTSBOOK_SLUG ? 'Polygon Sportsbook' : `Polygon ${api.gameName(slug)}`);
+  const label = (slug: string) => (slug === PC_SPORTSBOOK_SLUG ? 'Sportsbook' : `SUPERGINALS ${api.gameName(slug)}`);
 
   const walletDeps = {
     ledger,
@@ -527,6 +607,21 @@ export function createPolygonCasinoRouter(deps: PcRouteDeps): Router {
       res.json({ configured: true, paused: paused('pc_casino'), games: g.games, categories: g.categories });
     } catch (err) {
       res.status(502).json({ error: err instanceof Error ? err.message : 'Games could not be loaded.' });
+    }
+  });
+
+  /** Featured matches for the homepage slider and the Sportsbook page (read only, cached for a minute). */
+  router.get('/sports/featured', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const sport = String(req.query.sport ?? '');
+    if (!isConfigured(config()) || paused('pc_sports')) {
+      res.json({ events: [] });
+      return;
+    }
+    try {
+      res.json({ events: await api.featuredEvents(['soccer', 'basketball', 'tennis'].includes(sport) ? sport : '') });
+    } catch {
+      res.json({ events: [] });
     }
   });
 

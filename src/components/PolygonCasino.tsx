@@ -1,11 +1,12 @@
 /**
- * Polygon Casinos on HourDrop: its own casino lobby and a Sportsbook page, kept apart from HOURGINALS and Studio.
+ * Polygon Casinos on HourDrop, shown to players as SUPERGINALS (the casino lobby) and Sportsbook, kept apart
+ * from HOURGINALS and Studio.
  * Games open in the provider's window and play from the player's USDT Main Wallet; the provider's window shows
  * amounts in POL at the live price.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Loader2, Search, Trophy, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Radio, Search, Trophy, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
 
@@ -265,15 +266,15 @@ export function PcCasinoPage({ user, onBack }: { user: ClientUser | null; onBack
 
   return (
     <div className="animate-fade-up space-y-4 pt-1">
-      <PageHead title="Casino" hint="Slots and table games by Polygon Casinos" onBack={onBack} />
+      <PageHead title="SUPERGINALS" hint="Slots, table games and originals" onBack={onBack} />
       {!status ? (
         <div className="flex justify-center py-10">
           <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
         </div>
       ) : !status.configured ? (
-        <Notice>The casino opens soon.</Notice>
+        <Notice>SUPERGINALS opens soon.</Notice>
       ) : !live ? (
-        <Notice>Casino games are paused by Admin for now.</Notice>
+        <Notice>SUPERGINALS is paused by Admin for now.</Notice>
       ) : (
         <>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -295,8 +296,8 @@ export function PcCasinoPage({ user, onBack }: { user: ClientUser | null; onBack
             </div>
             <label className="hd-search sm:ml-auto sm:w-64">
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="sr-only">Search casino games</span>
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search casino" autoComplete="off" />
+              <span className="sr-only">Search SUPERGINALS</span>
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search SUPERGINALS" autoComplete="off" />
             </label>
           </div>
           <p className="px-1 text-[11px] text-stone-500 dark:text-mist-400">
@@ -375,6 +376,7 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
         </div>
       ) : (
         <>
+          <SportsPicker user={user} />
           <div className="flex items-center justify-between gap-2 px-1">
             <WalletNoteLight balance={balance} />
             <button type="button" onClick={() => setFull(true)} className="hd-ghost h-8 px-3 text-xs">
@@ -411,19 +413,16 @@ export function PcHomeShelf({
   user,
   status,
   onOpenCasino,
-  onOpenSports,
 }: {
   user: ClientUser | null;
   status: PcStatus | null;
   onOpenCasino: () => void;
-  onOpenSports: () => void;
 }) {
   const casinoOn = Boolean(status?.configured && (status.casino || user?.isAdmin));
-  const sportsOn = Boolean(status?.configured && (status.sports || user?.isAdmin));
   const { games } = usePcGames(casinoOn);
   const [busy, setBusy] = useState('');
   const [playing, setPlaying] = useState<{ title: string; url: string } | null>(null);
-  if (!casinoOn && !sportsOn) return null;
+  if (!casinoOn) return null;
   const play = async (g: PcGame) => {
     if (!user) return requireAuth();
     setBusy(g.slug);
@@ -438,11 +437,11 @@ export function PcHomeShelf({
   };
   const top = (games ?? []).slice().sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 10);
   return (
-    <section className="animate-fade-up space-y-3" aria-label="Casino and Sportsbook">
+    <section className="animate-fade-up space-y-3" aria-label="SUPERGINALS">
       <div className="flex items-end justify-between gap-3 px-1">
         <div className="min-w-0">
-          <h2 className="hd-section-title truncate">Casino & Sportsbook</h2>
-          <p className="truncate text-xs text-stone-500 dark:text-mist-400">By Polygon Casinos, played from your USDT wallet</p>
+          <h2 className="hd-section-title truncate">SUPERGINALS</h2>
+          <p className="truncate text-xs text-stone-500 dark:text-mist-400">Slots, table games and originals from your USDT wallet</p>
         </div>
         {casinoOn ? (
           <button type="button" onClick={onOpenCasino} className="hd-ghost h-9 shrink-0 px-3 text-xs">
@@ -451,18 +450,6 @@ export function PcHomeShelf({
         ) : null}
       </div>
       <div className="hd-shelf flex gap-2.5 overflow-x-auto pb-1 sm:gap-3">
-        {sportsOn ? (
-          <button
-            type="button"
-            onClick={onOpenSports}
-            className="relative flex w-[11rem] shrink-0 cursor-pointer flex-col justify-end overflow-hidden rounded-xl border border-amber-500/40 bg-gradient-to-br from-emerald-700 via-night-900 to-night-950 p-3 text-left sm:w-[13rem]"
-          >
-            <Trophy className="absolute right-3 top-3 h-10 w-10 text-amber-300/80" />
-            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Live & pre-match</span>
-            <span className="font-display text-lg font-extrabold text-white">Sportsbook</span>
-            <span className="text-[11px] text-mist-300">Football · Basketball · Tennis</span>
-          </button>
-        ) : null}
         {casinoOn
           ? top.map((g) => (
               <div key={g.slug} className="w-[7.75rem] shrink-0 sm:w-[9.25rem] lg:w-[10rem]">
@@ -473,5 +460,245 @@ export function PcHomeShelf({
       </div>
       {playing ? <GameOverlay title={playing.title} url={playing.url} onClose={() => setPlaying(null)} /> : null}
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Featured matches: a sliding row of the provider's live and upcoming matches
+// ---------------------------------------------------------------------------
+
+export type SportKey = '' | 'live' | 'soccer' | 'basketball' | 'tennis';
+
+interface PcEvent {
+  id: string;
+  sport: string;
+  league: string;
+  home: string;
+  away: string;
+  homeLogo: string;
+  awayLogo: string;
+  startAt: string;
+  live: boolean;
+  minute: string | null;
+  score: { home: number; away: number } | null;
+  market: string;
+  outcomes: Array<{ pick: string; label: string; odds: number }>;
+}
+
+let sportsFilter: SportKey = '';
+/** The sport the Sportsbook page opens on (set by the sidebar's Sports tiles). */
+export function setSportsFilter(s: SportKey) {
+  sportsFilter = s;
+}
+
+/** Opens the Sportsbook page, optionally on one sport. */
+export function openSportsbook(sport: SportKey = '') {
+  setSportsFilter(sport);
+  window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'sports' }));
+  window.dispatchEvent(new CustomEvent('hourdrop:sports-filter', { detail: sport }));
+}
+
+const SPORT_TABS: Array<{ key: SportKey; label: string }> = [
+  { key: '', label: 'All' },
+  { key: 'live', label: 'Live' },
+  { key: 'soccer', label: 'Football' },
+  { key: 'basketball', label: 'Basketball' },
+  { key: 'tennis', label: 'Tennis' },
+];
+
+const SPORT_EMOJI: Record<string, string> = { soccer: '⚽', basketball: '🏀', tennis: '🎾' };
+
+function useFeaturedMatches(enabled: boolean, sport: SportKey) {
+  const [events, setEvents] = useState<PcEvent[] | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const q = sport && sport !== 'live' ? `?sport=${sport}` : '';
+    const load = () =>
+      apiRequest<{ events: PcEvent[] }>(`/api/polygon/sports/featured${q}`)
+        .then((d) => alive && setEvents(sport === 'live' ? d.events.filter((e) => e.live) : d.events))
+        .catch(() => alive && setEvents([]));
+    void load();
+    const t = window.setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
+  }, [enabled, sport]);
+  return events;
+}
+
+function kickoff(e: PcEvent) {
+  if (e.live) return e.minute ? `LIVE ${e.minute}'` : 'LIVE';
+  const d = new Date(e.startAt);
+  if (Number.isNaN(d.getTime())) return '';
+  const today = new Date();
+  const sameDay = d.toDateString() === today.toDateString();
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return sameDay ? `Today ${time}` : `${d.toLocaleDateString([], { weekday: 'short' })} ${time}`;
+}
+
+function TeamBadge({ name, logo }: { name: string; logo: string }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+      <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white/10 ring-1 ring-white/15">
+        {logo ? (
+          <img src={logo} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-8 w-8 object-contain" />
+        ) : (
+          <span className="text-sm font-black text-white/80">{name.slice(0, 2).toUpperCase()}</span>
+        )}
+      </div>
+      <span className="w-full truncate text-[12px] font-bold text-white">{name}</span>
+    </div>
+  );
+}
+
+function MatchSlide({ e, onOpen, active }: { e: PcEvent; onOpen: () => void; active: boolean }) {
+  return (
+    <div
+      role="group"
+      aria-roledescription="slide"
+      aria-label={`${e.home} against ${e.away}`}
+      aria-hidden={!active}
+      className="hd-promo-slide relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-900 via-night-900 to-night-950"
+    >
+      <button type="button" tabIndex={active ? 0 : -1} onClick={onOpen} className="block w-full cursor-pointer px-3.5 pb-3 pt-2.5 text-left">
+        <div className="flex items-center justify-between gap-2 text-[10.5px] font-bold uppercase tracking-wide">
+          <span className="truncate text-emerald-300">
+            {SPORT_EMOJI[e.sport] ?? '🏆'} {e.league}
+          </span>
+          <span className={`inline-flex shrink-0 items-center gap-1 ${e.live ? 'text-rose-300' : 'text-mist-300'}`}>
+            {e.live ? <Radio className="h-3 w-3 animate-pulse" /> : null}
+            {kickoff(e)}
+          </span>
+        </div>
+        <div className="mt-2 flex items-center gap-2">
+          <TeamBadge name={e.home} logo={e.homeLogo} />
+          <div className="shrink-0 text-center font-display text-lg font-extrabold text-white">
+            {e.score ? `${e.score.home} : ${e.score.away}` : 'VS'}
+          </div>
+          <TeamBadge name={e.away} logo={e.awayLogo} />
+        </div>
+        {e.outcomes.length ? (
+          <div className="mt-2.5 flex gap-1.5">
+            {e.outcomes.map((o) => (
+              <span key={o.pick} className="flex flex-1 flex-col items-center rounded-lg bg-white/10 py-1.5">
+                <span className="max-w-full truncate px-1 text-[10px] text-mist-300">{o.pick === 'X' ? 'Draw' : o.pick === '1' ? '1' : o.pick === '2' ? '2' : o.label}</span>
+                <span className="font-mono text-[13px] font-bold text-amber-300">{o.odds.toFixed(2)}</span>
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </button>
+    </div>
+  );
+}
+
+/** Featured matches as a sliding row that moves on every 5 seconds; a tap opens the Sportsbook. */
+export function FeaturedMatches({ user, sport = '', title = 'Featured matches', inBook = false }: { user: ClientUser | null; sport?: SportKey; title?: string; inBook?: boolean }) {
+  const status = usePcStatus();
+  const on = Boolean(status?.configured && (status.sports || user?.isAdmin));
+  const events = useFeaturedMatches(on, sport);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState(0);
+  const [held, setHeld] = useState(false);
+  const activeRef = useRef(0);
+  activeRef.current = active;
+  const count = events?.length ?? 0;
+
+  const goTo = (idx: number) => {
+    const track = trackRef.current;
+    if (!track || !count) return;
+    const i = ((idx % count) + count) % count;
+    const slide = track.children[i] as HTMLElement | undefined;
+    if (slide) track.scrollTo({ left: slide.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+  };
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const onScroll = () => setActive(Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / (track.clientWidth || 1)))));
+    track.addEventListener('scroll', onScroll, { passive: true });
+    return () => track.removeEventListener('scroll', onScroll);
+  }, [count]);
+  useEffect(() => {
+    if (count <= 1 || held) return;
+    const t = window.setInterval(() => {
+      if (!document.hidden) goTo(activeRef.current + 1);
+    }, 5000);
+    return () => window.clearInterval(t);
+  });
+
+  if (!on || !events || !events.length) return null;
+  return (
+    <section
+      aria-label={title}
+      aria-roledescription="carousel"
+      className="hd-promo min-w-0 animate-fade-up space-y-2"
+      onPointerDown={() => setHeld(true)}
+      onPointerUp={() => setHeld(false)}
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+    >
+      <div className="flex items-center justify-between px-1">
+        <h2 className="hd-section-title">{title}</h2>
+        {inBook ? null : (
+          <button type="button" onClick={() => openSportsbook(sport)} className="hd-ghost h-8 px-3 text-xs">
+            Sportsbook
+          </button>
+        )}
+      </div>
+      <div ref={trackRef} className="hd-promo-track">
+        {events.map((e, i) => (
+          <MatchSlide key={e.id} e={e} active={i === active} onOpen={() => openSportsbook(sport)} />
+        ))}
+      </div>
+      {count > 1 ? (
+        <div className="flex items-center justify-center gap-2">
+          <button type="button" onClick={() => goTo(active - 1)} className="hd-promo-arrow" aria-label="Previous match">
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <div className="flex items-center gap-1.5">
+            {events.map((e, i) => (
+              <button key={e.id} type="button" aria-label={`${e.home} against ${e.away}`} onClick={() => goTo(i)} className={`hd-promo-dot ${i === active ? 'is-active' : ''}`} />
+            ))}
+          </div>
+          <button type="button" onClick={() => goTo(active + 1)} className="hd-promo-arrow" aria-label="Next match">
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Sport chips on the Sportsbook page, with that sport's featured matches above the book. */
+function SportsPicker({ user }: { user: ClientUser | null }) {
+  const [sport, setSport] = useState<SportKey>(sportsFilter);
+  useEffect(() => {
+    const on = (e: Event) => setSport(((e as CustomEvent<SportKey>).detail ?? '') as SportKey);
+    window.addEventListener('hourdrop:sports-filter', on);
+    return () => window.removeEventListener('hourdrop:sports-filter', on);
+  }, []);
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1.5 overflow-x-auto">
+        {SPORT_TABS.map((t) => (
+          <button
+            key={t.key || 'all'}
+            type="button"
+            onClick={() => {
+              setSport(t.key);
+              setSportsFilter(t.key);
+            }}
+            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+              sport === t.key ? 'border-emerald-400 bg-emerald-400 text-night-950' : 'border-stone-300 text-stone-600 dark:border-[var(--hd-line)] dark:text-mist-300'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <FeaturedMatches user={user} sport={sport} inBook title={sport === 'live' ? 'Live now' : 'Featured matches'} />
+    </div>
   );
 }

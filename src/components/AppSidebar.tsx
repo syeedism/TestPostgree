@@ -37,6 +37,10 @@ import {
   Swords,
   TrendingUp,
   Trophy,
+  Radio,
+  Goal,
+  Dribbble,
+  CircleDot,
   Wallet,
   X,
 } from 'lucide-react';
@@ -52,7 +56,7 @@ import { VIP_TIER_STYLES } from './VipBadge';
 import { PlayerAvatar } from './PlayerAvatar';
 import { requestProfileTab } from './ProfileView';
 import { requestPairTarget } from './AppPairCard';
-import { usePcStatus } from './PolygonCasino';
+import { openSportsbook, usePcStatus, type SportKey } from './PolygonCasino';
 
 const CONNECT_ITEMS = [
   { id: 'app' as const, label: 'Connect App', short: 'App', Icon: Smartphone, tone: 'app' },
@@ -316,6 +320,10 @@ export function AppSidebar({
       onSelectSection('home');
       window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail })), 60);
     };
+    const openSports = (sport: SportKey) => {
+      onSelectSection('home');
+      window.setTimeout(() => openSportsbook(sport), 60);
+    };
     const supportHref = siteSettings?.telegramUrl?.startsWith('https://') ? siteSettings.telegramUrl : 'https://t.me/Hourdrop';
     const tileGrid = (
       <div className="space-y-4" data-testid="sidebar-tile-grid">
@@ -325,13 +333,24 @@ export function AppSidebar({
             {tile('lobby', 'Lobby', Home, () => openCategory('lobby'), { current: section === 'home', color: '#F4C364' })}
             {sectionTile('games', 'Originals')}
             {tile('studio', 'Studio slots', Hourglass, () => openCategory('studio'), { color: '#FFB454' })}
-            {pcCasinoOn && tile('pc-casino', 'Casino', Dices, () => openCategory('casino'), { color: '#FF8FD0' })}
-            {pcSportsOn && tile('pc-sports', 'Sportsbook', Trophy, () => openCategory('sports'), { color: '#4FD6A0' })}
+            {pcCasinoOn && tile('pc-casino', 'SUPERGINALS', Dices, () => openCategory('casino'), { color: '#FF8FD0' })}
             {tile('ludo', ludoPaused ? 'PvP Ludo (paused)' : 'PvP Ludo', Swords, () => onSelectGame('ludo'), { current: activeGame === 'ludo' && section === 'games', color: '#5EE0E0', dim: ludoPaused })}
             {tile('pvp-poker', pokerPaused ? 'Poker (paused)' : 'PvP Poker', Spade, () => onSelectGame('poker'), { current: activeGame === 'poker' && section === 'games', color: '#4FD6A0', dim: pokerPaused })}
             {sectionTile('futures', 'Futures')}
           </div>
         </nav>
+        {pcSportsOn && (
+          <nav aria-label="Sports">
+            <div className="hd-tile-head">Sports</div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {tile('sb-all', 'Sportsbook', Trophy, () => openSports(''), { color: '#4FD6A0' })}
+              {tile('sb-live', 'Live now', Radio, () => openSports('live'), { color: '#FF7A66' })}
+              {tile('sb-soccer', 'Football', Goal, () => openSports('soccer'), { color: '#5EE0E0' })}
+              {tile('sb-basketball', 'Basketball', Dribbble, () => openSports('basketball'), { color: '#FFB454' })}
+              {tile('sb-tennis', 'Tennis', CircleDot, () => openSports('tennis'), { color: '#B7F36B' })}
+            </div>
+          </nav>
+        )}
         <nav aria-label="Bonus hub">
           <div className="hd-tile-head">Bonus hub</div>
           <div className="grid grid-cols-3 gap-1.5">
@@ -645,6 +664,37 @@ export function AppSidebar({
             )}
           </nav>
 
+          {/* Sports */}
+          {pcSportsOn && (
+            <nav aria-label="Sports" className="space-y-0.5">
+              {!isMini && <div className="hd-side-label">Sports</div>}
+              {(
+                [
+                  ['', 'Sportsbook', Trophy, '!text-emerald-300', 'All'],
+                  ['live', 'Live now', Radio, '!text-rose-300', 'In play'],
+                  ['soccer', 'Football', Goal, '!text-cyan-300', ''],
+                  ['basketball', 'Basketball', Dribbble, '!text-orange-300', ''],
+                  ['tennis', 'Tennis', CircleDot, '!text-lime-300', ''],
+                ] as const
+              ).map(([key, label, Icon, tone, meta]) => (
+                <button
+                  key={label}
+                  type="button"
+                  title={isMini ? label : undefined}
+                  onClick={() => {
+                    close();
+                    openSports(key);
+                  }}
+                  className={navCls}
+                >
+                  <Icon className={`hd-nav-icon ${tone}`} aria-hidden="true" />
+                  {!isMini && <span className="truncate">{label}</span>}
+                  {!isMini && meta ? <span className="hd-nav-meta">{meta}</span> : null}
+                </button>
+              ))}
+            </nav>
+          )}
+
           {/* Games */}
           <nav aria-label="Games" className="space-y-0.5">
             {!isMini && <div className="hd-side-label">Games</div>}
@@ -666,7 +716,7 @@ export function AppSidebar({
             {pcCasinoOn && (
               <button
                 type="button"
-                title={isMini ? 'Casino' : undefined}
+                title={isMini ? 'SUPERGINALS' : undefined}
                 onClick={() => {
                   onSelectSection('home');
                   close();
@@ -675,24 +725,8 @@ export function AppSidebar({
                 className={navCls}
               >
                 <Dices className="hd-nav-icon !text-pink-300" aria-hidden="true" />
-                {!isMini && <span className="truncate">Casino</span>}
-                {!isMini && <span className="hd-nav-meta">Polygon</span>}
-              </button>
-            )}
-            {pcSportsOn && (
-              <button
-                type="button"
-                title={isMini ? 'Sportsbook' : undefined}
-                onClick={() => {
-                  onSelectSection('home');
-                  close();
-                  window.setTimeout(() => window.dispatchEvent(new CustomEvent('hourdrop:open-category', { detail: 'sports' })), 60);
-                }}
-                className={navCls}
-              >
-                <Trophy className="hd-nav-icon !text-emerald-300" aria-hidden="true" />
-                {!isMini && <span className="truncate">Sportsbook</span>}
-                {!isMini && <span className="hd-nav-meta">Live</span>}
+                {!isMini && <span className="truncate">SUPERGINALS</span>}
+                {!isMini && <span className="hd-nav-meta">Casino</span>}
               </button>
             )}
             <button

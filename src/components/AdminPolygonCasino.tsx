@@ -79,12 +79,12 @@ export function AdminPolygonCasino() {
         <Row label="API key (POLYGON_CASINO_API_KEY)" ok={data.keySet} text={data.keySet ? 'Set' : 'Not set'} />
         <Row label="API secret (POLYGON_CASINO_API_SECRET)" ok={data.secretSet} text={data.secretSet ? 'Set' : 'Not set'} />
         <Row label="POL price" ok={Boolean(data.polPrice)} text={data.polPrice ? `$${data.polPrice.toFixed(4)}` : 'Unavailable'} />
-        <Row label="Casino" ok={data.casinoLive} text={data.casinoLive ? 'Live' : 'Paused'} />
+        <Row label="SUPERGINALS" ok={data.casinoLive} text={data.casinoLive ? 'Live' : 'Paused'} />
         <Row label="Sportsbook" ok={data.sportsLive} text={data.sportsLive ? 'Live' : 'Paused'} />
         <div className="mt-3 rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600 dark:bg-night-950 dark:text-slate-300">
           <div className="font-semibold">Wallet callback URL (set it in the provider's partner panel)</div>
           <code className="mt-1 block break-all font-mono text-amber-700 dark:text-amber-300">{data.callbackUrl}</code>
-          <div className="mt-2">Pause or switch on Polygon Casino and Polygon Sportsbook in Site &amp; CMS &gt; Limits &amp; games (Game Availability).</div>
+          <div className="mt-2">Pause or switch on SUPERGINALS and Sportsbook in Site &amp; CMS &gt; Limits &amp; games (Game Availability).</div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button

@@ -105,7 +105,7 @@ export const ALL_GAME_LABELS: Record<GameType, string> = {
   poker: 'PvP Poker',
   originals_dice: 'Dice',
   originals_ox: 'Ox Originals',
-  pc_casino: 'Polygon Casino',
-  pc_sports: 'Polygon Sportsbook',
+  pc_casino: 'SUPERGINALS',
+  pc_sports: 'Sportsbook',
   ...ALL_KIT_LABELS,
 };
