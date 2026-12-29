@@ -63,6 +63,8 @@ export interface SbConfig {
   /** The Odds API sport keys to show, e.g. soccer_epl. */
   sports: string[];
   suspendedEvents: string[];
+  /** Dark HourDrop colour filter over the Polygon Casinos sportsbook frame (that screen can't be restyled directly). */
+  polygonDarkMask: boolean;
 }
 
 export const DEFAULT_SB_CONFIG: SbConfig = {
@@ -77,6 +79,7 @@ export const DEFAULT_SB_CONFIG: SbConfig = {
   refreshMinutes: 30,
   sports: ['soccer_epl', 'soccer_uefa_champs_league', 'basketball_nba', 'cricket_ipl'],
   suspendedEvents: [],
+  polygonDarkMask: true,
 };
 
 export type SbBetStatus = 'open' | 'won' | 'lost' | 'void';
@@ -113,7 +116,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) => {
 
 export function sanitizeSbConfig(input: unknown, base: SbConfig = DEFAULT_SB_CONFIG): SbConfig {
   const b = (input && typeof input === 'object' ? input : {}) as Partial<Record<keyof SbConfig, unknown>>;
-  const bool = (k: 'enabled' | 'realMoney' | 'liveBetting') => (typeof b[k] === 'boolean' ? (b[k] as boolean) : base[k]);
+  const bool = (k: 'enabled' | 'realMoney' | 'liveBetting' | 'polygonDarkMask') => (typeof b[k] === 'boolean' ? (b[k] as boolean) : base[k]);
   const minStake = num(b.minStakeUsd, 0.01, 1000, base.minStakeUsd);
   const sports = Array.isArray(b.sports)
     ? [...new Set(b.sports.map((s) => String(s).trim()).filter((s) => /^[a-z0-9_]{2,60}$/.test(s)))].slice(0, 12)
@@ -122,6 +125,7 @@ export function sanitizeSbConfig(input: unknown, base: SbConfig = DEFAULT_SB_CON
     enabled: bool('enabled'),
     realMoney: bool('realMoney'),
     liveBetting: bool('liveBetting'),
+    polygonDarkMask: bool('polygonDarkMask'),
     marginPct: num(b.marginPct, 0, 20, base.marginPct),
     minStakeUsd: minStake,
     maxStakeUsd: Math.max(minStake, num(b.maxStakeUsd, 0.01, 100_000, base.maxStakeUsd)),
@@ -754,6 +758,7 @@ export function createSportsRouter(
       enabled: c.enabled,
       realMoney: c.realMoney,
       liveBetting: c.liveBetting,
+      polygonDarkMask: c.polygonDarkMask,
       feed: book.feedKind(),
       limits: { minStakeUsd: c.minStakeUsd, maxStakeUsd: c.maxStakeUsd, maxPayoutUsd: c.maxPayoutUsd },
     };

@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Radio, Search, Trophy, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
+import { useHdSportsStatus } from '../lib/hdSportsStatus';
 
 export interface PcStatus {
   configured: boolean;
@@ -182,7 +183,23 @@ async function launchGame(slug: string): Promise<{ url: string; name: string }> 
 }
 
 /** The provider's game, full screen over HourDrop. */
-function GameOverlay({ title, url, onClose }: { title: string; url: string; onClose: () => void }) {
+
+/**
+ * Polygon's sportsbook loads from their site in a frame, so HourDrop can't restyle it. This dark mask does what a
+ * frame allows: the frame's colours are flipped (white turns dark, hues kept), and a see-through navy layer that
+ * lets every tap through lifts the near-black to HourDrop's midnight. Photos, logos and flags inside get flipped too.
+ */
+const MASK_FILTER = 'invert(0.94) hue-rotate(180deg) saturate(1.25) contrast(0.96)';
+function DarkMask() {
+  return (
+    <>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: '#0B1020', mixBlendMode: 'lighten' }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(242,184,80,0.10), rgba(242,184,80,0) 30%)', mixBlendMode: 'screen' }} />
+    </>
+  );
+}
+
+function GameOverlay({ title, url, onClose, dark = false }: { title: string; url: string; onClose: () => void; dark?: boolean }) {
   const follow = useBalanceFollow(true);
   // The game's own Lobby button lands on /pc-return.html inside this frame, which asks us to close
   useEffect(() => {
@@ -214,14 +231,18 @@ function GameOverlay({ title, url, onClose }: { title: string; url: string; onCl
           <X className="h-5 w-5" />
         </button>
       </div>
-      <iframe
-        title={title}
-        src={url}
-        className="w-full flex-1 border-0 bg-black"
-        allow="fullscreen; autoplay; clipboard-write"
-        allowFullScreen
-        referrerPolicy="no-referrer"
-      />
+      <div className="relative flex-1">
+        <iframe
+          title={title}
+          src={url}
+          className="absolute inset-0 h-full w-full border-0 bg-black"
+          style={dark ? { filter: MASK_FILTER, background: '#fff' } : undefined}
+          allow="fullscreen; autoplay; clipboard-write"
+          allowFullScreen
+          referrerPolicy="no-referrer"
+        />
+        {dark ? <DarkMask /> : null}
+      </div>
     </div>,
     document.body
   );
@@ -389,6 +410,8 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
   const [full, setFull] = useState(false);
   const started = useRef(false);
   const follow = useBalanceFollow(Boolean(url && user));
+  // Admin > Platform > HourDrop Sportsbook > "Dark mask over Polygon"
+  const dark = useHdSportsStatus()?.polygonDarkMask !== false;
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin === window.location.origin && (e.data as { type?: string } | null)?.type === 'hourdrop:pc-close' && !full) onBack();
@@ -415,15 +438,19 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
             Full screen
           </button>
         </div>
-        <iframe
-          title="Sportsbook"
-          src={url}
-          className="block h-[calc(100dvh-12.5rem)] min-h-[520px] w-full border-0 bg-night-950 lg:h-[calc(100dvh-7.5rem)]"
-          allow="fullscreen; clipboard-write"
-          allowFullScreen
-          referrerPolicy="no-referrer"
-        />
-        {full ? <GameOverlay title="Sportsbook" url={url} onClose={() => setFull(false)} /> : null}
+        <div className="relative">
+          <iframe
+            title="Sportsbook"
+            src={url}
+            className="block h-[calc(100dvh-12.5rem)] min-h-[520px] w-full border-0 bg-night-950 lg:h-[calc(100dvh-7.5rem)]"
+            style={dark ? { filter: MASK_FILTER, background: '#fff' } : undefined}
+            allow="fullscreen; clipboard-write"
+            allowFullScreen
+            referrerPolicy="no-referrer"
+          />
+          {dark ? <DarkMask /> : null}
+        </div>
+        {full ? <GameOverlay title="Sportsbook" url={url} dark={dark} onClose={() => setFull(false)} /> : null}
       </div>
     );
   }

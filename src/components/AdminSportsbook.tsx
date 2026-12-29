@@ -14,6 +14,7 @@ interface Config {
   refreshMinutes: number;
   sports: string[];
   suspendedEvents: string[];
+  polygonDarkMask: boolean;
 }
 interface EventRow {
   id: string;
@@ -168,6 +169,12 @@ export function AdminSportsbook() {
           on={draft.realMoney}
           onChange={(v) => set('realMoney', v)}
           danger
+        />
+        <Switch
+          label="Dark mask over Polygon"
+          hint="Turns Polygon's white sportsbook dark in HourDrop colours. Photos, logos and flags inside it get odd colours."
+          on={draft.polygonDarkMask}
+          onChange={(v) => set('polygonDarkMask', v)}
         />
         <Switch label="Live betting" hint="Bets on matches that have started. Odds only refresh every few minutes, so keep this off unless the refresh is short." on={draft.liveBetting} onChange={(v) => set('liveBetting', v)} />
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
