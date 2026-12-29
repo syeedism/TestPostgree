@@ -146,6 +146,22 @@ export function depositLimitBlock(user: Pick<UserRecord, 'id'>, usd = 0): string
   return depositBlockReason(l, depositBuckets.get(user.id), usd);
 }
 
+/** An active self-exclusion or break, for promo email checks. Self-exclusion wins when both are set. */
+export function activePause(userId: string, now = Date.now()): 'self_exclusion' | 'break' | null {
+  const l = limits.get(userId);
+  if (!l) return null;
+  if (l.excludedUntil !== null && l.excludedUntil > now) return 'self_exclusion';
+  if (l.breakUntil !== null && l.breakUntil > now) return 'break';
+  return null;
+}
+
+/** Test helper: set a break or self-exclusion end directly. */
+export function setPauseForTest(userId: string, kind: 'break' | 'exclusion', until: number): void {
+  const l = getOrCreate(userId);
+  if (kind === 'break') l.breakUntil = until;
+  else l.excludedUntil = until;
+}
+
 /** Called for every settled bet. Only main-wallet money counts toward a loss limit. */
 export function recordBetForLimits(bet: Pick<BetRecord, 'userId' | 'betUsd' | 'payoutUsd' | 'createdAt' | 'walletType'>): void {
   if (!limits.has(bet.userId)) return;

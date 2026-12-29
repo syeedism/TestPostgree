@@ -406,6 +406,7 @@ export type EmailLogCategory =
   | 'vip_transfer'
   | 'password_reset'
   | 'promotion'
+  | 'personal_offer'
   | 'test';
 
 export type EmailLogStatus = 'sent' | 'queued_no_provider' | 'failed' | 'skipped_opt_out';

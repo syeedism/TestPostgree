@@ -85,6 +85,7 @@ import {
   Plug,
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import AdminPersonalEmailPanel from './AdminPersonalEmailPanel';
 import { useChatImage } from '../lib/chatImage';
 import { SupportImage } from './SupportImage';
 import { signInWithGooglePopup } from '../lib/firebase';
@@ -6668,6 +6669,9 @@ export function AdminConsoleView({
                   </div>
                 )}
               </form>
+
+              {/* 3b. Personal offer emails to chosen players */}
+              <AdminPersonalEmailPanel cashCodes={cashCodes} onLogs={setEmailLogs} />
 
               {/* 4. Email Delivery Outbox Log */}
               <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 sm:p-5 space-y-3">
