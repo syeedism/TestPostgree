@@ -56,29 +56,28 @@ function avatarFor(i: number): string {
   const hair = pick(HAIR, 3);
   const style = pick(
     [
-      `<path d="M16 30q2-20 16-19t16 19q-8-10-16-9t-16 9z" fill="${hair}"/>`,
-      `<path d="M14 44q-4-34 18-34t18 34l-6-3q2-20-12-20t-12 20z" fill="${hair}"/>`,
-      `<circle cx="32" cy="14" r="8" fill="${hair}"/><path d="M17 29q3-15 15-15t15 15q-15-8-30 0z" fill="${hair}"/>`,
-      `<path d="M15 27q17-22 34 0z" fill="${hair}"/><rect x="13" y="25" width="38" height="4" rx="2" fill="${hair}"/>`,
+      `<path d=\"M16 30q2-20 16-19t16 19q-8-10-16-9t-16 9z\" fill=\"${hair}\"/>`,
+      `<path d=\"M14 44q-4-34 18-34t18 34l-6-3q2-20-12-20t-12 20z\" fill=\"${hair}\"/>`,
+      `<circle cx=\"32\" cy=\"14\" r=\"8\" fill=\"${hair}\"/><path d=\"M17 29q3-15 15-15t15 15q-15-8-30 0z\" fill=\"${hair}\"/>`,
+      `<path d=\"M15 27q17-22 34 0z\" fill=\"${hair}\"/><rect x=\"13\" y=\"25\" width=\"38\" height=\"4\" rx=\"2\" fill=\"${hair}\"/>`,
     ],
     5
   );
   const extra = pick(
     [
       '',
-      '<g fill="none" stroke="#111" stroke-width="1.5"><circle cx="26" cy="32" r="4"/><circle cx="38" cy="32" r="4"/><path d="M30 32h4"/></g>',
-      '<g fill="#111"><rect x="21" y="29" width="10" height="6" rx="2"/><rect x="33" y="29" width="10" height="6" rx="2"/><rect x="30" y="31" width="4" height="1.5"/></g>',
-      `<path d="M24 41q8 12 16 0-8 4-16 0z" fill="${hair}"/>`,
-      '',
+      '<g fill=\"none\" stroke=\"#111\" stroke-width=\"1.5\"><circle cx=\"26\" cy=\"32\" r=\"4\"/><circle cx=\"38\" cy=\"32\" r=\"4\"/><path d=\"M30 32h4\"/></g>',
+      '<g fill=\"#111\"><rect x=\"21\" y=\"29\" width=\"10\" height=\"6\" rx=\"2\"/><rect x=\"33\" y=\"29\" width=\"10\" height=\"6\" rx=\"2\"/><rect x=\"30\" y=\"31\" width=\"4\" height=\"1.5\"/></g>',
+      `<path d=\"M24 41q8 12 16 0-8 4-16 0z\" fill=\"${hair}\"/>`,
     ],
     7
   );
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${pick(BACK, 5)}"/>` +
-    `<path d="M10 64q4-18 22-18t22 18z" fill="${pick(BACK, 3)}" stroke="#fff" stroke-opacity=".35"/>` +
-    `<circle cx="32" cy="32" r="16" fill="${pick(SKIN, 3)}"/>${style}` +
-    `<g fill="#222"><circle cx="26" cy="32" r="1.8"/><circle cx="38" cy="32" r="1.8"/></g>` +
-    `<path d="M27 40q5 ${2 + (i % 4)} 10 0" fill="none" stroke="#5a2a20" stroke-width="1.6" stroke-linecap="round"/>${extra}</svg>`;
+    `<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" fill=\"${pick(BACK, 5)}\"/>` +
+    `<path d=\"M10 64q4-18 22-18t22 18z\" fill=\"${pick(BACK, 3)}\" stroke=\"#fff\" stroke-opacity=\".35\"/>` +
+    `<circle cx=\"32\" cy=\"32\" r=\"16\" fill=\"${pick(SKIN, 3)}\"/>${style}` +
+    `<g fill=\"#222\"><circle cx=\"26\" cy=\"32\" r=\"1.8\"/><circle cx=\"38\" cy=\"32\" r=\"1.8\"/></g>` +
+    `<path d=\"M27 40q5 ${2 + (i % 4)} 10 0\" fill=\"none\" stroke=\"#5a2a20\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>${extra}</svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
@@ -467,8 +466,6 @@ export function botAdminOverview() {
 }
 
 let started = false;
-/** Set once the saved roster is read, so an early edit cannot overwrite it. */
-let ready = false;
 export function startPokerBots(): void {
   if (started) return;
   started = true;
@@ -476,10 +473,8 @@ export function startPokerBots(): void {
   const timer = setInterval(() => {
     if (!loaded) {
       loaded = true;
-      void Promise.all([loadPokerSnapshot<Ledger>('bot-ledger'), loadPokerSnapshot<Roster>('bot-roster')])
-        .then(([saved, savedRoster]) => {
-          if (savedRoster) loadRoster(savedRoster);
-          ready = true;
+      void loadPokerSnapshot<Ledger>('bot-ledger')
+        .then((saved) => {
           if (!saved) return;
           ledger.boughtIn = roundUsdt(ledger.boughtIn + (saved.boughtIn || 0));
           ledger.returned = roundUsdt(ledger.returned + (saved.returned || 0));
@@ -488,36 +483,76 @@ export function startPokerBots(): void {
         .catch(() => {
           loaded = false;
         });
-      return;
+      loadPokerSnapshot<Roster>('bot-roster')
+        .then((saved) => {
+          if (saved) loadRoster(saved);
+        })
+        .catch(() => {
+          /* the roster keeps its built-in names */
+        });
     }
     runBotTurns();
-  }, 500);
+  }, 700);
   timer.unref?.();
+  console.log('[poker] house bots started');
 }
 
 export function registerPokerBotRoutes(router: Router, requireAdmin: RequestHandler): void {
-  router.get('/poker/admin/bots', requireAdmin, (_req: Request, res: Response) => {
-    res.json(botAdminOverview());
-  });
-  const act = (fn: (body: { targetId?: string; count?: number; chips?: number }) => Result) => (req: Request, res: Response) => {
-    const result = fn(req.body || {});
-    if (!result.ok) {
-      res.status(400).json({ error: result.error });
-      return;
+  const handle = (fn: (req: Request) => unknown) => async (req: Request, res: Response) => {
+    try {
+      res.json(await fn(req));
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Bot action failed.' });
     }
-    res.json({ ...result, ...botAdminOverview() });
   };
-  const edit = (fn: (body: { id?: string; username?: string; chips?: number; styleName?: string }) => Result) =>
-    (req: Request, res: Response) => {
-      if (!ready) {
-        res.status(503).json({ error: 'Bots are still loading. Try again in a moment.' });
-        return;
-      }
-      act(fn as never)(req, res);
-    };
-  router.post('/poker/admin/bots/update', requireAdmin, edit((b) => updateBot(String(b.id || ''), b)));
-  router.post('/poker/admin/bots/create', requireAdmin, edit((b) => createBot(b)));
-  router.post('/poker/admin/bots/delete', requireAdmin, edit((b) => deleteBot(String(b.id || ''))));
-  router.post('/poker/admin/bots/assign', requireAdmin, act((b) => assignBots(String(b.targetId || ''), Number(b.count), Number(b.chips))));
-  router.post('/poker/admin/bots/remove', requireAdmin, act((b) => removeBots(String(b.targetId || ''))));
+
+  router.get('/poker/admin/bots', requireAdmin, handle(() => botAdminOverview()));
+
+  router.post(
+    '/poker/admin/bots/assign',
+    requireAdmin,
+    handle((req) => {
+      const { targetId, count, chips } = req.body as { targetId?: string; count?: number; chips?: number };
+      const result = assignBots(String(targetId || ''), Number(count), chips);
+      if (!result.ok) throw new Error(result.error || 'Could not add bots.');
+      return { ...botAdminOverview(), added: result.added };
+    })
+  );
+
+  router.post(
+    '/poker/admin/bots/remove',
+    requireAdmin,
+    handle((req) => {
+      const { targetId } = req.body as { targetId?: string };
+      const result = removeBots(String(targetId || ''));
+      if (!result.ok) throw new Error(result.error || 'Could not remove bots.');
+      return { ...botAdminOverview(), removed: result.removed };
+    })
+  );
+
+  router.post(
+    '/poker/admin/bots/:id',
+    requireAdmin,
+    handle((req) => {
+      const result = updateBot(String(req.params.id), req.body as { username?: string; chips?: number });
+      if (!result.ok) throw new Error(result.error || 'Could not update the bot.');
+      return botAdminOverview();
+    })
+  );
+
+  router.post(
+    '/poker/admin/bots/create',
+    requireAdmin,
+    handle((req) => {
+      const result = createBot(req.body as { username?: string; chips?: number; styleName?: string });
+      if (!result.ok) throw new Error(result.error || 'Could not create the bot.');
+      return botAdminOverview();
+    })
+  );
+
+  router.delete('/poker/admin/bots/:id', requireAdmin, handle((req) => {
+    const result = deleteBot(String(req.params.id));
+    if (!result.ok) throw new Error(result.error || 'Could not delete the bot.');
+    return botAdminOverview();
+  }));
 }
