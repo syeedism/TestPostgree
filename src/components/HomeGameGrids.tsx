@@ -2,16 +2,17 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { SlotPosterArt } from './games/studio/SlotPosterArt';
 import type { GameId } from '../games/studio/types';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Gamepad2, Heart, Hourglass, LayoutGrid, Lock, Search, Swords } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Dices, Gamepad2, Heart, Hourglass, LayoutGrid, Lock, Search, Swords, Trophy } from 'lucide-react';
 import { useMyGames } from '../lib/useMyGames';
 import { LoanPanel } from './LoanPanel';
+import { PcCasinoPage, PcHomeShelf, PcSportsPage, usePcStatus } from './PolygonCasino';
 import { SlotDefs, SlotSymbolIcon } from './games/originals/kit/SlotSymbols';
 import { HOURGINALS_GAMES } from '../data/hourginals';
 import { OriginalThumb } from './OriginalThumb';
 import { useGamePlayers } from '../lib/useGamePlayers';
 import type { ClientUser, GameType, SiteSettings } from '../types';
 
-export type CategoryId = 'original' | 'pvp' | 'studio' | 'loan';
+export type CategoryId = 'original' | 'pvp' | 'studio' | 'loan' | 'casino' | 'sports';
 
 interface Props {
   user: ClientUser | null;
@@ -443,6 +444,11 @@ const LOBBY_TABS: Array<{ id: CategoryId | null; label: string; Icon: LucideIcon
   { id: 'studio', label: 'Studio', Icon: Hourglass },
   { id: 'pvp', label: 'PvP', Icon: Swords },
 ];
+/** Polygon Casinos' own sections, shown once the provider is set up. */
+const PC_TABS: Array<{ id: CategoryId; label: string; Icon: LucideIcon }> = [
+  { id: 'casino', label: 'Casino', Icon: Dices },
+  { id: 'sports', label: 'Sports', Icon: Trophy },
+];
 
 
 /** Lobby tabs with the game search beside them. */
@@ -451,16 +457,18 @@ function LobbyBar({
   query,
   onQuery,
   onOpen,
+  extraTabs = [],
 }: {
   open: CategoryId | null;
   query: string;
   onQuery: (q: string) => void;
   onOpen: (c: CategoryId | null) => void;
+  extraTabs?: Array<{ id: CategoryId; label: string; Icon: LucideIcon }>;
 }) {
   return (
     <div className="hd-lobbybar sticky top-[var(--hd-header-h,64px)] z-20 -mx-3 flex flex-col gap-2 px-3 py-2.5 sm:-mx-5 sm:px-5 lg:-mx-7 lg:flex-row lg:items-center lg:px-7">
       <div role="tablist" aria-label="Game lobby" className="hd-tabs flex min-w-0 gap-1 overflow-x-auto">
-        {LOBBY_TABS.map(({ id, label, Icon }) => (
+        {[...LOBBY_TABS, ...extraTabs].map(({ id, label, Icon }) => (
           <button
             key={label}
             type="button"
@@ -553,6 +561,8 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
     return () => window.removeEventListener('popstate', onPop);
   }, [onCategoryChange]);
   const launch = (g: GameType) => onLaunchGame(g);
+  const pc = usePcStatus();
+  const pcTabs = PC_TABS.filter((t) => pc?.configured && (user?.isAdmin || (t.id === 'casino' ? pc.casino : pc.sports)));
 
   // Favorites and recently played, for signed-in players only.
   const { favorites, recent, toggleFavorite } = useMyGames(user?.id, user?.balances?.USDT);
@@ -630,6 +640,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
         open={open}
         query={query}
         onQuery={setQuery}
+        extraTabs={pcTabs}
         onOpen={(c) => {
           setQuery('');
           if (c === open) return;
@@ -724,6 +735,8 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
             })}
           </GameRow>
 
+          <PcHomeShelf user={user} status={pc} onOpenCasino={() => openCategory('casino')} onOpenSports={() => openCategory('sports')} />
+
           <GameRow title="PvP" hint="Play real people for real USDT" onViewAll={() => openCategory('pvp')}>
             <RowItem>
               <GameTile name="PvP Poker" meta="Hold'em · All-in or Fold · Tourneys" badge="PvP" art={<PokerArt />} fav={favFor('poker')} onClick={() => launch('poker')} />
@@ -800,6 +813,10 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
           </div>
         </CategoryPage>
       )}
+
+      {!query.trim() && open === 'casino' && <PcCasinoPage user={user} onBack={closeCategory} />}
+
+      {!query.trim() && open === 'sports' && <PcSportsPage user={user} onBack={closeCategory} />}
 
       {!query.trim() && open === 'studio' && (
         <StudioPage

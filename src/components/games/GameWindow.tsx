@@ -8,6 +8,7 @@ import {
   CloudRain,
   Crown,
   Dices,
+  Trophy,
   Gem,
   Gift,
   Grid3X3,
@@ -61,6 +62,8 @@ const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   poker: 0,
   originals_dice: 1,
   originals_ox: 1,
+  pc_casino: 3.5,
+  pc_sports: 5,
   ...ALL_KIT_EDGES,
 };
 
@@ -75,6 +78,8 @@ export const GAME_META: Record<GameType, { label: string; icon: LucideIcon; icon
   },
   originals_dice: { label: 'Dice', icon: Dices, iconBg: GOLD_ICON_BG },
   originals_ox: { label: 'Ox Originals', icon: Dices, iconBg: GOLD_ICON_BG },
+  pc_casino: { label: 'Polygon Casino', icon: Dices, iconBg: GOLD_ICON_BG },
+  pc_sports: { label: 'Polygon Sportsbook', icon: Trophy, iconBg: GOLD_ICON_BG },
   ...(Object.fromEntries(
     [...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [
       g.appGame,

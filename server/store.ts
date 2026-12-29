@@ -49,6 +49,8 @@ export const ALL_GAME_TYPES: GameType[] = [
   'poker',
   'originals_dice',
   'originals_ox',
+  'pc_casino',
+  'pc_sports',
   ...SINGLE_SHOT_APP_GAMES,
   ...STEPWISE_APP_GAMES,
 ];
@@ -59,6 +61,9 @@ export const DEFAULT_GAME_HOUSE_EDGES: Record<GameType, number> = {
   originals_dice: 1,
   // Ox Originals keep the house edge built into each game's own maths; this value is not used by them.
   originals_ox: 1,
+  // Polygon Casinos games keep the provider's own maths; these values only feed the RTP labels.
+  pc_casino: 3.5,
+  pc_sports: 5,
   ...ALL_KIT_EDGES,
 };
 
