@@ -218,6 +218,10 @@ function pgLedger(): PcLedger {
       const { rows } = await q('SELECT * FROM polygon_rounds ORDER BY updated_at_ms DESC LIMIT $1', [limit]);
       return rows.map(toRound);
     },
+    lastRoundFor: async (userId) => {
+      const { rows } = await q('SELECT * FROM polygon_rounds WHERE user_id = $1 ORDER BY updated_at_ms DESC LIMIT 1', [userId]);
+      return rows[0] ? toRound(rows[0]) : null;
+    },
     openRoundCount: async () => {
       const { rows } = await q(`SELECT COUNT(*)::int AS n FROM polygon_rounds WHERE status = 'open'`);
       return Number(rows[0]?.n ?? 0);
@@ -670,9 +674,26 @@ export function createPolygonCasinoRouter(deps: PcRouteDeps): Router {
   });
 
   /** The player's HourDrop account while a provider game is open, so the header balance follows their bets. */
-  router.get('/me', deps.requireAuth, (req: AuthedReq, res) => {
+  router.get('/me', deps.requireAuth, async (req: AuthedReq, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ user: deps.sanitizeUser(req.authUser!) });
+    const user = req.authUser!;
+    const [price, last] = await Promise.all([polPrice().catch(() => null), ledger.lastRoundFor(user.id).catch(() => null)]);
+    res.json({
+      user: deps.sanitizeUser(user),
+      polPrice: price,
+      lastRound: last
+        ? {
+            roundId: last.roundId,
+            game: last.game === PC_SPORTSBOOK_SLUG ? 'Sportsbook' : api.gameName(last.game),
+            stakePol: last.stakePol,
+            stakeUsdt: last.stakeUsdt,
+            payoutPol: last.payoutPol,
+            payoutUsdt: last.payoutUsdt,
+            status: last.status,
+            at: last.updatedAt,
+          }
+        : null,
+    });
   });
 
   // --- Admin ---------------------------------------------------------------------------------------

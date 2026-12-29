@@ -172,6 +172,8 @@ export interface PcLedger {
   getRound(roundId: string): Promise<PcRoundRow | null>;
   saveRound(row: PcRoundRow): Promise<void>;
   recentRounds(limit: number): Promise<PcRoundRow[]>;
+  /** The player's latest round, for the USD values shown above the game. */
+  lastRoundFor(userId: string): Promise<PcRoundRow | null>;
   openRoundCount(): Promise<number>;
 }
 
@@ -198,6 +200,8 @@ export function memoryLedger(): PcLedger {
     },
     recentRounds: async (limit) => [...rounds.values()].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, limit),
     openRoundCount: async () => [...rounds.values()].filter((r) => r.status === 'open').length,
+    lastRoundFor: async (userId) =>
+      [...rounds.values()].filter((r) => r.userId === userId).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null,
   };
 }
 

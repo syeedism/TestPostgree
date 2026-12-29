@@ -84,29 +84,93 @@ function formatUsdt(n: number | undefined) {
   return `$${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-/** While a provider game is open, keep the HourDrop balance in step with the bets made inside it. */
-function useBalanceFollow(active: boolean) {
-  const [balance, setBalance] = useState<number | null>(null);
+interface LastRound {
+  roundId: string;
+  game: string;
+  stakePol: number;
+  stakeUsdt: number;
+  payoutPol: number;
+  payoutUsdt: number;
+  status: 'open' | 'closed' | 'cancelled';
+  at: number;
+}
+
+interface Follow {
+  balance: number | null;
+  polPrice: number | null;
+  lastRound: LastRound | null;
+}
+
+/** While a provider game is open, keep the HourDrop balance, the POL rate and the latest bet's USD value up to date. */
+function useBalanceFollow(active: boolean): Follow {
+  const [state, setState] = useState<Follow>({ balance: null, polPrice: null, lastRound: null });
   useEffect(() => {
     if (!active) return;
     let alive = true;
     const tick = () =>
-      apiRequest<{ user: ClientUser }>('/api/polygon/me')
+      apiRequest<{ user: ClientUser; polPrice: number | null; lastRound: LastRound | null }>('/api/polygon/me')
         .then((d) => {
           if (!alive) return;
-          setBalance(d.user.balances?.USDT ?? 0);
+          setState({ balance: d.user.balances?.USDT ?? 0, polPrice: d.polPrice ?? null, lastRound: d.lastRound ?? null });
           window.dispatchEvent(new CustomEvent('hourdrop:user-updated', { detail: d.user }));
         })
         .catch(() => undefined);
     void tick();
-    const t = window.setInterval(tick, 4000);
+    const t = window.setInterval(tick, 2500);
     return () => {
       alive = false;
       window.clearInterval(t);
       void tick();
     };
   }, [active]);
-  return balance;
+  return state;
+}
+
+const fmtPol = (n: number) => `${(Math.round(n * 1e4) / 1e4).toLocaleString('en-US', { maximumFractionDigits: 4 })} POL`;
+
+/**
+ * The USD side of a provider game: the provider's screen counts in POL, so this strip shows the live rate,
+ * a quick POL to USD check, and the latest bet and win in dollars.
+ */
+function UsdStrip({ follow, dark }: { follow: Follow; dark: boolean }) {
+  const [pol, setPol] = useState('');
+  const { balance, polPrice, lastRound } = follow;
+  const typed = Number(pol);
+  const muted = dark ? 'text-mist-300' : 'text-stone-500 dark:text-mist-400';
+  const strong = dark ? 'text-white' : 'text-stone-900 dark:text-white';
+  const recent = lastRound && Date.now() - lastRound.at < 10 * 60_000 ? lastRound : null;
+  const inputCls = dark
+    ? 'border-white/15 bg-white/10 text-white'
+    : 'border-stone-300 bg-white text-stone-900 dark:border-[var(--hd-line)] dark:bg-night-950 dark:text-white';
+  return (
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] ${muted}`} data-testid="pc-usd-strip">
+      <span className={`font-semibold ${strong}`}>{balance !== null ? `${formatUsdt(balance)} USDT` : 'USDT Main Wallet'}</span>
+      <span>{polPrice ? `1 POL = $${polPrice.toFixed(4)}` : 'POL price loading'}</span>
+      <label className="inline-flex items-center gap-1">
+        <input
+          inputMode="decimal"
+          value={pol}
+          onChange={(e) => setPol(e.target.value.replace(/[^0-9.]/g, '').slice(0, 12))}
+          placeholder="POL"
+          aria-label="POL amount to see in USD"
+          className={`h-6 w-16 rounded-md border px-1.5 text-[11px] ${inputCls}`}
+        />
+        <span className={strong}>{polPrice && typed > 0 ? `= ${formatUsdt(typed * polPrice)}` : '= $0.00'}</span>
+      </label>
+      {recent ? (
+        <span className={`font-semibold ${strong}`} data-testid="pc-last-bet">
+          Bet {fmtPol(recent.stakePol)} = {formatUsdt(recent.stakeUsdt)}
+          {recent.status === 'open'
+            ? ' · waiting'
+            : recent.status === 'cancelled'
+              ? ' · refunded'
+              : recent.payoutUsdt > 0
+                ? ` · Won ${fmtPol(recent.payoutPol)} = ${formatUsdt(recent.payoutUsdt)}`
+                : ' · Lost'}
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 async function launchGame(slug: string): Promise<{ url: string; name: string }> {
@@ -117,17 +181,9 @@ async function launchGame(slug: string): Promise<{ url: string; name: string }> 
   });
 }
 
-function WalletNote({ balance }: { balance: number | null }) {
-  return (
-    <span className="truncate text-[11px] text-mist-300">
-      {balance !== null ? `${formatUsdt(balance)} USDT` : 'USDT Main Wallet'} · shown in POL inside the game
-    </span>
-  );
-}
-
 /** The provider's game, full screen over HourDrop. */
 function GameOverlay({ title, url, onClose }: { title: string; url: string; onClose: () => void }) {
-  const balance = useBalanceFollow(true);
+  const follow = useBalanceFollow(true);
   // The game's own Lobby button lands on /pc-return.html inside this frame, which asks us to close
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -152,7 +208,7 @@ function GameOverlay({ title, url, onClose }: { title: string; url: string; onCl
         </button>
         <div className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate text-sm font-bold">{title}</span>
-          <WalletNote balance={balance} />
+          <UsdStrip follow={follow} dark />
         </div>
         <button type="button" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-white/10" aria-label="Close game">
           <X className="h-5 w-5" />
@@ -332,7 +388,7 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
   const [msg, setMsg] = useState('');
   const [full, setFull] = useState(false);
   const started = useRef(false);
-  const balance = useBalanceFollow(Boolean(url && user));
+  const follow = useBalanceFollow(Boolean(url && user));
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin === window.location.origin && (e.data as { type?: string } | null)?.type === 'hourdrop:pc-close' && !full) onBack();
@@ -378,7 +434,7 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
         <>
           <SportsPicker user={user} />
           <div className="flex items-center justify-between gap-2 px-1">
-            <WalletNoteLight balance={balance} />
+            <UsdStrip follow={follow} dark={false} />
             <button type="button" onClick={() => setFull(true)} className="hd-ghost h-8 px-3 text-xs">
               Full screen
             </button>
@@ -397,14 +453,6 @@ export function PcSportsPage({ user, onBack }: { user: ClientUser | null; onBack
         </>
       )}
     </div>
-  );
-}
-
-function WalletNoteLight({ balance }: { balance: number | null }) {
-  return (
-    <span className="truncate text-[11px] text-stone-500 dark:text-mist-400">
-      {balance !== null ? `${formatUsdt(balance)} USDT` : 'USDT Main Wallet'} · the book shows POL at the live price
-    </span>
   );
 }
 
