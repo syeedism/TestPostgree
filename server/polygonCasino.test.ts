@@ -60,8 +60,8 @@ test('Polygon Casinos wallet callback settles against the HourDrop Main Wallet',
   process.env['VALENCE_DB_FILE'] = path.join(dir, 'db.json');
   resetLocalDbCacheForTests();
   await ensureDbLoaded();
-  store.rainConfig.siteSettings.maintenanceMode = false;
-  store.rainConfig.siteSettings.disabledGames = [];
+  store.rainConfig.siteSettings!.maintenanceMode = false;
+  store.rainConfig.siteSettings!.disabledGames = [];
 
   const user = makeUser(10);
   store.users[user.id] = user;
@@ -145,18 +145,18 @@ test('Polygon Casinos wallet callback settles against the HourDrop Main Wallet',
     // Maintenance: new stakes are refused, an open sports coupon still settles
     await wallet({ action: 'debit', amount: '4', transaction_id: 'sb1', round_id: 'SB1', game: 'sportsbook' });
     assert.equal(user.balances.USDT, 12);
-    store.rainConfig.siteSettings.maintenanceMode = true;
+    store.rainConfig.siteSettings!.maintenanceMode = true;
     const blocked = await wallet({ action: 'debit', amount: '4', transaction_id: 'd2', round_id: 'r2' });
     assert.equal(blocked.error, 'PLAYER_BLOCKED');
     assert.equal((await wallet({ action: 'credit', amount: '8', transaction_id: 'sb2', round_id: 'SB1', game: 'sportsbook' })).ok, true);
     assert.equal(user.balances.USDT, 14);
     assert.equal(store.bets[0].game, 'pc_sports');
-    store.rainConfig.siteSettings.maintenanceMode = false;
+    store.rainConfig.siteSettings!.maintenanceMode = false;
 
     // Paused by admin
-    store.rainConfig.siteSettings.disabledGames = ['pc_casino'];
+    store.rainConfig.siteSettings!.disabledGames = ['pc_casino'];
     assert.equal((await wallet({ action: 'debit', amount: '4', transaction_id: 'd3', round_id: 'r3' })).error, 'PLAYER_BLOCKED');
-    store.rainConfig.siteSettings.disabledGames = [];
+    store.rainConfig.siteSettings!.disabledGames = [];
 
     // A cancelled stake comes back whole
     await wallet({ action: 'debit', amount: '4', transaction_id: 'd4', round_id: 'r4' });
@@ -179,9 +179,9 @@ test('Polygon Casinos wallet callback settles against the HourDrop Main Wallet',
     const games = (await (await fetch(base + '/games')).json()) as { games: Array<{ slug: string }> };
     assert.equal(games.games[0].slug, 'banana-splash');
 
-    store.rainConfig.siteSettings.maintenanceMode = true;
+    store.rainConfig.siteSettings!.maintenanceMode = true;
     assert.equal((await fetch(base + '/launch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"game":"banana-splash"}' })).status, 403);
-    store.rainConfig.siteSettings.maintenanceMode = false;
+    store.rainConfig.siteSettings!.maintenanceMode = false;
   } finally {
     server.close();
   }
