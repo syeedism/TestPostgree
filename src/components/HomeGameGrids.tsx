@@ -446,7 +446,7 @@ const LOBBY_TABS: Array<{ id: CategoryId | null; label: string; Icon: LucideIcon
 ];
 /** Polygon Casinos' own sections, shown once the provider is set up. */
 const PC_TABS: Array<{ id: CategoryId; label: string; Icon: LucideIcon }> = [
-  { id: 'casino', label: 'Casino', Icon: Dices },
+  { id: 'casino', label: 'SUPERGINALS', Icon: Dices },
   { id: 'sports', label: 'Sports', Icon: Trophy },
 ];
 
@@ -735,7 +735,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
             })}
           </GameRow>
 
-          <PcHomeShelf user={user} status={pc} onOpenCasino={() => openCategory('casino')} onOpenSports={() => openCategory('sports')} />
+          <PcHomeShelf user={user} status={pc} onOpenCasino={() => openCategory('casino')} />
 
           <GameRow title="PvP" hint="Play real people for real USDT" onViewAll={() => openCategory('pvp')}>
             <RowItem>

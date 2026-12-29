@@ -78,8 +78,8 @@ export const GAME_META: Record<GameType, { label: string; icon: LucideIcon; icon
   },
   originals_dice: { label: 'Dice', icon: Dices, iconBg: GOLD_ICON_BG },
   originals_ox: { label: 'Ox Originals', icon: Dices, iconBg: GOLD_ICON_BG },
-  pc_casino: { label: 'Polygon Casino', icon: Dices, iconBg: GOLD_ICON_BG },
-  pc_sports: { label: 'Polygon Sportsbook', icon: Trophy, iconBg: GOLD_ICON_BG },
+  pc_casino: { label: 'SUPERGINALS', icon: Dices, iconBg: GOLD_ICON_BG },
+  pc_sports: { label: 'Sportsbook', icon: Trophy, iconBg: GOLD_ICON_BG },
   ...(Object.fromEntries(
     [...SINGLE_SHOT_GAMES, ...STEPWISE_GAMES].map((g) => [
       g.appGame,
