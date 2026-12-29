@@ -65,10 +65,13 @@ export interface SbConfig {
   suspendedEvents: string[];
   /** Dark HourDrop colour filter over the Polygon Casinos sportsbook frame (that screen can't be restyled directly). */
   polygonDarkMask: boolean;
+  /** The same mask over SUPERGINALS (Polygon casino) game screens. */
+  polygonCasinoDarkMask: boolean;
 }
 
 export const DEFAULT_SB_CONFIG: SbConfig = {
-  enabled: true,
+  // Archived for now (Dec 29): the Sports page opens Polygon's sportsbook. Switch on in Admin to bring it back.
+  enabled: false,
   realMoney: false,
   liveBetting: false,
   marginPct: 5,
@@ -80,6 +83,7 @@ export const DEFAULT_SB_CONFIG: SbConfig = {
   sports: ['soccer_epl', 'soccer_uefa_champs_league', 'basketball_nba', 'cricket_ipl'],
   suspendedEvents: [],
   polygonDarkMask: true,
+  polygonCasinoDarkMask: true,
 };
 
 export type SbBetStatus = 'open' | 'won' | 'lost' | 'void';
@@ -116,7 +120,7 @@ const num = (v: unknown, lo: number, hi: number, fallback: number) => {
 
 export function sanitizeSbConfig(input: unknown, base: SbConfig = DEFAULT_SB_CONFIG): SbConfig {
   const b = (input && typeof input === 'object' ? input : {}) as Partial<Record<keyof SbConfig, unknown>>;
-  const bool = (k: 'enabled' | 'realMoney' | 'liveBetting' | 'polygonDarkMask') => (typeof b[k] === 'boolean' ? (b[k] as boolean) : base[k]);
+  const bool = (k: 'enabled' | 'realMoney' | 'liveBetting' | 'polygonDarkMask' | 'polygonCasinoDarkMask') => (typeof b[k] === 'boolean' ? (b[k] as boolean) : base[k]);
   const minStake = num(b.minStakeUsd, 0.01, 1000, base.minStakeUsd);
   const sports = Array.isArray(b.sports)
     ? [...new Set(b.sports.map((s) => String(s).trim()).filter((s) => /^[a-z0-9_]{2,60}$/.test(s)))].slice(0, 12)
@@ -126,6 +130,7 @@ export function sanitizeSbConfig(input: unknown, base: SbConfig = DEFAULT_SB_CON
     realMoney: bool('realMoney'),
     liveBetting: bool('liveBetting'),
     polygonDarkMask: bool('polygonDarkMask'),
+    polygonCasinoDarkMask: bool('polygonCasinoDarkMask'),
     marginPct: num(b.marginPct, 0, 20, base.marginPct),
     minStakeUsd: minStake,
     maxStakeUsd: Math.max(minStake, num(b.maxStakeUsd, 0.01, 100_000, base.maxStakeUsd)),
@@ -759,6 +764,7 @@ export function createSportsRouter(
       realMoney: c.realMoney,
       liveBetting: c.liveBetting,
       polygonDarkMask: c.polygonDarkMask,
+      polygonCasinoDarkMask: c.polygonCasinoDarkMask,
       feed: book.feedKind(),
       limits: { minStakeUsd: c.minStakeUsd, maxStakeUsd: c.maxStakeUsd, maxPayoutUsd: c.maxPayoutUsd },
     };

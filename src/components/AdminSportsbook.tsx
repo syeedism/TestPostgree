@@ -15,6 +15,7 @@ interface Config {
   sports: string[];
   suspendedEvents: string[];
   polygonDarkMask: boolean;
+  polygonCasinoDarkMask: boolean;
 }
 interface EventRow {
   id: string;
@@ -162,7 +163,7 @@ export function AdminSportsbook() {
       </div>
 
       <div className={card}>
-        <Switch label="Show the sportsbook" hint="Players see HourDrop Sportsbook on the Sports page." on={draft.enabled} onChange={(v) => set('enabled', v)} />
+        <Switch label="Show HourDrop Sportsbook" hint="Archived for now: off, the Sports page opens Polygon's sportsbook. On, players see HourDrop's own book first, with a switch to Polygon." on={draft.enabled} onChange={(v) => set('enabled', v)} />
         <Switch
           label="Real-money bets"
           hint={data.keySet ? 'Off: practice credits only. On: bets come from the USDT Main Wallet. Needs a licence that covers sports.' : 'Connect the odds feed first. Until then bets are practice only.'}
@@ -175,6 +176,12 @@ export function AdminSportsbook() {
           hint="Turns Polygon's white sportsbook dark in HourDrop colours. Photos, logos and flags inside it get odd colours."
           on={draft.polygonDarkMask}
           onChange={(v) => set('polygonDarkMask', v)}
+        />
+        <Switch
+          label="Dark mask over SUPERGINALS games"
+          hint="The same dark mask on Polygon's casino game screens. Slot art and pictures come out in odd colours."
+          on={draft.polygonCasinoDarkMask}
+          onChange={(v) => set('polygonCasinoDarkMask', v)}
         />
         <Switch label="Live betting" hint="Bets on matches that have started. Odds only refresh every few minutes, so keep this off unless the refresh is short." on={draft.liveBetting} onChange={(v) => set('liveBetting', v)} />
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">

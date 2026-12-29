@@ -436,7 +436,7 @@ export function HdSportsbook({ user }: { user: ClientUser | null }) {
 
   if (error && !data) return <div className="rounded-xl border border-white/10 bg-night-900 p-5 text-sm text-mist-200">{error}</div>;
   if (!data) return <Loader2 className="mx-auto my-12 h-6 w-6 animate-spin text-amber-500" />;
-  if (!data.enabled && !user?.isAdmin) return <div className="rounded-xl border border-white/10 bg-night-900 p-5 text-sm text-mist-200">The HourDrop Sportsbook opens soon.</div>;
+  if (!data.enabled) return <div className="rounded-xl border border-white/10 bg-night-900 p-5 text-sm text-mist-200">The HourDrop Sportsbook opens soon.</div>;
 
   const balance = data.realMoney ? user?.balances?.USDT ?? 0 : mine?.practiceBalance ?? 1000;
   const slip = (
@@ -562,10 +562,12 @@ export function SportsPage({ user, onBack }: { user: ClientUser | null; onBack: 
   const pcOn = Boolean(pc?.configured && (pc.sports || user?.isAdmin));
   const hd = useHdSportsStatus();
   const [which, setWhich] = useState<'hd' | 'pc' | null>(null);
-  const hdOn = Boolean(hd?.enabled || user?.isAdmin);
+  // While HourDrop Sportsbook is archived (Admin switch off), the Sports page is Polygon's book, for admins too.
+  const hdOn = Boolean(hd?.enabled);
   const current = which ?? (hd === null ? null : hdOn ? 'hd' : 'pc');
 
-  if (current === 'pc' && !hdOn) return <PcSportsPage user={user} onBack={onBack} />;
+  if (hd === null) return <Loader2 className="mx-auto my-12 h-6 w-6 animate-spin text-amber-500" />;
+  if (!hdOn) return <PcSportsPage user={user} onBack={onBack} />;
 
   return (
     <div className="animate-fade-up -mx-3 min-h-[calc(100dvh-10rem)] bg-night-950 px-3 pb-24 pt-2 sm:-mx-5 sm:rounded-2xl sm:px-4 lg:mx-0 lg:border lg:border-white/10 lg:pb-4">

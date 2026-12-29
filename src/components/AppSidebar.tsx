@@ -251,7 +251,7 @@ export function AppSidebar({
     const ludoPaused = Boolean(siteSettings?.disabledGames?.includes('ludo'));
     const pcCasinoOn = Boolean(pcStatus?.configured && (pcStatus.casino || user?.isAdmin));
     // Either sportsbook: HourDrop's own, or Polygon Casinos'
-    const pcSportsOn = Boolean(hdSports?.enabled || user?.isAdmin || (pcStatus?.configured && pcStatus.sports));
+    const pcSportsOn = Boolean(hdSports?.enabled || (pcStatus?.configured && (pcStatus.sports || user?.isAdmin)));
     const openConnect = (target: 'app' | 'poker' | 'studio') => {
       if (!user) {
         onRequireAuth();

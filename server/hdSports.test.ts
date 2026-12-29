@@ -67,6 +67,7 @@ const odds = async (book: ReturnType<typeof setup>['book'], id: string, outcome:
 test('practice bets by default: no wallet money moves, credits go down and come back on a win', async () => {
   const { book, users, moves, results } = setup();
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   const u = mkUser('p1', 50);
   users.set(u.id, u);
   const price = await odds(book, 'e1', 'home');
@@ -86,6 +87,7 @@ test('practice bets by default: no wallet money moves, credits go down and come 
 test('closed and moved prices are refused', async () => {
   const { book, users } = setup();
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   const u = mkUser('p2', 50);
   users.set(u.id, u);
   await assert.rejects(book.placeBet(u, { sportKey: 'soccer_epl', eventId: 'e2', market: 'h2h', outcome: 'home', odds: 2, stake: 1 }), /started/);
@@ -98,6 +100,7 @@ test('closed and moved prices are refused', async () => {
 test('real money can not be switched on with the sample feed', async () => {
   const { book, admin } = setup('sample');
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   await assert.rejects(book.setConfig(admin, { realMoney: true }), /odds feed/);
   assert.equal(book.config().realMoney, false);
 });
@@ -105,6 +108,7 @@ test('real money can not be switched on with the sample feed', async () => {
 test('real money: stake from the Main Wallet, win paid, loss recorded, void refunded', async () => {
   const { book, users, moves, results, admin } = setup();
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   await book.setConfig(admin, { realMoney: true });
   const u = mkUser('r1', 100);
   users.set(u.id, u);
@@ -134,6 +138,7 @@ test('real money: stake from the Main Wallet, win paid, loss recorded, void refu
 test('real money: the per-match limit stops one side from piling up', async () => {
   const { book, users, admin } = setup();
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   await book.setConfig(admin, { realMoney: true, maxEventLiabilityUsd: 30, maxStakeUsd: 100 });
   const u = mkUser('r2', 500);
   users.set(u.id, u);
@@ -146,6 +151,7 @@ test('real money: the per-match limit stops one side from piling up', async () =
 test('admin settles a match by hand from the final score', async () => {
   const { book, users, admin } = setup();
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   const u = mkUser('p3', 0);
   users.set(u.id, u);
   const under = await odds(book, 'e1', 'under');
@@ -159,6 +165,7 @@ test('admin settles a match by hand from the final score', async () => {
 test('sample feed: a practice bet on a sample match settles once it has finished', async () => {
   const { book, users } = setup('sample');
   await book.load();
+  await book.setConfig(mkUser('admin0', 0, { isAdmin: true }), { enabled: true });
   const u = mkUser('p4', 0);
   users.set(u.id, u);
   const ev = (await book.board()).find((e) => e.bettable)!;
@@ -168,4 +175,15 @@ test('sample feed: a practice bet on a sample match settles once it has finished
   clock = ev.commenceTime + 5 * 3600_000;
   assert.equal(await book.settleFinished(), 1);
   assert.ok(['won', 'lost'].includes(bet.status));
+});
+
+test('archived by default: no bets while the sportsbook is switched off', async () => {
+  const { book, users } = setup();
+  await book.load();
+  assert.equal(book.config().enabled, false);
+  assert.equal(book.config().polygonDarkMask, true);
+  assert.equal(book.config().polygonCasinoDarkMask, true);
+  const u = mkUser('p9', 10);
+  users.set(u.id, u);
+  await assert.rejects(book.placeBet(u, { sportKey: 'soccer_epl', eventId: 'e1', market: 'h2h', outcome: 'home', odds: 2, stake: 1 }), /closed/);
 });

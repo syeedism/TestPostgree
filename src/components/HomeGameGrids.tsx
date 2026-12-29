@@ -567,7 +567,7 @@ export function HomeGameGrids({ user, siteSettings, rtpFor, onLaunchGame, catego
   const hdSports = useHdSportsStatus();
   const pcTabs = PC_TABS.filter((t) =>
     t.id === 'sports'
-      ? Boolean(hdSports?.enabled || user?.isAdmin || (pc?.configured && pc.sports))
+      ? Boolean(hdSports?.enabled || (pc?.configured && (user?.isAdmin || pc.sports)))
       : Boolean(pc?.configured && (user?.isAdmin || pc.casino))
   );
 

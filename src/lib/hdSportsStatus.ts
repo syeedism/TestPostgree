@@ -8,6 +8,8 @@ export interface HdSportsStatus {
   liveBetting: boolean;
   /** Dark HourDrop colour filter over the Polygon Casinos sportsbook. */
   polygonDarkMask?: boolean;
+  /** The same mask over SUPERGINALS (Polygon casino) game screens. */
+  polygonCasinoDarkMask?: boolean;
   feed: 'sample' | 'the-odds-api';
   limits: { minStakeUsd: number; maxStakeUsd: number; maxPayoutUsd: number };
 }

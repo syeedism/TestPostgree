@@ -1307,7 +1307,7 @@ export default function App() {
   const pcStatus = usePcStatus();
   const hdSports = useHdSportsStatus();
   // Sports shows when either sportsbook is on: HourDrop's own, or Polygon Casinos'
-  const sportsTabOn = Boolean(hdSports?.enabled || user?.isAdmin || (pcStatus?.configured && pcStatus.sports));
+  const sportsTabOn = Boolean(hdSports?.enabled || (pcStatus?.configured && (pcStatus.sports || user?.isAdmin)));
 
   const openGameSearch = () => {
     setMobileQuickMenuOpen(false);

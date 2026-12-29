@@ -10,6 +10,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Radio, Search, Trophy, X
 import { apiRequest } from '../lib/api';
 import type { ClientUser } from '../types';
 import { useHdSportsStatus } from '../lib/hdSportsStatus';
+import { splitSimilar } from '../lib/similarGames';
 
 export interface PcStatus {
   configured: boolean;
@@ -182,8 +183,6 @@ async function launchGame(slug: string): Promise<{ url: string; name: string }> 
   });
 }
 
-/** The provider's game, full screen over HourDrop. */
-
 /**
  * Polygon's sportsbook loads from their site in a frame, so HourDrop can't restyle it. This dark mask does what a
  * frame allows: the frame's colours are flipped (white turns dark, hues kept), and a see-through navy layer that
@@ -199,6 +198,7 @@ function DarkMask() {
   );
 }
 
+/** The provider's game, full screen over HourDrop. */
 function GameOverlay({ title, url, onClose, dark = false }: { title: string; url: string; onClose: () => void; dark?: boolean }) {
   const follow = useBalanceFollow(true);
   // The game's own Lobby button lands on /pc-return.html inside this frame, which asks us to close
@@ -275,7 +275,7 @@ function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
-function GameCard({ g, busy, onPlay }: { g: PcGame; busy: boolean; onPlay: () => void }) {
+function GameCard({ g, busy, onPlay, similarTo }: { g: PcGame; busy: boolean; onPlay: () => void; similarTo?: string }) {
   const badge = g.isNew ? 'NEW' : g.isHot ? 'HOT' : g.featured ? 'TOP' : '';
   return (
     <button
@@ -302,7 +302,7 @@ function GameCard({ g, busy, onPlay }: { g: PcGame; busy: boolean; onPlay: () =>
       <div className="p-2">
         <div className="truncate text-xs font-bold text-stone-900 dark:text-white">{g.name}</div>
         <div className="truncate text-[10px] text-stone-500 dark:text-mist-400">
-          {g.categoryLabel || 'Casino'}
+          {similarTo ? `Like ${similarTo}` : g.categoryLabel || 'Casino'}
           {g.rtp ? ` · ${g.rtp}% RTP` : ''}
         </div>
       </div>
@@ -320,12 +320,20 @@ export function PcCasinoPage({ user, onBack }: { user: ClientUser | null; onBack
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [playing, setPlaying] = useState<{ title: string; url: string } | null>(null);
+  // Admin > Platform > HourDrop Sportsbook > "Dark mask over SUPERGINALS games"
+  const dark = useHdSportsStatus()?.polygonCasinoDarkMask !== false;
+  // Look-alike games (same family name or same picture) go to the Archive tab; one of each family stays in Unique.
+  const [shelf, setShelf] = useState<'unique' | 'archive'>('unique');
+  const split = useMemo(() => splitSimilar(games ?? []), [games]);
+  const similarTo = useMemo(() => new Map(split.archive.map((g) => [g.slug, g.similarTo])), [split]);
 
   const groups = useMemo(() => GROUPS.filter((g) => !g.key || games?.some((x) => x.group === g.key)), [games]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (games ?? []).filter((g) => (!group || g.group === group) && (!needle || `${g.name} ${g.categoryLabel}`.toLowerCase().includes(needle)));
-  }, [games, group, q]);
+    // A search looks in both tabs, so no game is ever hard to find.
+    const pool: PcGame[] = needle ? (games ?? []) : shelf === 'unique' ? split.unique : split.archive;
+    return pool.filter((g) => (!group || g.group === group) && (!needle || `${g.name} ${g.categoryLabel}`.toLowerCase().includes(needle)));
+  }, [games, group, q, shelf, split]);
 
   const play = async (g: PcGame) => {
     if (!user) return requireAuth();
@@ -377,6 +385,28 @@ export function PcCasinoPage({ user, onBack }: { user: ClientUser | null; onBack
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search SUPERGINALS" autoComplete="off" />
             </label>
           </div>
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                ['unique', `Unique ${split.unique.length}`],
+                ['archive', `Archive ${split.archive.length}`],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setShelf(k)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  shelf === k && !q.trim() ? 'bg-night-750 text-amber-300 ring-1 ring-amber-400/50' : 'bg-stone-100 text-stone-600 dark:bg-night-850 dark:text-mist-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <span className="ml-1 truncate text-[11px] text-stone-500 dark:text-mist-400">
+              {q.trim() ? 'Searching both tabs' : shelf === 'archive' ? 'Games that look like one in Unique' : 'One game of each kind'}
+            </span>
+          </div>
           <p className="px-1 text-[11px] text-stone-500 dark:text-mist-400">
             Plays from your USDT Main Wallet. The game shows amounts in POL at the live price.
           </p>
@@ -388,7 +418,7 @@ export function PcCasinoPage({ user, onBack }: { user: ClientUser | null; onBack
           ) : shown.length ? (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-5 xl:grid-cols-6">
               {shown.map((g) => (
-                <GameCard key={g.slug} g={g} busy={busy === g.slug} onPlay={() => void play(g)} />
+                <GameCard key={g.slug} g={g} busy={busy === g.slug} onPlay={() => void play(g)} similarTo={similarTo.get(g.slug)} />
               ))}
             </div>
           ) : (
@@ -396,7 +426,7 @@ export function PcCasinoPage({ user, onBack }: { user: ClientUser | null; onBack
           )}
         </>
       )}
-      {playing ? <GameOverlay title={playing.title} url={playing.url} onClose={() => setPlaying(null)} /> : null}
+      {playing ? <GameOverlay title={playing.title} url={playing.url} dark={dark} onClose={() => setPlaying(null)} /> : null}
     </div>
   );
 }
@@ -497,6 +527,7 @@ export function PcHomeShelf({
 }) {
   const casinoOn = Boolean(status?.configured && (status.casino || user?.isAdmin));
   const { games } = usePcGames(casinoOn);
+  const dark = useHdSportsStatus()?.polygonCasinoDarkMask !== false;
   const [busy, setBusy] = useState('');
   const [playing, setPlaying] = useState<{ title: string; url: string } | null>(null);
   if (!casinoOn) return null;
@@ -512,7 +543,8 @@ export function PcHomeShelf({
       setBusy('');
     }
   };
-  const top = (games ?? []).slice().sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 10);
+  // Only one game of each kind on the home shelf (look-alikes are in the lobby's Archive tab)
+  const top = splitSimilar(games ?? []).unique.slice().sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 10);
   return (
     <section className="animate-fade-up space-y-3" aria-label="SUPERGINALS">
       <div className="flex items-end justify-between gap-3 px-1">
@@ -535,7 +567,7 @@ export function PcHomeShelf({
             ))
           : null}
       </div>
-      {playing ? <GameOverlay title={playing.title} url={playing.url} onClose={() => setPlaying(null)} /> : null}
+      {playing ? <GameOverlay title={playing.title} url={playing.url} dark={dark} onClose={() => setPlaying(null)} /> : null}
     </section>
   );
 }
