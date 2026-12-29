@@ -128,7 +128,7 @@ import { createSportsbook, createSportsRouter } from './hdSports.ts';
 import { hasActiveOxSession, loadOxSessions } from './oxSessions.ts';
 import { createStudioLiveClient } from './studioLive.ts';
 import { checkBetForChallenges, loadChallenges, registerChallengeRoutes, setChallengeDeps } from './challenges.ts';
-import { depositToVault, listVault, withdrawFromVault } from './vault.ts';
+import { depositToVault, listVault, VAULT_MAX_LOCK_MINUTES, VAULT_MIN_LOCK_MINUTES, withdrawFromVault } from './vault.ts';
 import { claimVipReload, grantVipReloads, listRecentReloads, listReloadsForUser } from './vipReload.ts';
 import { renderReferralBannerSvg } from './referralBanner.ts';
 import { startPlayerCoinDrop } from './playerCoinDrop.ts';
@@ -3535,11 +3535,11 @@ export function createApiRouter() {
     }
   });
 
-  // Vault: park Main Wallet money flexibly or locked for a chosen number of days.
+  // Vault: park Main Wallet money flexibly or locked for 10 minutes to 24 hours.
   router.get('/vault', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {
       const v = await listVault(req.authUser!.id);
-      res.json({ ...v, totalUsd: v.open.reduce((s, p) => s + p.amountUsd, 0), minUsd: 1, maxLockDays: 365 });
+      res.json({ ...v, totalUsd: v.open.reduce((s, p) => s + p.amountUsd, 0), minUsd: 1, minLockMinutes: VAULT_MIN_LOCK_MINUTES, maxLockMinutes: VAULT_MAX_LOCK_MINUTES });
     } catch (e) {
       console.error('[vault]', e);
       res.status(500).json({ error: 'Could not load the Vault.' });
@@ -3548,8 +3548,8 @@ export function createApiRouter() {
   router.post('/vault/deposit', requireAuth, async (req: AuthedRequest, res: Response) => {
     try {
       const user = req.authUser!;
-      const b = (req.body || {}) as { amount?: unknown; lockDays?: unknown };
-      const position = await depositToVault(user, b.amount, b.lockDays);
+      const b = (req.body || {}) as { amount?: unknown; lockMinutes?: unknown; lockDays?: unknown };
+      const position = await depositToVault(user, b.amount, b.lockMinutes, b.lockDays);
       res.json({ position, user: sanitizeUserForClient(user) });
     } catch (error) {
       res.status(400).json({ error: error instanceof Error ? error.message : 'Could not deposit to the Vault.' });

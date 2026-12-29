@@ -1,7 +1,8 @@
 /**
  * Vault: a player moves money from the Main Wallet into a Vault and takes it back later.
  *  - Flexible: take it back any time.
- *  - Locked: the player picks the number of days; it cannot be taken back before then.
+ *  - Locked: the player picks a lock time from 10 minutes to 24 hours; it cannot be taken back before then.
+ *    Locks made before this change (up to 365 days) keep their stored unlock time and work as before.
  * No interest is paid. Positions live in their own table (created on demand), so no schema push is needed.
  * Withdrawing flips the row first (atomically), so a double tap cannot pay twice.
  */
@@ -14,7 +15,30 @@ import type { UserRecord } from './types.ts';
 import { hasMaintenancePass } from './maintenancePass.ts';
 
 export const VAULT_MIN_USD = 1;
-export const VAULT_MAX_LOCK_DAYS = 365;
+export const VAULT_MIN_LOCK_MINUTES = 10;
+export const VAULT_MAX_LOCK_MINUTES = 24 * 60;
+
+/** "2 h 30 min", "45 min", "24 h". */
+export function formatLockMinutes(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h && m) return `${h} h ${m} min`;
+  return h ? `${h} h` : `${m} min`;
+}
+
+/** Reads the lock time from a request: lockMinutes, or the older lockDays (days). 0 = flexible. */
+export function parseLockMinutes(lockMinutesRaw: unknown, lockDaysRaw?: unknown): number {
+  const empty = (v: unknown) => v === null || v === undefined || v === '';
+  let mins: number;
+  if (!empty(lockMinutesRaw)) mins = Math.floor(Number(lockMinutesRaw));
+  else if (!empty(lockDaysRaw)) mins = Math.floor(Number(lockDaysRaw)) * 1440;
+  else return 0;
+  if (mins === 0) return 0;
+  if (!Number.isFinite(mins) || mins < VAULT_MIN_LOCK_MINUTES || mins > VAULT_MAX_LOCK_MINUTES) {
+    throw new Error(`Lock time must be between ${VAULT_MIN_LOCK_MINUTES} minutes and 24 hours, or flexible.`);
+  }
+  return mins;
+}
 
 export interface VaultPosition {
   id: string;
@@ -75,13 +99,12 @@ function guard(user: UserRecord) {
   if (site?.maintenanceMode && !hasMaintenancePass(user.id)) throw new Error(site.maintenanceMessage || 'Platform maintenance in progress.');
 }
 
-/** Moves `amount` from the Main Wallet into a new Vault position. lockDays null/0 = flexible. */
-export async function depositToVault(user: UserRecord, amountRaw: unknown, lockDaysRaw: unknown): Promise<VaultPosition> {
+/** Moves `amount` from the Main Wallet into a new Vault position. lockMinutes null/0 = flexible. */
+export async function depositToVault(user: UserRecord, amountRaw: unknown, lockMinutesRaw: unknown, lockDaysRaw?: unknown): Promise<VaultPosition> {
   guard(user);
   const amount = roundCrypto('USDT', Number(amountRaw));
   if (!Number.isFinite(amount) || amount < VAULT_MIN_USD) throw new Error(`The minimum Vault deposit is $${VAULT_MIN_USD}.`);
-  const days = lockDaysRaw === null || lockDaysRaw === undefined || lockDaysRaw === '' ? 0 : Math.floor(Number(lockDaysRaw));
-  if (!Number.isFinite(days) || days < 0 || days > VAULT_MAX_LOCK_DAYS) throw new Error(`Lock time must be between 1 and ${VAULT_MAX_LOCK_DAYS} days, or flexible.`);
+  const mins = parseLockMinutes(lockMinutesRaw, lockDaysRaw);
   if ((user.balances.USDT || 0) + 1e-9 < amount) throw new Error('Not enough in your Main Wallet.');
 
   // Take the money first, then record the position; give it back if recording fails.
@@ -91,7 +114,7 @@ export async function depositToVault(user: UserRecord, amountRaw: unknown, lockD
     id: `vt_${crypto.randomUUID().slice(0, 12)}`,
     userId: user.id,
     amountUsd: amount,
-    unlockAt: days > 0 ? now + days * 86_400_000 : null,
+    unlockAt: mins > 0 ? now + mins * 60_000 : null,
     createdAt: now,
     closedAt: null,
   };
@@ -99,7 +122,7 @@ export async function depositToVault(user: UserRecord, amountRaw: unknown, lockD
     const p = await pool();
     if (!p) memory.unshift(rec);
     else await p.query('INSERT INTO vault_positions (id, user_id, amount, unlock_at) VALUES ($1,$2,$3,$4)', [rec.id, user.id, amount, rec.unlockAt ? new Date(rec.unlockAt) : null]);
-    const tx = recordTransaction(user.id, 'vault', 'USDT', amount, `Vault: moved ${amount.toFixed(2)} USDT to the Vault (${days > 0 ? `locked ${days} day${days === 1 ? '' : 's'}` : 'flexible'})`, {
+    const tx = recordTransaction(user.id, 'vault', 'USDT', amount, `Vault: moved ${amount.toFixed(2)} USDT to the Vault (${mins > 0 ? `locked ${formatLockMinutes(mins)}` : 'flexible'})`, {
       walletType: 'main',
       status: 'approved',
     });
