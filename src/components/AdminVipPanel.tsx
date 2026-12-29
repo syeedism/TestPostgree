@@ -10,6 +10,8 @@ import { PlayerAvatar } from './PlayerAvatar';
 import { VIP_TIER_STYLES, VipBadge } from './VipBadge';
 
 interface AdminVipPanelProps {
+  /** Which part to show; leave out to show all three. */
+  part?: 'badges' | 'transfers' | 'reload';
   users: AdminUserRow[];
   /** Called after the server accepted a grant (tier) or removal (null) so the parent can update its list. */
   onBadgeChanged: (userId: string, override: VipTierId | null) => void;
@@ -17,7 +19,7 @@ interface AdminVipPanelProps {
 
 const MAX_ROWS = 100;
 
-export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
+export function AdminVipPanel({ users, onBadgeChanged, part }: AdminVipPanelProps) {
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -90,8 +92,10 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
 
   return (
     <div className="space-y-4">
-      <AdminVipTransfers />
-      <AdminVipReloadPanel users={users} />
+      {(!part || part === 'transfers') && <AdminVipTransfers />}
+      {(!part || part === 'reload') && <AdminVipReloadPanel users={users} />}
+      {(!part || part === 'badges') && (
+      <>
       <div className="bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800/80 rounded-xl p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Crown className="w-4 h-4 text-amber-500 dark:text-amber-400" />
@@ -253,6 +257,8 @@ export function AdminVipPanel({ users, onBadgeChanged }: AdminVipPanelProps) {
           </ul>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }
