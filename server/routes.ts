@@ -1,7 +1,7 @@
 import { CHAIN_LABELS, coinAllowedOnChain, isAddressForChain, normalizeChain, txNetworkTagFor, withdrawOptionsFrom, type ChainCode } from './chainAddress.ts';
 import { isStablecoin } from '../src/lib/chains.ts';
 import { getCoinPrices, getCoinUsdPrice } from './coinPrices.ts';
-import { compactWagerLedger, compactWagerLedgerIfLarge, wagerLedgerTotalUsd } from './wagerLedgerCore.ts';
+import { compactWagerLedgerIfLarge, fullerWagerLedger } from './wagerLedgerCore.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { chatCommandReply, isPersonalCommand, parseChatCommand, personalCommandReply, topChatters, type PublicChatCommand } from './chatCommandsCore.ts';
@@ -7894,12 +7894,8 @@ export function createApiRouter() {
         ),
         wagerCompletedUsd: Math.max(prev?.wagerCompletedUsd ?? 0, wagerDone),
         wagerLedger:
-          // Compare amounts kept after the same retention rules, not entry counts: a compacted
-          // ledger holds many bets per entry, and expired bets must not win the comparison.
-          wagerLedgerTotalUsd(compactWagerLedger(parsedLedger, importNow)) >=
-          wagerLedgerTotalUsd(compactWagerLedger(prev?.wagerLedger, importNow))
-            ? compactWagerLedger(parsedLedger, importNow)
-            : compactWagerLedger(prev?.wagerLedger, importNow),
+          // Keep the copy with more wager (compared by amount, not entry count), so an import never lowers it.
+          fullerWagerLedger(prev?.wagerLedger, parsedLedger, importNow),
         wagerMilestones:
           parsedMilestones.length >= (prev?.wagerMilestones?.length || 0)
             ? parsedMilestones.slice(0, 40)
@@ -8004,8 +8000,9 @@ export function createApiRouter() {
           existing.rainWagerTargetUsd = leg.rainWagerTargetUsd;
           existing.bonusWagerRemainingUsd = leg.bonusWagerRemainingUsd;
           existing.bonusWagerTargetUsd = leg.bonusWagerTargetUsd;
-          existing.wagerCompletedUsd = leg.wagerCompletedUsd;
-          existing.wagerLedger = leg.wagerLedger;
+          // Wager only grows: an import never lowers a player's total or their wager history.
+          existing.wagerCompletedUsd = Math.max(Number(existing.wagerCompletedUsd || 0), Number(leg.wagerCompletedUsd || 0));
+          existing.wagerLedger = fullerWagerLedger(existing.wagerLedger, leg.wagerLedger, importNow);
           existing.wagerMilestones = leg.wagerMilestones;
           existing.rainBypassRequirements = leg.rainBypassRequirements;
           existing.kyc = {

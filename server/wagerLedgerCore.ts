@@ -6,30 +6,31 @@ import type { WagerLedgerEntry } from './types.ts';
  * saved, so a fast bettor lost most of their week on every server restart or deploy, and on
  * every admin wager add.
  *
- * Instead of dropping bets, nearby bets are merged into one entry. No unexpired amount is ever
- * dropped:
+ * Instead of dropping bets, nearby bets are merged into one entry. No amount is ever dropped,
+ * however old: wager only goes away when an admin removes it by hand. Each check still looks
+ * only at its own window (Wager Rain counts the last N days), but the history itself stays.
  * - odds keep the 4 decimals every bet is recorded with, so "odd >= X" gives the same answer as
  *   before for every threshold (coin drops may use more than 2 decimals),
  * - bets in the last 48 hours merge per 10 minutes,
  * - bets in the last 8 days merge per hour,
  * - bets in the last 31 days merge per 6 hours,
- * - older bets merge per day, and bets older than 366 days are dropped (coin drops look back
- *   up to 365 days, Wager Rain up to 90).
+ * - bets in the last 366 days merge per day (coin drops look back up to 365 days),
+ * - older bets merge per 30 days and are kept.
  * The merged entry keeps the total amount and the time of its newest bet, so any window
  * check is off by at most one bucket at its far edge.
  */
-export const WAGER_LEDGER_KEEP_DAYS = 366;
 const DAY_MS = 86_400_000;
 const TIERS: Array<{ maxAgeMs: number; bucketMs: number }> = [
   { maxAgeMs: 2 * DAY_MS, bucketMs: 10 * 60_000 },
   { maxAgeMs: 8 * DAY_MS, bucketMs: 60 * 60_000 },
   { maxAgeMs: 31 * DAY_MS, bucketMs: 6 * 60 * 60_000 },
-  { maxAgeMs: Number.POSITIVE_INFINITY, bucketMs: DAY_MS },
+  { maxAgeMs: 366 * DAY_MS, bucketMs: DAY_MS },
+  { maxAgeMs: Number.POSITIVE_INFINITY, bucketMs: 30 * DAY_MS },
 ];
 
 function bucketSize(ageMs: number): number {
   for (const t of TIERS) if (ageMs <= t.maxAgeMs) return t.bucketMs;
-  return DAY_MS;
+  return 30 * DAY_MS;
 }
 
 /** Floor to 4 decimals (the precision bets are recorded with), so a merged odd never passes a threshold that a bet in it missed. */
@@ -51,11 +52,10 @@ function cleanEntry(e: unknown): WagerLedgerEntry | null {
 
 export function compactWagerLedger(ledger: unknown, now = Date.now()): WagerLedgerEntry[] {
   if (!Array.isArray(ledger) || ledger.length === 0) return [];
-  const cutoff = now - WAGER_LEDGER_KEEP_DAYS * DAY_MS;
   const buckets = new Map<string, WagerLedgerEntry>();
   for (const raw of ledger) {
     const e = cleanEntry(raw);
-    if (!e || e.at < cutoff) continue;
+    if (!e) continue;
     const size = bucketSize(now - e.at);
     const key = `${size}:${Math.floor(e.at / size)}:${e.odd}`;
     const prev = buckets.get(key);
@@ -105,4 +105,11 @@ export function compactWagerLedgerIfLarge(
   const out = compactWagerLedger(ledger, now);
   addedSinceCompact.set(out, 0);
   return out;
+}
+
+/** Of two copies of a player's history, keep the one with more wager, so an import never lowers it. */
+export function fullerWagerLedger(a: unknown, b: unknown, now = Date.now()): WagerLedgerEntry[] {
+  const ca = compactWagerLedger(a, now);
+  const cb = compactWagerLedger(b, now);
+  return wagerLedgerTotalUsd(cb) > wagerLedgerTotalUsd(ca) ? cb : ca;
 }
