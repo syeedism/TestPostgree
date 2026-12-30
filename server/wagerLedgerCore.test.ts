@@ -81,12 +81,21 @@ test('odd precision is kept, so thresholds with more decimals still match', () =
 });
 
 test('the bet path compacts on growth, not on every bet of a long ledger', () => {
-  const distinct = (n: number): WagerLedgerEntry[] =>
-    Array.from({ length: n }, (_, i) => ({ amountUsd: 1, odd: 2 + i / 100, at: NOW - 60_000 }));
-  const long = distinct(1601);
-  assert.equal(compactWagerLedgerIfLarge(long, NOW), long, 'between growth steps: left alone');
-  const atStep = distinct(2000);
-  assert.notEqual(compactWagerLedgerIfLarge(atStep, NOW), atStep, 'at a growth step: compacted');
+  // 1,499 distinct odds that never merge, then repeated bets that merge into one bucket.
+  let ledger: WagerLedgerEntry[] = Array.from({ length: 1499 }, (_, i) => ({
+    amountUsd: 1,
+    odd: 2 + i / 100,
+    at: NOW - 60_000,
+  }));
+  let compactions = 0;
+  for (let i = 0; i < 1000; i++) {
+    ledger.push({ amountUsd: 1, odd: 2, at: NOW - 30_000 });
+    const next = compactWagerLedgerIfLarge(ledger, NOW);
+    if (next !== ledger) compactions++;
+    ledger = next;
+  }
+  assert.equal(compactions, 2, 'once per 500 new entries');
+  assert.ok(Math.abs(wagerLedgerTotalUsd(ledger) - 2499) < 0.01);
 });
 
 test('expired bets never outweigh kept history when picking a copy', () => {

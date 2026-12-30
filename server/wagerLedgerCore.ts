@@ -83,10 +83,13 @@ export function wagerLedgerTotalUsd(ledger: unknown): number {
   return sum;
 }
 
+/** Entries added to each in-memory ledger since it was last compacted. */
+const addedSinceCompact = new WeakMap<WagerLedgerEntry[], number>();
+
 /**
- * Compact in the bet path only once the ledger has grown: past `threshold` entries, then once
- * every `every` new entries. A ledger that stays long after compaction (many distinct odds)
- * is not re-compacted on every bet.
+ * Call once after each push in the bet path. Compacts only when the ledger is past `threshold`
+ * entries and `every` entries were added since its last compaction, so a ledger that stays long
+ * after compaction (many distinct odds) is not re-compacted on every bet.
  */
 export function compactWagerLedgerIfLarge(
   ledger: WagerLedgerEntry[],
@@ -94,6 +97,12 @@ export function compactWagerLedgerIfLarge(
   threshold = 1500,
   every = 500
 ): WagerLedgerEntry[] {
-  if (ledger.length < threshold || ledger.length % every !== 0) return ledger;
-  return compactWagerLedger(ledger, now);
+  const added = (addedSinceCompact.get(ledger) ?? 0) + 1;
+  if (ledger.length < threshold || added < every) {
+    addedSinceCompact.set(ledger, added);
+    return ledger;
+  }
+  const out = compactWagerLedger(ledger, now);
+  addedSinceCompact.set(out, 0);
+  return out;
 }
