@@ -68,14 +68,14 @@ test('many distinct odds never lose an unexpired amount', () => {
   assert.ok(Math.abs(wagerLedgerTotalUsd(compact) - 1060) < 0.01);
 });
 
-test('flooring odds keeps every 2-decimal threshold exact', () => {
+test('odd precision is kept, so thresholds with more decimals still match', () => {
   const raw: WagerLedgerEntry[] = [
-    { amountUsd: 1, odd: 1.3099, at: NOW - 60_000 },
+    { amountUsd: 1000, odd: 1.3182, at: NOW - 60_000 },
     { amountUsd: 2, odd: 1.31, at: NOW - 50_000 },
     { amountUsd: 4, odd: 1.3149, at: NOW - 40_000 },
   ];
   const compact = compactWagerLedger(raw, NOW);
-  for (const t of [1.3, 1.31, 1.32]) {
+  for (const t of [1.3, 1.31, 1.3149, 1.315, 1.3182, 1.32]) {
     assert.equal(qualified(compact, t, NOW - DAY), qualified(raw, t, NOW - DAY), `threshold ${t}`);
   }
 });
@@ -87,6 +87,15 @@ test('the bet path compacts on growth, not on every bet of a long ledger', () =>
   assert.equal(compactWagerLedgerIfLarge(long, NOW), long, 'between growth steps: left alone');
   const atStep = distinct(2000);
   assert.notEqual(compactWagerLedgerIfLarge(atStep, NOW), atStep, 'at a growth step: compacted');
+});
+
+test('expired bets never outweigh kept history when picking a copy', () => {
+  const kept: WagerLedgerEntry[] = [
+    { amountUsd: 500, odd: 2, at: NOW - DAY },
+    { amountUsd: 500, odd: 2, at: NOW - 2 * DAY },
+  ];
+  const expired: WagerLedgerEntry[] = [{ amountUsd: 2000, odd: 2, at: NOW - 400 * DAY }];
+  assert.ok(wagerLedgerTotalUsd(compactWagerLedger(expired, NOW)) < wagerLedgerTotalUsd(compactWagerLedger(kept, NOW)));
 });
 
 test('total amount picks the fuller copy, whatever the entry count', () => {

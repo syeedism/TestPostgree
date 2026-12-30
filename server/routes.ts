@@ -7791,6 +7791,7 @@ export function createApiRouter() {
       updatedAtMs: number;
     }
 
+    const importNow = Date.now();
     const combinedByEmail = new Map<string, CombinedLegacyUser>();
 
     const ingestRawUser = (raw: Record<string, unknown>, source: 'admin_users' | 'players') => {
@@ -7893,10 +7894,12 @@ export function createApiRouter() {
         ),
         wagerCompletedUsd: Math.max(prev?.wagerCompletedUsd ?? 0, wagerDone),
         wagerLedger:
-          // Compare amounts, not entry counts: a compacted ledger holds many bets per entry.
-          wagerLedgerTotalUsd(parsedLedger) >= wagerLedgerTotalUsd(prev?.wagerLedger)
-            ? compactWagerLedger(parsedLedger)
-            : prev?.wagerLedger || [],
+          // Compare amounts kept after the same retention rules, not entry counts: a compacted
+          // ledger holds many bets per entry, and expired bets must not win the comparison.
+          wagerLedgerTotalUsd(compactWagerLedger(parsedLedger, importNow)) >=
+          wagerLedgerTotalUsd(compactWagerLedger(prev?.wagerLedger, importNow))
+            ? compactWagerLedger(parsedLedger, importNow)
+            : compactWagerLedger(prev?.wagerLedger, importNow),
         wagerMilestones:
           parsedMilestones.length >= (prev?.wagerMilestones?.length || 0)
             ? parsedMilestones.slice(0, 40)

@@ -8,8 +8,8 @@ import type { WagerLedgerEntry } from './types.ts';
  *
  * Instead of dropping bets, nearby bets are merged into one entry. No unexpired amount is ever
  * dropped:
- * - odds are floored to 2 decimals before merging, so "odd >= X" gives the same answer for any
- *   2-decimal threshold X (Wager Rain's minimum odd is stored with 2 decimals),
+ * - odds keep the 4 decimals every bet is recorded with, so "odd >= X" gives the same answer as
+ *   before for every threshold (coin drops may use more than 2 decimals),
  * - bets in the last 48 hours merge per 10 minutes,
  * - bets in the last 8 days merge per hour,
  * - bets in the last 31 days merge per 6 hours,
@@ -32,9 +32,9 @@ function bucketSize(ageMs: number): number {
   return DAY_MS;
 }
 
-/** Floor to 2 decimals, so a merged odd never passes a threshold that a bet in it missed. */
+/** Floor to 4 decimals (the precision bets are recorded with), so a merged odd never passes a threshold that a bet in it missed. */
 function floorOdd(odd: number): number {
-  return Math.floor(odd * 100 + 1e-7) / 100;
+  return Math.floor(odd * 10_000 + 1e-7) / 10_000;
 }
 
 function cleanEntry(e: unknown): WagerLedgerEntry | null {
