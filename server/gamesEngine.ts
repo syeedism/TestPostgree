@@ -41,6 +41,7 @@ import type { BetRecord, Currency, GameType, UserRecord, WalletType } from './ty
 import { hasMaintenancePass } from './maintenancePass.ts';
 import { playLimitBlock } from './playerLimits.ts';
 import { hasActiveOxSession } from './oxSessions.ts';
+import { compactWagerLedgerIfLarge } from './wagerLedgerCore.ts';
 
 export function getGameHouseEdgePercent(game: GameType): number {
   const configured = store.rainConfig.gameHouseEdges?.[game];
@@ -228,15 +229,12 @@ function finalizeBetRecord(params: {
     if (!Array.isArray(params.user.wagerLedger)) {
       params.user.wagerLedger = [];
     }
-    const cutoff = now - 31 * 86_400_000;
     params.user.wagerLedger.push({
       amountUsd: betUsd,
       odd: betOdd,
       at: now,
     });
-    if (params.user.wagerLedger.length > 5000) {
-      params.user.wagerLedger = params.user.wagerLedger.filter((e) => e.at >= cutoff);
-    }
+    params.user.wagerLedger = compactWagerLedgerIfLarge(params.user.wagerLedger, now);
     applyWagerProgression(params.user, betUsd, betOdd, now);
   }
   if (params.walletType === 'bonus' || params.walletType === 'rain') {

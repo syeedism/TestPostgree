@@ -28,6 +28,7 @@ import {
   wagerRaces,
 } from './schema.ts';
 import { sha256Hex } from '../../server/cryptoUtils.ts';
+import { compactWagerLedger } from '../../server/wagerLedgerCore.ts';
 import type {
   AdminAuditLog,
   AuthMethod,
@@ -108,7 +109,7 @@ export function userRecordToRow(user: UserRecord): typeof users.$inferInsert {
     wagerCompletedUsd: Number(user.wagerCompletedUsd || 0),
     rainBypassRequirements: Boolean(user.rainBypassRequirements),
     rainBypassUntilMs: user.rainBypassUntil ?? null,
-    wagerLedger: Array.isArray(user.wagerLedger) ? user.wagerLedger.slice(-600) : [],
+    wagerLedger: compactWagerLedger(user.wagerLedger),
     wagerMilestones: Array.isArray(user.wagerMilestones) ? user.wagerMilestones.slice(0, 40) : [],
     vipBadgeOverride: isVipTierId(user.vipBadgeOverride) ? user.vipBadgeOverride : null,
     kyc: user.kyc,
