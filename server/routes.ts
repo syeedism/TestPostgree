@@ -1,6 +1,7 @@
 import { CHAIN_LABELS, coinAllowedOnChain, isAddressForChain, normalizeChain, txNetworkTagFor, withdrawOptionsFrom, type ChainCode } from './chainAddress.ts';
 import { isStablecoin } from '../src/lib/chains.ts';
 import { getCoinPrices, getCoinUsdPrice } from './coinPrices.ts';
+import { compactWagerLedger, compactWagerLedgerIfLarge, wagerLedgerTotalUsd } from './wagerLedgerCore.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { chatCommandReply, isPersonalCommand, parseChatCommand, personalCommandReply, topChatters, type PublicChatCommand } from './chatCommandsCore.ts';
@@ -5085,9 +5086,7 @@ export function createApiRouter() {
         target.wagerCompletedUsd = Number(((target.wagerCompletedUsd || 0) + cleanAmt).toFixed(4));
         if (!Array.isArray(target.wagerLedger)) target.wagerLedger = [];
         target.wagerLedger.push({ amountUsd: cleanAmt, odd: cleanOdd, at: now });
-        if (target.wagerLedger.length > 600) {
-          target.wagerLedger = target.wagerLedger.slice(-600);
-        }
+        target.wagerLedger = compactWagerLedgerIfLarge(target.wagerLedger, now);
         applyWagerProgression(target, cleanAmt, cleanOdd, now);
       } else {
         const beforeTotal = Math.max(0, Number(target.wagerCompletedUsd || 0));
@@ -7199,7 +7198,7 @@ export function createApiRouter() {
     });
   });
 
-  router.get('/admin/users/:userId/details', requireAdmin, (req: AuthedRequest, res: Response) => {
+  router.get('/admin/users/:userId/details', requireAdmin, async (req: AuthedRequest, res: Response) => {
     const { userId } = req.params;
     const u = store.users[userId];
     if (!u) {
@@ -7212,7 +7211,15 @@ export function createApiRouter() {
       .slice(0, 150)
       .map((t) => ({ ...t, status: t.status || 'approved' }));
 
-    const recentBets = store.bets.filter((b) => b.userId === u.id).slice(0, 60);
+    // store.bets holds only the newest 200 bets of the whole site, so a player's own bets come from
+    // Postgres; otherwise the admin sees "no bets" for a player who has thousands.
+    const memBets = store.bets.filter((b) => b.userId === u.id);
+    const dbBets = isDbLoaded() ? await getUserBetsDb(u.id, 60).catch(() => null) : null;
+    const seenBetIds = new Set<string>();
+    const recentBets = [...memBets, ...(dbBets ?? [])]
+      .filter((b) => (seenBetIds.has(b.id) ? false : (seenBetIds.add(b.id), true)))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 60);
     const supportMessages = (store.supportMessages || [])
       .filter((m) => m.userId === u.id)
       .sort((a, b) => a.createdAt - b.createdAt);
@@ -7784,6 +7791,7 @@ export function createApiRouter() {
       updatedAtMs: number;
     }
 
+    const importNow = Date.now();
     const combinedByEmail = new Map<string, CombinedLegacyUser>();
 
     const ingestRawUser = (raw: Record<string, unknown>, source: 'admin_users' | 'players') => {
@@ -7886,9 +7894,12 @@ export function createApiRouter() {
         ),
         wagerCompletedUsd: Math.max(prev?.wagerCompletedUsd ?? 0, wagerDone),
         wagerLedger:
-          parsedLedger.length >= (prev?.wagerLedger?.length || 0)
-            ? parsedLedger.slice(-600)
-            : prev?.wagerLedger || [],
+          // Compare amounts kept after the same retention rules, not entry counts: a compacted
+          // ledger holds many bets per entry, and expired bets must not win the comparison.
+          wagerLedgerTotalUsd(compactWagerLedger(parsedLedger, importNow)) >=
+          wagerLedgerTotalUsd(compactWagerLedger(prev?.wagerLedger, importNow))
+            ? compactWagerLedger(parsedLedger, importNow)
+            : compactWagerLedger(prev?.wagerLedger, importNow),
         wagerMilestones:
           parsedMilestones.length >= (prev?.wagerMilestones?.length || 0)
             ? parsedMilestones.slice(0, 40)
