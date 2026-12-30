@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compactWagerLedger, compactWagerLedgerIfLarge, wagerLedgerTotalUsd } from './wagerLedgerCore.ts';
+import { compactWagerLedger, compactWagerLedgerIfLarge, fullerWagerLedger, wagerLedgerTotalUsd } from './wagerLedgerCore.ts';
 import type { WagerLedgerEntry } from './types.ts';
 
 const HOUR = 3_600_000;
@@ -47,9 +47,10 @@ test('a window check is off by at most one bucket at its edge', () => {
   assert.ok(Math.abs(got - exact) <= 0.1 * 600 + 1e-6, `exact ${exact}, got ${got}`);
 });
 
-test('keeps a year of history for long lookbacks, drops older and broken entries', () => {
+test('never drops wager, however old; only broken entries go', () => {
   const raw = [
-    { amountUsd: 7, odd: 2, at: NOW - 400 * DAY },
+    { amountUsd: 7, odd: 2, at: NOW - 800 * DAY },
+    { amountUsd: 3, odd: 2, at: NOW - 790 * DAY },
     { amountUsd: 1000, odd: 2, at: NOW - 40 * DAY },
     { amountUsd: 5, odd: 2, at: NOW - 2 * DAY },
     { amountUsd: -1, odd: 2, at: NOW },
@@ -57,8 +58,9 @@ test('keeps a year of history for long lookbacks, drops older and broken entries
     null,
   ];
   const compact = compactWagerLedger(raw, NOW);
-  assert.equal(compact.length, 2);
-  assert.equal(qualified(compact, 2, NOW - 90 * DAY), 1005);
+  assert.equal(wagerLedgerTotalUsd(compact), 1015);
+  assert.equal(qualified(compact, 2, NOW - 90 * DAY), 1005, 'a 90-day check still counts only its window');
+  assert.equal(qualified(compactWagerLedger(compact, NOW + 1000 * DAY), 2, 0), 1015, 'still all there years later');
 });
 
 test('many distinct odds never lose an unexpired amount', () => {
@@ -98,13 +100,16 @@ test('the bet path compacts on growth, not on every bet of a long ledger', () =>
   assert.ok(Math.abs(wagerLedgerTotalUsd(ledger) - 2499) < 0.01);
 });
 
-test('expired bets never outweigh kept history when picking a copy', () => {
+test('an import never lowers wager history', () => {
   const kept: WagerLedgerEntry[] = [
     { amountUsd: 500, odd: 2, at: NOW - DAY },
     { amountUsd: 500, odd: 2, at: NOW - 2 * DAY },
   ];
-  const expired: WagerLedgerEntry[] = [{ amountUsd: 2000, odd: 2, at: NOW - 400 * DAY }];
-  assert.ok(wagerLedgerTotalUsd(compactWagerLedger(expired, NOW)) < wagerLedgerTotalUsd(compactWagerLedger(kept, NOW)));
+  const smaller: WagerLedgerEntry[] = [{ amountUsd: 20, odd: 2, at: NOW - HOUR }];
+  assert.equal(wagerLedgerTotalUsd(fullerWagerLedger(kept, smaller, NOW)), 1000);
+  assert.equal(wagerLedgerTotalUsd(fullerWagerLedger(smaller, kept, NOW)), 1000);
+  const bigger: WagerLedgerEntry[] = [{ amountUsd: 3000, odd: 2, at: NOW - HOUR }];
+  assert.equal(wagerLedgerTotalUsd(fullerWagerLedger(kept, bigger, NOW)), 3000);
 });
 
 test('total amount picks the fuller copy, whatever the entry count', () => {
