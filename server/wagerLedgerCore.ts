@@ -2,29 +2,39 @@ import type { WagerLedgerEntry } from './types.ts';
 
 /**
  * The wager ledger backs every "wagered in the last N days/hours at odds X or higher" check
- * (Wager Rain, cash codes, poker). It used to be cut to the newest 600 bets when saved, so a fast
- * bettor lost most of their week on every server restart or deploy, and on every admin wager add.
+ * (Wager Rain, cash codes, coin drops, poker). It used to be cut to the newest 600 bets when
+ * saved, so a fast bettor lost most of their week on every server restart or deploy, and on
+ * every admin wager add.
  *
- * Instead of dropping bets, nearby bets with the same odd are merged into one entry:
+ * Instead of dropping bets, nearby bets are merged into one entry. No unexpired amount is ever
+ * dropped:
+ * - odds are floored to 2 decimals before merging, so "odd >= X" gives the same answer for any
+ *   2-decimal threshold X (Wager Rain's minimum odd is stored with 2 decimals),
  * - bets in the last 48 hours merge per 10 minutes,
  * - bets in the last 8 days merge per hour,
- * - older bets merge per 6 hours,
- * - bets older than 31 days are dropped, as before (the longest check, poker, looks back 30 days).
+ * - bets in the last 31 days merge per 6 hours,
+ * - older bets merge per day, and bets older than 366 days are dropped (coin drops look back
+ *   up to 365 days, Wager Rain up to 90).
  * The merged entry keeps the total amount and the time of its newest bet, so any window
  * check is off by at most one bucket at its far edge.
  */
-export const WAGER_LEDGER_KEEP_DAYS = 31;
-export const WAGER_LEDGER_MAX_ENTRIES = 4000;
-const RECENT_MS = 48 * 3_600_000;
-const WEEK_MS = 8 * 86_400_000;
-const RECENT_BUCKET_MS = 10 * 60_000;
-const WEEK_BUCKET_MS = 60 * 60_000;
-const OLD_BUCKET_MS = 6 * 60 * 60_000;
+export const WAGER_LEDGER_KEEP_DAYS = 366;
+const DAY_MS = 86_400_000;
+const TIERS: Array<{ maxAgeMs: number; bucketMs: number }> = [
+  { maxAgeMs: 2 * DAY_MS, bucketMs: 10 * 60_000 },
+  { maxAgeMs: 8 * DAY_MS, bucketMs: 60 * 60_000 },
+  { maxAgeMs: 31 * DAY_MS, bucketMs: 6 * 60 * 60_000 },
+  { maxAgeMs: Number.POSITIVE_INFINITY, bucketMs: DAY_MS },
+];
 
 function bucketSize(ageMs: number): number {
-  if (ageMs <= RECENT_MS) return RECENT_BUCKET_MS;
-  if (ageMs <= WEEK_MS) return WEEK_BUCKET_MS;
-  return OLD_BUCKET_MS;
+  for (const t of TIERS) if (ageMs <= t.maxAgeMs) return t.bucketMs;
+  return DAY_MS;
+}
+
+/** Floor to 2 decimals, so a merged odd never passes a threshold that a bet in it missed. */
+function floorOdd(odd: number): number {
+  return Math.floor(odd * 100 + 1e-7) / 100;
 }
 
 function cleanEntry(e: unknown): WagerLedgerEntry | null {
@@ -36,16 +46,12 @@ function cleanEntry(e: unknown): WagerLedgerEntry | null {
   if (!Number.isFinite(amountUsd) || amountUsd <= 0) return null;
   if (!Number.isFinite(odd) || odd <= 0) return null;
   if (!Number.isFinite(at) || at <= 0) return null;
-  return { amountUsd, odd: Number(odd.toFixed(4)), at };
+  return { amountUsd, odd: floorOdd(odd), at };
 }
 
-export function compactWagerLedger(
-  ledger: unknown,
-  now = Date.now(),
-  maxEntries = WAGER_LEDGER_MAX_ENTRIES
-): WagerLedgerEntry[] {
+export function compactWagerLedger(ledger: unknown, now = Date.now()): WagerLedgerEntry[] {
   if (!Array.isArray(ledger) || ledger.length === 0) return [];
-  const cutoff = now - WAGER_LEDGER_KEEP_DAYS * 86_400_000;
+  const cutoff = now - WAGER_LEDGER_KEEP_DAYS * DAY_MS;
   const buckets = new Map<string, WagerLedgerEntry>();
   for (const raw of ledger) {
     const e = cleanEntry(raw);
@@ -60,18 +66,34 @@ export function compactWagerLedger(
       buckets.set(key, { ...e });
     }
   }
-  const out = Array.from(buckets.values())
+  return Array.from(buckets.values())
     .map((e) => ({ ...e, amountUsd: Number(e.amountUsd.toFixed(4)) }))
     .filter((e) => e.amountUsd > 0)
     .sort((a, b) => a.at - b.at);
-  return out.length > maxEntries ? out.slice(-maxEntries) : out;
 }
 
-/** Compact only when the ledger has grown, so a normal bet costs a plain push. */
+/** Total amount in a ledger, used to pick the fuller of two copies of the same history. */
+export function wagerLedgerTotalUsd(ledger: unknown): number {
+  if (!Array.isArray(ledger)) return 0;
+  let sum = 0;
+  for (const raw of ledger) {
+    const e = cleanEntry(raw);
+    if (e) sum += e.amountUsd;
+  }
+  return sum;
+}
+
+/**
+ * Compact in the bet path only once the ledger has grown: past `threshold` entries, then once
+ * every `every` new entries. A ledger that stays long after compaction (many distinct odds)
+ * is not re-compacted on every bet.
+ */
 export function compactWagerLedgerIfLarge(
   ledger: WagerLedgerEntry[],
   now = Date.now(),
-  threshold = 1500
+  threshold = 1500,
+  every = 500
 ): WagerLedgerEntry[] {
-  return ledger.length > threshold ? compactWagerLedger(ledger, now) : ledger;
+  if (ledger.length < threshold || ledger.length % every !== 0) return ledger;
+  return compactWagerLedger(ledger, now);
 }

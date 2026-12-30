@@ -1,7 +1,7 @@
 import { CHAIN_LABELS, coinAllowedOnChain, isAddressForChain, normalizeChain, txNetworkTagFor, withdrawOptionsFrom, type ChainCode } from './chainAddress.ts';
 import { isStablecoin } from '../src/lib/chains.ts';
 import { getCoinPrices, getCoinUsdPrice } from './coinPrices.ts';
-import { compactWagerLedger, compactWagerLedgerIfLarge } from './wagerLedgerCore.ts';
+import { compactWagerLedger, compactWagerLedgerIfLarge, wagerLedgerTotalUsd } from './wagerLedgerCore.ts';
 import { createPool, isPostgresConfigured } from '../src/db/index.ts';
 import { CHAT_GAMES, validateChatGame } from './chatGamesCore.ts';
 import { chatCommandReply, isPersonalCommand, parseChatCommand, personalCommandReply, topChatters, type PublicChatCommand } from './chatCommandsCore.ts';
@@ -7893,7 +7893,8 @@ export function createApiRouter() {
         ),
         wagerCompletedUsd: Math.max(prev?.wagerCompletedUsd ?? 0, wagerDone),
         wagerLedger:
-          parsedLedger.length >= (prev?.wagerLedger?.length || 0)
+          // Compare amounts, not entry counts: a compacted ledger holds many bets per entry.
+          wagerLedgerTotalUsd(parsedLedger) >= wagerLedgerTotalUsd(prev?.wagerLedger)
             ? compactWagerLedger(parsedLedger)
             : prev?.wagerLedger || [],
         wagerMilestones:

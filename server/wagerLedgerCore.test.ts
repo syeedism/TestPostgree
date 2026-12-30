@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compactWagerLedger, compactWagerLedgerIfLarge } from './wagerLedgerCore.ts';
+import { compactWagerLedger, compactWagerLedgerIfLarge, wagerLedgerTotalUsd } from './wagerLedgerCore.ts';
 import type { WagerLedgerEntry } from './types.ts';
 
 const HOUR = 3_600_000;
@@ -47,17 +47,55 @@ test('a window check is off by at most one bucket at its edge', () => {
   assert.ok(Math.abs(got - exact) <= 0.1 * 600 + 1e-6, `exact ${exact}, got ${got}`);
 });
 
-test('drops entries older than 31 days and broken entries', () => {
+test('keeps a year of history for long lookbacks, drops older and broken entries', () => {
   const raw = [
-    { amountUsd: 5, odd: 2, at: NOW - 40 * DAY },
+    { amountUsd: 7, odd: 2, at: NOW - 400 * DAY },
+    { amountUsd: 1000, odd: 2, at: NOW - 40 * DAY },
     { amountUsd: 5, odd: 2, at: NOW - 2 * DAY },
     { amountUsd: -1, odd: 2, at: NOW },
     { amountUsd: 1, odd: 0, at: NOW },
     null,
   ];
   const compact = compactWagerLedger(raw, NOW);
-  assert.equal(compact.length, 1);
-  assert.equal(compact[0].amountUsd, 5);
+  assert.equal(compact.length, 2);
+  assert.equal(qualified(compact, 2, NOW - 90 * DAY), 1005);
+});
+
+test('many distinct odds never lose an unexpired amount', () => {
+  const raw: WagerLedgerEntry[] = [{ amountUsd: 1000, odd: 20, at: NOW - 5 * DAY }];
+  for (let i = 0; i < 6000; i++) raw.push({ amountUsd: 0.01, odd: 20 + i / 100, at: NOW - 60_000 });
+  const compact = compactWagerLedger(raw, NOW);
+  assert.ok(Math.abs(wagerLedgerTotalUsd(compact) - 1060) < 0.01);
+});
+
+test('flooring odds keeps every 2-decimal threshold exact', () => {
+  const raw: WagerLedgerEntry[] = [
+    { amountUsd: 1, odd: 1.3099, at: NOW - 60_000 },
+    { amountUsd: 2, odd: 1.31, at: NOW - 50_000 },
+    { amountUsd: 4, odd: 1.3149, at: NOW - 40_000 },
+  ];
+  const compact = compactWagerLedger(raw, NOW);
+  for (const t of [1.3, 1.31, 1.32]) {
+    assert.equal(qualified(compact, t, NOW - DAY), qualified(raw, t, NOW - DAY), `threshold ${t}`);
+  }
+});
+
+test('the bet path compacts on growth, not on every bet of a long ledger', () => {
+  const distinct = (n: number): WagerLedgerEntry[] =>
+    Array.from({ length: n }, (_, i) => ({ amountUsd: 1, odd: 2 + i / 100, at: NOW - 60_000 }));
+  const long = distinct(1601);
+  assert.equal(compactWagerLedgerIfLarge(long, NOW), long, 'between growth steps: left alone');
+  const atStep = distinct(2000);
+  assert.notEqual(compactWagerLedgerIfLarge(atStep, NOW), atStep, 'at a growth step: compacted');
+});
+
+test('total amount picks the fuller copy, whatever the entry count', () => {
+  const full: WagerLedgerEntry[] = [];
+  for (let i = 0; i < 100; i++) full.push({ amountUsd: 10, odd: 2, at: NOW - 60_000 + i });
+  const compacted = compactWagerLedger(full, NOW);
+  const shortCopy = full.slice(-2);
+  assert.equal(compacted.length, 1);
+  assert.ok(wagerLedgerTotalUsd(shortCopy) < wagerLedgerTotalUsd(compacted));
 });
 
 test('admin wager added as one big entry is kept', () => {
