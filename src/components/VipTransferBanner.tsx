@@ -276,7 +276,7 @@ export function VipTransferModal({ onClose, onGoToWallet }: { onClose: () => voi
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="block text-xs">
                       <span className="mb-1 block font-semibold text-stone-300">Platform name</span>
-                      <input value={platformName} onChange={(e) => setPlatformName(e.target.value)} maxLength={60} required placeholder="e.g. Stake" className={input} />
+                      <input value={platformName} onChange={(e) => setPlatformName(e.target.value)} maxLength={60} required className={input} />
                     </label>
                     <label className="block text-xs">
                       <span className="mb-1 block font-semibold text-stone-300">Your username there</span>
@@ -286,7 +286,7 @@ export function VipTransferModal({ onClose, onGoToWallet }: { onClose: () => voi
 
                   <label className="block text-xs">
                     <span className="mb-1 block font-semibold text-stone-300">Total wagered on that platform (USD)</span>
-                    <input value={wager} onChange={(e) => setWager(e.target.value)} type="number" min="1" step="any" inputMode="decimal" required placeholder="e.g. 25000" className={input} />
+                    <input value={wager} onChange={(e) => setWager(e.target.value)} type="number" min="1" step="any" inputMode="decimal" required className={input} />
                   </label>
 
                   <fieldset>
